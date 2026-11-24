@@ -2992,11 +2992,11 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
     [SPECIES_SHELLOS_WEST] =
     {
         .baseHP        = 76,
-        .baseAttack    = 48,
-        .baseDefense   = 48,
-        .baseSpeed     = 34,
-        .baseSpAttack  = 57,
-        .baseSpDefense = 62,
+        .baseAttack    = 57,
+        .baseDefense   = 62,
+        .baseSpeed     = 24,
+        .baseSpAttack  = 44,
+        .baseSpDefense = 48,
         .types = MON_TYPES(TYPE_WATER),
         .catchRate = 190,
         .expYield = (P_UPDATED_EXP_YIELDS >= GEN_5) ? 65 : 73,
@@ -3058,9 +3058,9 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
     [SPECIES_SHELLOS_EAST] =
     {
         .baseHP        = 76,
-        .baseAttack    = 48,
+        .baseAttack    = 44,
         .baseDefense   = 48,
-        .baseSpeed     = 34,
+        .baseSpeed     = 24,
         .baseSpAttack  = 57,
         .baseSpDefense = 62,
         .types = MON_TYPES(TYPE_WATER),
@@ -3124,11 +3124,11 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
     [SPECIES_GASTRODON_WEST] =
     {
         .baseHP        = 111,
-        .baseAttack    = 83,
-        .baseDefense   = 68,
-        .baseSpeed     = 39,
-        .baseSpAttack  = 92,
-        .baseSpDefense = 82,
+        .baseAttack    = 82,
+        .baseDefense   = 97,
+        .baseSpeed     = 29,
+        .baseSpAttack  = 69,
+        .baseSpDefense = 83,
         .types = MON_TYPES(TYPE_WATER, TYPE_GROUND),
         .catchRate = 75,
         .expYield = (P_UPDATED_EXP_YIELDS >= GEN_5) ? 166 : 176,
@@ -3188,11 +3188,11 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
     [SPECIES_GASTRODON_EAST] =
     {
         .baseHP        = 111,
-        .baseAttack    = 83,
-        .baseDefense   = 68,
-        .baseSpeed     = 39,
-        .baseSpAttack  = 92,
-        .baseSpDefense = 82,
+        .baseAttack    = 69,
+        .baseDefense   = 83,
+        .baseSpeed     = 29,
+        .baseSpAttack  = 82,
+        .baseSpDefense = 97,
         .types = MON_TYPES(TYPE_WATER, TYPE_GROUND),
         .catchRate = 75,
         .expYield = (P_UPDATED_EXP_YIELDS >= GEN_5) ? 166 : 176,

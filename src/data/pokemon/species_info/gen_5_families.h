@@ -5050,11 +5050,11 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
 #if P_FAMILY_DARUMAKA
     [SPECIES_DARUMAKA] =
     {
-        .baseHP        = 70,
-        .baseAttack    = 90,
+        .baseHP        = 60,
+        .baseAttack    = 70,
         .baseDefense   = 45,
         .baseSpeed     = 50,
-        .baseSpAttack  = 15,
+        .baseSpAttack  = 35,
         .baseSpDefense = 45,
         .types = MON_TYPES(TYPE_FIRE),
         .catchRate = 120,
@@ -5120,12 +5120,12 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
 
     [SPECIES_DARMANITAN_STANDARD] =
     {
-        .baseHP        = 105,
-        .baseAttack    = 140,
-        .baseDefense   = 55,
-        .baseSpeed     = 95,
-        .baseSpAttack  = 30,
-        .baseSpDefense = 55,
+        .baseHP        = 90,
+        .baseAttack    = 130,
+        .baseDefense   = 75,
+        .baseSpeed     = 85,
+        .baseSpAttack  = 45,
+        .baseSpDefense = 65,
         .types = MON_TYPES(TYPE_FIRE),
         .catchRate = 60,
         .expYield = 168,
@@ -5190,11 +5190,11 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
 
     [SPECIES_DARMANITAN_ZEN] =
     {
-        .baseHP        = 105,
+        .baseHP        = 90,
         .baseAttack    = 30,
         .baseDefense   = 105,
-        .baseSpeed     = 55,
-        .baseSpAttack  = 140,
+        .baseSpeed     = 30,
+        .baseSpAttack  = 130,
         .baseSpDefense = 105,
         .types = MON_TYPES(TYPE_FIRE, TYPE_PSYCHIC),
         .catchRate = 60,

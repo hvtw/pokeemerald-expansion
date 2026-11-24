@@ -5575,10 +5575,10 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
     [SPECIES_DHELMISE] =
     {
         .baseHP        = 70,
-        .baseAttack    = 131,
-        .baseDefense   = 100,
-        .baseSpeed     = 40,
-        .baseSpAttack  = 86,
+        .baseAttack    = 126,
+        .baseDefense   = 103,
+        .baseSpeed     = 30,
+        .baseSpAttack  = 66,
         .baseSpDefense = 90,
         .types = MON_TYPES(TYPE_GHOST, TYPE_GRASS),
         .catchRate = 25,
