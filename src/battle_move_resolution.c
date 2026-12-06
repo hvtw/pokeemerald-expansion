@@ -274,7 +274,17 @@ static enum CancelerResult CancelerTruant(struct BattleCalcValues *cv)
         CancelMultiTurnMoves(cv->battlerAtk);
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_LOAFING;
         gBattlerAbility = cv->battlerAtk;
-        gBattlescriptCurrInstr = BattleScript_TruantLoafingAround;
+        gLastUsedAbility = ABILITY_TRUANT;
+        // Hack: Truant heals 1/16 of max HP on the turn it loafs around.
+        if (!IsBattlerAtMaxHp(cv->battlerAtk) && !gBattleMons[cv->battlerAtk].volatiles.healBlockTimer)
+        {
+            SetHealAmount(cv->battlerAtk, GetNonDynamaxMaxHP(cv->battlerAtk) / 16);
+            gBattlescriptCurrInstr = BattleScript_TruantLoafingAroundHeal;
+        }
+        else
+        {
+            gBattlescriptCurrInstr = BattleScript_TruantLoafingAround;
+        }
         gBattleStruct->moveResultFlags[cv->battlerDef] |= MOVE_RESULT_MISSED;
         return CANCELER_RESULT_FAILURE;
     }
@@ -376,7 +386,7 @@ static enum CancelerResult CancelerVolatileBlocked(struct BattleCalcValues *cv)
 static enum CancelerResult CancelerTaunted(struct BattleCalcValues *cv)
 {
     if (GetActiveGimmick(cv->battlerAtk) != GIMMICK_Z_MOVE
-     && gBattleMons[cv->battlerAtk].volatiles.tauntTimer
+     && (gBattleMons[cv->battlerAtk].volatiles.tauntTimer || IsSpicyScentOnField()) // Hack: Spicy Scent.
      && IsBattleMoveStatus(cv->move)
      && (GetConfig(B_TAUNT_ME_FIRST) < GEN_5 || cv->moveEffect != EFFECT_ME_FIRST))
     {
@@ -835,6 +845,8 @@ bool32 IsAffectedByFollowMe(enum BattlerId battlerAtk, enum BattleSide defSide, 
     return TRUE;
 }
 
+static bool32 CanAbilityRedirectMoveType(enum BattlerId battler, enum Ability ability, enum Type moveType);
+
 static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum MoveTarget moveTarget)
 {
     u32 redirectorOrderNum = MAX_BATTLERS_COUNT;
@@ -860,9 +872,9 @@ static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum Move
 
     enum Type moveType = GetBattleMoveType(cv->move);
     enum Ability ability = cv->abilities[cv->battlerDef];
-    // Ability slots: any slot counts.
-    bool32 currTargetCantAbsorb = ((!HAS_ABILITY(cv->battlerDef, ability, ABILITY_LIGHTNING_ROD) && moveType == TYPE_ELECTRIC)
-                                || (!HAS_ABILITY(cv->battlerDef, ability, ABILITY_STORM_DRAIN) && moveType == TYPE_WATER));
+    // Ability slots: any slot counts. Hack: Flash Fire also draws in Fire-type moves.
+    bool32 currTargetCantAbsorb = (moveType == TYPE_ELECTRIC || moveType == TYPE_WATER || moveType == TYPE_FIRE)
+                               && !CanAbilityRedirectMoveType(cv->battlerDef, ability, moveType);
 
     if (currTargetCantAbsorb
      && IsDoubleBattle()
@@ -883,8 +895,7 @@ static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum Move
             if ((B_REDIRECT_ABILITY_ALLIES >= GEN_4 || !IsBattlerAlly(cv->battlerAtk, battler))
                 && battler != cv->battlerAtk
                 && battler != cv->battlerDef
-                && ((HAS_ABILITY(battler, ability, ABILITY_LIGHTNING_ROD) && moveType == TYPE_ELECTRIC)
-                 || (HAS_ABILITY(battler, ability, ABILITY_STORM_DRAIN) && moveType == TYPE_WATER))
+                && CanAbilityRedirectMoveType(battler, ability, moveType)
                 && GetBattlerTurnOrderNum(battler) < redirectorOrderNum
                 && !IsAbilityAndRecord(cv->battlerAtk, abilityAtk, ABILITY_PROPELLER_TAIL)
                 && !IsAbilityAndRecord(cv->battlerAtk, abilityAtk, ABILITY_STALWART))
@@ -902,6 +913,13 @@ static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum Move
     }
 
     return FALSE;
+}
+
+static bool32 CanAbilityRedirectMoveType(enum BattlerId battler, enum Ability ability, enum Type moveType)
+{
+    return (moveType == TYPE_ELECTRIC && HAS_ABILITY(battler, ability, ABILITY_LIGHTNING_ROD))
+        || (moveType == TYPE_WATER && HAS_ABILITY(battler, ability, ABILITY_STORM_DRAIN))
+        || (moveType == TYPE_FIRE && HAS_ABILITY(battler, ability, ABILITY_FLASH_FIRE));
 }
 
 static bool32 WasOriginalTargetAlly(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum MoveTarget moveTarget)
@@ -1557,18 +1575,7 @@ static enum CancelerResult CancelerPriorityBlock(struct BattleCalcValues *cv)
 
 static enum CancelerResult CancelerExplodingDamp(struct BattleCalcValues *cv)
 {
-    if (!IsMoveDampBanned(cv->move))
-        return CANCELER_RESULT_SUCCESS;
-
-    u32 dampBattler = IsAbilityOnField(ABILITY_DAMP);
-    if (dampBattler)
-    {
-        gBattlerAbility = dampBattler - 1;
-        gLastUsedAbility = ABILITY_DAMP;
-        RecordAbilityBattle(gBattlerAbility, ABILITY_DAMP);
-        gBattlescriptCurrInstr = BattleScript_PokemonCannotUseMove;
-        return CANCELER_RESULT_FAILURE;
-    }
+    // Hack: Damp no longer stops exploding moves (it changes the damage the Pokémon takes instead).
     return CANCELER_RESULT_SUCCESS;
 }
 
@@ -2515,7 +2522,7 @@ static enum CancelerResult CancelerAccuracyCheck(struct BattleCalcValues *cv)
             }
             else if (gBattleStruct->moveResultFlags[cv->battlerDef] & MOVE_RESULT_ONE_HIT_KO_STURDY)
             {
-                gLastUsedAbility = ABILITY_STURDY;
+                gLastUsedAbility = BattlerHasAbility(cv->battlerDef, ABILITY_STURDY) ? ABILITY_STURDY : ABILITY_TITAN_BODY; // Ability slots / Titan Body.
                 gBattlerAbility = cv->battlerDef;
                 BattleScriptCall(BattleScript_SturdyPreventsOHKO);
             }

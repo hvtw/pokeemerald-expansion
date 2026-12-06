@@ -101,8 +101,7 @@ static bool32 HandleEndTurnWeather(enum BattlerId battler)
 
 // Ability slots: end-of-turn abilities, by when they activate.
 static const enum Ability sRainEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_RAIN_DISH, ABILITY_NONE};
-static const enum Ability sSunEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_SOLAR_POWER, ABILITY_NONE};
-static const enum Ability sHailEndTurnAbilities[] = {ABILITY_ICE_BODY, ABILITY_NONE};
+static const enum Ability sSunEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_SOLAR_POWER, ABILITY_SUNBATHE, ABILITY_NONE};
 static const enum Ability sFirstBlockEndTurnAbilities[] = {ABILITY_HEALER, ABILITY_HYDRATION, ABILITY_SHED_SKIN, ABILITY_NONE};
 static const enum Ability sThirdBlockEndTurnAbilities[] =
 {
@@ -173,15 +172,8 @@ static bool32 HandleEndTurnWeatherDamage(enum BattlerId battler)
         break;
     case BATTLE_WEATHER_HAIL:
     case BATTLE_WEATHER_SNOW:
-        if (BattlerHasAbility(battler, ABILITY_ICE_BODY))
-        {
-            if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ENDTURN, battler, MOVE_NONE, TRUE, sHailEndTurnAbilities))
-            {
-                effect = TRUE;
-                gBattleStruct->eventState.endTurnBattler--;
-            }
-        }
-        else if (currBattleWeather == BATTLE_WEATHER_HAIL)
+        // Hack: Ice Body no longer heals in hail (it now gives attackers frostbite on contact).
+        if (currBattleWeather == BATTLE_WEATHER_HAIL)
         {
             if (!BattlerHasAbility(battler, ABILITY_SNOW_CLOAK)
              && !BattlerHasAbility(battler, ABILITY_OVERCOAT)

@@ -154,7 +154,9 @@ struct MoveInfo
     bool32 alwaysHitsOnSameType:1; // Always hits if user is of same type as move
     bool32 noAffectOnSameTypeTarget:1; // Fails if target is of same type as move
     bool32 accDecreaseIfUserNotSameType:1; // Accuracy is increased by 10% if user is of same type as move
-    bool32 padding1:15;
+    bool32 kickingMove:1; // Iron Legs.
+    bool32 mentalMove:1;  // Oblivious and Titan Body block these.
+    bool32 padding1:13;
     // end of word
 
     // Ban flags
@@ -374,6 +376,16 @@ static inline bool32 MoveCanBeSnatched(enum Move moveId)
 static inline bool32 MoveIgnoresKingsRock(enum Move moveId)
 {
     return gMovesInfo[SanitizeMoveId(moveId)].ignoresKingsRock;
+}
+
+static inline bool32 IsKickingMove(enum Move moveId)
+{
+    return gMovesInfo[SanitizeMoveId(moveId)].kickingMove;
+}
+
+static inline bool32 IsMentalMove(enum Move moveId)
+{
+    return gMovesInfo[SanitizeMoveId(moveId)].mentalMove;
 }
 
 static inline bool32 IsPunchingMove(enum Move moveId)

@@ -374,6 +374,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_RazorWind,
+        .slicingMove = TRUE,
     },
 
     [MOVE_SWORDS_DANCE] =
@@ -651,6 +652,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_LEER},
         .battleAnimScript = gBattleAnimMove_Stomp,
         .validApprenticeMove = TRUE,
+        .kickingMove = TRUE,
     },
 
     [MOVE_DOUBLE_KICK] =
@@ -675,6 +677,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_DoubleKick,
         .validApprenticeMove = TRUE,
+        .kickingMove = TRUE,
     },
 
     [MOVE_MEGA_KICK] =
@@ -698,6 +701,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_FOCUS_ENERGY, COMBO_STARTER_MIND_READER},
         .battleAnimScript = gBattleAnimMove_MegaKick,
         .validApprenticeMove = TRUE,
+        .kickingMove = TRUE,
     },
 
     [MOVE_JUMP_KICK] =
@@ -728,6 +732,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_MIND_READER},
         .battleAnimScript = gBattleAnimMove_JumpKick,
         .validApprenticeMove = TRUE,
+        .kickingMove = TRUE,
     },
 
     [MOVE_ROLLING_KICK] =
@@ -756,6 +761,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_RollingKick,
         .validApprenticeMove = TRUE,
+        .kickingMove = TRUE,
     },
 
     [MOVE_SAND_ATTACK] =
@@ -1067,6 +1073,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .defense = 1,
         }),
         .battleAnimScript = gBattleAnimMove_TailWhip,
+        .mentalMove = TRUE,
     },
 
     [MOVE_POISON_STING] =
@@ -1169,6 +1176,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .defense = 1,
         }),
         .battleAnimScript = gBattleAnimMove_Leer,
+        .mentalMove = TRUE,
     },
 
     [MOVE_BITE] =
@@ -1828,6 +1836,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_LowKick,
         .validApprenticeMove = TRUE,
+        .kickingMove = TRUE,
     },
 
     [MOVE_COUNTER] =
@@ -2580,6 +2589,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Hypnosis,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_MEDITATE] =
@@ -2610,6 +2620,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .attack = 1,
         }),
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_AGILITY] =
@@ -3175,6 +3186,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_FocusEnergy,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_BIDE] =
@@ -3724,6 +3736,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_MIND_READER},
         .battleAnimScript = gBattleAnimMove_HighJumpKick,
         .validApprenticeMove = TRUE,
+        .kickingMove = TRUE,
     },
 
     [MOVE_GLARE] =
@@ -3755,6 +3768,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_LEER},
         .battleAnimScript = gBattleAnimMove_Glare,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_DREAM_EATER] =
@@ -3867,6 +3881,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .argument.absorbPercentage = 50,
         }),
         .battleAnimScript = gBattleAnimMove_LeechLife,
+        .bitingMove = TRUE,
     },
 
     [MOVE_LOVELY_KISS] =
@@ -4229,6 +4244,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {COMBO_STARTER_SCRATCH},
         .battleAnimScript = gBattleAnimMove_FurySwipes,
+        .slicingMove = TRUE,
     },
 
     [MOVE_BONEMERANG] =
@@ -4463,6 +4479,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_SCARY_FACE},
         .battleAnimScript = gBattleAnimMove_SuperFang,
         .validApprenticeMove = TRUE,
+        .bitingMove = TRUE,
     },
 
     [MOVE_SLASH] =
@@ -4690,6 +4707,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_MindReader,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_NIGHTMARE] =
@@ -5079,6 +5097,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         }),
         .battleAnimScript = gBattleAnimMove_ScaryFace,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_FEINT_ATTACK] =
@@ -5628,6 +5647,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         }),
         .battleAnimScript = gBattleAnimMove_Charm,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_ROLLOUT] =
@@ -5676,6 +5696,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_SWORDS_DANCE},
         .battleAnimScript = gBattleAnimMove_FalseSwipe,
         .validApprenticeMove = TRUE,
+        .slicingMove = TRUE,
     },
 
     [MOVE_SWAGGER] =
@@ -5705,6 +5726,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         }),
         .battleAnimScript = gBattleAnimMove_Swagger,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_MILK_DRINK] =
@@ -5843,6 +5865,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_CURSE},
         .battleAnimScript = gBattleAnimMove_MeanLook,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_ATTRACT] =
@@ -5868,6 +5891,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Attract,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_SLEEP_TALK] =
@@ -6233,6 +6257,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Encore,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_PURSUIT] =
@@ -7133,6 +7158,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Torment,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_FLATTER] =
@@ -7161,6 +7187,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         }),
         .battleAnimScript = gBattleAnimMove_Flatter,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_WILL_O_WISP] =
@@ -7323,6 +7350,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_FollowMe,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_NATURE_POWER] =
@@ -7436,6 +7464,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Taunt,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_HELPING_HAND] =
@@ -7757,6 +7786,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Yawn,
         .validApprenticeMove = TRUE,
+        .soundMove = TRUE,
     },
 
     [MOVE_KNOCK_OFF] =
@@ -7855,6 +7885,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_SkillSwap,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_IMPRISON] =
@@ -7883,6 +7914,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Imprison,
         .validApprenticeMove = TRUE,
+        .mentalMove = TRUE,
     },
 
     [MOVE_REFRESH] =
@@ -8239,6 +8271,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboMoves = {COMBO_STARTER_SUNNY_DAY, COMBO_STARTER_FOCUS_ENERGY},
         .battleAnimScript = gBattleAnimMove_BlazeKick,
         .validApprenticeMove = TRUE,
+        .kickingMove = TRUE,
     },
 
     [MOVE_MUD_SPORT] =
@@ -9242,7 +9275,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .ignoresProtect = TRUE,
         .ignoresSubstitute = B_UPDATED_MOVE_FLAGS >= GEN_CHAMPIONS,
         .mirrorMoveBanned = TRUE,
-        .soundMove = B_UPDATED_MOVE_FLAGS >= GEN_8,
+        .soundMove = TRUE,
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_BETTER_IF_LAST : CONTEST_EFFECT_IMPROVE_CONDITION_PREVENT_NERVOUSNESS,
         .contestCategory = CONTEST_CATEGORY_COOL,
         .contestComboStarterId = 0,
@@ -12046,6 +12079,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .spAtk = 2,
         }),
         .battleAnimScript = gBattleAnimMove_Captivate,
+        .mentalMove = TRUE,
     },
 
     [MOVE_STEALTH_ROCK] =
@@ -12183,6 +12217,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_BugBite,
+        .bitingMove = TRUE,
     },
 
     [MOVE_CHARGE_BEAM] =
@@ -16230,6 +16265,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = COMBO_STARTER_CELEBRATE,
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Celebrate,
+        .mentalMove = TRUE,
     },
 
     [MOVE_HOLD_HANDS] =
@@ -19621,6 +19657,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .contestComboStarterId = 0,
         .contestComboMoves = {0},
         .battleAnimScript = gBattleAnimMove_Coaching,
+        .mentalMove = TRUE,
     },
 
     [MOVE_FLIP_TURN] =
@@ -20619,6 +20656,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .chance = 30,
         }),
         .battleAnimScript = gBattleAnimMove_AxeKick,
+        .kickingMove = TRUE,
     },
 
     [MOVE_LAST_RESPECTS] =

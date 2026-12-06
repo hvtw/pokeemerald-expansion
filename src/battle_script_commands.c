@@ -10988,17 +10988,33 @@ void BS_TryActivateReceiver(void)
 void BS_TryActivateSoulheart(void)
 {
     NATIVE_ARGS();
-    while (gBattleStruct->soulheartBattlerId < gBattlersCount)
+    // First pass over the battlers: Soul-Heart. Second pass: Soul Lantern (hack), which
+    // restores 1/4 of max HP when an opponent faints.
+    while (gBattleStruct->soulheartBattlerId < gBattlersCount * 2)
     {
-        gEffectBattler = gBattlerAbility = gBattleStruct->soulheartBattlerId++;
-        enum Ability ability = GetBattlerAbility(gBattlerAbility);
-        if (ability == ABILITY_SOUL_HEART
+        bool32 lanternPass = gBattleStruct->soulheartBattlerId >= gBattlersCount;
+        gEffectBattler = gBattlerAbility = gBattleStruct->soulheartBattlerId++ % gBattlersCount;
+        if (!lanternPass
+            && BattlerHasAbility(gBattlerAbility, ABILITY_SOUL_HEART) // Ability slots.
             && IsBattlerAlive(gBattlerAbility)
             && !NoAliveMonsForEitherParty()
-            && CompareStat(gBattlerAbility, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN, ability))
+            && CompareStat(gBattlerAbility, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN, ABILITY_SOUL_HEART))
         {
+            gLastUsedAbility = ABILITY_SOUL_HEART;
             SetStatChange(gBattlerAbility, STAT_SPATK, 1);
             BattleScriptCall(BattleScript_AbilityStatChange);
+            return;
+        }
+        if (lanternPass
+            && BattlerHasAbility(gBattlerAbility, ABILITY_SOUL_LANTERN)
+            && IsBattlerAlive(gBattlerAbility)
+            && !IsBattlerAlly(gBattlerAbility, gBattlerFainted)
+            && !IsBattlerAtMaxHp(gBattlerAbility)
+            && !gBattleMons[gBattlerAbility].volatiles.healBlockTimer)
+        {
+            gLastUsedAbility = ABILITY_SOUL_LANTERN;
+            SetHealAmount(gBattlerAbility, GetNonDynamaxMaxHP(gBattlerAbility) / 4);
+            BattleScriptCall(BattleScript_SoulLanternHeal);
             return;
         }
     }
@@ -12090,9 +12106,9 @@ void BS_TryDefiantRattled(void)
             if (ShouldDefiantCompetitiveActivate(battler, ability))
             {
                 if (ability == ABILITY_DEFIANT)
-                    SetStatChange2(battler, STAT_ATK, 2);
+                    SetStatChange2(battler, STAT_ATK, 1); // Hack: one stage instead of two.
                 else
-                    SetStatChange2(battler, STAT_SPATK, 2);
+                    SetStatChange2(battler, STAT_SPATK, 1);
                 gBattlerAbility = battler;
                 gLastUsedAbility = ability;
                 RecordAbilityBattle(battler, ability);

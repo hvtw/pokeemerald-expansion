@@ -652,10 +652,14 @@ static bool32 IsIntimidateBlockedByAbility(struct BattleCalcValues *cv, struct S
 
     switch (ability)
     {
+    case ABILITY_OBLIVIOUS: // Hack: Oblivious and Titan Body block mental effects, Intimidate included.
+    case ABILITY_TITAN_BODY:
+        PREPARE_STAT_BUFFER(gBattleTextBuff1, st->stat);
+        st->script = BattleScript_AbilityNoSpecificStatLoss;
+        break;
     case ABILITY_INNER_FOCUS:
     case ABILITY_SCRAPPY:
     case ABILITY_OWN_TEMPO:
-    case ABILITY_OBLIVIOUS:
         if (GetConfig(B_UPDATED_INTIMIDATE) < GEN_8)
             return FALSE;
         PREPARE_STAT_BUFFER(gBattleTextBuff1, st->stat);
@@ -844,6 +848,7 @@ static bool32 CanAbilityPreventStatLoss(enum Ability ability)
     case ABILITY_CLEAR_BODY:
     case ABILITY_FULL_METAL_BODY:
     case ABILITY_WHITE_SMOKE:
+    case ABILITY_TITAN_BODY: // Hack.
         return TRUE;
     default:
         return FALSE;
@@ -854,14 +859,22 @@ static bool32 AbilityPreventsSpecificStatDrop(enum Ability ability, enum Stat st
 {
     switch (ability)
     {
+    // Hack: Illuminate, Compound Eyes and Sharpshooter protect Accuracy; Pure Power protects
+    // Attack, Supreme Wit Special Attack, Steady Wings and Own Tempo Speed.
     case ABILITY_ILLUMINATE:
-        if (B_ILLUMINATE_EFFECT < GEN_9)
-            return FALSE;
     case ABILITY_KEEN_EYE:
     case ABILITY_MINDS_EYE:
+    case ABILITY_COMPOUND_EYES:
+    case ABILITY_SHARPSHOOTER:
         return stat == STAT_ACC;
     case ABILITY_HYPER_CUTTER:
+    case ABILITY_PURE_POWER:
         return stat == STAT_ATK;
+    case ABILITY_SUPREME_WIT:
+        return stat == STAT_SPATK;
+    case ABILITY_STEADY_WINGS:
+    case ABILITY_OWN_TEMPO:
+        return stat == STAT_SPEED;
     case ABILITY_BIG_PECKS:
         return stat == STAT_DEF;
     default:

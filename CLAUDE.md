@@ -68,7 +68,7 @@ The hack's design decisions are listed here. Add entries only when the user spec
   - Storage: current MP and MP Ups are in `PokemonSubstruct1` (where the four PP fields used to be), read/written via `MON_DATA_MP` / `MON_DATA_MP_UPS`; in battle, `gBattleMons[b].mp` / `.maxMP`.
   - `MON_DATA_PP1..4` still exist so upstream code compiles, but reads always return full PP and writes are ignored. Anything that should block or limit a move must check MP (`CanBattlerAffordMove`), not PP. `MonRestorePP`/`BoxMonRestorePP` refill MP.
   - Tests for the system are in `test/battle/mp.c`; `MP(n)` sets a test Pokémon's current MP.
-- **Pressure** lowers the opposing Pokémon's Attack and Special Attack by one stage each when the Pressure Pokémon switches in (like Intimidate), instead of increasing PP use.
+- **Pressure** lowers the Attack and Special Attack of the Pressure Pokémon's opponents by 1/3 (×2/3) while it's on the field, instead of increasing PP use (per the tracker).
 - **Spite and Grudge are deleted from the game** (move data, learnsets, trainer teams, Battle Frontier sets).
 - **Ability slots (core feature).** Each species has up to three ability slots (I–III, the species' `.abilities` array) and *every* ability in every slot is active at once; a Pokémon no longer has "one" ability. Empty slots are `ABILITY_NONE` (e.g. Treecko has only Overgrow; Sceptile has Overgrow, Run Away, Sharpness). Slot data comes from the Pokémon Tracker (`tools/tracker_import/import_tracker.py --only abilities`); abilities the tracker marks as debuting after Gen III, or that aren't implemented yet, are left as empty slots for now.
   - Anything that asks "does this Pokémon have ability X?" must check all slots: `MonHasAbility` / `SpeciesHasAbility` (`include/ability_slots.h`, `src/ability_slots.c`). Keep slot logic there, with small `Ability slots:` hooks in engine code.
@@ -77,6 +77,7 @@ The hack's design decisions are listed here. Add entries only when the user spec
   - The summary screen lists all of a Pokémon's abilities; pressing R on the info page shows each one's full description in the memo box in turn, then returns to the memo.
   - Ability Capsule and Ability Patch are removed (their item IDs remain as blank `?????` entries).
   - Ability descriptions/behaviour for new and changed abilities come from the tracker's `data/abilities.json`.
+- **Ability effects follow the Pokémon Tracker.** New abilities and changed effects of existing ones are implemented as described in the tracker's `data/abilities.json` (Gen III entries). Engine changes are marked with `// Hack:` comments. New ability constants are named `ABILITY_<TRACKER_ID>` so `tools/tracker_import` fills species slots automatically. Move groups the tracker uses (Punching, Kicking, Biting, Sound, Slicing, Mental) are move flags (`kickingMove` and `mentalMove` are hack additions).
 
 ## Contribution branches
 

@@ -4529,7 +4529,15 @@ s32 GetWhichBattlerFasterArgs(struct BattleCalcValues *calcValues, bool32 ignore
             if (speedBattler1 == speedBattler2)
             {
                 // same speeds, same priorities
-                strikesFirst = 0;
+                // Hack: Steady Wings wins Speed ties, unless both battlers have it.
+                bool32 steadyWings1 = BattlerHasAbility(calcValues->battlerAtk, ABILITY_STEADY_WINGS);
+                bool32 steadyWings2 = BattlerHasAbility(calcValues->battlerDef, ABILITY_STEADY_WINGS);
+                if (steadyWings1 && !steadyWings2)
+                    strikesFirst = 1;
+                else if (steadyWings2 && !steadyWings1)
+                    strikesFirst = -1;
+                else
+                    strikesFirst = 0;
             }
             else if (speedBattler1 < speedBattler2)
             {

@@ -67,7 +67,8 @@ SINGLE_BATTLE_TEST("Ability slots: an ability in slot III reacts to stat drops (
         ANIMATION(ANIM_TYPE_MOVE, MOVE_GROWL, opponent);
         ABILITY_POPUP(player, ABILITY_DEFIANT);
     } THEN {
-        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
+        // Growl lowers Attack by one stage and Defiant raises it by one.
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
     }
 }
 
@@ -89,7 +90,7 @@ SINGLE_BATTLE_TEST("Ability slots: passive damage abilities apply from any slot 
     } SCENE {
         HP_BAR(opponent, captureDamage: &results[i].damage);
     } FINALLY {
-        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.5), results[1].damage);
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.3), results[1].damage);
     }
 }
 

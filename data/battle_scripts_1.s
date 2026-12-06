@@ -4585,6 +4585,15 @@ BattleScript_ReceiverActivates::
 	switchinabilities BS_ABILITY_BATTLER
 	return
 
+@ Hack: Soul Lantern restores HP when an opponent faints.
+BattleScript_SoulLanternHeal::
+	call BattleScript_AbilityPopUp
+	playanimation BS_EFFECT_BATTLER, B_ANIM_SIMPLE_HEAL
+	waitanimation
+	healthbarupdate BS_EFFECT_BATTLER
+	datahpupdate BS_EFFECT_BATTLER, ASSURANCE_DOUBLE
+	return
+
 BattleScript_AbilityHpHeal::
 	call BattleScript_AbilityPopUp
  	playanimation BS_ATTACKER, B_ANIM_SIMPLE_HEAL
@@ -5218,6 +5227,25 @@ BattleScript_TruantLoafingAround::
 	flushtextbox
 	call BattleScript_AbilityPopUp
 	goto BattleScript_MoveUsedLoafingAroundMsg
+
+@ Hack: Truant heals 1/16 of max HP while loafing around.
+BattleScript_TruantLoafingAroundHeal::
+	flushtextbox
+	call BattleScript_AbilityPopUp
+	printfromtable gInobedientStringIds
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_ATTACKER, B_ANIM_SIMPLE_HEAL
+	waitanimation
+	healthbarupdate BS_ATTACKER
+	datahpupdate BS_ATTACKER, ASSURANCE_DOUBLE
+	goto BattleScript_MoveEnd
+
+@ Hack: Shadow Tag traps an attacker that made contact.
+BattleScript_ShadowTagTrapsAttacker::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_ATTACKERCANTESCAPENOW
+	waitmessage B_WAIT_TIME_LONG
+	return
 
 BattleScript_IgnoresAndFallsAsleep::
 	printstring STRINGID_PKMNBEGANTONAP

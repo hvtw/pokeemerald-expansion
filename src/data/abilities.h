@@ -679,7 +679,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
 
     [ABILITY_IRON_FIST] =
     {
-        .name = _("Iron Fist"),
+        .name = _("Iron Fists"),
         .description = COMPOUND_STRING("Powers up punching moves."),
         .aiRating = 6,
     },
@@ -2506,5 +2506,169 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     {
         .name = _("Aura Guard"),
         .description = COMPOUND_STRING("Unimplemented."),
+    },
+
+    [ABILITY_BLOOM] =
+    {
+        .name = _("Bloom"),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Special Attack in Harsh Sunlight."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_CACOPHONY] =
+    {
+        .name = _("Cacophony"),
+        .description = COMPOUND_STRING("Boosts the power of the Pokémon's sound moves."),
+        .aiRating = 6,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_CONNIVING] =
+    {
+        .name = _("Conniving"),
+        .description = COMPOUND_STRING("The Pokémon deals more damage to a target with a status condition."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_DEEP_SCALES] =
+    {
+        .name = _("Deep Scales"),
+        .description = COMPOUND_STRING("Reduces the damage the Pokémon takes from attacks."),
+        .aiRating = 6,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_DOWN_TO_EARTH] =
+    {
+        .name = _("Down to Earth"),
+        .description = COMPOUND_STRING("Negates terrain effects."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_FLOWER_GUARD] =
+    {
+        .name = _("Flower Guard"),
+        .description = COMPOUND_STRING("Reduces damage done to ally Grass-type Pokémon."),
+        .aiRating = 6,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_IRON_LEGS] =
+    {
+        .name = _("Iron Legs"),
+        .description = COMPOUND_STRING("Boosts the power of the Pokémon's kicking moves."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_MAGNET_RISE] =
+    {
+        .name = _("Magnet Rise"),
+        .description = COMPOUND_STRING("Not hit by Ground-type attacks."),
+        .aiRating = 6,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_ODOR_SLEUTH] =
+    {
+        .name = _("Odor Sleuth"),
+        .description = COMPOUND_STRING("The Pokémon's Accuracy and cannot be lowered. Enables the Pokémon's moves to hit Ghost-type Pokémon."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_PERFECT_ALLOY] =
+    {
+        .name = _("Perfect Alloy"),
+        .description = COMPOUND_STRING("The Pokémon only takes damage from attacks."),
+        .aiRating = 9,
+    },
+
+    [ABILITY_PRIMOGENESIS] =
+    {
+        .name = _("Primogenesis"),
+        .description = COMPOUND_STRING("Powers up all of the Pokémon's moves."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_ROCKY_CONSTRUCT] =
+    {
+        .name = _("Rocky Construct"),
+        .description = COMPOUND_STRING("Restores the Pokémon's HP if hit by a Rock-type move."),
+        .aiRating = 6,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_SEA_GUARDIAN] =
+    {
+        .name = _("Sea Guardian"),
+        .description = COMPOUND_STRING("The Pokémon has the strength of the sea."),
+        .aiRating = 8,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_SHARPSHOOTER] =
+    {
+        .name = _("Sharpshooter"),
+        .description = COMPOUND_STRING("The Pokémon's Accuracy is boosted and cannot be lowered."),
+        .aiRating = 6,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_SOUL_LANTERN] =
+    {
+        .name = _("Soul Lantern"),
+        .description = COMPOUND_STRING("Restores HP when foes faint."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_SPICY_SCENT] =
+    {
+        .name = _("Spicy Scent"),
+        .description = COMPOUND_STRING("Makes all Pokémon in battle want to fight."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_STEADY_WINGS] =
+    {
+        .name = _("Steady Wings"),
+        .description = COMPOUND_STRING("Prevents the Pokémon's Speed stat from being lowered."),
+        .aiRating = 6,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_SUNBATHE] =
+    {
+        .name = _("Sunbathe"),
+        .description = COMPOUND_STRING("The Pokémon gradually recovers HP in Harsh Sunlight."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_SUPREME_WIT] =
+    {
+        .name = _("Supreme Wit"),
+        .description = COMPOUND_STRING("Prevents the Pokémon's Special Attack stat from being lowered."),
+        .aiRating = 6,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_TITAN_BODY] =
+    {
+        .name = _("Titan Body"),
+        .description = COMPOUND_STRING("The Pokémon's titanic body has multiple effects."),
+        .aiRating = 9,
+        .breakable = TRUE,
+    },
+
+    [ABILITY_WICKED_POWER] =
+    {
+        .name = _("Wicked Power"),
+        .description = COMPOUND_STRING("Raises the Pokémon's Special Attack."),
+        .aiRating = 10,
+    },
+
+    [ABILITY_WOBBLE] =
+    {
+        .name = _("Wobble"),
+        .description = COMPOUND_STRING("The Pokémon may survive a knockout hit with 1 HP."),
+        .aiRating = 6,
     },
 };

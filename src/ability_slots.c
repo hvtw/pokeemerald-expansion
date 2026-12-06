@@ -80,6 +80,13 @@ static bool32 BattlerHasAbilityInternal(enum BattlerId battler, enum Ability abi
     if (ability == ABILITY_NONE || battler >= MAX_BATTLERS_COUNT)
         return FALSE;
 
+    // Hack abilities that share an existing ability's effect: Perfect Alloy works like
+    // Magic Guard and Magnet Rise like Levitate.
+    if (ability == ABILITY_MAGIC_GUARD && BattlerHasAbilityInternal(battler, ABILITY_PERFECT_ALLOY, ignoreMoldBreaker, noAbilityShield))
+        return TRUE;
+    if (ability == ABILITY_LEVITATE && BattlerHasAbilityInternal(battler, ABILITY_MAGNET_RISE, ignoreMoldBreaker, noAbilityShield))
+        return TRUE;
+
     for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
     {
         if (gBattleMons[battler].abilities[i] == ability
