@@ -16,7 +16,7 @@ SINGLE_BATTLE_TEST("Lunar Dance causes the user to faint and heals the replaceme
         ASSUME(GetMovePP(MOVE_EMBER) == 25);
         PLAYER(SPECIES_GARDEVOIR);
         PLAYER(SPECIES_WYNAUT) { HP(1); MaxHP(100); Status1(STATUS1_POISON);
-            MovesWithPP({MOVE_SCRATCH, 5}, {MOVE_WATER_GUN, 5}, {MOVE_LEAFAGE, 5}, {MOVE_EMBER, 0}); }
+            MP(5); Moves(MOVE_SCRATCH, MOVE_WATER_GUN, MOVE_LEAFAGE, MOVE_EMBER); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_LUNAR_DANCE); SEND_OUT(player, 1); }
@@ -31,11 +31,7 @@ SINGLE_BATTLE_TEST("Lunar Dance causes the user to faint and heals the replaceme
     } THEN {
         EXPECT_EQ(player->hp, 100);
         EXPECT_EQ(player->status1, 0);
-         // PP not healed
-        EXPECT_EQ(player->pp[0], 35);
-        EXPECT_EQ(player->pp[1], 25);
-        EXPECT_EQ(player->pp[2], 40);
-        EXPECT_EQ(player->pp[3], 25);
+         EXPECT_EQ(player->mp, player->maxMP); // MP system: Lunar Dance refills MP
     }
 }
 
@@ -50,7 +46,7 @@ DOUBLE_BATTLE_TEST("Lunar Dance causes the user to faint and heals the replaceme
         PLAYER(SPECIES_GARDEVOIR) { Speed(300); }
         PLAYER(SPECIES_WOBBUFFET) { Speed(50); }
         PLAYER(SPECIES_WYNAUT) { HP(1); MaxHP(100); Status1(STATUS1_BURN); Speed(50);
-            MovesWithPP({MOVE_SCRATCH, 5}, {MOVE_WATER_GUN, 5}, {MOVE_LEAFAGE, 5}, {MOVE_EMBER, 0}); }
+            MP(5); Moves(MOVE_SCRATCH, MOVE_WATER_GUN, MOVE_LEAFAGE, MOVE_EMBER); }
         OPPONENT(SPECIES_WOBBUFFET) { Speed(50); }
         OPPONENT(SPECIES_WOBBUFFET) { Speed(50); }
     } WHEN {
@@ -66,10 +62,7 @@ DOUBLE_BATTLE_TEST("Lunar Dance causes the user to faint and heals the replaceme
     } THEN {
         EXPECT_EQ(playerLeft->hp, 100);
         EXPECT_EQ(playerLeft->status1, 0);
-        EXPECT_EQ(playerLeft->pp[0], 35);
-        EXPECT_EQ(playerLeft->pp[1], 25);
-        EXPECT_EQ(playerLeft->pp[2], 40);
-        EXPECT_EQ(playerLeft->pp[3], 25);
+        EXPECT_EQ(playerLeft->mp, playerLeft->maxMP); // MP system: Lunar Dance refills MP
     }
 }
 
@@ -104,7 +97,7 @@ SINGLE_BATTLE_TEST("Lunar Dance effect activates only if the switched Pokémon c
         PLAYER(SPECIES_NINJASK) { Speed(400); }
         PLAYER(SPECIES_WYNAUT) { HP(50); MaxHP(100); Speed(50); }
         PLAYER(SPECIES_WYNAUT) { Status1(STATUS1_PARALYSIS); Speed(50); }
-        PLAYER(SPECIES_WYNAUT) { MovesWithPP({MOVE_SCRATCH, 5}); Speed(50); }
+        PLAYER(SPECIES_WYNAUT) { MP(5); Moves(MOVE_SCRATCH); Speed(50); }
         OPPONENT(SPECIES_WOBBUFFET) { Speed(50); }
     } WHEN {
         TURN { MOVE(player, MOVE_LUNAR_DANCE); SEND_OUT(player, 1); }
@@ -131,7 +124,7 @@ SINGLE_BATTLE_TEST("Lunar Dance effect activates only if the switched Pokémon c
         } else if (switchTo == 3) {
             EXPECT_EQ(player->status1, 0);
         } else if (switchTo == 4) {
-            EXPECT_EQ(player->pp[0], 35);
+            EXPECT_EQ(player->mp, player->maxMP);
         }
     }
 }

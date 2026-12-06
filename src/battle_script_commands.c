@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
 #include "battle_message.h"
@@ -6094,7 +6095,7 @@ static void Cmd_trysetencore(void)
      || gLastMoves[gBattlerTarget] == MOVE_UNAVAILABLE
      || IsMoveEncoreBanned(gLastMoves[gBattlerTarget])
      || i == MAX_MON_MOVES
-     || gBattleMons[gBattlerTarget].pp[i] == 0
+     || !CanBattlerAffordMove(gBattlerTarget, i) // MP system
      || gBattleMons[gBattlerTarget].volatiles.encoredMove != MOVE_NONE
      || GetMoveEffect(gChosenMoveByBattler[gBattlerTarget]) == EFFECT_SHELL_TRAP)
     {
@@ -10907,7 +10908,10 @@ void BS_RestoreMovePp(void)
         data[moveIndex] = gBattleMons[battler].pp[moveIndex];
     }
     data[moveIndex] = gBattleMons[battler].ppBonuses;
-    BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_PP_DATA_BATTLE, 0, 5, data);
+    // MP system: restoring PP refills MP instead.
+    (void)data;
+    gBattleMons[battler].mp = gBattleMons[battler].maxMP;
+    BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_MP_BATTLE, 0, sizeof(gBattleMons[battler].mp), &gBattleMons[battler].mp);
     MarkBattlerForControllerExec(battler);
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
@@ -11149,7 +11153,7 @@ void BS_TryInstruct(void)
         {
             gBattlescriptCurrInstr = cmd->failInstr;
         }
-        else if (gBattleMons[gBattlerTarget].pp[moveIndex] == 0)
+        else if (!CanBattlerAffordMove(gBattlerTarget, moveIndex)) // MP system
         {
             gBattlescriptCurrInstr = cmd->failInstr;
         }

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -113,20 +114,18 @@ SINGLE_BATTLE_TEST("Me First can be selected under Taunt in Gen5+")
     }
 }
 
-SINGLE_BATTLE_TEST("Me First deducts power points from itself, not the copied move")
+SINGLE_BATTLE_TEST("Me First spends MP for itself, not the copied move")
 {
-    ASSUME(GetMovePP(MOVE_ME_FIRST) == 20);
-    ASSUME(GetMovePP(MOVE_POUND) == 35);
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Speed(100); Moves(MOVE_ME_FIRST); }
-        OPPONENT(SPECIES_WOBBUFFET) { Speed(50); Moves(MOVE_POUND); }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); MP(100); Moves(MOVE_ME_FIRST); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(50); MP(100); Moves(MOVE_POUND); }
     } WHEN {
         TURN { MOVE(player, MOVE_ME_FIRST); MOVE(opponent, MOVE_POUND); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ME_FIRST, player);
     } THEN {
-        EXPECT_EQ(opponent->pp[0], 34);
-        EXPECT_EQ(player->pp[0], 19);
+        EXPECT_EQ(opponent->mp, 100 - GetMoveBaseMPCost(MOVE_POUND));
+        EXPECT_EQ(player->mp, 100 - GetMoveBaseMPCost(MOVE_ME_FIRST));
     }
 }
 

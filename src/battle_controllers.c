@@ -5,6 +5,7 @@
 #include "battle_anim.h"
 #include "battle_arena.h"
 #include "battle_controllers.h"
+#include "mp.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_interface.h"
 #include "battle_message.h"
@@ -1499,6 +1500,8 @@ static u32 GetBattlerMonData(enum BattlerId battler, struct Pokemon *party, u32 
         battleMon.level = GetMonData(&party[monId], MON_DATA_LEVEL);
         battleMon.hp = GetMonData(&party[monId], MON_DATA_HP);
         battleMon.maxHP = GetMonData(&party[monId], MON_DATA_MAX_HP);
+        battleMon.mp = GetMonData(&party[monId], MON_DATA_MP);
+        battleMon.maxMP = GetMonMaxMP(&party[monId]);
         battleMon.attack = GetMonData(&party[monId], MON_DATA_ATK);
         battleMon.defense = GetMonData(&party[monId], MON_DATA_DEF);
         battleMon.speed = GetMonData(&party[monId], MON_DATA_SPEED);
@@ -1697,6 +1700,12 @@ static u32 GetBattlerMonData(enum BattlerId battler, struct Pokemon *party, u32 
         dst[1] = data16 >> 8;
         size = 2;
         break;
+    case REQUEST_MP_BATTLE:
+        data16 = GetMonData(&party[monId], MON_DATA_MP);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = 2;
+        break;
     case REQUEST_MAX_HP_BATTLE:
         data16 = GetMonData(&party[monId], MON_DATA_MAX_HP);
         dst[0] = data16;
@@ -1821,6 +1830,7 @@ static void SetBattlerMonData(enum BattlerId battler, struct Pokemon *party, u32
             SetMonData(&party[monId], MON_DATA_LEVEL, &battlePokemon->level);
             SetMonData(&party[monId], MON_DATA_HP, &battlePokemon->hp);
             SetMonData(&party[monId], MON_DATA_MAX_HP, &battlePokemon->maxHP);
+            SetMonData(&party[monId], MON_DATA_MP, &battlePokemon->mp);
             SetMonData(&party[monId], MON_DATA_ATK, &battlePokemon->attack);
             SetMonData(&party[monId], MON_DATA_DEF, &battlePokemon->defense);
             SetMonData(&party[monId], MON_DATA_SPEED, &battlePokemon->speed);
@@ -1943,6 +1953,9 @@ static void SetBattlerMonData(enum BattlerId battler, struct Pokemon *party, u32
         break;
     case REQUEST_HP_BATTLE:
         SetMonData(&party[monId], MON_DATA_HP, &gBattleResources->bufferA[battler][3]);
+        break;
+    case REQUEST_MP_BATTLE:
+        SetMonData(&party[monId], MON_DATA_MP, &gBattleResources->bufferA[battler][3]);
         break;
     case REQUEST_MAX_HP_BATTLE:
         SetMonData(&party[monId], MON_DATA_MAX_HP, &gBattleResources->bufferA[battler][3]);

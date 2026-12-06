@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "main.h"
 #include "malloc.h"
 #include "battle.h"
@@ -1141,7 +1142,7 @@ static inline void BattleAI_DoAIProcessing(struct AiThinkingStruct *aiThink, enu
 {
     do
     {
-        if (gBattleMons[battlerAtk].pp[aiThink->movesetIndex] == 0)
+        if (!CanBattlerAffordMove(battlerAtk, aiThink->movesetIndex)) // MP system
             aiThink->moveConsidered = MOVE_NONE;
         else
             aiThink->moveConsidered = gBattleMons[battlerAtk].moves[aiThink->movesetIndex];
@@ -1206,7 +1207,7 @@ void BattleAI_DoAIProcessing_PredictedSwitchin(struct AiThinkingStruct *aiThink,
     // Regular processing with new battler
     do
     {
-        if (gBattleMons[battlerAtk].pp[aiThink->movesetIndex] == 0)
+        if (!CanBattlerAffordMove(battlerAtk, aiThink->movesetIndex)) // MP system
             aiThink->moveConsidered = MOVE_NONE;
         else
             aiThink->moveConsidered = gBattleMons[battlerAtk].moves[aiThink->movesetIndex];

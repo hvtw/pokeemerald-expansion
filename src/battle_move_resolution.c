@@ -6,6 +6,7 @@
 #include "battle_ai_record.h"
 #include "battle_util.h"
 #include "battle_move_resolution.h"
+#include "mp.h"
 #include "battle_script_commands.h"
 #include "battle_stat_change.h"
 #include "battle_scripts.h"
@@ -252,7 +253,7 @@ static enum CancelerResult CancelerObedience(struct BattleCalcValues *cv)
 
 static enum CancelerResult CancelerPowerPoints(struct BattleCalcValues *cv)
 {
-    if (gBattleMons[cv->battlerAtk].pp[gCurrMovePos] == 0
+    if (!CanBattlerAffordMove(cv->battlerAtk, gCurrMovePos)
      && cv->move != MOVE_STRUGGLE
      && !gSpecialStatuses[cv->battlerAtk].dancerUsedMove
      && !gBattleMons[cv->battlerAtk].volatiles.multipleTurns)
@@ -1004,54 +1005,20 @@ static enum CancelerResult CancelerPPDeduction(struct BattleCalcValues *cv)
      || cv->move == MOVE_STRUGGLE)
         return CANCELER_RESULT_SUCCESS;
 
-    s32 ppToDeduct = 1;
-    enum MoveTarget moveTarget = GetBattlerMoveTargetType(cv->battlerAtk, cv->move);
     u32 movePosition = gCurrMovePos;
 
     if (gBattleStruct->submoveAnnouncement == SUBMOVE_SUCCESS)
         movePosition = gChosenMovePos;
 
-    if (IsSpreadMove(moveTarget)
-     || moveTarget == TARGET_ALL_BATTLERS
-     || moveTarget == TARGET_FIELD
-     || MoveForcesPressure(cv->move))
-    {
-        for (u32 i = 0; i < gBattlersCount; i++)
-        {
-            if (!IsBattlerAlly(i, cv->battlerAtk))
-                ppToDeduct += (cv->abilities[i] == ABILITY_PRESSURE);
-        }
-    }
-    else if (moveTarget != TARGET_OPPONENTS_FIELD)
-    {
-        if (cv->battlerAtk != cv->battlerDef
-         && (GetConfig(B_PRESSURE_ALLIES) < GEN_5 || !IsBattlerAlly(cv->battlerAtk, cv->battlerDef))
-         && cv->abilities[cv->battlerDef] == ABILITY_PRESSURE)
-            ppToDeduct++;
-    }
-
     // For item Metronome, echoed voice
     if (cv->move != gLastResultingMoves[cv->battlerAtk] || gBattleStruct->unableToUseMove)
         gBattleMons[cv->battlerAtk].volatiles.metronomeItemCounter = 0;
 
-    if (gBattleMons[cv->battlerAtk].pp[movePosition] > ppToDeduct)
-        gBattleMons[cv->battlerAtk].pp[movePosition] -= ppToDeduct;
-    else
-        gBattleMons[cv->battlerAtk].pp[movePosition] = 0;
+    // MP system: the move's MP cost comes out of the user's MP pool.
+    // Called moves (Metronome, Sleep Talk, ...) only cost the move that called them.
+    SpendBattlerMP(cv->battlerAtk, movePosition);
 
     gLastMoves[cv->battlerAtk] = gChosenMove;
-
-    if (MOVE_IS_PERMANENT(cv->battlerAtk, movePosition))
-    {
-        BtlController_EmitSetMonData(
-            cv->battlerAtk,
-            B_COMM_TO_CONTROLLER,
-            REQUEST_PPMOVE1_BATTLE + movePosition,
-            0,
-            sizeof(gBattleMons[cv->battlerAtk].pp[movePosition]),
-            &gBattleMons[cv->battlerAtk].pp[movePosition]);
-        MarkBattlerForControllerExec(cv->battlerAtk);
-    }
 
     if (gBattleStruct->submoveAnnouncement != SUBMOVE_NO_EFFECT)
     {

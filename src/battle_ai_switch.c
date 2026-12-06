@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "battle.h"
 #include "constants/battle_ai.h"
 #include "battle_ai_main.h"
@@ -2685,7 +2686,7 @@ u32 AI_SelectRevivalBlessingMon(enum BattlerId battler)
         for (u32 moveIndex = 0; moveIndex < MAX_MON_MOVES; moveIndex++)
         {
             enum Move aiMove = gBattleMons[battler].moves[moveIndex];
-            if (aiMove == MOVE_NONE || gBattleMons[battler].pp[moveIndex] == 0)
+            if (aiMove == MOVE_NONE || !CanBattlerAffordMove(battler, moveIndex)) // MP system
                 continue;
 
             s32 damage = AI_GetDamage(battler, opposingBattler, moveIndex, AI_SWITCHIN_ATTACKING, gAiLogicData);

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -210,19 +211,22 @@ SINGLE_BATTLE_TEST("Encore fails if target has not used any move yet")
     }
 }
 
-SINGLE_BATTLE_TEST("Encore's effect ends if the encored move runs out of PP")
+SINGLE_BATTLE_TEST("Encore's effect ends if the user can't afford the encored move")
 {
     GIVEN {
         WITH_CONFIG(B_ENCORE_TURNS, GEN_5);
-        PLAYER(SPECIES_WOBBUFFET) { Speed(1); MovesWithPP({MOVE_SCRATCH, 2}, {MOVE_CELEBRATE, 10}); }
+        ASSUME(GetMoveBaseMPCost(MOVE_EMBER) == 10);
+        ASSUME(GetMoveBaseMPCost(MOVE_CELEBRATE) == 1);
+        // Enough MP for Ember twice, then only Celebrate.
+        PLAYER(SPECIES_WOBBUFFET) { Speed(1); MP(21); Moves(MOVE_EMBER, MOVE_CELEBRATE); }
         OPPONENT(SPECIES_WOBBUFFET) { Speed(2); Moves(MOVE_ENCORE, MOVE_CELEBRATE); }
     } WHEN {
-        TURN { MOVE(player, MOVE_SCRATCH); MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(player, MOVE_EMBER); MOVE(opponent, MOVE_CELEBRATE); }
         TURN { MOVE(opponent, MOVE_ENCORE); MOVE(player, MOVE_CELEBRATE); }
         TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ENCORE, opponent);
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EMBER, player);
         MESSAGE("Wobbuffet ended its encore!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, player);
     }

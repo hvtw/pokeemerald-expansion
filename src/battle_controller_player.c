@@ -1021,6 +1021,10 @@ void HandleMoveSwitching(enum BattlerId battler)
             moveInfo->maxPP[gMoveSelectionCursor[battler]] = moveInfo->maxPP[gMultiUsePlayerCursor];
             moveInfo->maxPP[gMultiUsePlayerCursor] = i;
 
+            i = moveInfo->mpCost[gMoveSelectionCursor[battler]];
+            moveInfo->mpCost[gMoveSelectionCursor[battler]] = moveInfo->mpCost[gMultiUsePlayerCursor];
+            moveInfo->mpCost[gMultiUsePlayerCursor] = i;
+
             if (gBattleMons[battler].volatiles.mimickedMoves & (1u << gMoveSelectionCursor[battler]))
             {
                 gBattleMons[battler].volatiles.mimickedMoves &= ~(1u << gMoveSelectionCursor[battler]);
@@ -1692,7 +1696,6 @@ static void MoveSelectionDisplayPPString(enum BattlerId battler)
 
 static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
 {
-    u8 *txtPtr;
     struct ChooseMoveStruct *moveInfo;
 
     if (gBattleResources->bufferA[battler][2] == TRUE) // check if we didn't want to display PP number
@@ -1700,9 +1703,8 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
 
     SetPPNumbersPaletteInMoveSelection(battler);
     moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-    txtPtr = ConvertIntToDecimalStringN(gDisplayedStringBattle, moveInfo->currentPP[gMoveSelectionCursor[battler]], STR_CONV_MODE_RIGHT_ALIGN, 2);
-    *(txtPtr)++ = CHAR_SLASH;
-    ConvertIntToDecimalStringN(txtPtr, moveInfo->maxPP[gMoveSelectionCursor[battler]], STR_CONV_MODE_RIGHT_ALIGN, 2);
+    // MP system: show the move's MP cost instead of its PP.
+    ConvertIntToDecimalStringN(gDisplayedStringBattle, moveInfo->mpCost[gMoveSelectionCursor[battler]], STR_CONV_MODE_RIGHT_ALIGN, 5);
 
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }

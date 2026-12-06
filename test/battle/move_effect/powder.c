@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -27,10 +28,10 @@ SINGLE_BATTLE_TEST("Powder blocks the target's Fire type moves and deals 25% of 
     }
 }
 
-SINGLE_BATTLE_TEST("Powder blocks the target's Fire type moves and consumes PP")
+SINGLE_BATTLE_TEST("Powder blocks the target's Fire type moves and consumes MP")
 {
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Moves(MOVE_EMBER); }
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_EMBER); }
         OPPONENT(SPECIES_VIVILLON);
     } WHEN {
         TURN { MOVE(opponent, MOVE_POWDER); MOVE(player, MOVE_EMBER); }
@@ -41,7 +42,7 @@ SINGLE_BATTLE_TEST("Powder blocks the target's Fire type moves and consumes PP")
             HP_BAR(opponent);
         }
     } THEN {
-        EXPECT_EQ(player->pp[0], GetMovePP(MOVE_EMBER) - 1);
+        EXPECT_EQ(player->mp, 100 - GetMoveBaseMPCost(MOVE_EMBER));
     }
 }
 

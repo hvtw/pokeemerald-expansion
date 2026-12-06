@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -184,7 +185,7 @@ SINGLE_BATTLE_TEST("Focus Punch activates when the user's Substitute is hit")
     }
 }
 
-SINGLE_BATTLE_TEST("Focus Punch uses PP when losing focus (Gen 3-4)")
+SINGLE_BATTLE_TEST("Focus Punch uses MP when losing focus (Gen 3-4)")
 {
     enum Move move;
     bool32 activate;
@@ -192,7 +193,7 @@ SINGLE_BATTLE_TEST("Focus Punch uses PP when losing focus (Gen 3-4)")
     PARAMETRIZE { move = MOVE_LEER; activate = TRUE; }
     GIVEN {
         WITH_CONFIG(B_FOCUS_PUNCH_FAILURE, GEN_3);
-        PLAYER(SPECIES_WOBBUFFET) {MovesWithPP({MOVE_FOCUS_PUNCH, 1});};
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_FOCUS_PUNCH); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_FOCUS_PUNCH); MOVE(opponent, move); }
@@ -205,11 +206,11 @@ SINGLE_BATTLE_TEST("Focus Punch uses PP when losing focus (Gen 3-4)")
         else
             NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_FOCUS_PUNCH, player);
     } THEN {
-        EXPECT_EQ(player->pp[0], 0);
+        EXPECT_EQ(player->mp, 100 - GetMoveBaseMPCost(MOVE_FOCUS_PUNCH));
     }
 }
 
-SINGLE_BATTLE_TEST("Focus Punch doesn't use PP when losing focus (Gen 5+)")
+SINGLE_BATTLE_TEST("Focus Punch doesn't use MP when losing focus (Gen 5+)")
 {
     enum Move move;
     bool32 activate;
@@ -217,7 +218,7 @@ SINGLE_BATTLE_TEST("Focus Punch doesn't use PP when losing focus (Gen 5+)")
     PARAMETRIZE { move = MOVE_LEER; activate = TRUE; }
     GIVEN {
         WITH_CONFIG(B_FOCUS_PUNCH_FAILURE, GEN_5);
-        PLAYER(SPECIES_WOBBUFFET) {MovesWithPP({MOVE_FOCUS_PUNCH, 1});};
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_FOCUS_PUNCH); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_FOCUS_PUNCH); MOVE(opponent, move); }
@@ -231,9 +232,9 @@ SINGLE_BATTLE_TEST("Focus Punch doesn't use PP when losing focus (Gen 5+)")
             NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_FOCUS_PUNCH, player);
     } THEN {
         if (activate)
-            EXPECT_EQ(player->pp[0], 0);
+            EXPECT_EQ(player->mp, 100 - GetMoveBaseMPCost(MOVE_FOCUS_PUNCH));
         else
-            EXPECT_EQ(player->pp[0], 1);
+            EXPECT_EQ(player->mp, 100);
     }
 }
 
@@ -242,7 +243,7 @@ SINGLE_BATTLE_TEST("Focus Punch failing occurs after flinching (Gen 3-4)")
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_FAKE_OUT, MOVE_EFFECT_FLINCH) == TRUE);
         WITH_CONFIG(B_FOCUS_PUNCH_FAILURE, GEN_3);
-        PLAYER(SPECIES_WOBBUFFET) {MovesWithPP({MOVE_FOCUS_PUNCH, 1});};
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_FOCUS_PUNCH); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_FOCUS_PUNCH); MOVE(opponent, MOVE_FAKE_OUT); }
@@ -260,7 +261,7 @@ SINGLE_BATTLE_TEST("Focus Punch failing occurs before flinching (Gen 5+)")
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_FAKE_OUT, MOVE_EFFECT_FLINCH) == TRUE);
         WITH_CONFIG(B_FOCUS_PUNCH_FAILURE, GEN_5);
-        PLAYER(SPECIES_WOBBUFFET) {MovesWithPP({MOVE_FOCUS_PUNCH, 1});};
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_FOCUS_PUNCH); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_FOCUS_PUNCH); MOVE(opponent, MOVE_FAKE_OUT); }

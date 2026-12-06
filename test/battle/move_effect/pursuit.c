@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -553,12 +554,12 @@ DOUBLE_BATTLE_TEST("Pursuited mon correctly switches out after it got hit and ac
     }
 }
 
-// Checked so that Pursuit has only 1 PP and it forces the player to use Struggle.
+// Checked so that the user only has MP for Pursuit once and it forces the player to use Struggle.
 SINGLE_BATTLE_TEST("Pursuit becomes a locked move after being used on switch-out while holding a Choice Item")
 {
     GIVEN {
         ASSUME(gItemsInfo[ITEM_CHOICE_BAND].holdEffect == HOLD_EFFECT_CHOICE_BAND);
-        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_CHOICE_BAND); MovesWithPP({MOVE_PURSUIT, 1}, {MOVE_CELEBRATE, 10}, {MOVE_WATER_GUN, 10}, {MOVE_SCRATCH, 10}); }
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_CHOICE_BAND); MP(GetMoveBaseMPCost(MOVE_PURSUIT)); Moves(MOVE_PURSUIT, MOVE_CELEBRATE, MOVE_WATER_GUN, MOVE_SCRATCH); }
         OPPONENT(SPECIES_WYNAUT);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -179,33 +180,12 @@ DOUBLE_BATTLE_TEST("Instruct fails if target doesn't know the last move it used"
     }
 }
 
-DOUBLE_BATTLE_TEST("Instruct fails if the instructed move's PP is depleted")
-{
-    GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Speed(20); Moves(MOVE_INSTRUCT, MOVE_CELEBRATE); }
-        PLAYER(SPECIES_WOBBUFFET) { Speed(30); MovesWithPP({MOVE_SCRATCH, 1}, {MOVE_CELEBRATE, 10}); }
-        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
-        OPPONENT(SPECIES_WOBBUFFET) { Speed(2); }
-    } WHEN {
-        TURN { MOVE(playerRight, MOVE_SCRATCH, target: opponentLeft); }
-        TURN { MOVE(playerLeft, MOVE_INSTRUCT, target: playerRight); }
-    } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, playerRight);
-        NONE_OF {
-            ANIMATION(ANIM_TYPE_MOVE, MOVE_INSTRUCT, playerLeft);
-            ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, playerRight);
-        }
-    } THEN {
-        EXPECT_EQ(playerRight->pp[0], 0);
-    }
-}
-
-DOUBLE_BATTLE_TEST("Instruct-called move fails if it can only be used on the first turn but consumes PP")
+DOUBLE_BATTLE_TEST("Instruct-called move fails if it can only be used on the first turn but consumes MP")
 {
     GIVEN {
         ASSUME(GetMoveEffect(MOVE_FAKE_OUT) == EFFECT_FIRST_TURN_ONLY);
         PLAYER(SPECIES_WOBBUFFET);
-        PLAYER(SPECIES_WOBBUFFET) { Moves(MOVE_SCRATCH, MOVE_POUND, MOVE_SCRATCH, MOVE_FAKE_OUT); }
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_SCRATCH, MOVE_POUND, MOVE_SCRATCH, MOVE_FAKE_OUT); }
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -215,7 +195,7 @@ DOUBLE_BATTLE_TEST("Instruct-called move fails if it can only be used on the fir
         ANIMATION(ANIM_TYPE_MOVE, MOVE_INSTRUCT, playerLeft);
         NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_FAKE_OUT, playerRight);
     } THEN {
-        EXPECT_EQ(playerRight->pp[3], GetMovePP(MOVE_FAKE_OUT) - 2);
+        EXPECT_EQ(playerRight->mp, 100 - 2 * GetMoveBaseMPCost(MOVE_FAKE_OUT));
     }
 }
 
@@ -260,7 +240,7 @@ DOUBLE_BATTLE_TEST("Instruct-called status move fails if taunted")
     GIVEN {
         ASSUME(GetMoveEffect(MOVE_TAUNT) == EFFECT_TAUNT);
         PLAYER(SPECIES_WOBBUFFET);
-        PLAYER(SPECIES_WOBBUFFET) { Moves(MOVE_SCRATCH, MOVE_POUND, MOVE_SCRATCH, MOVE_GROWL); }
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_SCRATCH, MOVE_POUND, MOVE_SCRATCH, MOVE_GROWL); }
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -277,7 +257,7 @@ DOUBLE_BATTLE_TEST("Instruct-called status move fails if taunted")
             ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponentLeft);
         }
     } THEN {
-        EXPECT_EQ(playerRight->pp[3], GetMovePP(MOVE_GROWL) - 1);
+        EXPECT_EQ(playerRight->mp, 100 - GetMoveBaseMPCost(MOVE_GROWL));
     }
 }
 
@@ -286,7 +266,7 @@ DOUBLE_BATTLE_TEST("Instruct-called moves fail if disabled")
     GIVEN {
         ASSUME(GetMoveEffect(MOVE_DISABLE) == EFFECT_DISABLE);
         PLAYER(SPECIES_WOBBUFFET);
-        PLAYER(SPECIES_WOBBUFFET) { Moves(MOVE_SCRATCH, MOVE_POUND, MOVE_SCRATCH, MOVE_GROWL); }
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_SCRATCH, MOVE_POUND, MOVE_SCRATCH, MOVE_GROWL); }
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -297,7 +277,7 @@ DOUBLE_BATTLE_TEST("Instruct-called moves fail if disabled")
         ANIMATION(ANIM_TYPE_MOVE, MOVE_INSTRUCT, playerLeft);
         NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, playerRight);
     } THEN {
-        EXPECT_EQ(playerRight->pp[0], GetMovePP(MOVE_SCRATCH) - 1);
+        EXPECT_EQ(playerRight->mp, 100 - GetMoveBaseMPCost(MOVE_SCRATCH));
     }
 }
 

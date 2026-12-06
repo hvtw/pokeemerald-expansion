@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -82,19 +83,21 @@ DOUBLE_BATTLE_TEST("A Pokémon that receives an Assault Vest through Trick or Sw
     }
 }
 
-SINGLE_BATTLE_TEST("Assault Vest forces Struggle after the holder exhausts its only damaging move")
+SINGLE_BATTLE_TEST("Assault Vest forces Struggle when the holder can't afford its only damaging move")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) {
             Item(ITEM_ASSAULT_VEST);
-            MovesWithPP({MOVE_SCRATCH, 1}, {MOVE_CELEBRATE, 10}, {MOVE_GROWL, 10}, {MOVE_SPLASH, 10});
+            // Enough MP for Ember once; the status moves stay affordable but the vest blocks them.
+            MP(15);
+            Moves(MOVE_EMBER, MOVE_CELEBRATE, MOVE_GROWL, MOVE_SPLASH);
         }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
-        TURN { MOVE(player, MOVE_SCRATCH); }
+        TURN { MOVE(player, MOVE_EMBER); }
         TURN { FORCED_MOVE(player); }
     } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EMBER, player);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_STRUGGLE, player);
     }
 }

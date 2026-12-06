@@ -1,6 +1,7 @@
 #include "global.h"
 #include "malloc.h"
 #include "apprentice.h"
+#include "mp.h"
 #include "battle.h"
 #include "battle_ai_util.h"
 #include "battle_anim.h"
@@ -1019,6 +1020,9 @@ void CreateBoxMon(struct BoxPokemon *boxMon, enum Species species, u8 level, u32
     //using gen 3-4 ability formula, it was changed in later gens
     if (GetSpeciesAbility(species, 1))
         SetBoxMonData(boxMon, MON_DATA_ABILITY_NUM, &value);
+
+    value = GetMaxMP(level, 0);
+    SetBoxMonData(boxMon, MON_DATA_MP, &value);
 }
 
 static bool32 IsValidGender(u32 gender)
@@ -1385,6 +1389,8 @@ void CalculateMonStatsCont(struct Pokemon *mon, bool32 updateSpeedStat)
     u8 friendship = GetMonData(mon, MON_DATA_FRIENDSHIP);
     s32 level = GetLevelFromMonExp(mon);
     s32 newMaxHP;
+    s32 oldMaxMP = GetMonMaxMP(mon);
+    s32 newMaxMP, currentMP;
 
     u8 nature = GetMonData(mon, MON_DATA_HIDDEN_NATURE);
 
@@ -1438,6 +1444,15 @@ void CalculateMonStatsCont(struct Pokemon *mon, bool32 updateSpeedStat)
     if (gBattleScripting.levelUpHP == 0)
         gBattleScripting.levelUpHP = 1;
     SetMonData(mon, MON_DATA_MAX_HP, &newMaxHP);
+
+    // Like HP, current MP goes up by however much max MP went up.
+    newMaxMP = GetMonMaxMP(mon);
+    currentMP = GetMonData(mon, MON_DATA_MP);
+    if (newMaxMP > oldMaxMP)
+        currentMP += newMaxMP - oldMaxMP;
+    if (currentMP > newMaxMP)
+        currentMP = newMaxMP;
+    SetMonData(mon, MON_DATA_MP, &currentMP);
 
     // Since a Pokémon's maxHP data could either not have
     // been initialized at this point or this Pokémon is
@@ -2140,17 +2155,25 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_MOVE4:
             retVal = GetSubstruct1(boxMon)->move4;
             break;
+        // MP system: moves no longer have their own PP, so a move's PP always reads as full.
+        // Spending and restoring happens on MON_DATA_MP instead (see src/mp.c).
         case MON_DATA_PP1:
-            retVal = GetSubstruct1(boxMon)->pp1;
+            retVal = CalculatePPWithBonus(GetSubstruct1(boxMon)->move1, GetSubstruct0(boxMon)->ppBonuses, 0);
             break;
         case MON_DATA_PP2:
-            retVal = GetSubstruct1(boxMon)->pp2;
+            retVal = CalculatePPWithBonus(GetSubstruct1(boxMon)->move2, GetSubstruct0(boxMon)->ppBonuses, 1);
             break;
         case MON_DATA_PP3:
-            retVal = GetSubstruct1(boxMon)->pp3;
+            retVal = CalculatePPWithBonus(GetSubstruct1(boxMon)->move3, GetSubstruct0(boxMon)->ppBonuses, 2);
             break;
         case MON_DATA_PP4:
-            retVal = GetSubstruct1(boxMon)->pp4;
+            retVal = CalculatePPWithBonus(GetSubstruct1(boxMon)->move4, GetSubstruct0(boxMon)->ppBonuses, 3);
+            break;
+        case MON_DATA_MP:
+            retVal = GetSubstruct1(boxMon)->mp;
+            break;
+        case MON_DATA_MP_UPS:
+            retVal = GetSubstruct1(boxMon)->mpUps;
             break;
         case MON_DATA_HP_EV:
             retVal = GetSubstruct2(boxMon)->hpEV;
@@ -2655,17 +2678,17 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         case MON_DATA_MOVE4:
             SET16(GetSubstruct1(boxMon)->move4);
             break;
+        // MP system: per-move PP is not stored, so writes to it are ignored.
         case MON_DATA_PP1:
-            SET8(GetSubstruct1(boxMon)->pp1);
-            break;
         case MON_DATA_PP2:
-            SET8(GetSubstruct1(boxMon)->pp2);
-            break;
         case MON_DATA_PP3:
-            SET8(GetSubstruct1(boxMon)->pp3);
-            break;
         case MON_DATA_PP4:
-            SET8(GetSubstruct1(boxMon)->pp4);
+            break;
+        case MON_DATA_MP:
+            SET16(GetSubstruct1(boxMon)->mp);
+            break;
+        case MON_DATA_MP_UPS:
+            SET8(GetSubstruct1(boxMon)->mpUps);
             break;
         case MON_DATA_HP_EV:
             SET8(GetSubstruct2(boxMon)->hpEV);
@@ -3390,6 +3413,8 @@ void PokemonToBattleMon(struct Pokemon *src, struct BattlePokemon *dst)
     dst->level = GetMonData(src, MON_DATA_LEVEL);
     dst->hp = GetMonData(src, MON_DATA_HP);
     dst->maxHP = GetMonData(src, MON_DATA_MAX_HP);
+    dst->mp = GetMonData(src, MON_DATA_MP);
+    dst->maxMP = GetMonMaxMP(src);
     dst->attack = GetMonData(src, MON_DATA_ATK);
     dst->defense = GetMonData(src, MON_DATA_DEF);
     dst->speed = GetMonData(src, MON_DATA_SPEED);
@@ -5340,9 +5365,12 @@ void MonRestorePP(struct Pokemon *mon)
     BoxMonRestorePP(&mon->box);
 }
 
+// MP system: restoring a Pokémon's PP (Pokémon Center, healing items, etc.) now refills its MP.
 void BoxMonRestorePP(struct BoxPokemon *boxMon)
 {
     int i;
+
+    BoxMonRestoreMP(boxMon);
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {

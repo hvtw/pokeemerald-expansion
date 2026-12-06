@@ -1,0 +1,117 @@
+#include "global.h"
+#include "battle.h"
+#include "battle_controllers.h"
+#include "mp.h"
+#include "pokemon.h"
+#include "constants/moves.h"
+
+// MP system.
+//
+// Instead of each move having its own PP, every Pokémon has one MP pool.
+// Max MP is level * MP_PER_LEVEL, raised by MP_UP_PERCENT per MP Up used.
+// Moves cost MP: moves that used to have lots of PP are cheap and moves that
+// had little PP are expensive, so the cost is worked out from the move's
+// original PP value. Very powerful moves have hand-set costs below.
+
+u32 GetMaxMP(u32 level, u32 mpUps)
+{
+    u32 baseMaxMP = level * MP_PER_LEVEL;
+
+    if (mpUps > MAX_MP_UPS)
+        mpUps = MAX_MP_UPS;
+    return baseMaxMP + (baseMaxMP * MP_UP_PERCENT * mpUps) / 100;
+}
+
+u32 GetMonMaxMP(struct Pokemon *mon)
+{
+    return GetMaxMP(GetMonData(mon, MON_DATA_LEVEL), GetMonData(mon, MON_DATA_MP_UPS));
+}
+
+u32 GetBoxMonMaxMP(struct BoxPokemon *boxMon)
+{
+    return GetMaxMP(GetLevelFromBoxMonExp(boxMon), GetBoxMonData(boxMon, MON_DATA_MP_UPS));
+}
+
+void BoxMonRestoreMP(struct BoxPokemon *boxMon)
+{
+    u32 maxMP = GetBoxMonMaxMP(boxMon);
+    SetBoxMonData(boxMon, MON_DATA_MP, &maxMP);
+}
+
+// Moves whose cost is set by hand instead of worked out from their PP.
+static u32 GetMPCostOverride(enum Move move)
+{
+    switch (move)
+    {
+    case MOVE_HYPER_BEAM:
+    case MOVE_BLAST_BURN:
+    case MOVE_HYDRO_CANNON:
+    case MOVE_FRENZY_PLANT:
+    case MOVE_EXPLOSION:
+    case MOVE_SELF_DESTRUCT:
+    case MOVE_ERUPTION:
+    case MOVE_WATER_SPOUT:
+    case MOVE_FOCUS_PUNCH:
+        return 100;
+    case MOVE_SKY_ATTACK:
+    case MOVE_PSYCHO_BOOST:
+    case MOVE_OVERHEAT:
+        return 60;
+    default:
+        return 0;
+    }
+}
+
+u32 GetMoveBaseMPCost(enum Move move)
+{
+    u32 cost, pp;
+
+    if (move == MOVE_NONE || move == MOVE_STRUGGLE)
+        return 0;
+
+    cost = GetMPCostOverride(move);
+    if (cost != 0)
+        return cost;
+
+    pp = GetMovePP(move);
+    if (pp >= MP_COST_FROM_PP_BASE)
+        return 1;
+    return MP_COST_FROM_PP_BASE - pp;
+}
+
+// Each PP Up applied to the move's slot cuts its cost by PP_UP_COST_REDUCTION_PERCENT.
+u32 GetMoveMPCost(enum Move move, u8 ppBonuses, u32 moveIndex)
+{
+    u32 cost = GetMoveBaseMPCost(move);
+    u32 ppUps = (ppBonuses & gPPUpGetMask[moveIndex]) >> (2 * moveIndex);
+
+    if (cost == 0)
+        return 0;
+    cost -= (cost * PP_UP_COST_REDUCTION_PERCENT * ppUps) / 100;
+    if (cost == 0)
+        cost = 1;
+    return cost;
+}
+
+u32 GetBattlerMoveMPCost(enum BattlerId battler, u32 moveIndex)
+{
+    return GetMoveMPCost(gBattleMons[battler].moves[moveIndex], gBattleMons[battler].ppBonuses, moveIndex);
+}
+
+bool32 CanBattlerAffordMove(enum BattlerId battler, u32 moveIndex)
+{
+    return gBattleMons[battler].mp >= GetBattlerMoveMPCost(battler, moveIndex);
+}
+
+void SpendBattlerMP(enum BattlerId battler, u32 moveIndex)
+{
+    u32 cost = GetBattlerMoveMPCost(battler, moveIndex);
+
+    if (gBattleMons[battler].mp > cost)
+        gBattleMons[battler].mp -= cost;
+    else
+        gBattleMons[battler].mp = 0;
+
+    BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_MP_BATTLE, 0, sizeof(gBattleMons[battler].mp), &gBattleMons[battler].mp);
+    MarkBattlerForControllerExec(battler);
+}

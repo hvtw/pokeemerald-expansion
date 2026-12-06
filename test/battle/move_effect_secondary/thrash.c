@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -26,7 +27,7 @@ SINGLE_BATTLE_TEST("Thrash lasts for 2 or 3 turns")
 SINGLE_BATTLE_TEST("Thrash confuses the user after it finishes")
 {
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { MovesWithPP({MOVE_THRASH, 10}); }
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_THRASH); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_THRASH); }
@@ -38,8 +39,8 @@ SINGLE_BATTLE_TEST("Thrash confuses the user after it finishes")
         ANIMATION(ANIM_TYPE_MOVE, MOVE_THRASH, player);
         ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, player);
     } THEN {
-        // Check that PP has been consumed correctly
-        EXPECT_EQ(player->pp[0], 9);
+        // Check that MP was only spent on the first turn
+        EXPECT_EQ(player->mp, 100 - GetMoveBaseMPCost(MOVE_THRASH));
     }
 }
 
@@ -121,7 +122,7 @@ SINGLE_BATTLE_TEST("Petal Dance does not lock mons that copy the move with Dance
 SINGLE_BATTLE_TEST("Thrash confuses the user after it finishes even if move failed")
 {
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { MovesWithPP({MOVE_THRASH, 10}); }
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_THRASH); }
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_GASTLY);
     } WHEN {
@@ -134,8 +135,8 @@ SINGLE_BATTLE_TEST("Thrash confuses the user after it finishes even if move fail
         NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_THRASH, player);
         ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, player);
     } THEN {
-        // Check that PP has been consumed correctly
-        EXPECT_EQ(player->pp[0], 9);
+        // Check that MP was only spent on the first turn
+        EXPECT_EQ(player->mp, 100 - GetMoveBaseMPCost(MOVE_THRASH));
     }
 }
 

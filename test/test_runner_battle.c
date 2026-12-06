@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "mp.h"
 #include "battle_ai_util.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
@@ -2470,6 +2471,13 @@ void ClosePokemon(u32 sourceLine)
         }
     }
     UpdateMonPersonality(&DATA.currentMon->box, GenerateNature(DATA.nature, DATA.gender % NUM_NATURES) | DATA.gender);
+    // MP system: unless a test sets MP() itself, give the Pokémon far more MP than it needs, so tests of
+    // other mechanics (often using low-level Pokémon) are never affected by MP costs.
+    if (!(DATA.explicitMP[DATA.battlerParty] & (1 << DATA.currentPartyIndex)))
+    {
+        data = TEST_DEFAULT_MP;
+        SetMonData(DATA.currentMon, MON_DATA_MP, &data);
+    }
     data = DATA.isShiny;
     SetMonData(DATA.currentMon, MON_DATA_IS_SHINY, &data);
     DATA.currentMon = NULL;
@@ -2566,6 +2574,14 @@ void HP_(u32 sourceLine, u32 hp)
     if (hp > GetMonData(DATA.currentMon, MON_DATA_MAX_HP))
         SetMonData(DATA.currentMon, MON_DATA_MAX_HP, &hp);
     SetMonData(DATA.currentMon, MON_DATA_HP, &hp);
+}
+
+void MP_(u32 sourceLine, u32 mp)
+{
+    INVALID_IF(!DATA.currentMon, "MP outside of PLAYER/OPPONENT");
+    INVALID_IF(mp > GetMonMaxMP(DATA.currentMon), "Illegal MP: %d is above max MP %d", mp, GetMonMaxMP(DATA.currentMon));
+    SetMonData(DATA.currentMon, MON_DATA_MP, &mp);
+    DATA.explicitMP[DATA.battlerParty] |= 1 << DATA.currentPartyIndex;
 }
 
 void Attack_(u32 sourceLine, u32 attack)

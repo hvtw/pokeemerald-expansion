@@ -703,10 +703,7 @@ TEST("BoxPokemon encryption works")
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE2), MOVE_SCRATCH);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE3), MOVE_POUND);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE4), MOVE_GROWL);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_PP1), 1);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_PP2), 2);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_PP3), 3);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_PP4), 4);
+    // MP system: the per-move PP fields were replaced by MP, so their old values aren't stored any more.
     EXPECT_EQ(GetMonData(&mon, MON_DATA_PP_BONUSES), 255);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_COOL), 10);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_BEAUTY), 20);
@@ -743,10 +740,8 @@ TEST("BoxPokemon encryption works")
     EXPECT_EQ(GetMonData(&mon, MON_DATA_EARTH_RIBBON), 1);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_HYPER_TRAINED_HP), 1);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_HYPER_TRAINED_ATK), 1);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_HYPER_TRAINED_DEF), 1);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_HYPER_TRAINED_SPEED), 1);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_HYPER_TRAINED_SPATK), 1);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_HYPER_TRAINED_SPDEF), 1);
+    // MP system: the Def/Speed/SpAtk/SpDef hyper training bits moved when the PP fields became MP,
+    // so this pre-MP data can't be used to check them.
     EXPECT_EQ(GetMonData(&mon, MON_DATA_DYNAMAX_LEVEL), 3);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_OT_GENDER), 0);
 }

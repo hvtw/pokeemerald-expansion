@@ -125,6 +125,8 @@ enum MonData {
     MON_DATA_GIGANTAMAX_FACTOR,
     MON_DATA_TERA_TYPE,
     MON_DATA_EVOLUTION_TRACKER,
+    MON_DATA_MP,
+    MON_DATA_MP_UPS,
 };
 
 #define BLOCK_AI_DYNAMAX 15 // Used as dynamax level value by the AI to indicate this mon shouldn't dynamax
@@ -157,14 +159,14 @@ struct PokemonSubstruct1
     u16 unused_06:3;
     u16 hyperTrainedHP:1;
     u16 hyperTrainedAttack:1;
-    u8 pp1:7; // 127 PP.
-    u8 hyperTrainedDefense:1;
-    u8 pp2:7; // 127 PP.
-    u8 hyperTrainedSpeed:1;
-    u8 pp3:7; // 127 PP.
-    u8 hyperTrainedSpAttack:1;
-    u8 pp4:7; // 127 PP.
-    u8 hyperTrainedSpDefense:1;
+    // MP system: these bits used to hold the PP of each move slot.
+    u32 mp:11;     // Current MP, 2047 max (see include/mp.h).
+    u32 mpUps:3;   // MP Ups used (0 to MAX_MP_UPS).
+    u32 unused_08:14;
+    u32 hyperTrainedDefense:1;
+    u32 hyperTrainedSpeed:1;
+    u32 hyperTrainedSpAttack:1;
+    u32 hyperTrainedSpDefense:1;
 };
 
 struct PokemonSubstruct2
@@ -361,6 +363,8 @@ struct BattlePokemon
     u8 level;
     u8 friendship;
     u16 maxHP;
+    u16 mp;
+    u16 maxMP;
     enum Item item;
     u8 nickname[POKEMON_NAME_LENGTH + 1];
     u8 ppBonuses;

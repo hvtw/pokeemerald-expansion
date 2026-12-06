@@ -322,6 +322,7 @@
  * - Ability(ability)
  * - Level(level)
  * - MaxHP(n), HP(n), Attack(n), Defense(n), SpAttack(n), SpDefense(n)
+ * - MP(n) sets the Pokémon's current MP (MP system, see include/mp.h)
  * - Speed(n)
  * - Item(item)
  * - Moves(moves...)
@@ -782,6 +783,7 @@ struct BattleTestData
     u8 stack[BATTLE_TEST_STACK_SIZE];
     u8 partySizes[MAX_BATTLE_TRAINERS];
     u8 explicitMoves[MAX_BATTLE_TRAINERS];
+    u8 explicitMP[MAX_BATTLE_TRAINERS]; // MP system
     bool8 hasExplicitSpeeds;
     u8 explicitSpeeds[MAX_BATTLE_TRAINERS];
     u32 slowerThan[MAX_BATTLE_TRAINERS][PARTY_SIZE];
@@ -1038,6 +1040,7 @@ struct moveWithPP {
 #define Level(level) Level_(__LINE__, level)
 #define MaxHP(maxHP) MaxHP_(__LINE__, maxHP)
 #define HP(hp) HP_(__LINE__, hp)
+#define MP(mp) MP_(__LINE__, mp)
 #define Attack(attack) Attack_(__LINE__, attack)
 #define Defense(defense) Defense_(__LINE__, defense)
 #define SpAttack(spAttack) SpAttack_(__LINE__, spAttack)
@@ -1082,6 +1085,7 @@ void Ability_(u32 sourceLine, enum Ability ability);
 void Level_(u32 sourceLine, u32 level);
 void MaxHP_(u32 sourceLine, u32 maxHP);
 void HP_(u32 sourceLine, u32 hp);
+void MP_(u32 sourceLine, u32 mp);
 void Attack_(u32 sourceLine, u32 attack);
 void Defense_(u32 sourceLine, u32 defense);
 void SpAttack_(u32 sourceLine, u32 spAttack);

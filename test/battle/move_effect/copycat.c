@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 TO_DO_BATTLE_TEST("Copycat causes the user to use the last move used in battle");
@@ -26,19 +27,17 @@ ASSUMPTIONS
     ASSUME(GetMoveEffect(MOVE_COPYCAT) == EFFECT_COPYCAT);
 }
 
-SINGLE_BATTLE_TEST("Copycat deducts power points from itself, not the copied move")
+SINGLE_BATTLE_TEST("Copycat spends MP for itself, not the copied move")
 {
-    ASSUME(GetMovePP(MOVE_COPYCAT) == 20);
-    ASSUME(GetMovePP(MOVE_POUND) == 35);
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Moves(MOVE_COPYCAT); }
-        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_POUND); }
+        PLAYER(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_COPYCAT); }
+        OPPONENT(SPECIES_WOBBUFFET) { MP(100); Moves(MOVE_POUND); }
     } WHEN {
         TURN { MOVE(opponent, MOVE_POUND); MOVE(player, MOVE_COPYCAT); }
     } SCENE {
     } THEN {
-        EXPECT_EQ(opponent->pp[0], 34);
-        EXPECT_EQ(player->pp[0], 19);
+        EXPECT_EQ(opponent->mp, 100 - GetMoveBaseMPCost(MOVE_POUND));
+        EXPECT_EQ(player->mp, 100 - GetMoveBaseMPCost(MOVE_COPYCAT));
     }
 }
 

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
 #include "battle_setup.h"
@@ -818,7 +819,7 @@ static bool32 HandleEndTurnEncore(enum BattlerId battler)
             gBattleMons[battler].volatiles.encoreTimer = 0;
         }
         else if (--gBattleMons[battler].volatiles.encoreTimer == 0
-         || gBattleMons[battler].pp[gBattleMons[battler].volatiles.encoredMovePos] == 0)
+         || !CanBattlerAffordMove(battler, gBattleMons[battler].volatiles.encoredMovePos)) // MP system
         {
             gBattleMons[battler].volatiles.encoredMove = 0;
             gBattleMons[battler].volatiles.encoreTimer = 0;
