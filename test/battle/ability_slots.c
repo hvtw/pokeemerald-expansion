@@ -108,3 +108,21 @@ SINGLE_BATTLE_TEST("Ability slots: the jumpifability script check sees every slo
         EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
     }
 }
+
+SINGLE_BATTLE_TEST("Ability slots: Trace in slot II names Trace in its pop-up and replaces only its own slot (Ralts)")
+{
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_RALTS, 0) == ABILITY_TELEPATHY);
+        ASSUME(GetSpeciesAbility(SPECIES_RALTS, 1) == ABILITY_TRACE);
+        PLAYER(SPECIES_RALTS);
+        OPPONENT(SPECIES_TORCHIC) { Ability(ABILITY_BLAZE); }
+    } WHEN {
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_TRACE);
+        MESSAGE("It traced the opposing Torchic's Blaze!");
+    } THEN {
+        EXPECT_EQ(player->abilities[0], ABILITY_TELEPATHY);
+        EXPECT_EQ(player->abilities[1], ABILITY_BLAZE);
+    }
+}

@@ -115,6 +115,58 @@ bool32 BattlerHasAnyAbility(enum BattlerId battler, const enum Ability *abilitie
     return FALSE;
 }
 
+void SetBattlerAbilityInSlot(enum BattlerId battler, u32 slot, enum Ability ability)
+{
+    gBattleMons[battler].abilities[slot] = ability;
+    MarkBattlerAbilitySlotChanged(battler, slot);
+}
+
+void MarkBattlerAbilitySlotChanged(enum BattlerId battler, u32 slot)
+{
+    gBattleStruct->changedAbilitySlots[battler] |= (1u << slot);
+}
+
+u32 GetBattlerAbilitySlot(enum BattlerId battler, enum Ability ability)
+{
+    for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+    {
+        if (ability != ABILITY_NONE && gBattleMons[battler].abilities[i] == ability)
+            return i;
+    }
+    return NUM_ABILITY_SLOTS;
+}
+
+enum Ability GetBattlerAbilityForPopUp(enum BattlerId battler)
+{
+    if (GetBattlerAbilitySlot(battler, gLastUsedAbility) != NUM_ABILITY_SLOTS)
+        return gLastUsedAbility;
+    for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+    {
+        if (gBattleMons[battler].abilities[i] != ABILITY_NONE)
+            return gBattleMons[battler].abilities[i];
+    }
+    return ABILITY_NONE;
+}
+
+bool32 GetMonAbilitiesInBattle(u32 personality, enum Ability *abilities)
+{
+    if (!gMain.inBattle)
+        return FALSE;
+
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (GetBattlerSide(battler) != B_SIDE_PLAYER
+         || gBattleStruct->battlerState[battler].notOnField
+         || gBattleMons[battler].hp == 0
+         || gBattleMons[battler].personality != personality)
+            continue;
+        for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+            abilities[i] = gBattleMons[battler].abilities[i];
+        return TRUE;
+    }
+    return FALSE;
+}
+
 enum Ability GetAbilityForSlot(enum BattlerId battler, enum Ability firstAbility, u32 slot)
 {
     enum Ability ability;
@@ -172,4 +224,5 @@ void ResetAbilitySlotTriggers(enum BattlerId battler)
 {
     for (u32 i = 0; i < ABILITYEFFECT_COUNT; i++)
         gBattleStruct->abilitySlotsDone[battler][i] = 0;
+    gBattleStruct->changedAbilitySlots[battler] = 0;
 }

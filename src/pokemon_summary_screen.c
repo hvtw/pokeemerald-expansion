@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "line_break.h"
 #include "main.h"
 #include "battle.h"
@@ -3544,9 +3545,13 @@ static const u8 sText_AbilityMemoPrompt[] = _("{R_BUTTON} Back to memo");
 static u32 GetSummaryAbilities(enum Ability *abilities)
 {
     u32 count = 0;
+    enum Ability battleAbilities[NUM_ABILITY_SLOTS];
+    // In battle, show what the Pokémon has right now (e.g. the ability Trace copied).
+    bool32 inBattle = GetMonAbilitiesInBattle(sMonSummaryScreen->summary.pid, battleAbilities);
+
     for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
     {
-        enum Ability ability = GetSpeciesAbility(sMonSummaryScreen->summary.species, i);
+        enum Ability ability = inBattle ? battleAbilities[i] : GetSpeciesAbility(sMonSummaryScreen->summary.species, i);
         if (ability != ABILITY_NONE)
             abilities[count++] = ability;
     }

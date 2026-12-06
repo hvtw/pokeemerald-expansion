@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "malloc.h"
 #include "battle.h"
 #include "pokemon.h"
@@ -2712,7 +2713,7 @@ void UpdateAbilityPopup(enum BattlerId battler)
 {
     u8 *spriteIds = gBattleStruct->abilityPopUpSpriteIds[battler];
     enum Ability ability = (gBattleScripting.abilityPopupOverwrite) ? gBattleScripting.abilityPopupOverwrite
-                                                           : gBattleMons[battler].ability;
+                                                           : GetBattlerAbilityForPopUp(battler); // Ability slots.
     PrintAbilityOnAbilityPopUp(ability, spriteIds[0], spriteIds[1]);
 }
 

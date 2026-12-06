@@ -21,6 +21,23 @@ bool32 BattlerHasAbilityIgnoreMoldBreaker(enum BattlerId battler, enum Ability a
 bool32 BattlerHasAbilityNoAbilityShield(enum BattlerId battler, enum Ability ability);
 bool32 BattlerHasAnyAbility(enum BattlerId battler, const enum Ability *abilities);
 
+// Abilities changing during battle (Trace, Skill Swap, ...). Changing a slot
+// marks it so the switchinabilities script command activates only the new
+// ability, not the battler's other abilities a second time.
+void SetBattlerAbilityInSlot(enum BattlerId battler, u32 slot, enum Ability ability);
+void MarkBattlerAbilitySlotChanged(enum BattlerId battler, u32 slot);
+// Which slot holds `ability` (ignoring suppression), or NUM_ABILITY_SLOTS if none.
+u32 GetBattlerAbilitySlot(enum BattlerId battler, enum Ability ability);
+
+// The ability an ability pop-up should name: the one that is activating
+// (gLastUsedAbility) if the battler has it, otherwise its first ability.
+enum Ability GetBattlerAbilityForPopUp(enum BattlerId battler);
+
+// For the summary screen: if a Pokémon with this personality is on the
+// player's side of the field in the current battle, copies its current
+// abilities (e.g. what Trace copied) into `abilities` and returns TRUE.
+bool32 GetMonAbilitiesInBattle(u32 personality, enum Ability *abilities);
+
 // For code that was handed a single ability value for a battler (often a
 // prediction by the AI): true if that value is `ability`, or if the battler
 // really has `ability` in any slot.

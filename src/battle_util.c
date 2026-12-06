@@ -3143,6 +3143,8 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                     if (GetBattlerHoldEffectIgnoreAbility(battler) == HOLD_EFFECT_ABILITY_SHIELD)
                         break;
                     BattleScriptCall(BattleScript_TraceActivates);
+                    // Ability slots: gLastUsedAbility becomes the copied ability, so name Trace in the pop-up.
+                    gBattleScripting.abilityPopupOverwrite = ABILITY_TRACE;
                     gBattleStruct->tracedAbility[battler] = gLastUsedAbility = gBattleMons[chosenTarget].ability;
                     RecordAbilityBattle(chosenTarget, gLastUsedAbility); // Record the opposing battler has this ability
                     PREPARE_MON_NICK_WITH_PREFIX_LOWER_BUFFER(gBattleTextBuff1, chosenTarget, gBattlerPartyIndexes[chosenTarget])

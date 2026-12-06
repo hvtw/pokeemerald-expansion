@@ -7135,6 +7135,7 @@ static void Cmd_trycopyability(void)
         RemoveAbilityFlags(battler);
         gBattleScripting.abilityPopupOverwrite = gBattleMons[battler].ability;
         gBattleMons[battler].ability = gBattleMons[battler].volatiles.overwrittenAbility = defAbility;
+        MarkBattlerAbilitySlotChanged(battler, 0); // Ability slots.
         gLastUsedAbility = defAbility;
         gBattlescriptCurrInstr = cmd->nextInstr;
     }
@@ -7305,6 +7306,8 @@ static void Cmd_tryswapabilities(void)
             RemoveAbilityFlags(gBattlerAttacker);
             gBattleMons[gBattlerTarget].ability = gBattleMons[gBattlerTarget].volatiles.overwrittenAbility = gBattleMons[gBattlerAttacker].ability;
             gBattleMons[gBattlerAttacker].ability = gBattleMons[gBattlerAttacker].volatiles.overwrittenAbility = gLastUsedAbility;
+            MarkBattlerAbilitySlotChanged(gBattlerTarget, 0); // Ability slots.
+            MarkBattlerAbilitySlotChanged(gBattlerAttacker, 0);
 
             gBattlescriptCurrInstr = cmd->nextInstr;
         }
@@ -8757,6 +8760,7 @@ static void Cmd_tryoverwriteability(void)
         RemoveAbilityFlags(gBattlerTarget);
         gBattleScripting.abilityPopupOverwrite = gBattleMons[gBattlerTarget].ability;
         gBattleMons[gBattlerTarget].ability = gBattleMons[gBattlerTarget].volatiles.overwrittenAbility = GetMoveOverwriteAbility(gCurrentMove);
+        MarkBattlerAbilitySlotChanged(gBattlerTarget, 0); // Ability slots.
         gBattlescriptCurrInstr = cmd->nextInstr;
     }
 }
@@ -10498,7 +10502,17 @@ void BS_SetTracedAbility(void)
 {
     NATIVE_ARGS(u8 battler);
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
-    gBattleMons[battler].ability = gBattleMons[battler].volatiles.overwrittenAbility = gBattleStruct->tracedAbility[battler];
+    // Ability slots: the copied ability replaces Trace (or Receiver / Power of Alchemy)
+    // in its own slot; the battler's other abilities stay.
+    u32 slot = GetBattlerAbilitySlot(battler, ABILITY_TRACE);
+    if (slot == NUM_ABILITY_SLOTS)
+        slot = GetBattlerAbilitySlot(battler, ABILITY_RECEIVER);
+    if (slot == NUM_ABILITY_SLOTS)
+        slot = GetBattlerAbilitySlot(battler, ABILITY_POWER_OF_ALCHEMY);
+    if (slot == NUM_ABILITY_SLOTS)
+        slot = 0;
+    SetBattlerAbilityInSlot(battler, slot, gBattleStruct->tracedAbility[battler]);
+    gBattleMons[battler].volatiles.overwrittenAbility = gBattleStruct->tracedAbility[battler];
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
@@ -10815,17 +10829,40 @@ void BS_SwitchinAbilities(void)
 {
     NATIVE_ARGS(u8 battler);
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
-    // Ability slots: run this command again after each slot that activates, until every slot is done.
-    if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_TERA_SHIFT, battler, MOVE_NONE, TRUE, NULL)
-     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_NEUTRALIZINGGAS, battler, MOVE_NONE, TRUE, NULL)
-     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_UNNERVE, battler, MOVE_NONE, TRUE, NULL)
-     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_SWITCHIN, battler, MOVE_NONE, TRUE, NULL)
-     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_IMMUNITY, battler, MOVE_NONE, TRUE, NULL)
-     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_DEPENDS_ON_ALLY, battler, MOVE_NONE, TRUE, NULL)
-     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_WEATHER, battler, MOVE_NONE, TRUE, NULL)
-     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_TERRAIN, battler, MOVE_NONE, TRUE, NULL)
-     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_OPPORTUNIST, battler, MOVE_NONE, TRUE, NULL))
-        return;
+    // Ability slots: if some slots were just given a new ability (Trace, Skill Swap, ...),
+    // only those activate; otherwise (e.g. after a form change) every slot does. Like
+    // upstream, each slot activates its first effect that applies. After a slot
+    // activates, this command runs again to continue with the next slot.
+    u8 *slotsDone = &gBattleStruct->abilitySlotsDone[battler][ABILITY_SLOTS_SWITCHIN_CMD];
+    u32 slotsToRun = gBattleStruct->changedAbilitySlots[battler];
+
+    if (slotsToRun == 0)
+        slotsToRun = (1u << NUM_ABILITY_SLOTS) - 1;
+
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
+    {
+        enum Ability ability;
+
+        if (!(slotsToRun & (1u << abilitySlot)) || (*slotsDone & (1u << abilitySlot)))
+            continue;
+        *slotsDone |= (1u << abilitySlot);
+
+        ability = GetBattlerAbilityInSlot(battler, abilitySlot);
+        if (ability == ABILITY_NONE)
+            continue;
+        if (AbilityBattleEffects(ABILITYEFFECT_TERA_SHIFT, battler, ability, MOVE_NONE, TRUE)
+         || AbilityBattleEffects(ABILITYEFFECT_NEUTRALIZINGGAS, battler, ability, MOVE_NONE, TRUE)
+         || AbilityBattleEffects(ABILITYEFFECT_UNNERVE, battler, ability, MOVE_NONE, TRUE)
+         || AbilityBattleEffects(ABILITYEFFECT_ON_SWITCHIN, battler, ability, MOVE_NONE, TRUE)
+         || AbilityBattleEffects(ABILITYEFFECT_IMMUNITY, battler, ability, MOVE_NONE, TRUE)
+         || AbilityBattleEffects(ABILITYEFFECT_DEPENDS_ON_ALLY, battler, ability, MOVE_NONE, TRUE)
+         || AbilityBattleEffects(ABILITYEFFECT_ON_WEATHER, battler, ability, MOVE_NONE, TRUE)
+         || AbilityBattleEffects(ABILITYEFFECT_ON_TERRAIN, battler, ability, MOVE_NONE, TRUE)
+         || AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, battler, ability, MOVE_NONE, TRUE))
+            return;
+    }
+    *slotsDone = 0;
+    gBattleStruct->changedAbilitySlots[battler] = 0;
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
@@ -11178,7 +11215,7 @@ void BS_TryInstruct(void)
 void BS_ShowAbilityPopup(void)
 {
     NATIVE_ARGS();
-    CreateAbilityPopUp(gBattlerAbility, gBattleMons[gBattlerAbility].ability, (IsDoubleBattle()) != 0);
+    CreateAbilityPopUp(gBattlerAbility, GetBattlerAbilityForPopUp(gBattlerAbility), (IsDoubleBattle()) != 0); // Ability slots.
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
