@@ -356,7 +356,13 @@ struct BattlePokemon
     u32 spDefenseIV:5;
     u32 abilityNum:2;
     s8 statStages[NUM_BATTLE_STATS];
-    enum Ability ability;
+    // Ability slots: every slot is active at once (see include/ability_slots.h).
+    // `ability` is slot I, kept so upstream code compiles; use BattlerHasAbility
+    // to ask whether a battler has an ability.
+    union {
+        enum Ability ability;
+        enum Ability abilities[NUM_ABILITY_SLOTS];
+    };
     enum Type types[3];
     u8 pp[MAX_MON_MOVES];
     u16 hp;

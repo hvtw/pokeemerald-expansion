@@ -75,6 +75,11 @@ enum AbilityEffect
     ABILITYEFFECT_OPPORTUNIST,
 };
 
+// Ability slots: used to track which slots have triggered.
+#define ABILITY_SLOTS_SWITCH_OUT (ABILITYEFFECT_OPPORTUNIST + 1) // Natural Cure / Regenerator.
+#define ABILITY_SLOTS_DEFIANT    (ABILITY_SLOTS_SWITCH_OUT + 1)   // Defiant / Competitive / Rattled.
+#define ABILITYEFFECT_COUNT      (ABILITY_SLOTS_DEFIANT + 1)
+
 enum ItemEffect
 {
     ITEM_NO_EFFECT,

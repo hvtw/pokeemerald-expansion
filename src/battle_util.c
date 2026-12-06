@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_anim_scripts.h"
@@ -460,16 +461,11 @@ static bool32 IsUnnerveAbilityOnOpposingSide(enum BattlerId battler)
         if (battler == battlerDef || IsBattlerAlly(battler, battlerDef))
             continue;
 
-        enum Ability ability = GetBattlerAbility(battlerDef);
-        switch (ability)
-        {
-        case ABILITY_UNNERVE:
-        case ABILITY_AS_ONE_ICE_RIDER:
-        case ABILITY_AS_ONE_SHADOW_RIDER:
+        // Ability slots: any slot counts.
+        if (BattlerHasAbility(battlerDef, ABILITY_UNNERVE)
+         || BattlerHasAbility(battlerDef, ABILITY_AS_ONE_ICE_RIDER)
+         || BattlerHasAbility(battlerDef, ABILITY_AS_ONE_SHADOW_RIDER))
             return TRUE;
-        default:
-            break;
-        }
     }
 
     return FALSE;
@@ -678,7 +674,7 @@ bool32 TryRunFromBattle(enum BattlerId battler)
     {
         effect = TRUE;
     }
-    else if (GetBattlerAbility(battler) == ABILITY_RUN_AWAY)
+    else if (BattlerHasAbility(battler, ABILITY_RUN_AWAY))
     {
         if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
         {
@@ -787,7 +783,7 @@ void HandleAction_Run(void)
         else
         {
             if (GetBattlerHoldEffect(gBattlerAttacker) != HOLD_EFFECT_CAN_ALWAYS_RUN
-             && GetBattlerAbility(gBattlerAttacker) != ABILITY_RUN_AWAY
+             && !BattlerHasAbility(gBattlerAttacker, ABILITY_RUN_AWAY)
              && !CanBattlerEscape(gBattlerAttacker))
             {
                 gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_ATTACKER_CANT_ESCAPE;
@@ -1818,7 +1814,7 @@ s32 GetDrainedBigRootHp(enum BattlerId battler, s32 hp)
 // Should always be the last check. Otherwise the ability might be wrongly recorded.
 bool32 IsAbilityAndRecord(enum BattlerId battler, enum Ability battlerAbility, enum Ability abilityToCheck)
 {
-    if (battlerAbility != abilityToCheck)
+    if (!HAS_ABILITY(battler, battlerAbility, abilityToCheck)) // Ability slots: any slot counts.
         return FALSE;
 
     RecordAbilityBattle(battler, abilityToCheck);
@@ -2304,7 +2300,7 @@ bool32 CanTargetBlockPranksterMove(struct DamageContext *ctx, s32 movePriority)
     if (movePriority <= 0
      || !IsBattleMoveStatus(ctx->move)
      || !BlocksPrankster(ctx->move, ctx->battlerAtk, ctx->battlerDef, TRUE)
-     || (IsBattleMoveStatus(ctx->move) && (ctx->abilities[ctx->battlerDef] == ABILITY_MAGIC_BOUNCE || gProtectStructs[ctx->battlerDef].bounceMove)))
+     || (IsBattleMoveStatus(ctx->move) && (HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_MAGIC_BOUNCE) || gProtectStructs[ctx->battlerDef].bounceMove)))
         return FALSE;
 
     if (ctx->runScript)
@@ -2333,68 +2329,78 @@ bool32 IsPowderMoveBlocked(struct DamageContext *ctx)
 bool32 CanAbilityAbsorbMove(struct DamageContext *ctx)
 {
     const u8 *battleScript = NULL;
+    enum Ability absorbingAbility = ABILITY_NONE;
 
-    switch (ctx->abilities[ctx->battlerDef])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_VOLT_ABSORB:
-        if (ctx->moveType == TYPE_ELECTRIC)
-            battleScript = AbsorbedByDrainHpAbility(ctx->battlerDef);
-        break;
-    case ABILITY_WATER_ABSORB:
-    case ABILITY_DRY_SKIN:
-        if (ctx->moveType == TYPE_WATER)
-            battleScript = AbsorbedByDrainHpAbility(ctx->battlerDef);
-        break;
-    case ABILITY_EARTH_EATER:
-        if (ctx->moveType == TYPE_GROUND)
-            battleScript = AbsorbedByDrainHpAbility(ctx->battlerDef);
-        break;
-    case ABILITY_MOTOR_DRIVE:
-        if (ctx->moveType == TYPE_ELECTRIC)
-            battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_SPEED, 1);
-        break;
-    case ABILITY_LIGHTNING_ROD:
-        if (GetConfig(B_REDIRECT_ABILITY_IMMUNITY) >= GEN_5 && ctx->moveType == TYPE_ELECTRIC)
-            battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_SPATK, 1);
-        break;
-    case ABILITY_STORM_DRAIN:
-        if (GetConfig(B_REDIRECT_ABILITY_IMMUNITY) >= GEN_5 && ctx->moveType == TYPE_WATER)
-            battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_SPATK, 1);
-        break;
-    case ABILITY_SAP_SIPPER:
-        if (ctx->moveType == TYPE_GRASS)
-            battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_ATK, 1);
-        break;
-    case ABILITY_WELL_BAKED_BODY:
-        if (ctx->moveType == TYPE_FIRE)
-            battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_DEF, 2);
-        break;
-    case ABILITY_WIND_RIDER:
-        if (IsWindMove(ctx->move))
-            battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_ATK, 1);
-        break;
-    case ABILITY_FLASH_FIRE:
-        if (ctx->moveType == TYPE_FIRE && (B_FLASH_FIRE_FROZEN >= GEN_5 || !(gBattleMons[ctx->battlerDef].status1 & STATUS1_FREEZE)))
-            battleScript = AbsorbedByFlashFire(ctx);
-        break;
-    case ABILITY_SOUNDPROOF:
-        if (IsSoundMove(ctx->move))
-            battleScript = BattleScript_AbilityProtectedTarget;
-        break;
-    case ABILITY_BULLETPROOF:
-        if (IsBallisticMove(ctx->move))
-            battleScript = BattleScript_AbilityProtectedTarget;
-        break;
-    case ABILITY_GOOD_AS_GOLD:
-        if (IsBattleMoveStatus(ctx->move))
+        switch (GetAbilityForSlot(ctx->battlerDef, ctx->abilities[ctx->battlerDef], abilitySlot))
         {
-            enum MoveTarget target = GetBattlerMoveTargetType(ctx->battlerAtk, ctx->move);
-            if (target != TARGET_OPPONENTS_FIELD && target != TARGET_ALL_BATTLERS)
+        case ABILITY_VOLT_ABSORB:
+            if (ctx->moveType == TYPE_ELECTRIC)
+                battleScript = AbsorbedByDrainHpAbility(ctx->battlerDef);
+            break;
+        case ABILITY_WATER_ABSORB:
+        case ABILITY_DRY_SKIN:
+            if (ctx->moveType == TYPE_WATER)
+                battleScript = AbsorbedByDrainHpAbility(ctx->battlerDef);
+            break;
+        case ABILITY_EARTH_EATER:
+            if (ctx->moveType == TYPE_GROUND)
+                battleScript = AbsorbedByDrainHpAbility(ctx->battlerDef);
+            break;
+        case ABILITY_MOTOR_DRIVE:
+            if (ctx->moveType == TYPE_ELECTRIC)
+                battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_SPEED, 1);
+            break;
+        case ABILITY_LIGHTNING_ROD:
+            if (GetConfig(B_REDIRECT_ABILITY_IMMUNITY) >= GEN_5 && ctx->moveType == TYPE_ELECTRIC)
+                battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_SPATK, 1);
+            break;
+        case ABILITY_STORM_DRAIN:
+            if (GetConfig(B_REDIRECT_ABILITY_IMMUNITY) >= GEN_5 && ctx->moveType == TYPE_WATER)
+                battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_SPATK, 1);
+            break;
+        case ABILITY_SAP_SIPPER:
+            if (ctx->moveType == TYPE_GRASS)
+                battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_ATK, 1);
+            break;
+        case ABILITY_WELL_BAKED_BODY:
+            if (ctx->moveType == TYPE_FIRE)
+                battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_DEF, 2);
+            break;
+        case ABILITY_WIND_RIDER:
+            if (IsWindMove(ctx->move))
+                battleScript = AbsorbedByStatIncreaseAbility(ctx, STAT_ATK, 1);
+            break;
+        case ABILITY_FLASH_FIRE:
+            if (ctx->moveType == TYPE_FIRE && (B_FLASH_FIRE_FROZEN >= GEN_5 || !(gBattleMons[ctx->battlerDef].status1 & STATUS1_FREEZE)))
+                battleScript = AbsorbedByFlashFire(ctx);
+            break;
+        case ABILITY_SOUNDPROOF:
+            if (IsSoundMove(ctx->move))
                 battleScript = BattleScript_AbilityProtectedTarget;
+            break;
+        case ABILITY_BULLETPROOF:
+            if (IsBallisticMove(ctx->move))
+                battleScript = BattleScript_AbilityProtectedTarget;
+            break;
+        case ABILITY_GOOD_AS_GOLD:
+            if (IsBattleMoveStatus(ctx->move))
+            {
+                enum MoveTarget target = GetBattlerMoveTargetType(ctx->battlerAtk, ctx->move);
+                if (target != TARGET_OPPONENTS_FIELD && target != TARGET_ALL_BATTLERS)
+                    battleScript = BattleScript_AbilityProtectedTarget;
+            }
+            break;
+        default:
+            break;
         }
-        break;
-    default:
-        break;
+        if (battleScript != NULL)
+        {
+            absorbingAbility = GetAbilityForSlot(ctx->battlerDef, ctx->abilities[ctx->battlerDef], abilitySlot);
+            break;
+        }
     }
 
     if (battleScript == NULL)
@@ -2402,7 +2408,7 @@ bool32 CanAbilityAbsorbMove(struct DamageContext *ctx)
 
     if (ctx->runScript)
     {
-        gLastUsedAbility = ctx->abilities[ctx->battlerDef];
+        gLastUsedAbility = absorbingAbility;
         gBattleScripting.battler = gBattlerAbility = ctx->battlerDef;
         BattleScriptCall(battleScript);
     }
@@ -4535,7 +4541,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                     if (!(magicianTargets & 1u << targetBattler))
                         continue;
 
-                    if (GetBattlerAbility(targetBattler) == ABILITY_STICKY_HOLD)
+                    if (BattlerHasAbility(targetBattler, ABILITY_STICKY_HOLD))
                     {
                         effect = FALSE;
                         break;
@@ -4783,7 +4789,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
         }
         break;
     case ABILITYEFFECT_ON_WEATHER: // For ability effects that activate when the battle weather changes.
-        gLastUsedAbility = GetBattlerAbility(battler);
+        // Ability slots: gLastUsedAbility is already the slot being processed.
         switch (gLastUsedAbility)
         {
         case ABILITY_FORECAST:
@@ -4827,7 +4833,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
         }
         break;
     case ABILITYEFFECT_ON_TERRAIN:  // For ability effects that activate when the field terrain changes.
-        gLastUsedAbility = GetBattlerAbility(battler);
+        // Ability slots: gLastUsedAbility is already the slot being processed.
         switch (gLastUsedAbility)
         {
         case ABILITY_MIMICRY:
@@ -4896,7 +4902,7 @@ bool32 IsMoldBreakerTypeAbility(enum BattlerId battler, enum Ability ability, en
     if (gBattleMons[battler].volatiles.gastroAcid)
         return FALSE;
 
-    if (ability == ABILITY_MOLD_BREAKER
+    if (HAS_ABILITY(battler, ability, ABILITY_MOLD_BREAKER)
      || ability == ABILITY_TERAVOLT
      || ability == ABILITY_TURBOBLAZE
      || (ability == ABILITY_MYCELIUM_MIGHT && IsBattleMoveStatus(move)))
@@ -4908,11 +4914,11 @@ bool32 IsMoldBreakerTypeAbility(enum BattlerId battler, enum Ability ability, en
     return FALSE;
 }
 
-static inline bool32 CanBreakThroughAbility(enum BattlerId battlerAtk, enum BattlerId battlerDef, bool32 hasAbilityShield, bool32 ignoreMoldBreaker)
+static inline bool32 CanBreakThroughAbility(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Ability abilityDef, bool32 hasAbilityShield, bool32 ignoreMoldBreaker)
 {
     if (hasAbilityShield || ignoreMoldBreaker || battlerDef == battlerAtk)
         return FALSE;
-    return gBattleStruct->moldBreakerActive && gAbilitiesInfo[gBattleMons[battlerDef].ability].breakable;
+    return gBattleStruct->moldBreakerActive && gAbilitiesInfo[abilityDef].breakable; // Ability slots: per slot.
 }
 
 enum Ability GetBattlerAbilityNoAbilityShield(enum BattlerId battler)
@@ -4932,8 +4938,18 @@ enum Ability GetBattlerAbility(enum BattlerId battler)
 
 enum Ability GetBattlerAbilityInternal(enum BattlerId battler, bool32 ignoreMoldBreaker, bool32 noAbilityShield)
 {
+    return GetBattlerAbilityInSlotInternal(battler, 0, ignoreMoldBreaker, noAbilityShield);
+}
+
+// Ability slots: the ability in one slot, or ABILITY_NONE if it is suppressed.
+enum Ability GetBattlerAbilityInSlotInternal(enum BattlerId battler, u32 slot, bool32 ignoreMoldBreaker, bool32 noAbilityShield)
+{
+    enum Ability slotAbility = gBattleMons[battler].abilities[slot];
     bool32 hasAbilityShield = !noAbilityShield && GetBattlerHoldEffectIgnoreAbility(battler) == HOLD_EFFECT_ABILITY_SHIELD;
-    bool32 abilityCantBeSuppressed = gAbilitiesInfo[gBattleMons[battler].ability].cantBeSuppressed;
+    bool32 abilityCantBeSuppressed = gAbilitiesInfo[slotAbility].cantBeSuppressed;
+
+    if (slotAbility == ABILITY_NONE)
+        return ABILITY_NONE;
 
     if (gBattleStruct->battlerState[battler].notOnField || gSpecialStatuses[battler].attackerInParty)
         return ABILITY_NONE;
@@ -4943,13 +4959,13 @@ enum Ability GetBattlerAbilityInternal(enum BattlerId battler, bool32 ignoreMold
         // Edge case: Pokémon under the effect of gastro acid transforms into a Pokémon with Comatose (Todo: verify how other unsuppressable abilities behave)
         if (gBattleMons[battler].volatiles.transformed
             && gBattleMons[battler].volatiles.gastroAcid
-            && gBattleMons[battler].ability == ABILITY_COMATOSE)
+            && slotAbility == ABILITY_COMATOSE)
                 return ABILITY_NONE;
 
-        if (CanBreakThroughAbility(gBattlerAttacker, battler, hasAbilityShield, ignoreMoldBreaker))
+        if (CanBreakThroughAbility(gBattlerAttacker, battler, slotAbility, hasAbilityShield, ignoreMoldBreaker))
             return ABILITY_NONE;
 
-        return gBattleMons[battler].ability;
+        return slotAbility;
     }
 
     if (gBattleMons[battler].volatiles.gastroAcid)
@@ -4957,20 +4973,21 @@ enum Ability GetBattlerAbilityInternal(enum BattlerId battler, bool32 ignoreMold
 
     if (!hasAbilityShield
      && IsNeutralizingGasOnField()
-     && (gBattleMons[battler].ability != ABILITY_NEUTRALIZING_GAS || gBattleMons[battler].volatiles.gastroAcid))
+     && (slotAbility != ABILITY_NEUTRALIZING_GAS || gBattleMons[battler].volatiles.gastroAcid))
         return ABILITY_NONE;
 
-    if (CanBreakThroughAbility(gBattlerAttacker, battler, hasAbilityShield, ignoreMoldBreaker))
+    if (CanBreakThroughAbility(gBattlerAttacker, battler, slotAbility, hasAbilityShield, ignoreMoldBreaker))
         return ABILITY_NONE;
 
-    return gBattleMons[battler].ability;
+    return slotAbility;
 }
 
 u32 IsAbilityOnSide(enum BattlerId battler, enum Ability ability)
 {
-    if (IsBattlerAlive(battler) && GetBattlerAbility(battler) == ability)
+    // Ability slots: any slot counts.
+    if (IsBattlerAlive(battler) && BattlerHasAbility(battler, ability))
         return battler + 1;
-    else if (IsBattlerAlive(GetPartnerBattler(battler)) && GetBattlerAbility(GetPartnerBattler(battler)) == ability)
+    else if (IsBattlerAlive(GetPartnerBattler(battler)) && BattlerHasAbility(GetPartnerBattler(battler), ability))
         return GetPartnerBattler(battler) + 1;
     else
         return 0;
@@ -4980,7 +4997,7 @@ u32 IsAbilityOnField(enum Ability ability)
 {
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
     {
-        if (IsBattlerAlive(i) && GetBattlerAbility(i) == ability)
+        if (IsBattlerAlive(i) && BattlerHasAbility(i, ability)) // Ability slots: any slot counts.
             return i + 1;
     }
 
@@ -4998,15 +5015,14 @@ u32 IsAbilityPreventingEscape(enum BattlerId battler)
         if (battler == battlerDef || IsBattlerAlly(battler, battlerDef))
             continue;
 
-        enum Ability ability = GetBattlerAbility(battlerDef);
-
-        if (ability == ABILITY_SHADOW_TAG && (B_SHADOW_TAG_ESCAPE <= GEN_3 || GetBattlerAbility(battler) != ABILITY_SHADOW_TAG))
+        // Ability slots: any slot counts.
+        if (BattlerHasAbility(battlerDef, ABILITY_SHADOW_TAG) && (B_SHADOW_TAG_ESCAPE <= GEN_3 || !BattlerHasAbility(battler, ABILITY_SHADOW_TAG)))
             return battlerDef + 1;
 
-        if (ability == ABILITY_ARENA_TRAP && isBattlerGrounded)
+        if (BattlerHasAbility(battlerDef, ABILITY_ARENA_TRAP) && isBattlerGrounded)
             return battlerDef + 1;
 
-        if (ability == ABILITY_MAGNET_PULL && IS_BATTLER_OF_TYPE(battler, TYPE_STEEL))
+        if (BattlerHasAbility(battlerDef, ABILITY_MAGNET_PULL) && IS_BATTLER_OF_TYPE(battler, TYPE_STEEL))
             return battlerDef + 1;
     }
 
@@ -5292,7 +5308,7 @@ bool32 IsSafeguardProtected(enum BattlerId battlerAtk, enum BattlerId battlerDef
         return FALSE;
     if (IsBattlerAlly(battlerAtk, battlerDef))
         return TRUE;
-    if (abilityAtk == ABILITY_INFILTRATOR)
+    if (HAS_ABILITY(battlerAtk, abilityAtk, ABILITY_INFILTRATOR))
         return FALSE;
     return TRUE;
 }
@@ -5323,7 +5339,7 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
             abilityDef = ABILITY_PASTEL_VEIL;
             battleScript = BattleScript_ImmunityProtected;
         }
-        else if (abilityDef == ABILITY_IMMUNITY)
+        else if (HAS_ABILITY(battlerDef, abilityDef, ABILITY_IMMUNITY))
         {
             abilityAffected = TRUE;
             battleScript = BattleScript_ImmunityProtected;
@@ -5342,7 +5358,7 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
         {
             battleScript = BattleScript_ButItFailed;
         }
-        else if (abilityDef == ABILITY_LIMBER)
+        else if (HAS_ABILITY(battlerDef, abilityDef, ABILITY_LIMBER))
         {
             abilityAffected = TRUE;
             battleScript = BattleScript_ImmunityProtected;
@@ -5357,7 +5373,7 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
         {
             battleScript = BattleScript_NotAffected;
         }
-        else if (abilityDef == ABILITY_WATER_VEIL || abilityDef == ABILITY_WATER_BUBBLE)
+        else if (HAS_ABILITY(battlerDef, abilityDef, ABILITY_WATER_VEIL) || abilityDef == ABILITY_WATER_BUBBLE)
         {
             abilityAffected = TRUE;
             battleScript = BattleScript_ImmunityProtected;
@@ -5392,7 +5408,7 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
             abilityDef = ABILITY_SWEET_VEIL;
             battleScript = BattleScript_ImmunityProtected;
         }
-        else if (abilityDef == ABILITY_VITAL_SPIRIT || abilityDef == ABILITY_INSOMNIA)
+        else if (HAS_ABILITY(battlerDef, abilityDef, ABILITY_VITAL_SPIRIT) || HAS_ABILITY(battlerDef, abilityDef, ABILITY_INSOMNIA))
         {
             abilityAffected = TRUE;
             battleScript = BattleScript_PrintAbilityMadeIneffective;
@@ -5408,7 +5424,7 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
         {
             battleScript = BattleScript_NotAffected;
         }
-        else if (abilityDef == ABILITY_MAGMA_ARMOR)
+        else if (HAS_ABILITY(battlerDef, abilityDef, ABILITY_MAGMA_ARMOR))
         {
             abilityAffected = TRUE;
             battleScript = BattleScript_NotAffected;
@@ -5961,7 +5977,7 @@ static bool32 IsBattlerUngroundedByAbilityItemOrEffect(enum BattlerId battler, e
         return TRUE;
     if (holdEffect == HOLD_EFFECT_AIR_BALLOON)
         return TRUE;
-    if (ability == ABILITY_LEVITATE || ability == ABILITY_EELEVATE)
+    if (HAS_ABILITY(battler, ability, ABILITY_LEVITATE) || ability == ABILITY_EELEVATE)
         return TRUE;
     return FALSE;
 }
@@ -6021,7 +6037,7 @@ u32 GetBattlerWeight(enum BattlerId battler, enum Ability ability, enum HoldEffe
 
     if (ability == ABILITY_HEAVY_METAL)
         weight *= 2;
-    else if (ability == ABILITY_LIGHT_METAL)
+    else if (HAS_ABILITY(battler, ability, ABILITY_LIGHT_METAL))
         weight /= 2;
 
     if (holdEffect == HOLD_EFFECT_FLOAT_STONE)
@@ -6470,7 +6486,7 @@ static bool32 DmgCalc_IsAbilityOnField(enum Ability ability, enum Ability abilit
 {
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
     {
-        if (abilities[i] == ability)
+        if (HAS_ABILITY(i, abilities[i], ability)) // Ability slots: any slot counts.
         {
             *battler = i;
             return TRUE;
@@ -6563,118 +6579,122 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_SPORT_DMG_REDUCTION) >= GEN_5 ? 0.33 : 0.5));
 
     // attacker's abilities
-    switch (ctx->abilities[battlerAtk])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_TECHNICIAN:
-        if (basePower <= 60)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_FLARE_BOOST:
-        if (gBattleMons[battlerAtk].status1 & STATUS1_BURN && IsBattleMoveSpecial(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_TOXIC_BOOST:
-        if (gBattleMons[battlerAtk].status1 & STATUS1_PSN_ANY && IsBattleMovePhysical(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_RECKLESS:
-        if (moveEffect == EFFECT_RECOIL || moveEffect == EFFECT_RECOIL_IF_MISS)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_IRON_FIST:
-        if (IsPunchingMove(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_SHEER_FORCE:
-        if (MoveIsAffectedBySheerForce(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-        break;
-    case ABILITY_SAND_FORCE:
-        if ((moveType == TYPE_STEEL || moveType == TYPE_ROCK || moveType == TYPE_GROUND)
-            && ctx->weather & B_WEATHER_SANDSTORM)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-        break;
-    case ABILITY_RIVALRY:
-        if (AreBattlersOfSameGender(battlerAtk, battlerDef))
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.25));
-        else if (AreBattlersOfOppositeGender(battlerAtk, battlerDef))
-            modifier = uq4_12_multiply(modifier, UQ_4_12(0.75));
-        break;
-    case ABILITY_ANALYTIC:
-        if (moveEffect == EFFECT_FUTURE_SIGHT)
+        switch (GetAbilityForSlot(battlerAtk, ctx->abilities[battlerAtk], abilitySlot))
+        {
+        case ABILITY_TECHNICIAN:
+            if (basePower <= 60)
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
             break;
-
-        if (ctx->aiCalc)
-        {
-            if (Ai_AttackerMovesLast(battlerAtk))
+        case ABILITY_FLARE_BOOST:
+            if (gBattleMons[battlerAtk].status1 & STATUS1_BURN && IsBattleMoveSpecial(move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_TOXIC_BOOST:
+            if (gBattleMons[battlerAtk].status1 & STATUS1_PSN_ANY && IsBattleMovePhysical(move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_RECKLESS:
+            if (moveEffect == EFFECT_RECOIL || moveEffect == EFFECT_RECOIL_IF_MISS)
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+            break;
+        case ABILITY_IRON_FIST:
+            if (IsPunchingMove(move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+            break;
+        case ABILITY_SHEER_FORCE:
+            if (MoveIsAffectedBySheerForce(move))
                modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+            break;
+        case ABILITY_SAND_FORCE:
+            if ((moveType == TYPE_STEEL || moveType == TYPE_ROCK || moveType == TYPE_GROUND)
+                && ctx->weather & B_WEATHER_SANDSTORM)
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+            break;
+        case ABILITY_RIVALRY:
+            if (AreBattlersOfSameGender(battlerAtk, battlerDef))
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.25));
+            else if (AreBattlersOfOppositeGender(battlerAtk, battlerDef))
+                modifier = uq4_12_multiply(modifier, UQ_4_12(0.75));
+            break;
+        case ABILITY_ANALYTIC:
+            if (moveEffect == EFFECT_FUTURE_SIGHT)
+                break;
+
+            if (ctx->aiCalc)
+            {
+                if (Ai_AttackerMovesLast(battlerAtk))
+                   modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+            }
+            else if (IsLastMonToMove(battlerAtk))
+            {
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+            }
+            break;
+        case ABILITY_TOUGH_CLAWS:
+            if (IsMoveMakingContact(battlerAtk, battlerDef, ctx->abilities[battlerAtk], ctx->holdEffects[battlerAtk], ctx->move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+            break;
+        case ABILITY_STRONG_JAW:
+            if (IsBitingMove(move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_MEGA_LAUNCHER:
+            if (IsPulseMove(move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_WATER_BUBBLE:
+            if (moveType == TYPE_WATER)
+               modifier = uq4_12_multiply(modifier, UQ_4_12(2.0));
+            break;
+        case ABILITY_STEELWORKER:
+            if (moveType == TYPE_STEEL)
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_PIXILATE:
+            if (moveType == TYPE_FAIRY && gBattleStruct->battlerState[battlerAtk].ateBoost)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
+            break;
+        case ABILITY_GALVANIZE:
+            if (moveType == TYPE_ELECTRIC && gBattleStruct->battlerState[battlerAtk].ateBoost)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
+            break;
+        case ABILITY_REFRIGERATE:
+            if (moveType == TYPE_ICE && gBattleStruct->battlerState[battlerAtk].ateBoost)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
+            break;
+        case ABILITY_AERILATE:
+            if (moveType == TYPE_FLYING && gBattleStruct->battlerState[battlerAtk].ateBoost)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
+            break;
+        case ABILITY_DRAGONIZE:
+            if (moveType == TYPE_DRAGON && gBattleStruct->battlerState[battlerAtk].ateBoost)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
+            break;
+        case ABILITY_NORMALIZE:
+            if (moveType == TYPE_NORMAL && gBattleStruct->battlerState[battlerAtk].ateBoost && GetConfig(B_ATE_MULTIPLIER) >= GEN_7)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+            break;
+        case ABILITY_PUNK_ROCK:
+            if (IsSoundMove(move))
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+            break;
+        case ABILITY_STEELY_SPIRIT:
+            if (moveType == TYPE_STEEL)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_SHARPNESS:
+            if (IsSlicingMove(move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_SUPREME_OVERLORD:
+            modifier = uq4_12_multiply(modifier, GetSupremeOverlordModifier(battlerAtk));
+            break;
+        default:
+            break;
         }
-        else if (IsLastMonToMove(battlerAtk))
-        {
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-        }
-        break;
-    case ABILITY_TOUGH_CLAWS:
-        if (IsMoveMakingContact(battlerAtk, battlerDef, ctx->abilities[battlerAtk], ctx->holdEffects[battlerAtk], ctx->move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-        break;
-    case ABILITY_STRONG_JAW:
-        if (IsBitingMove(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_MEGA_LAUNCHER:
-        if (IsPulseMove(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_WATER_BUBBLE:
-        if (moveType == TYPE_WATER)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(2.0));
-        break;
-    case ABILITY_STEELWORKER:
-        if (moveType == TYPE_STEEL)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_PIXILATE:
-        if (moveType == TYPE_FAIRY && gBattleStruct->battlerState[battlerAtk].ateBoost)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
-        break;
-    case ABILITY_GALVANIZE:
-        if (moveType == TYPE_ELECTRIC && gBattleStruct->battlerState[battlerAtk].ateBoost)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
-        break;
-    case ABILITY_REFRIGERATE:
-        if (moveType == TYPE_ICE && gBattleStruct->battlerState[battlerAtk].ateBoost)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
-        break;
-    case ABILITY_AERILATE:
-        if (moveType == TYPE_FLYING && gBattleStruct->battlerState[battlerAtk].ateBoost)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
-        break;
-    case ABILITY_DRAGONIZE:
-        if (moveType == TYPE_DRAGON && gBattleStruct->battlerState[battlerAtk].ateBoost)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_ATE_MULTIPLIER) >= GEN_7 ? 1.2 : 1.3));
-        break;
-    case ABILITY_NORMALIZE:
-        if (moveType == TYPE_NORMAL && gBattleStruct->battlerState[battlerAtk].ateBoost && GetConfig(B_ATE_MULTIPLIER) >= GEN_7)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    case ABILITY_PUNK_ROCK:
-        if (IsSoundMove(move))
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-        break;
-    case ABILITY_STEELY_SPIRIT:
-        if (moveType == TYPE_STEEL)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_SHARPNESS:
-        if (IsSlicingMove(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_SUPREME_OVERLORD:
-        modifier = uq4_12_multiply(modifier, GetSupremeOverlordModifier(battlerAtk));
-        break;
-    default:
-        break;
     }
 
     // field abilities
@@ -6717,23 +6737,27 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
     }
 
     // target's abilities
-    switch (ctx->abilities[ctx->battlerDef])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_HEATPROOF:
-    case ABILITY_WATER_BUBBLE:
-        if (moveType == TYPE_FIRE)
+        switch (GetAbilityForSlot(ctx->battlerDef, ctx->abilities[ctx->battlerDef], abilitySlot))
         {
-            modifier = uq4_12_multiply(modifier, UQ_4_12(0.5));
-            if (ctx->updateFlags)
-                RecordAbilityBattle(battlerDef, ctx->abilities[ctx->battlerDef]);
+        case ABILITY_HEATPROOF:
+        case ABILITY_WATER_BUBBLE:
+            if (moveType == TYPE_FIRE)
+            {
+                modifier = uq4_12_multiply(modifier, UQ_4_12(0.5));
+                if (ctx->updateFlags)
+                    RecordAbilityBattle(battlerDef, ctx->abilities[ctx->battlerDef]);
+            }
+            break;
+        case ABILITY_DRY_SKIN:
+            if (moveType == TYPE_FIRE)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.25));
+            break;
+        default:
+            break;
         }
-        break;
-    case ABILITY_DRY_SKIN:
-        if (moveType == TYPE_FIRE)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.25));
-        break;
-    default:
-        break;
     }
 
     holdEffectParamAtk = GetBattlerHoldEffectParam(battlerAtk);
@@ -6912,7 +6936,7 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
     if (ctx->isCrit && atkStage < DEFAULT_STAT_STAGE)
         atkStage = DEFAULT_STAT_STAGE;
     // Pokémon with unaware ignore attack stat changes while taking damage
-    if (ctx->abilities[ctx->battlerDef] == ABILITY_UNAWARE)
+    if (HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_UNAWARE))
         atkStage = DEFAULT_STAT_STAGE;
 
     atkStat *= gStatStageRatios[atkStage][0];
@@ -6925,149 +6949,157 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
         return uq4_12_multiply_by_int_half_down(ApplyOffensiveBadgeBoost(modifier, battlerAtk, move), atkStat);
 
     // attacker's abilities
-    switch (ctx->abilities[battlerAtk])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_HUGE_POWER:
-    case ABILITY_PURE_POWER:
-        if (IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case ABILITY_SLOW_START:
-        if (gBattleMons[battlerAtk].volatiles.slowStartTimer > 0 && IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.5));
-        break;
-    case ABILITY_SOLAR_POWER:
-        if (IsBattleMoveSpecial(move) && IsBattlerWeatherAffected(ctx->holdEffects[ctx->battlerAtk], ctx->weather, B_WEATHER_SUN))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_DEFEATIST:
-        if (gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 2))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.5));
-        break;
-    case ABILITY_FLASH_FIRE:
-        if (moveType == TYPE_FIRE && gBattleMons[battlerAtk].volatiles.flashFireBoosted)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_SWARM:
-        if (moveType == TYPE_BUG && gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 3))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_TORRENT:
-        if (moveType == TYPE_WATER && gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 3))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_BLAZE:
-        if (moveType == TYPE_FIRE && gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 3))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_OVERGROW:
-        if (moveType == TYPE_GRASS && gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 3))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_PLUS:
-        if (IsBattleMoveSpecial(move))
+        switch (GetAbilityForSlot(battlerAtk, ctx->abilities[battlerAtk], abilitySlot))
         {
-            enum Ability partnerAbility = ctx->abilities[GetPartnerBattler(battlerAtk)];
-            if (partnerAbility == ABILITY_MINUS
-            || (B_PLUS_MINUS_INTERACTION >= GEN_5 && partnerAbility == ABILITY_PLUS))
+        case ABILITY_HUGE_POWER:
+        case ABILITY_PURE_POWER:
+            if (IsBattleMovePhysical(move))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+            break;
+        case ABILITY_SLOW_START:
+            if (gBattleMons[battlerAtk].volatiles.slowStartTimer > 0 && IsBattleMovePhysical(move))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.5));
+            break;
+        case ABILITY_SOLAR_POWER:
+            if (IsBattleMoveSpecial(move) && IsBattlerWeatherAffected(ctx->holdEffects[ctx->battlerAtk], ctx->weather, B_WEATHER_SUN))
                 modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        }
-        break;
-    case ABILITY_MINUS:
-        if (IsBattleMoveSpecial(move))
-        {
-            enum Ability partnerAbility = ctx->abilities[GetPartnerBattler(battlerAtk)];
-            if (partnerAbility == ABILITY_PLUS
-            || (B_PLUS_MINUS_INTERACTION >= GEN_5 && partnerAbility == ABILITY_MINUS))
+            break;
+        case ABILITY_DEFEATIST:
+            if (gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 2))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.5));
+            break;
+        case ABILITY_FLASH_FIRE:
+            if (moveType == TYPE_FIRE && gBattleMons[battlerAtk].volatiles.flashFireBoosted)
                 modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        }
-        break;
-    case ABILITY_FLOWER_GIFT:
-        if (gBattleMons[battlerAtk].species == SPECIES_CHERRIM_SUNSHINE
-         && IsBattlerWeatherAffected(ctx->holdEffects[ctx->battlerAtk], ctx->weather, B_WEATHER_SUN) && IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_HUSTLE:
-        if (IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_STAKEOUT:
-        if (BattlerJustSwitchedIn(battlerDef))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case ABILITY_GUTS:
-        if (gBattleMons[battlerAtk].status1 & STATUS1_ANY && IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_TRANSISTOR:
-        if (moveType == TYPE_ELECTRIC)
-        {
-            if (GetConfig(B_TRANSISTOR_BOOST) >= GEN_9)
-                modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
-            else
+            break;
+        case ABILITY_SWARM:
+            if (moveType == TYPE_BUG && gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 3))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_TORRENT:
+            if (moveType == TYPE_WATER && gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 3))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_BLAZE:
+            if (moveType == TYPE_FIRE && gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 3))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_OVERGROW:
+            if (moveType == TYPE_GRASS && gBattleMons[battlerAtk].hp <= (gBattleMons[battlerAtk].maxHP / 3))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_PLUS:
+            if (IsBattleMoveSpecial(move))
+            {
+                enum Ability partnerAbility = ctx->abilities[GetPartnerBattler(battlerAtk)];
+                if (HAS_ABILITY(GetPartnerBattler(battlerAtk), partnerAbility, ABILITY_MINUS)
+                || (B_PLUS_MINUS_INTERACTION >= GEN_5 && HAS_ABILITY(GetPartnerBattler(battlerAtk), partnerAbility, ABILITY_PLUS)))
+                    modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            }
+            break;
+        case ABILITY_MINUS:
+            if (IsBattleMoveSpecial(move))
+            {
+                enum Ability partnerAbility = ctx->abilities[GetPartnerBattler(battlerAtk)];
+                if (HAS_ABILITY(GetPartnerBattler(battlerAtk), partnerAbility, ABILITY_PLUS)
+                || (B_PLUS_MINUS_INTERACTION >= GEN_5 && HAS_ABILITY(GetPartnerBattler(battlerAtk), partnerAbility, ABILITY_MINUS)))
+                    modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            }
+            break;
+        case ABILITY_FLOWER_GIFT:
+            if (gBattleMons[battlerAtk].species == SPECIES_CHERRIM_SUNSHINE
+             && IsBattlerWeatherAffected(ctx->holdEffects[ctx->battlerAtk], ctx->weather, B_WEATHER_SUN) && IsBattleMovePhysical(move))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_HUSTLE:
+            if (IsBattleMovePhysical(move))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_STAKEOUT:
+            if (BattlerJustSwitchedIn(battlerDef))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+            break;
+        case ABILITY_GUTS:
+            if (gBattleMons[battlerAtk].status1 & STATUS1_ANY && IsBattleMovePhysical(move))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_TRANSISTOR:
+            if (moveType == TYPE_ELECTRIC)
+            {
+                if (GetConfig(B_TRANSISTOR_BOOST) >= GEN_9)
+                    modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+                else
+                    modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            }
+            break;
+        case ABILITY_DRAGONS_MAW:
+            if (moveType == TYPE_DRAGON)
                 modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_GORILLA_TACTICS:
+            if (IsBattleMovePhysical(move)
+             && !IsGimmickSelected(battlerAtk, GIMMICK_DYNAMAX)
+             && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_ROCKY_PAYLOAD:
+            if (moveType == TYPE_ROCK)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_PROTOSYNTHESIS:
+            if (ctx->weather & B_WEATHER_SUN || gBattleMons[battlerAtk].volatiles.boosterEnergyActivated)
+                modifier = uq4_12_multiply(modifier, GetParadoxAbilityModifier(battlerAtk, move, STAT_ATK, STAT_SPATK));
+            break;
+        case ABILITY_QUARK_DRIVE:
+            if (ctx->terrain == B_TERRAIN_ELECTRIC || gBattleMons[battlerAtk].volatiles.boosterEnergyActivated)
+                modifier = uq4_12_multiply(modifier, GetParadoxAbilityModifier(battlerAtk, move, STAT_ATK, STAT_SPATK));
+            break;
+        case ABILITY_ORICHALCUM_PULSE:
+            if (ctx->weather & B_WEATHER_SUN && IsBattleMovePhysical(move)
+             && ctx->holdEffects[ctx->battlerAtk] != HOLD_EFFECT_UTILITY_UMBRELLA)
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.3333));
+            break;
+        case ABILITY_HADRON_ENGINE:
+            if (ctx->terrain == B_TERRAIN_ELECTRIC && IsBattleMoveSpecial(move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.3333));
+            break;
+        case ABILITY_FIRE_MANE:
+            if (moveType == TYPE_FIRE)
+                modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+            break;
+        default:
+            break;
         }
-        break;
-    case ABILITY_DRAGONS_MAW:
-        if (moveType == TYPE_DRAGON)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_GORILLA_TACTICS:
-        if (IsBattleMovePhysical(move)
-         && !IsGimmickSelected(battlerAtk, GIMMICK_DYNAMAX)
-         && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_ROCKY_PAYLOAD:
-        if (moveType == TYPE_ROCK)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_PROTOSYNTHESIS:
-        if (ctx->weather & B_WEATHER_SUN || gBattleMons[battlerAtk].volatiles.boosterEnergyActivated)
-            modifier = uq4_12_multiply(modifier, GetParadoxAbilityModifier(battlerAtk, move, STAT_ATK, STAT_SPATK));
-        break;
-    case ABILITY_QUARK_DRIVE:
-        if (ctx->terrain == B_TERRAIN_ELECTRIC || gBattleMons[battlerAtk].volatiles.boosterEnergyActivated)
-            modifier = uq4_12_multiply(modifier, GetParadoxAbilityModifier(battlerAtk, move, STAT_ATK, STAT_SPATK));
-        break;
-    case ABILITY_ORICHALCUM_PULSE:
-        if (ctx->weather & B_WEATHER_SUN && IsBattleMovePhysical(move)
-         && ctx->holdEffects[ctx->battlerAtk] != HOLD_EFFECT_UTILITY_UMBRELLA)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.3333));
-        break;
-    case ABILITY_HADRON_ENGINE:
-        if (ctx->terrain == B_TERRAIN_ELECTRIC && IsBattleMoveSpecial(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.3333));
-        break;
-    case ABILITY_FIRE_MANE:
-        if (moveType == TYPE_FIRE)
-            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-        break;
-    default:
-        break;
     }
 
     // target's abilities
-    switch (ctx->abilities[ctx->battlerDef])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_THICK_FAT:
-        if (moveType == TYPE_FIRE || moveType == TYPE_ICE)
+        switch (GetAbilityForSlot(ctx->battlerDef, ctx->abilities[ctx->battlerDef], abilitySlot))
         {
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.5));
-            if (ctx->updateFlags)
-                RecordAbilityBattle(battlerDef, ABILITY_THICK_FAT);
+        case ABILITY_THICK_FAT:
+            if (moveType == TYPE_FIRE || moveType == TYPE_ICE)
+            {
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.5));
+                if (ctx->updateFlags)
+                    RecordAbilityBattle(battlerDef, ABILITY_THICK_FAT);
+            }
+            break;
+        case ABILITY_PURIFYING_SALT:
+            if (moveType == TYPE_GHOST)
+            {
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.5));
+                if (ctx->updateFlags)
+                    RecordAbilityBattle(battlerDef, ABILITY_PURIFYING_SALT);
+            }
+            break;
+        default:
+            break;
         }
-        break;
-    case ABILITY_PURIFYING_SALT:
-        if (moveType == TYPE_GHOST)
-        {
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.5));
-            if (ctx->updateFlags)
-                RecordAbilityBattle(battlerDef, ABILITY_PURIFYING_SALT);
-        }
-        break;
-    default:
-        break;
     }
 
     // ally's abilities
@@ -7186,7 +7218,7 @@ static inline u32 CalcDefenseStat(struct DamageContext *ctx)
     if (ctx->isCrit && defStage > DEFAULT_STAT_STAGE)
         defStage = DEFAULT_STAT_STAGE;
     // Pokémon with unaware ignore defense stat changes while dealing damage
-    if (ctx->abilities[ctx->battlerAtk] == ABILITY_UNAWARE)
+    if (HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_UNAWARE))
         defStage = DEFAULT_STAT_STAGE;
     // certain moves also ignore stat changes
     if (MoveIgnoresDefenseEvasionStages(move))
@@ -7202,46 +7234,50 @@ static inline u32 CalcDefenseStat(struct DamageContext *ctx)
         return uq4_12_multiply_by_int_half_down(ApplyDefensiveBadgeBoost(modifier, battlerDef, move), defStat);
 
     // target's abilities
-    switch (ctx->abilities[ctx->battlerDef])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_MARVEL_SCALE:
-        if (gBattleMons[battlerDef].status1 & STATUS1_ANY && usesDefStat)
+        switch (GetAbilityForSlot(ctx->battlerDef, ctx->abilities[ctx->battlerDef], abilitySlot))
         {
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-            if (ctx->updateFlags)
-                RecordAbilityBattle(battlerDef, ABILITY_MARVEL_SCALE);
+        case ABILITY_MARVEL_SCALE:
+            if (gBattleMons[battlerDef].status1 & STATUS1_ANY && usesDefStat)
+            {
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+                if (ctx->updateFlags)
+                    RecordAbilityBattle(battlerDef, ABILITY_MARVEL_SCALE);
+            }
+            break;
+        case ABILITY_FUR_COAT:
+            if (usesDefStat)
+            {
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+                if (ctx->updateFlags)
+                    RecordAbilityBattle(battlerDef, ABILITY_FUR_COAT);
+            }
+            break;
+        case ABILITY_GRASS_PELT:
+            if (ctx->terrain == B_TERRAIN_GRASSY && usesDefStat)
+            {
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+                if (ctx->updateFlags)
+                    RecordAbilityBattle(battlerDef, ABILITY_GRASS_PELT);
+            }
+            break;
+        case ABILITY_FLOWER_GIFT:
+            if (gBattleMons[battlerDef].species == SPECIES_CHERRIM_SUNSHINE && IsBattlerWeatherAffected(ctx->holdEffects[ctx->battlerDef], ctx->weather, B_WEATHER_SUN) && !usesDefStat)
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_PROTOSYNTHESIS:
+            if (ctx->weather & B_WEATHER_SUN || gBattleMons[battlerDef].volatiles.boosterEnergyActivated)
+                modifier = uq4_12_multiply(modifier, GetParadoxAbilityModifier(battlerDef, move, STAT_DEF, STAT_SPDEF));
+            break;
+        case ABILITY_QUARK_DRIVE:
+            if (ctx->terrain == B_TERRAIN_ELECTRIC || gBattleMons[battlerDef].volatiles.boosterEnergyActivated)
+                modifier = uq4_12_multiply(modifier, GetParadoxAbilityModifier(battlerDef, move, STAT_DEF, STAT_SPDEF));
+            break;
+        default:
+            break;
         }
-        break;
-    case ABILITY_FUR_COAT:
-        if (usesDefStat)
-        {
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-            if (ctx->updateFlags)
-                RecordAbilityBattle(battlerDef, ABILITY_FUR_COAT);
-        }
-        break;
-    case ABILITY_GRASS_PELT:
-        if (ctx->terrain == B_TERRAIN_GRASSY && usesDefStat)
-        {
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-            if (ctx->updateFlags)
-                RecordAbilityBattle(battlerDef, ABILITY_GRASS_PELT);
-        }
-        break;
-    case ABILITY_FLOWER_GIFT:
-        if (gBattleMons[battlerDef].species == SPECIES_CHERRIM_SUNSHINE && IsBattlerWeatherAffected(ctx->holdEffects[ctx->battlerDef], ctx->weather, B_WEATHER_SUN) && !usesDefStat)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case ABILITY_PROTOSYNTHESIS:
-        if (ctx->weather & B_WEATHER_SUN || gBattleMons[battlerDef].volatiles.boosterEnergyActivated)
-            modifier = uq4_12_multiply(modifier, GetParadoxAbilityModifier(battlerDef, move, STAT_DEF, STAT_SPDEF));
-        break;
-    case ABILITY_QUARK_DRIVE:
-        if (ctx->terrain == B_TERRAIN_ELECTRIC || gBattleMons[battlerDef].volatiles.boosterEnergyActivated)
-            modifier = uq4_12_multiply(modifier, GetParadoxAbilityModifier(battlerDef, move, STAT_DEF, STAT_SPDEF));
-        break;
-    default:
-        break;
     }
 
     // ally's abilities
@@ -7349,7 +7385,7 @@ static inline uq4_12_t GetSameTypeAttackBonusModifier(struct DamageContext *ctx)
         if ((IS_BATTLER_OF_TYPE(ctx->battlerAtk, ctx->moveType) && ctx->move != MOVE_STRUGGLE)
          || (gBattleStruct->pledgeState == PLEDGE_COMBO_ATTACK && IS_BATTLER_OF_TYPE(GetPartnerBattler(ctx->battlerAtk), ctx->moveType)))
         {
-            return ctx->abilities[ctx->battlerAtk] == ABILITY_ADAPTABILITY ? UQ_4_12(2.0) : UQ_4_12(1.5);
+            return HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_ADAPTABILITY) ? UQ_4_12(2.0) : UQ_4_12(1.5);
         }
     }
 
@@ -7391,7 +7427,7 @@ static inline uq4_12_t GetBurnOrFrostBiteModifier(struct DamageContext *ctx)
     if (gBattleMons[ctx->battlerAtk].status1 & STATUS1_BURN
         && IsBattleMovePhysical(ctx->move)
         && (GetConfig(B_BURN_FACADE_DMG) < GEN_6 || moveEffect != EFFECT_FACADE)
-        && ctx->abilities[ctx->battlerAtk] != ABILITY_GUTS)
+        && !HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_GUTS))
         return UQ_4_12(0.5);
     if (gBattleMons[ctx->battlerAtk].status1 & STATUS1_FROSTBITE
         && IsBattleMoveSpecial(ctx->move)
@@ -7474,7 +7510,7 @@ static inline uq4_12_t GetScreensModifier(struct DamageContext *ctx)
     {
         return UQ_4_12(1.0);
     }
-    if (ctx->abilities[ctx->battlerAtk] == ABILITY_INFILTRATOR && !IsBattlerAlly(ctx->battlerAtk, ctx->battlerDef))
+    if (HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_INFILTRATOR) && !IsBattlerAlly(ctx->battlerAtk, ctx->battlerDef))
     {
         if (ctx->updateFlags)
             RecordAbilityBattle(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk]);
@@ -7496,22 +7532,26 @@ static inline uq4_12_t GetCollisionCourseElectroDriftModifier(enum Move move, uq
 
 static inline uq4_12_t GetAttackerAbilitiesModifier(enum BattlerId battlerAtk, uq4_12_t typeEffectivenessModifier, bool32 isCrit, enum Ability abilityAtk)
 {
-    switch (abilityAtk)
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_NEUROFORCE:
-        if (typeEffectivenessModifier >= UQ_4_12(2.0))
-            return UQ_4_12(1.25);
-        break;
-    case ABILITY_SNIPER:
-        if (isCrit)
-            return UQ_4_12(1.5);
-        break;
-    case ABILITY_TINTED_LENS:
-        if (typeEffectivenessModifier <= UQ_4_12(0.5))
-            return UQ_4_12(2.0);
-        break;
-    default:
-        break;
+        switch (GetAbilityForSlot(battlerAtk, abilityAtk, abilitySlot))
+        {
+        case ABILITY_NEUROFORCE:
+            if (typeEffectivenessModifier >= UQ_4_12(2.0))
+                return UQ_4_12(1.25);
+            break;
+        case ABILITY_SNIPER:
+            if (isCrit)
+                return UQ_4_12(1.5);
+            break;
+        case ABILITY_TINTED_LENS:
+            if (typeEffectivenessModifier <= UQ_4_12(0.5))
+                return UQ_4_12(2.0);
+            break;
+        default:
+            break;
+        }
     }
     return UQ_4_12(1.0);
 }
@@ -7521,53 +7561,57 @@ static inline uq4_12_t GetDefenderAbilitiesModifier(struct DamageContext *ctx)
     bool32 recordAbility = FALSE;
     uq4_12_t modifier = UQ_4_12(1.0);
 
-    switch (ctx->abilities[ctx->battlerDef])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_MULTISCALE:
-    case ABILITY_SHADOW_SHIELD:
-        if (IsBattlerAtMaxHp(ctx->battlerDef))
+        switch (GetAbilityForSlot(ctx->battlerDef, ctx->abilities[ctx->battlerDef], abilitySlot))
         {
-            modifier = UQ_4_12(0.5);
-            recordAbility = TRUE;
+        case ABILITY_MULTISCALE:
+        case ABILITY_SHADOW_SHIELD:
+            if (IsBattlerAtMaxHp(ctx->battlerDef))
+            {
+                modifier = UQ_4_12(0.5);
+                recordAbility = TRUE;
+            }
+            break;
+        case ABILITY_FILTER:
+        case ABILITY_SOLID_ROCK:
+        case ABILITY_PRISM_ARMOR:
+            if (ctx->typeEffectivenessModifier >= UQ_4_12(2.0))
+            {
+                modifier = UQ_4_12(0.75);
+                recordAbility = TRUE;
+            }
+            break;
+        case ABILITY_FLUFFY:
+            if (ctx->moveType == TYPE_FIRE && !IsMoveMakingContact(ctx->battlerAtk, ctx->battlerDef, ctx->abilities[ctx->battlerAtk], ctx->holdEffects[ctx->battlerAtk], ctx->move))
+            {
+                modifier = UQ_4_12(2.0);
+                recordAbility = TRUE;
+            }
+            if (ctx->moveType != TYPE_FIRE && IsMoveMakingContact(ctx->battlerAtk, ctx->battlerDef, ctx->abilities[ctx->battlerAtk], ctx->holdEffects[ctx->battlerAtk], ctx->move))
+            {
+                modifier = UQ_4_12(0.5);
+                recordAbility = TRUE;
+            }
+            break;
+        case ABILITY_PUNK_ROCK:
+            if (IsSoundMove(ctx->move))
+            {
+                modifier = UQ_4_12(0.5);
+                recordAbility = TRUE;
+            }
+            break;
+        case ABILITY_ICE_SCALES:
+            if (IsBattleMoveSpecial(ctx->move))
+            {
+                modifier =  UQ_4_12(0.5);
+                recordAbility = TRUE;
+            }
+            break;
+        default:
+            break;
         }
-        break;
-    case ABILITY_FILTER:
-    case ABILITY_SOLID_ROCK:
-    case ABILITY_PRISM_ARMOR:
-        if (ctx->typeEffectivenessModifier >= UQ_4_12(2.0))
-        {
-            modifier = UQ_4_12(0.75);
-            recordAbility = TRUE;
-        }
-        break;
-    case ABILITY_FLUFFY:
-        if (ctx->moveType == TYPE_FIRE && !IsMoveMakingContact(ctx->battlerAtk, ctx->battlerDef, ctx->abilities[ctx->battlerAtk], ctx->holdEffects[ctx->battlerAtk], ctx->move))
-        {
-            modifier = UQ_4_12(2.0);
-            recordAbility = TRUE;
-        }
-        if (ctx->moveType != TYPE_FIRE && IsMoveMakingContact(ctx->battlerAtk, ctx->battlerDef, ctx->abilities[ctx->battlerAtk], ctx->holdEffects[ctx->battlerAtk], ctx->move))
-        {
-            modifier = UQ_4_12(0.5);
-            recordAbility = TRUE;
-        }
-        break;
-    case ABILITY_PUNK_ROCK:
-        if (IsSoundMove(ctx->move))
-        {
-            modifier = UQ_4_12(0.5);
-            recordAbility = TRUE;
-        }
-        break;
-    case ABILITY_ICE_SCALES:
-        if (IsBattleMoveSpecial(ctx->move))
-        {
-            modifier =  UQ_4_12(0.5);
-            recordAbility = TRUE;
-        }
-        break;
-    default:
-        break;
     }
 
     if (recordAbility && ctx->updateFlags)
@@ -7582,16 +7626,20 @@ static inline uq4_12_t GetDefenderPartnerAbilitiesModifier(struct DamageContext 
     if (!IsBattlerAlive(battlerDefPartner))
         return UQ_4_12(1.0);
 
-    switch (ctx->abilities[battlerDefPartner])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_FRIEND_GUARD:
-    {
-        if (ctx->battlerAtk != ctx->battlerDef) // Friend Guard doesn't reduce Confusion damage
-            return UQ_4_12(0.75);
-        break;
-    }
-    default:
-        break;
+        switch (GetAbilityForSlot(battlerDefPartner, ctx->abilities[battlerDefPartner], abilitySlot))
+        {
+        case ABILITY_FRIEND_GUARD:
+        {
+            if (ctx->battlerAtk != ctx->battlerDef) // Friend Guard doesn't reduce Confusion damage
+                return UQ_4_12(0.75);
+            break;
+        }
+        default:
+            break;
+        }
     }
     return UQ_4_12(1.0);
 }
@@ -7965,14 +8013,14 @@ s32 CalcCritChanceStage(struct DamageContext *ctx)
                     + GetMoveCriticalHitStage(ctx->move)
                     + GetHoldEffectCritChanceIncrease(ctx->battlerAtk, ctx->holdEffects[ctx->battlerAtk])
                     + ((B_AFFECTION_MECHANICS == TRUE && GetBattlerAffectionHearts(ctx->battlerAtk) == AFFECTION_FIVE_HEARTS) ? 2 : 0)
-                    + (ctx->abilities[ctx->battlerAtk] == ABILITY_SUPER_LUCK ? 1 : 0)
+                    + (HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_SUPER_LUCK) ? 1 : 0)
                     + gBattleMons[ctx->battlerAtk].volatiles.bonusCritStages;
 
         if (critChance >= ARRAY_COUNT(sCriticalHitOdds))
             critChance = ARRAY_COUNT(sCriticalHitOdds) - 1;
     }
 
-    if (critChance != CRITICAL_HIT_BLOCKED && (ctx->abilities[ctx->battlerDef] == ABILITY_BATTLE_ARMOR || ctx->abilities[ctx->battlerDef] == ABILITY_SHELL_ARMOR))
+    if (critChance != CRITICAL_HIT_BLOCKED && (HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_BATTLE_ARMOR) || HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_SHELL_ARMOR)))
     {
         // Record ability only if move had 100% chance to get a crit
         if (ctx->updateFlags)
@@ -8018,13 +8066,13 @@ s32 CalcCritChanceStageGen1(struct DamageContext *ctx)
     if (holdEffectCritStage > 0)
         critChance *= 4 * holdEffectCritStage;
 
-    if (ctx->abilities[ctx->battlerAtk] == ABILITY_SUPER_LUCK)
+    if (HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_SUPER_LUCK))
         critChance *= 4;
 
     if (critChance > 255)
         critChance = 255;
 
-    if (ctx->abilities[ctx->battlerDef] == ABILITY_BATTLE_ARMOR || ctx->abilities[ctx->battlerDef] == ABILITY_SHELL_ARMOR)
+    if (HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_BATTLE_ARMOR) || HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_SHELL_ARMOR))
     {
         if (ctx->updateFlags)
             RecordAbilityBattle(ctx->battlerDef, ctx->abilities[ctx->battlerDef]);
@@ -8102,7 +8150,7 @@ s32 GetAdjustedDamage(struct DamageContext *ctx, s32 damage)
     {
         enduredHit = TRUE;
     }
-    else if (GetConfig(B_STURDY) >= GEN_5 && ctx->abilities[ctx->battlerDef] == ABILITY_STURDY && IsBattlerAtMaxHp(ctx->battlerDef))
+    else if (GetConfig(B_STURDY) >= GEN_5 && HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_STURDY) && IsBattlerAtMaxHp(ctx->battlerDef))
     {
         enduredHit = TRUE;
         RecordAbilityBattle(ctx->battlerDef, ABILITY_STURDY);
@@ -8176,7 +8224,7 @@ static inline void MulByTypeEffectiveness(struct DamageContext *ctx, uq4_12_t *m
         mod = UQ_4_12(1.0);
     }
     else if ((ctx->moveType == TYPE_FIGHTING || ctx->moveType == TYPE_NORMAL) && defType == TYPE_GHOST
-        && (ctx->abilities[ctx->battlerAtk] == ABILITY_SCRAPPY || ctx->abilities[ctx->battlerAtk] == ABILITY_MINDS_EYE)
+        && (HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_SCRAPPY) || HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_MINDS_EYE))
         && mod == UQ_4_12(0.0))
     {
         mod = UQ_4_12(1.0);
@@ -8296,7 +8344,7 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(struct DamageCont
         && !(ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_RING_TARGET && IS_BATTLER_OF_TYPE(ctx->battlerDef, TYPE_FLYING) && !IsBattlerUngroundedByAbilityItemOrEffect(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ctx->holdEffects[ctx->battlerDef])))
     {
         modifier = UQ_4_12(0.0);
-        if (ctx->updateFlags && (ctx->abilities[ctx->battlerDef] == ABILITY_LEVITATE || ctx->abilities[ctx->battlerDef] == ABILITY_EELEVATE))
+        if (ctx->updateFlags && (HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_LEVITATE) || ctx->abilities[ctx->battlerDef] == ABILITY_EELEVATE))
         {
             gBattleStruct->moveResultFlags[ctx->battlerDef] |= (MOVE_RESULT_MISSED | MOVE_RESULT_DOESNT_AFFECT_FOE);
             gLastUsedAbility = ctx->abilities[ctx->battlerDef];
@@ -8332,8 +8380,8 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(struct DamageCont
         modifier = UQ_4_12(1.0);
     }
 
-    if (((ctx->abilities[ctx->battlerDef] == ABILITY_WONDER_GUARD && modifier <= UQ_4_12(1.0) && !isPresentHealing)
-        || (ctx->abilities[ctx->battlerDef] == ABILITY_TELEPATHY && ctx->battlerDef == GetPartnerBattler(ctx->battlerAtk)))
+    if (((HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_WONDER_GUARD) && modifier <= UQ_4_12(1.0) && !isPresentHealing)
+        || (HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_TELEPATHY) && ctx->battlerDef == GetPartnerBattler(ctx->battlerAtk)))
         && GetMovePower(ctx->move) != 0)
     {
         modifier = UQ_4_12(0.0);
@@ -8411,10 +8459,10 @@ uq4_12_t CalcPartyMonTypeEffectivenessMultiplier(enum Move move, enum Species sp
             MulByTypeEffectiveness(&ctx, &modifier, GetSpeciesType(speciesDef, 1));
 
         if (ctx.moveType == TYPE_GROUND
-         && (abilityDef == ABILITY_LEVITATE || abilityDef == ABILITY_EELEVATE)
+         && ((abilityDef == ABILITY_LEVITATE || SpeciesHasAbility(speciesDef, ABILITY_LEVITATE)) || abilityDef == ABILITY_EELEVATE)
          && !(gFieldStatuses & STATUS_FIELD_GRAVITY))
             modifier = UQ_4_12(0.0);
-        if (abilityDef == ABILITY_WONDER_GUARD && modifier <= UQ_4_12(1.0) && GetMovePower(move) != 0)
+        if ((abilityDef == ABILITY_WONDER_GUARD || SpeciesHasAbility(speciesDef, ABILITY_WONDER_GUARD)) && modifier <= UQ_4_12(1.0) && GetMovePower(move) != 0)
             modifier = UQ_4_12(0.0);
     }
 
@@ -8458,7 +8506,7 @@ uq4_12_t GetOverworldTypeEffectiveness(struct Pokemon *mon, enum Type moveType)
     if (type2 != type1)
         MulByTypeEffectiveness(&ctx, &modifier, type2);
 
-    if ((modifier <= UQ_4_12(1.0) && ctx.abilities[B_BATTLER_0] == ABILITY_WONDER_GUARD)
+    if ((modifier <= UQ_4_12(1.0) && HAS_ABILITY(B_BATTLER_0, ctx.abilities[B_BATTLER_0], ABILITY_WONDER_GUARD))
      || CanAbilityAbsorbMove(&ctx))
         modifier = UQ_4_12(0.0);
 
@@ -8958,7 +9006,8 @@ void SetIllusionMon(struct Pokemon *mon, enum BattlerId battler)
 enum ImmunityHealStatusOutcome TryImmunityAbilityHealStatus(enum BattlerId battler)
 {
     enum ImmunityHealStatusOutcome outcome = IMMUNITY_NO_EFFECT;
-    switch (GetBattlerAbilityIgnoreMoldBreaker(battler))
+    // Ability slots: gLastUsedAbility is the slot being processed (set by AbilityBattleEffects).
+    switch (gLastUsedAbility)
     {
     case ABILITY_IMMUNITY:
     case ABILITY_PASTEL_VEIL:
@@ -9441,7 +9490,8 @@ bool32 IsBattlerAffectedByHazards(enum BattlerId battler, enum HoldEffect holdEf
 
 bool32 IsSheerForceAffected(enum Move move, enum Ability ability)
 {
-    return ability == ABILITY_SHEER_FORCE && MoveIsAffectedBySheerForce(move);
+    // Ability slots: Sheer Force is always the attacker's, so also check all of its slots.
+    return HAS_ABILITY(gBattlerAttacker, ability, ABILITY_SHEER_FORCE) && MoveIsAffectedBySheerForce(move);
 }
 
 bool32 BlocksPrankster(enum Move move, enum BattlerId battlerPrankster, enum BattlerId battlerDef, bool32 checkTarget)
@@ -9588,14 +9638,14 @@ void CopyMonLevelAndBaseStatsToBattleMon(enum BattlerId battler, struct Pokemon 
 
 void CopyMonAbilityAndTypesToBattleMon(enum BattlerId battler, struct Pokemon *mon)
 {
-    gBattleMons[battler].ability = GetMonAbility(mon);
+    SetBattlerAbilitiesFromSpecies(battler, GetMonData(mon, MON_DATA_SPECIES)); // Ability slots
     #if TESTING
     if (gTestRunnerEnabled)
     {
         u32 array = (!IsPartnerMonFromSameTrainer(battler)) ? battler : GetBattlerSide(battler);
         u32 partyIndex = gBattlerPartyIndexes[battler];
         if (TestRunner_Battle_GetForcedAbility(array, partyIndex))
-            gBattleMons[battler].ability = TestRunner_Battle_GetForcedAbility(array, partyIndex);
+            SetBattlerOnlyAbility(battler, TestRunner_Battle_GetForcedAbility(array, partyIndex));
     }
     #endif
     gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
@@ -9660,7 +9710,7 @@ bool32 AreBattlersOfSameGender(enum BattlerId battler1, enum BattlerId battler2)
 
 u32 CalcSecondaryEffectChance(enum BattlerId battler, enum Ability battlerAbility, const struct AdditionalEffect *additionalEffect)
 {
-    bool8 hasSereneGrace = (battlerAbility == ABILITY_SERENE_GRACE);
+    bool8 hasSereneGrace = (HAS_ABILITY(battler, battlerAbility, ABILITY_SERENE_GRACE));
     bool8 hasRainbow = (gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_RAINBOW) != 0;
     u16 secondaryEffectChance = additionalEffect->chance;
 
@@ -9776,7 +9826,9 @@ bool32 CanMonParticipateInSkyBattle(struct Pokemon *mon)
     u32 monAbilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
     enum Ability ability = GetSpeciesAbility(species, monAbilityNum);
 
-    bool32 hasLevitateAbility = (ability == ABILITY_LEVITATE || ability == ABILITY_EELEVATE);
+    // Ability slots: any slot counts.
+    bool32 hasLevitateAbility = (ability == ABILITY_LEVITATE || ability == ABILITY_EELEVATE
+                              || SpeciesHasAbility(species, ABILITY_LEVITATE) || SpeciesHasAbility(species, ABILITY_EELEVATE));
     bool32 isFlyingType = GetSpeciesType(species, 0) == TYPE_FLYING || GetSpeciesType(species, 1) == TYPE_FLYING;
     bool32 monIsValidAndNotEgg = GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES) && !GetMonData(mon, MON_DATA_IS_EGG);
 
@@ -10047,9 +10099,9 @@ bool32 DoesDestinyBondFail(enum BattlerId battler)
 // This check has always to be the last in a condtion statement because of the recording of AI data.
 bool32 IsMoveEffectBlockedByTarget(enum Ability ability)
 {
-    if (ability == ABILITY_SHIELD_DUST)
+    if (HAS_ABILITY(gBattlerTarget, ability, ABILITY_SHIELD_DUST)) // Ability slots: any slot counts.
     {
-        RecordAbilityBattle(gBattlerTarget, ability);
+        RecordAbilityBattle(gBattlerTarget, ABILITY_SHIELD_DUST);
         return TRUE;
     }
     else if (GetBattlerHoldEffect(gBattlerTarget) == HOLD_EFFECT_COVERT_CLOAK)
@@ -10111,15 +10163,9 @@ bool32 HasWeatherEffect(void)
 {
     for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
     {
-        enum Ability ability = GetBattlerAbility(battler);
-        switch (ability)
-        {
-        case ABILITY_CLOUD_NINE:
-        case ABILITY_AIR_LOCK:
+        // Ability slots: any slot counts.
+        if (BattlerHasAbility(battler, ABILITY_CLOUD_NINE) || BattlerHasAbility(battler, ABILITY_AIR_LOCK))
             return FALSE;
-        default:
-            break;
-        }
     }
 
     return TRUE;
@@ -10401,7 +10447,7 @@ bool32 CanMoveSkipAccuracyCalc(struct BattleCalcValues *cv, u32 weather, enum Re
     {
         effect = TRUE;
     }
-    else if (cv->abilities[battlerAtk] == ABILITY_NO_GUARD
+    else if (HAS_ABILITY(battlerAtk, cv->abilities[battlerAtk], ABILITY_NO_GUARD)
           && gBattleMons[battlerDef].volatiles.semiInvulnerable != STATE_COMMANDER
           && !shouldAvoidSkyDropBattlers)
     {
@@ -10409,7 +10455,7 @@ bool32 CanMoveSkipAccuracyCalc(struct BattleCalcValues *cv, u32 weather, enum Re
         ability = ABILITY_NO_GUARD;
         abilityBattler = battlerAtk;
     }
-    else if (cv->abilities[battlerDef] == ABILITY_NO_GUARD && !shouldAvoidSkyDropBattlers)
+    else if (HAS_ABILITY(battlerDef, cv->abilities[battlerDef], ABILITY_NO_GUARD) && !shouldAvoidSkyDropBattlers)
     {
         effect = TRUE;
         ability = ABILITY_NO_GUARD;
@@ -10474,14 +10520,14 @@ u32 GetTotalAccuracy(struct BattleCalcValues *cv, u32 weather)
     accStage = gBattleMons[battlerAtk].statStages[STAT_ACC];
     evasionStage = gBattleMons[battlerDef].statStages[STAT_EVASION];
 
-    if (cv->abilities[battlerAtk] == ABILITY_UNAWARE
-     || cv->abilities[battlerAtk] == ABILITY_KEEN_EYE
-     || cv->abilities[battlerAtk] == ABILITY_MINDS_EYE
-     || (GetConfig(B_ILLUMINATE_EFFECT) >= GEN_9 && cv->abilities[battlerAtk] == ABILITY_ILLUMINATE))
+    if (HAS_ABILITY(battlerAtk, cv->abilities[battlerAtk], ABILITY_UNAWARE)
+     || HAS_ABILITY(battlerAtk, cv->abilities[battlerAtk], ABILITY_KEEN_EYE)
+     || HAS_ABILITY(battlerAtk, cv->abilities[battlerAtk], ABILITY_MINDS_EYE)
+     || (GetConfig(B_ILLUMINATE_EFFECT) >= GEN_9 && HAS_ABILITY(battlerAtk, cv->abilities[battlerAtk], ABILITY_ILLUMINATE)))
         evasionStage = DEFAULT_STAT_STAGE;
     if (MoveIgnoresDefenseEvasionStages(cv->move))
         evasionStage = DEFAULT_STAT_STAGE;
-    if (cv->abilities[battlerDef] == ABILITY_UNAWARE)
+    if (HAS_ABILITY(battlerDef, cv->abilities[battlerDef], ABILITY_UNAWARE))
         accStage = DEFAULT_STAT_STAGE;
 
     if (gBattleMons[battlerDef].volatiles.foresight || gBattleMons[battlerDef].volatiles.miracleEye)
@@ -10501,46 +10547,54 @@ u32 GetTotalAccuracy(struct BattleCalcValues *cv, u32 weather)
     if ((attackerWeather & B_WEATHER_SUN) && MoveHas50AccuracyInSun(cv->move))
         moveAcc = 50;
     // Check Wonder Skin.
-    if (cv->abilities[battlerDef] == ABILITY_WONDER_SKIN && IsBattleMoveStatus(cv->move) && moveAcc > 50)
+    if (HAS_ABILITY(battlerDef, cv->abilities[battlerDef], ABILITY_WONDER_SKIN) && IsBattleMoveStatus(cv->move) && moveAcc > 50)
         moveAcc = 50;
 
     u32 calc = gAccuracyStageRatios[buff].dividend * moveAcc;
     calc /= gAccuracyStageRatios[buff].divisor;
 
     // Attacker's ability
-    switch (cv->abilities[battlerAtk])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_COMPOUND_EYES:
-        calc = (calc * 130) / 100; // 1.3 compound eyes boost
-        break;
-    case ABILITY_VICTORY_STAR:
-        calc = (calc * 110) / 100; // 1.1 victory star boost
-        break;
-    case ABILITY_HUSTLE:
-        if (IsBattleMovePhysical(cv->move))
-            calc = (calc * 80) / 100; // 1.2 hustle loss
-        break;
-    default:
-        break;
+        switch (GetAbilityForSlot(battlerAtk, cv->abilities[battlerAtk], abilitySlot))
+        {
+        case ABILITY_COMPOUND_EYES:
+            calc = (calc * 130) / 100; // 1.3 compound eyes boost
+            break;
+        case ABILITY_VICTORY_STAR:
+            calc = (calc * 110) / 100; // 1.1 victory star boost
+            break;
+        case ABILITY_HUSTLE:
+            if (IsBattleMovePhysical(cv->move))
+                calc = (calc * 80) / 100; // 1.2 hustle loss
+            break;
+        default:
+            break;
+        }
     }
 
     // Target's ability
-    switch (cv->abilities[battlerDef])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_SAND_VEIL:
-        if (attackerWeather & B_WEATHER_SANDSTORM)
-            calc = (calc * 80) / 100; // 1.2 sand veil loss
-        break;
-    case ABILITY_SNOW_CLOAK:
-        if (attackerWeather & B_WEATHER_ICY_ANY)
-            calc = (calc * 80) / 100; // 1.2 snow cloak loss
-        break;
-    case ABILITY_TANGLED_FEET:
-        if (gBattleMons[battlerDef].volatiles.confusionTimer)
-            calc = (calc * 50) / 100; // 1.5 tangled feet loss
-        break;
-    default:
-        break;
+        switch (GetAbilityForSlot(battlerDef, cv->abilities[battlerDef], abilitySlot))
+        {
+        case ABILITY_SAND_VEIL:
+            if (attackerWeather & B_WEATHER_SANDSTORM)
+                calc = (calc * 80) / 100; // 1.2 sand veil loss
+            break;
+        case ABILITY_SNOW_CLOAK:
+            if (attackerWeather & B_WEATHER_ICY_ANY)
+                calc = (calc * 80) / 100; // 1.2 snow cloak loss
+            break;
+        case ABILITY_TANGLED_FEET:
+            if (gBattleMons[battlerDef].volatiles.confusionTimer)
+                calc = (calc * 50) / 100; // 1.5 tangled feet loss
+            break;
+        default:
+            break;
+        }
     }
 
     // Attacker's ally's ability
@@ -10618,7 +10672,7 @@ bool32 DoesOHKOMoveMissTarget(struct BattleCalcValues *cv)
         return TRUE;
     }
 
-    if (cv->abilities[cv->battlerDef] == ABILITY_STURDY)
+    if (HAS_ABILITY(cv->battlerDef, cv->abilities[cv->battlerDef], ABILITY_STURDY))
     {
         gBattleStruct->moveResultFlags[cv->battlerDef] |= MOVE_RESULT_ONE_HIT_KO_STURDY;
         return TRUE;
@@ -10684,7 +10738,7 @@ static bool32 CanBreakThroughSemiInvulnerablityInternal(enum BattlerId battlerAt
     {
         if (CanMoveSkipAccuracyCheck(battlerAtk, move))
             return TRUE;
-        if (abilityAtk == ABILITY_NO_GUARD || abilityDef == ABILITY_NO_GUARD)
+        if (HAS_ABILITY(battlerAtk, abilityAtk, ABILITY_NO_GUARD) || HAS_ABILITY(battlerDef, abilityDef, ABILITY_NO_GUARD))
             return TRUE;
         if (gBattleMons[battlerAtk].volatiles.battlerWithSureHit == battlerDef + 1)
             return TRUE;
@@ -10761,7 +10815,7 @@ static bool32 IsOpposingSideEmpty(enum BattlerId battler)
 
 bool32 IsAffectedByPowderMove(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
 {
-    if (GetConfig(B_POWDER_OVERCOAT) >= GEN_6 && ability == ABILITY_OVERCOAT)
+    if (GetConfig(B_POWDER_OVERCOAT) >= GEN_6 && HAS_ABILITY(battler, ability, ABILITY_OVERCOAT))
         return FALSE;
     if (GetConfig(B_POWDER_GRASS) >= GEN_6 && IS_BATTLER_OF_TYPE(battler, TYPE_GRASS))
         return FALSE;
@@ -10775,28 +10829,32 @@ void RemoveAbilityFlags(enum BattlerId battler)
     gBattleMons[battler].volatiles.unburdenActive = FALSE;
     gBattleMons[battler].volatiles.traceActivated = FALSE;
 
-    switch (GetBattlerAbility(battler))
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_NEUTRALIZING_GAS:
-        gSpecialStatuses[battler].neutralizingGasRemoved = TRUE;
-        break;
-    case ABILITY_FLASH_FIRE:
-        gBattleMons[battler].volatiles.flashFireBoosted = FALSE;
-        break;
-    case ABILITY_VESSEL_OF_RUIN:
-        gBattleMons[battler].volatiles.vesselOfRuin = FALSE;
-        break;
-    case ABILITY_TABLETS_OF_RUIN:
-        gBattleMons[battler].volatiles.tabletsOfRuin = FALSE;
-        break;
-    case ABILITY_SWORD_OF_RUIN:
-        gBattleMons[battler].volatiles.swordOfRuin = FALSE;
-        break;
-    case ABILITY_BEADS_OF_RUIN:
-        gBattleMons[battler].volatiles.beadsOfRuin = FALSE;
-        break;
-    default:
-       break;
+        switch (GetAbilityForSlot(battler, GetBattlerAbility(battler), abilitySlot))
+        {
+        case ABILITY_NEUTRALIZING_GAS:
+            gSpecialStatuses[battler].neutralizingGasRemoved = TRUE;
+            break;
+        case ABILITY_FLASH_FIRE:
+            gBattleMons[battler].volatiles.flashFireBoosted = FALSE;
+            break;
+        case ABILITY_VESSEL_OF_RUIN:
+            gBattleMons[battler].volatiles.vesselOfRuin = FALSE;
+            break;
+        case ABILITY_TABLETS_OF_RUIN:
+            gBattleMons[battler].volatiles.tabletsOfRuin = FALSE;
+            break;
+        case ABILITY_SWORD_OF_RUIN:
+            gBattleMons[battler].volatiles.swordOfRuin = FALSE;
+            break;
+        case ABILITY_BEADS_OF_RUIN:
+            gBattleMons[battler].volatiles.beadsOfRuin = FALSE;
+            break;
+        default:
+           break;
+        }
     }
 }
 

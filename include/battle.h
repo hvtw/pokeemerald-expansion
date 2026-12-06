@@ -678,6 +678,7 @@ struct BattleStruct
     struct BattleGimmickData gimmick;
     const u8 *trainerSlideMsg;
     enum Ability tracedAbility[MAX_BATTLERS_COUNT];
+    u8 abilitySlotsDone[MAX_BATTLERS_COUNT][ABILITYEFFECT_COUNT]; // Ability slots: bit N = slot N already triggered.
     struct Illusion illusion[MAX_BATTLERS_COUNT];
     enum BattlerId soulheartBattlerId;
     struct LostItem itemLost[MAX_BATTLE_TRAINERS][PARTY_SIZE];

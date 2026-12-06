@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "battle.h"
 #include "battle_ai_main.h"
 #include "battle_ai_util.h"
@@ -1524,7 +1525,7 @@ static u32 GetBattlerMonData(enum BattlerId battler, struct Pokemon *party, u32 
             enum BattleTrainer trainer = GetBattlerTrainer(battler);
             u32 partyIndex = gBattlerPartyIndexes[battler];
             if (TestRunner_Battle_GetForcedAbility(trainer, partyIndex))
-                gBattleMons[battler].ability = TestRunner_Battle_GetForcedAbility(trainer, partyIndex);
+                SetBattlerOnlyAbility(battler, TestRunner_Battle_GetForcedAbility(trainer, partyIndex));
         }
         #endif
         break;

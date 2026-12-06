@@ -1,0 +1,110 @@
+#include "global.h"
+#include "ability_slots.h"
+#include "test/battle.h"
+
+// Ability slots: every ability in a Pokémon's slots (I-III) is active at once.
+// These tests use species' real slot data, so they don't call Ability(...),
+// which would give the Pokémon only that one ability.
+
+SINGLE_BATTLE_TEST("Ability slots: an ability in slot II absorbs moves (Lanturn's Volt Absorb)")
+{
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_LANTURN, 0) != ABILITY_VOLT_ABSORB);
+        ASSUME(GetSpeciesAbility(SPECIES_LANTURN, 1) == ABILITY_VOLT_ABSORB);
+        ASSUME(GetMoveType(MOVE_THUNDER_SHOCK) == TYPE_ELECTRIC);
+        PLAYER(SPECIES_LANTURN) { HP(1); MaxHP(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_THUNDER_SHOCK); }
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_VOLT_ABSORB);
+        HP_BAR(player, damage: -25);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: an ability in slot III activates on switch-in (Torkoal's Drought)")
+{
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_TORKOAL, 2) == ABILITY_DROUGHT);
+        PLAYER(SPECIES_TORKOAL);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+    } WHEN {
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_DROUGHT);
+    } THEN {
+        EXPECT(gBattleWeather & B_WEATHER_SUN);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: slot I blocks Intimidate while slot III still activates (Torkoal)")
+{
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_TORKOAL, 0) == ABILITY_WHITE_SMOKE);
+        ASSUME(GetSpeciesAbility(SPECIES_TORKOAL, 2) == ABILITY_DROUGHT);
+        PLAYER(SPECIES_TORKOAL);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_INTIMIDATE); }
+    } WHEN {
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_WHITE_SMOKE);
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+        EXPECT(gBattleWeather & B_WEATHER_SUN);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: an ability in slot III reacts to stat drops (Blaziken's Defiant)")
+{
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 0) != ABILITY_DEFIANT);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 2) == ABILITY_DEFIANT);
+        PLAYER(SPECIES_BLAZIKEN);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_GROWL); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_GROWL, opponent);
+        ABILITY_POPUP(player, ABILITY_DEFIANT);
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: passive damage abilities apply from any slot (Feraligatr's Strong Jaw)", s16 damage)
+{
+    enum Ability ability = ABILITY_NONE;
+    PARAMETRIZE { ability = ABILITY_NONE; }
+    PARAMETRIZE { ability = ABILITY_STRONG_JAW; }
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_FERALIGATR, 1) == ABILITY_STRONG_JAW);
+        ASSUME(IsBitingMove(MOVE_BITE));
+        if (ability == ABILITY_NONE)
+            PLAYER(SPECIES_FERALIGATR) { Ability(ABILITY_TORRENT); }
+        else
+            PLAYER(SPECIES_FERALIGATR);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_BITE, WITH_RNG(RNG_SECONDARY_EFFECT, FALSE)); }
+    } SCENE {
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.5), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: the jumpifability script check sees every slot (Mawile's Hyper Cutter)")
+{
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_MAWILE, 0) != ABILITY_HYPER_CUTTER);
+        ASSUME(GetSpeciesAbility(SPECIES_MAWILE, 1) == ABILITY_HYPER_CUTTER);
+        PLAYER(SPECIES_MAWILE);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_GROWL); }
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_HYPER_CUTTER);
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+    }
+}

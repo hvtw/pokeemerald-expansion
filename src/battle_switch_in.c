@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
 #include "battle_stat_change.h"
@@ -42,9 +43,11 @@ bool32 DoSwitchInEvents(void)
     case SWITCH_IN_EVENTS_TERA_SHIFT:
         while (gBattleStruct->switchInBattlerCounter < gBattlersCount)
         {
-            battler = gBattlersByRawSpeed[gBattleStruct->switchInBattlerCounter++];
-            if (AbilityBattleEffects(ABILITYEFFECT_TERA_SHIFT, battler, calcValues.abilities[battler], 0, gBattleStruct->battlerState[battler].switchIn))
+            battler = gBattlersByRawSpeed[gBattleStruct->switchInBattlerCounter];
+            // Ability slots: stay on this battler until each of its abilities has had its turn.
+            if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_TERA_SHIFT, battler, 0, gBattleStruct->battlerState[battler].switchIn, NULL))
                 return TRUE;
+            gBattleStruct->switchInBattlerCounter++;
         }
         gBattleStruct->switchInBattlerCounter = 0;
         gBattleStruct->eventState.switchIn++;
@@ -52,9 +55,11 @@ bool32 DoSwitchInEvents(void)
     case SWITCH_IN_EVENTS_NEUTRALIZING_GAS:
         while (gBattleStruct->switchInBattlerCounter < gBattlersCount)
         {
-            battler = gBattlersBySpeed[gBattleStruct->switchInBattlerCounter++];
-            if (AbilityBattleEffects(ABILITYEFFECT_NEUTRALIZINGGAS, battler, calcValues.abilities[battler], 0, gBattleStruct->battlerState[battler].switchIn))
+            battler = gBattlersBySpeed[gBattleStruct->switchInBattlerCounter];
+            // Ability slots: stay on this battler until each of its abilities has had its turn.
+            if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_NEUTRALIZINGGAS, battler, 0, gBattleStruct->battlerState[battler].switchIn, NULL))
                 return TRUE;
+            gBattleStruct->switchInBattlerCounter++;
         }
         gBattleStruct->switchInBattlerCounter = 0;
         gBattleStruct->eventState.switchIn++;
@@ -62,9 +67,11 @@ bool32 DoSwitchInEvents(void)
     case SWITCH_IN_EVENTS_UNNERVE:
         while (gBattleStruct->switchInBattlerCounter < gBattlersCount)
         {
-            battler = gBattlersBySpeed[gBattleStruct->switchInBattlerCounter++];
-            if (AbilityBattleEffects(ABILITYEFFECT_UNNERVE, battler, calcValues.abilities[battler], 0, gBattleStruct->battlerState[battler].switchIn))
+            battler = gBattlersBySpeed[gBattleStruct->switchInBattlerCounter];
+            // Ability slots: stay on this battler until each of its abilities has had its turn.
+            if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_UNNERVE, battler, 0, gBattleStruct->battlerState[battler].switchIn, NULL))
                 return TRUE;
+            gBattleStruct->switchInBattlerCounter++;
         }
         gBattleStruct->switchInBattlerCounter = 0;
         gBattleStruct->eventState.switchIn++;
@@ -97,9 +104,11 @@ bool32 DoSwitchInEvents(void)
     case SWITCH_IN_EVENTS_FORM_CHANGE:
         while (gBattleStruct->switchInBattlerCounter < gBattlersCount)
         {
-            battler = gBattlersBySpeed[gBattleStruct->switchInBattlerCounter++];
-            if (AbilityBattleEffects(ABILITYEFFECT_SWITCH_IN_FORM_CHANGE, battler, calcValues.abilities[battler], 0, gBattleStruct->battlerState[battler].switchIn))
+            battler = gBattlersBySpeed[gBattleStruct->switchInBattlerCounter];
+            // Ability slots: stay on this battler until each of its abilities has had its turn.
+            if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_SWITCH_IN_FORM_CHANGE, battler, 0, gBattleStruct->battlerState[battler].switchIn, NULL))
                 return TRUE;
+            gBattleStruct->switchInBattlerCounter++;
         }
         gBattleStruct->switchInBattlerCounter = 0;
         gBattleStruct->eventState.switchIn++;
@@ -142,9 +151,11 @@ bool32 DoSwitchInEvents(void)
     case SWITCH_IN_EVENTS_OPPORTUNIST:
         while (gBattleStruct->switchInBattlerCounter < gBattlersCount)
         {
-            enum BattlerId battler = gBattlersByRawSpeed[gBattleStruct->switchInBattlerCounter++];
-            if (AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, battler, calcValues.abilities[battler], MOVE_NONE, TRUE))
+            enum BattlerId battler = gBattlersByRawSpeed[gBattleStruct->switchInBattlerCounter];
+            // Ability slots: stay on this battler until each of its abilities has had its turn.
+            if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_OPPORTUNIST, battler, MOVE_NONE, TRUE, NULL))
                 return TRUE;
+            gBattleStruct->switchInBattlerCounter++;
         }
         gBattleStruct->switchInBattlerCounter = 0;
         gBattleStruct->eventState.switchIn++;
@@ -271,15 +282,18 @@ static bool32 FirstEventBlockEvents(struct BattleCalcValues *calcValues)
         }
         break;
     case FIRST_EVENT_BLOCK_GENERAL_ABILITIES:
+        // Ability slots: stay in this step until each of the battler's abilities has had its turn.
+        if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_SWITCHIN, battler, MOVE_NONE, gBattleStruct->battlerState[battler].switchIn, NULL))
+            return TRUE;
         if (TryPrimalReversion(battler)
-         || AbilityBattleEffects(ABILITYEFFECT_ON_SWITCHIN, battler, calcValues->abilities[battler], MOVE_NONE, gBattleStruct->battlerState[battler].switchIn)
          || TryClearIllusion(battler, calcValues->abilities[battler]))
             effect = TRUE;
         gBattleStruct->eventState.battlerSwitchIn++;
         break;
     case FIRST_EVENT_BLOCK_IMMUNITY_ABILITIES:
-        if (AbilityBattleEffects(ABILITYEFFECT_IMMUNITY, battler, calcValues->abilities[battler], MOVE_NONE, TRUE))
-            effect = TRUE;
+        // Ability slots: stay in this step until each of the battler's abilities has had its turn.
+        if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_IMMUNITY, battler, MOVE_NONE, TRUE, NULL))
+            return TRUE;
         gBattleStruct->eventState.battlerSwitchIn++;
         break;
     case FIRST_EVENT_BLOCK_ITEMS:
@@ -407,10 +421,11 @@ static bool32 SecondEventBlockEvents(struct BattleCalcValues *calcValues)
     switch (gBattleStruct->eventState.battlerSwitchIn)
     {
     case SECOND_EVENT_ABILITIES:
-        if (AbilityBattleEffects(ABILITYEFFECT_ON_WEATHER, battler, calcValues->abilities[battler], MOVE_NONE, TRUE)
-         || AbilityBattleEffects(ABILITYEFFECT_ON_TERRAIN, battler, calcValues->abilities[battler], MOVE_NONE, TRUE)
-         || AbilityBattleEffects(ABILITYEFFECT_DEPENDS_ON_ALLY, battler, calcValues->abilities[battler], MOVE_NONE, gBattleStruct->battlerState[battler].switchIn))
-            effect = TRUE;
+        // Ability slots: stay in this step until each of the battler's abilities has had its turn.
+        if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_WEATHER, battler, MOVE_NONE, TRUE, NULL)
+         || AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_TERRAIN, battler, MOVE_NONE, TRUE, NULL)
+         || AbilityBattleEffectsEachSlot(ABILITYEFFECT_DEPENDS_ON_ALLY, battler, MOVE_NONE, gBattleStruct->battlerState[battler].switchIn, NULL))
+            return TRUE;
         gBattleStruct->eventState.battlerSwitchIn++;
         break;
     case SECOND_EVENT_BOOSTER_ENERGY:

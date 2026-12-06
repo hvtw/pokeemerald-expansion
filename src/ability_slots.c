@@ -1,7 +1,10 @@
 #include "global.h"
 #include "ability_slots.h"
+#include "battle.h"
+#include "battle_util.h"
 #include "pokemon.h"
 #include "constants/abilities.h"
+#include "constants/battle_util.h"
 
 // Ability slots.
 //
@@ -43,4 +46,130 @@ bool32 MonHasAnyAbility(struct Pokemon *mon, const enum Ability *abilities)
             return TRUE;
     }
     return FALSE;
+}
+
+// In battle.
+//
+// gBattleMons[battler].abilities[] holds a battler's slots. Code that asks
+// "does this battler have ability X?" uses BattlerHasAbility, which checks every
+// slot (each slot can be suppressed on its own, e.g. by Mold Breaker).
+// Abilities that trigger (on switch-in, at the end of the turn, when hit, ...)
+// go through AbilityBattleEffectsEachSlot so each slot gets its turn, in order.
+
+void SetBattlerAbilitiesFromSpecies(enum BattlerId battler, enum Species species)
+{
+    for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+        gBattleMons[battler].abilities[i] = GetSpeciesAbility(species, i);
+}
+
+// Gives the battler just this one ability (used by tests' Ability(...)).
+void SetBattlerOnlyAbility(enum BattlerId battler, enum Ability ability)
+{
+    gBattleMons[battler].abilities[0] = ability;
+    for (u32 i = 1; i < NUM_ABILITY_SLOTS; i++)
+        gBattleMons[battler].abilities[i] = ABILITY_NONE;
+}
+
+enum Ability GetBattlerAbilityInSlot(enum BattlerId battler, u32 slot)
+{
+    return GetBattlerAbilityInSlotInternal(battler, slot, FALSE, FALSE);
+}
+
+static bool32 BattlerHasAbilityInternal(enum BattlerId battler, enum Ability ability, bool32 ignoreMoldBreaker, bool32 noAbilityShield)
+{
+    if (ability == ABILITY_NONE || battler >= MAX_BATTLERS_COUNT)
+        return FALSE;
+
+    for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+    {
+        if (gBattleMons[battler].abilities[i] == ability
+         && GetBattlerAbilityInSlotInternal(battler, i, ignoreMoldBreaker, noAbilityShield) == ability)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+bool32 BattlerHasAbility(enum BattlerId battler, enum Ability ability)
+{
+    return BattlerHasAbilityInternal(battler, ability, FALSE, FALSE);
+}
+
+bool32 BattlerHasAbilityIgnoreMoldBreaker(enum BattlerId battler, enum Ability ability)
+{
+    return BattlerHasAbilityInternal(battler, ability, TRUE, FALSE);
+}
+
+bool32 BattlerHasAbilityNoAbilityShield(enum BattlerId battler, enum Ability ability)
+{
+    return BattlerHasAbilityInternal(battler, ability, FALSE, TRUE);
+}
+
+// abilities is a list ending in ABILITY_NONE.
+bool32 BattlerHasAnyAbility(enum BattlerId battler, const enum Ability *abilities)
+{
+    for (u32 i = 0; abilities[i] != ABILITY_NONE; i++)
+    {
+        if (BattlerHasAbility(battler, abilities[i]))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+enum Ability GetAbilityForSlot(enum BattlerId battler, enum Ability firstAbility, u32 slot)
+{
+    enum Ability ability;
+
+    if (slot == 0)
+        return firstAbility;
+    if (battler >= MAX_BATTLERS_COUNT)
+        return ABILITY_NONE;
+    ability = GetBattlerAbilityInSlot(battler, slot);
+    if (ability == firstAbility)
+        return ABILITY_NONE;
+    return ability;
+}
+
+static bool32 IsAbilityInFilter(enum Ability ability, const enum Ability *filter)
+{
+    if (filter == NULL)
+        return TRUE;
+    for (u32 i = 0; filter[i] != ABILITY_NONE; i++)
+    {
+        if (filter[i] == ability)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+u32 AbilityBattleEffectsEachSlot(enum AbilityEffect caseID, enum BattlerId battler, enum Move move, bool32 shouldAbilityTrigger, const enum Ability *filter)
+{
+    u8 *done = &gBattleStruct->abilitySlotsDone[battler][caseID];
+
+    for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+    {
+        enum Ability ability;
+
+        if (*done & (1u << i))
+            continue;
+        *done |= (1u << i);
+
+        ability = GetBattlerAbilityInSlot(battler, i);
+        if (ability == ABILITY_NONE || !IsAbilityInFilter(ability, filter))
+            continue;
+
+        u32 effect = AbilityBattleEffects(caseID, battler, ability, move, shouldAbilityTrigger);
+        if (effect)
+            return effect;
+    }
+
+    // Every slot has been tried: start from slot I next time.
+    *done = 0;
+    return 0;
+}
+
+// Forget which slots have triggered, e.g. when the battler switches in or a new turn starts.
+void ResetAbilitySlotTriggers(enum BattlerId battler)
+{
+    for (u32 i = 0; i < ABILITYEFFECT_COUNT; i++)
+        gBattleStruct->abilitySlotsDone[battler][i] = 0;
 }

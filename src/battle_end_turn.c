@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "mp.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
@@ -98,6 +99,17 @@ static bool32 HandleEndTurnWeather(enum BattlerId battler)
     return EndOrContinueWeather();
 }
 
+// Ability slots: end-of-turn abilities, by when they activate.
+static const enum Ability sRainEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_RAIN_DISH, ABILITY_NONE};
+static const enum Ability sSunEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_SOLAR_POWER, ABILITY_NONE};
+static const enum Ability sHailEndTurnAbilities[] = {ABILITY_ICE_BODY, ABILITY_NONE};
+static const enum Ability sFirstBlockEndTurnAbilities[] = {ABILITY_HEALER, ABILITY_HYDRATION, ABILITY_SHED_SKIN, ABILITY_NONE};
+static const enum Ability sThirdBlockEndTurnAbilities[] =
+{
+    ABILITY_TRUANT, ABILITY_CUD_CHEW, ABILITY_SLOW_START, ABILITY_BAD_DREAMS, ABILITY_BALL_FETCH,
+    ABILITY_HARVEST, ABILITY_MOODY, ABILITY_PICKUP, ABILITY_SPEED_BOOST, ABILITY_NONE
+};
+
 static bool32 HandleEndTurnWeatherDamage(enum BattlerId battler)
 {
     bool32 effect = FALSE;
@@ -127,25 +139,26 @@ static bool32 HandleEndTurnWeatherDamage(enum BattlerId battler)
     case BATTLE_WEATHER_RAIN:
     case BATTLE_WEATHER_RAIN_PRIMAL:
     case BATTLE_WEATHER_RAIN_DOWNPOUR:
-        if (ability == ABILITY_DRY_SKIN || ability == ABILITY_RAIN_DISH)
+        // Ability slots: each matching ability gets its turn; come back to this battler for the next one.
+        if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ENDTURN, battler, MOVE_NONE, TRUE, sRainEndTurnAbilities))
         {
-            if (AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, MOVE_NONE, TRUE))
-                effect = TRUE;
+            effect = TRUE;
+            gBattleStruct->eventState.endTurnBattler--;
         }
         break;
     case BATTLE_WEATHER_SUN:
     case BATTLE_WEATHER_SUN_PRIMAL:
-        if (ability == ABILITY_DRY_SKIN || ability == ABILITY_SOLAR_POWER)
+        if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ENDTURN, battler, MOVE_NONE, TRUE, sSunEndTurnAbilities))
         {
-            if (AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, MOVE_NONE, TRUE))
-                effect = TRUE;
+            effect = TRUE;
+            gBattleStruct->eventState.endTurnBattler--;
         }
         break;
     case BATTLE_WEATHER_SANDSTORM:
-        if (ability != ABILITY_SAND_VEIL
-         && ability != ABILITY_SAND_FORCE
-         && ability != ABILITY_SAND_RUSH
-         && ability != ABILITY_OVERCOAT
+        if (!BattlerHasAbility(battler, ABILITY_SAND_VEIL)
+         && !BattlerHasAbility(battler, ABILITY_SAND_FORCE)
+         && !BattlerHasAbility(battler, ABILITY_SAND_RUSH)
+         && !BattlerHasAbility(battler, ABILITY_OVERCOAT)
          && !IS_BATTLER_ANY_TYPE(battler, TYPE_ROCK, TYPE_GROUND, TYPE_STEEL)
          && gBattleMons[battler].volatiles.semiInvulnerable != STATE_UNDERGROUND
          && gBattleMons[battler].volatiles.semiInvulnerable != STATE_UNDERWATER
@@ -160,15 +173,18 @@ static bool32 HandleEndTurnWeatherDamage(enum BattlerId battler)
         break;
     case BATTLE_WEATHER_HAIL:
     case BATTLE_WEATHER_SNOW:
-        if (ability == ABILITY_ICE_BODY)
+        if (BattlerHasAbility(battler, ABILITY_ICE_BODY))
         {
-            if (AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, MOVE_NONE, TRUE))
+            if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ENDTURN, battler, MOVE_NONE, TRUE, sHailEndTurnAbilities))
+            {
                 effect = TRUE;
+                gBattleStruct->eventState.endTurnBattler--;
+            }
         }
         else if (currBattleWeather == BATTLE_WEATHER_HAIL)
         {
-            if (ability != ABILITY_SNOW_CLOAK
-             && ability != ABILITY_OVERCOAT
+            if (!BattlerHasAbility(battler, ABILITY_SNOW_CLOAK)
+             && !BattlerHasAbility(battler, ABILITY_OVERCOAT)
              && !IS_BATTLER_OF_TYPE(battler, TYPE_ICE)
              && gBattleMons[battler].volatiles.semiInvulnerable != STATE_UNDERGROUND
              && gBattleMons[battler].volatiles.semiInvulnerable != STATE_UNDERWATER
@@ -419,16 +435,10 @@ static bool32 HandleEndTurnFirstEventBlock(enum BattlerId battler)
         break;
     case FIRST_EVENT_BLOCK_ABILITIES:
     {
-        enum Ability ability = GetBattlerAbility(battler);
-        switch (ability)
+        // Ability slots: stay in this step until each of the battler's abilities has had its turn.
+        if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ENDTURN, battler, MOVE_NONE, TRUE, sFirstBlockEndTurnAbilities))
         {
-        case ABILITY_HEALER:
-        case ABILITY_HYDRATION:
-        case ABILITY_SHED_SKIN:
-            if (AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, MOVE_NONE, TRUE))
-                effect = TRUE;
-            break;
-        default:
+            effect = TRUE;
             break;
         }
         gBattleStruct->eventState.endTurnBlock++;
@@ -508,7 +518,7 @@ static bool32 HandleEndTurnLeechSeed(enum BattlerId battler)
         s32 drainAmount = GetNonDynamaxMaxHP(drainedBattler) / 8;
         s32 healAmount = GetDrainedBigRootHp(receiverBattler, drainAmount);
 
-        if (GetBattlerAbility(drainedBattler) == ABILITY_LIQUID_OOZE)
+        if (BattlerHasAbility(drainedBattler, ABILITY_LIQUID_OOZE))
         {
             SetPassiveDamageAmount(drainedBattler, drainAmount);
             SetPassiveDamageAmount(receiverBattler, healAmount);
@@ -548,7 +558,7 @@ static bool32 HandleEndTurnPoison(enum BattlerId battler)
             if (isToxicPoison && (gBattleMons[battler].status1 & STATUS1_TOXIC_COUNTER) != STATUS1_TOXIC_TURN(15)) // not 16 turns
                 gBattleMons[battler].status1 += STATUS1_TOXIC_TURN(1);
         }
-        else if (ability == ABILITY_POISON_HEAL)
+        else if (HAS_ABILITY(battler, ability, ABILITY_POISON_HEAL))
         {
             if (isToxicPoison && (gBattleMons[battler].status1 & STATUS1_TOXIC_COUNTER) != STATUS1_TOXIC_TURN(15)) // not 16 turns
                 gBattleMons[battler].status1 += STATUS1_TOXIC_TURN(1);
@@ -939,8 +949,8 @@ static bool32 HandleEndTurnYawn(enum BattlerId battler)
         gBattleMons[battler].volatiles.yawn--;
         if (!gBattleMons[battler].volatiles.yawn
          && !(gBattleMons[battler].status1 & STATUS1_ANY)
-         && ability != ABILITY_VITAL_SPIRIT
-         && ability != ABILITY_INSOMNIA
+         && !HAS_ABILITY(battler, ability, ABILITY_VITAL_SPIRIT)
+         && !HAS_ABILITY(battler, ability, ABILITY_INSOMNIA)
          && !UproarWakeUpCheck(battler)
          && !IsLeafGuardProtected(battler, ability))
         {
@@ -1292,7 +1302,7 @@ static bool32 HandleEndTurnThirdEventBlock(enum BattlerId battler)
                 if (GetConfig(B_UPROAR) >= GEN_5) // This effect is only present in pre-Gen 5 Uproar
                     break;
 
-                bool32 hasSoundproof = GetConfig(B_UPROAR_IGNORE_SOUNDPROOF) < GEN_5 && GetBattlerAbility(gEffectBattler) == ABILITY_SOUNDPROOF;
+                bool32 hasSoundproof = GetConfig(B_UPROAR_IGNORE_SOUNDPROOF) < GEN_5 && BattlerHasAbility(gEffectBattler, ABILITY_SOUNDPROOF);
 
                 if ((gBattleMons[gEffectBattler].status1 & STATUS1_SLEEP)
                  && !hasSoundproof)
@@ -1334,22 +1344,11 @@ static bool32 HandleEndTurnThirdEventBlock(enum BattlerId battler)
         break;
     case THIRD_EVENT_BLOCK_ABILITIES:
     {
-        enum Ability ability = GetBattlerAbility(battler);
-        switch (ability)
+        // Ability slots: stay in this step until each of the battler's abilities has had its turn.
+        // Truant: not fully accurate but it has to be handled somehow. TODO: Implement the correct gen5+ behavior
+        if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ENDTURN, battler, MOVE_NONE, TRUE, sThirdBlockEndTurnAbilities))
         {
-        case ABILITY_TRUANT: // Not fully accurate but it has to be handled somehow. TODO: Implement the correct gen5+ behavior
-        case ABILITY_CUD_CHEW:
-        case ABILITY_SLOW_START:
-        case ABILITY_BAD_DREAMS:
-        case ABILITY_BALL_FETCH:
-        case ABILITY_HARVEST:
-        case ABILITY_MOODY:
-        case ABILITY_PICKUP:
-        case ABILITY_SPEED_BOOST:
-            if (AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, MOVE_NONE, TRUE))
-                effect = TRUE;
-            break;
-        default:
+            effect = TRUE;
             break;
         }
         gBattleStruct->eventState.endTurnBlock++;
@@ -1370,8 +1369,9 @@ static bool32 HandleEndTurnOpportunist(enum BattlerId battler)
 {
     bool32 effect = FALSE;
 
-    if (IsBattlerPresent(battler) && AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, battler, GetBattlerAbility(battler), MOVE_NONE, TRUE))
-        effect = TRUE;
+    // Ability slots: stay on this battler until each of its abilities has had its turn.
+    if (IsBattlerPresent(battler) && AbilityBattleEffectsEachSlot(ABILITYEFFECT_OPPORTUNIST, battler, MOVE_NONE, TRUE, NULL))
+        return TRUE;
 
     gBattleStruct->eventState.endTurnBattler++;
     return effect;

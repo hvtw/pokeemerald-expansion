@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "battle.h"
 #include "battle_scripts.h"
 #include "battle_util.h"
@@ -82,7 +83,7 @@ static bool32 CheckSpecificMoveCondition(struct BattleCalcValues *cv, struct Sta
     switch (cv->moveEffect)
     {
     case EFFECT_CAPTIVATE:
-        if (cv->abilities[cv->battlerDef] == ABILITY_OBLIVIOUS)
+        if (HAS_ABILITY(cv->battlerDef, cv->abilities[cv->battlerDef], ABILITY_OBLIVIOUS))
         {
             if (!st->onlyChecking)
             {
@@ -144,7 +145,7 @@ static bool32 CheckSpecificMoveCondition(struct BattleCalcValues *cv, struct Sta
         }
         break;
     case EFFECT_SWAGGER:
-        if (cv->abilities[cv->battlerDef] == ABILITY_OWN_TEMPO)
+        if (HAS_ABILITY(cv->battlerDef, cv->abilities[cv->battlerDef], ABILITY_OWN_TEMPO))
         {
             if (!st->onlyChecking)
             {
@@ -506,7 +507,7 @@ static void TryPlayStatChangeAnimation(struct BattleCalcValues *cv, struct StatC
 
         gBattleStruct->negativeAnimPlayed = TRUE;
 
-        if (cv->abilities[cv->battlerDef] == ABILITY_CONTRARY)
+        if (HAS_ABILITY(cv->battlerDef, cv->abilities[cv->battlerDef], ABILITY_CONTRARY))
             numNegativeStats = GetNumPositiveStats(st);
         else
             numNegativeStats = GetNumNegativeStats(st);
@@ -529,7 +530,7 @@ static void TryPlayStatChangeAnimation(struct BattleCalcValues *cv, struct StatC
 
         gBattleStruct->positiveAnimPlayed = TRUE;
 
-        if (cv->abilities[cv->battlerDef] == ABILITY_CONTRARY)
+        if (HAS_ABILITY(cv->battlerDef, cv->abilities[cv->battlerDef], ABILITY_CONTRARY))
             numPositiveStats = GetNumNegativeStats(st);
         else
             numPositiveStats = GetNumPositiveStats(st);
@@ -572,7 +573,7 @@ static bool32 IsMistProtected(struct BattleCalcValues *cv, struct StatChange *st
     if (st->certain)
         return FALSE;
 
-    if (!IsBattlerAlly(cv->battlerDef, cv->battlerAtk) && cv->abilities[cv->battlerAtk] == ABILITY_INFILTRATOR)
+    if (!IsBattlerAlly(cv->battlerDef, cv->battlerAtk) && HAS_ABILITY(cv->battlerAtk, cv->abilities[cv->battlerAtk], ABILITY_INFILTRATOR))
         return FALSE;
 
     if (!st->onlyChecking)
@@ -644,12 +645,12 @@ static bool32 IsClearAmuletBlocked(struct BattleCalcValues *cv, struct StatChang
     return TRUE;
 }
 
-static bool32 IsIntimidateBlocked(struct BattleCalcValues *cv, struct StatChange *st)
+static bool32 IsIntimidateBlockedByAbility(struct BattleCalcValues *cv, struct StatChange *st, enum Ability ability)
 {
     if (!st->intimidate)
         return FALSE;
 
-    switch (cv->abilities[cv->battlerDef])
+    switch (ability)
     {
     case ABILITY_INNER_FOCUS:
     case ABILITY_SCRAPPY:
@@ -668,7 +669,7 @@ static bool32 IsIntimidateBlocked(struct BattleCalcValues *cv, struct StatChange
          && GetBattlerRawSpeedOrder(flowerVeilBattler) < GetBattlerRawSpeedOrder(cv->battlerDef))
             return FALSE;
 
-        if (!CompareStat(cv->battlerDef, STAT_ATK, MIN_STAT_STAGE, CMP_GREATER_THAN, cv->abilities[cv->battlerDef]))
+        if (!CompareStat(cv->battlerDef, STAT_ATK, MIN_STAT_STAGE, CMP_GREATER_THAN, ability))
             return FALSE;
 
         SetStatChange2(cv->battlerDef, st->stat, -1 * st->stage);
@@ -680,20 +681,32 @@ static bool32 IsIntimidateBlocked(struct BattleCalcValues *cv, struct StatChange
         return FALSE;
     }
 
-    gLastUsedAbility = cv->abilities[cv->battlerDef];
+    gLastUsedAbility = ability;
     gBattlerAbility = cv->battlerDef;
     gBattleScripting.battler = cv->battlerDef;
     MarkStatsAsDone(st, st->stat);
-    RecordAbilityBattle(cv->battlerDef, cv->abilities[cv->battlerDef]);
+    RecordAbilityBattle(cv->battlerDef, ability);
     return TRUE;
 }
 
-static bool32 IsAbilityBlocked(struct BattleCalcValues *cv, struct StatChange *st)
+// Ability slots: blocked if any of the target's abilities blocks it.
+static bool32 IsIntimidateBlocked(struct BattleCalcValues *cv, struct StatChange *st)
+{
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
+    {
+        enum Ability ability = GetAbilityForSlot(cv->battlerDef, cv->abilities[cv->battlerDef], abilitySlot);
+        if (ability != ABILITY_NONE && IsIntimidateBlockedByAbility(cv, st, ability))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool32 IsAbilityBlockedByAbility(struct BattleCalcValues *cv, struct StatChange *st, enum Ability ability)
 {
     if (st->certain)
         return FALSE;
 
-    if (CanAbilityPreventStatLoss(cv->abilities[cv->battlerDef]))
+    if (CanAbilityPreventStatLoss(ability))
     {
         if (!st->onlyChecking)
         {
@@ -701,7 +714,7 @@ static bool32 IsAbilityBlocked(struct BattleCalcValues *cv, struct StatChange *s
             st->script = BattleScript_AbilityNoStatLoss;
         }
     }
-    else if (AbilityPreventsSpecificStatDrop(cv->abilities[cv->battlerDef], st->stat))
+    else if (AbilityPreventsSpecificStatDrop(ability, st->stat))
     {
         if (!st->onlyChecking)
         {
@@ -719,11 +732,23 @@ static bool32 IsAbilityBlocked(struct BattleCalcValues *cv, struct StatChange *s
     {
         gBattleScripting.battler = cv->battlerDef;
         gBattlerAbility = cv->battlerDef;
-        gLastUsedAbility = cv->abilities[cv->battlerDef];
+        gLastUsedAbility = ability;
         RecordAbilityBattle(cv->battlerDef, gLastUsedAbility);
     }
 
     return TRUE;
+}
+
+// Ability slots: blocked if any of the target's abilities blocks it.
+static bool32 IsAbilityBlocked(struct BattleCalcValues *cv, struct StatChange *st)
+{
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
+    {
+        enum Ability ability = GetAbilityForSlot(cv->battlerDef, cv->abilities[cv->battlerDef], abilitySlot);
+        if (ability != ABILITY_NONE && IsAbilityBlockedByAbility(cv, st, ability))
+            return TRUE;
+    }
+    return FALSE;
 }
 
 static bool32 IsMirrorArmorReflected(struct BattleCalcValues *cv, struct StatChange *st)
@@ -791,20 +816,24 @@ void AdjustStatStage(struct BattleCalcValues *cv, struct StatChange *st)
     if (st->stage == STAT_CHANGE_FORCE_MAX)
         st->stage = 12;
 
-    switch (cv->abilities[cv->battlerDef])
+    // Ability slots: apply the effect of each of the battler's abilities.
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_CONTRARY:
-        st->stage = -1 * st->stage;
-        if (!st->onlyChecking)
-            RecordAbilityBattle(cv->battlerDef, cv->abilities[cv->battlerDef]);
-        break;
-    case ABILITY_SIMPLE:
-        st->stage = 2 * st->stage;
-        if (!st->onlyChecking)
-            RecordAbilityBattle(cv->battlerDef, cv->abilities[cv->battlerDef]);
-        break;
-    default:
-        break;
+        switch (GetAbilityForSlot(cv->battlerDef, cv->abilities[cv->battlerDef], abilitySlot))
+        {
+        case ABILITY_CONTRARY:
+            st->stage = -1 * st->stage;
+            if (!st->onlyChecking)
+                RecordAbilityBattle(cv->battlerDef, cv->abilities[cv->battlerDef]);
+            break;
+        case ABILITY_SIMPLE:
+            st->stage = 2 * st->stage;
+            if (!st->onlyChecking)
+                RecordAbilityBattle(cv->battlerDef, cv->abilities[cv->battlerDef]);
+            break;
+        default:
+            break;
+        }
     }
 }
 
@@ -961,7 +990,7 @@ bool32 CompareStat(enum BattlerId battler, enum Stat statId, u32 cmpTo, u32 cmpK
 
     // Because this command is used as a way of checking if a stat can be lowered/raised,
     // we need to do some modification at run-time.
-    if (ability == ABILITY_CONTRARY)
+    if (HAS_ABILITY(battler, ability, ABILITY_CONTRARY))
     {
         if (cmpKind == CMP_GREATER_THAN)
             cmpKind = CMP_LESS_THAN;
@@ -1062,7 +1091,7 @@ bool32 CanStatChange(struct BattleCalcValues *cv, struct StatChange *st)
     {
         // Special Case for speed boost since shouldn't try to lower opposing stats on speed boost
         // Also for user it might make sense to lower the stat. Regardless this whole check is better suited for CheckViability since the move wouldn't fail in this case
-        if (cv->battlerAtk != cv->battlerDef && st->stat == STAT_SPEED && st->stage < 0 && cv->abilities[cv->battlerDef] == ABILITY_SPEED_BOOST)
+        if (cv->battlerAtk != cv->battlerDef && st->stat == STAT_SPEED && st->stage < 0 && HAS_ABILITY(cv->battlerDef, cv->abilities[cv->battlerDef], ABILITY_SPEED_BOOST))
             return FALSE;
 
         if (CompareStat(cv->battlerDef, st->stat, MIN_STAT_STAGE, CMP_EQUAL, ABILITY_NONE))

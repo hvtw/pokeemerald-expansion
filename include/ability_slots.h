@@ -1,6 +1,8 @@
 #ifndef GUARD_ABILITY_SLOTS_H
 #define GUARD_ABILITY_SLOTS_H
 
+#include "constants/battle_util.h"
+
 // Ability slots: a Pokémon has up to NUM_ABILITY_SLOTS abilities (slots I-III,
 // the species' .abilities array) and every one of them is active at the same
 // time. Empty slots are ABILITY_NONE. See src/ability_slots.c.
@@ -9,5 +11,35 @@ bool32 SpeciesHasAbility(enum Species species, enum Ability ability);
 bool32 MonHasAbility(struct Pokemon *mon, enum Ability ability);
 bool32 BoxMonHasAbility(struct BoxPokemon *boxMon, enum Ability ability);
 bool32 MonHasAnyAbility(struct Pokemon *mon, const enum Ability *abilities);
+
+// In battle. gBattleMons[battler].abilities[] holds the slots.
+void SetBattlerAbilitiesFromSpecies(enum BattlerId battler, enum Species species);
+void SetBattlerOnlyAbility(enum BattlerId battler, enum Ability ability);
+enum Ability GetBattlerAbilityInSlot(enum BattlerId battler, u32 slot);
+bool32 BattlerHasAbility(enum BattlerId battler, enum Ability ability);
+bool32 BattlerHasAbilityIgnoreMoldBreaker(enum BattlerId battler, enum Ability ability);
+bool32 BattlerHasAbilityNoAbilityShield(enum BattlerId battler, enum Ability ability);
+bool32 BattlerHasAnyAbility(enum BattlerId battler, const enum Ability *abilities);
+
+// For code that was handed a single ability value for a battler (often a
+// prediction by the AI): true if that value is `ability`, or if the battler
+// really has `ability` in any slot.
+#define HAS_ABILITY(battler, abilityValue, ability) ((abilityValue) == (ability) || BattlerHasAbility((battler), (ability)))
+
+// For code that handles one ability value at a time (e.g. a switch over
+// ability effects): loop slot from 0 to NUM_ABILITY_SLOTS - 1 and handle
+// GetAbilityForSlot(battler, firstAbility, slot) each time. Slot I uses
+// firstAbility, the value the caller already has (it may be a prediction or
+// ABILITY_NONE if suppressed); the other slots use the battler's own abilities,
+// skipping any that equal firstAbility.
+enum Ability GetAbilityForSlot(enum BattlerId battler, enum Ability firstAbility, u32 slot);
+
+// Triggered abilities: run AbilityBattleEffects for each of the battler's
+// abilities, one slot per call, in slot order. Returns the effect of the slot
+// that triggered; call again with the same caseID to continue with the next
+// slot. Returns 0 once every slot has been tried. `filter` (ending in
+// ABILITY_NONE) limits which abilities are tried; NULL tries them all.
+u32 AbilityBattleEffectsEachSlot(enum AbilityEffect caseID, enum BattlerId battler, enum Move move, bool32 shouldAbilityTrigger, const enum Ability *filter);
+void ResetAbilitySlotTriggers(enum BattlerId battler);
 
 #endif // GUARD_ABILITY_SLOTS_H

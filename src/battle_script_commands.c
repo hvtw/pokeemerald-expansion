@@ -1660,7 +1660,7 @@ void TrySynchronizeActivation(enum BattlerId battlerAtk, enum BattlerId effectBa
         return;
 
     enum Ability effectAbility = GetBattlerAbility(effectBattler);
-    if (effectAbility != ABILITY_SYNCHRONIZE)
+    if (!HAS_ABILITY(effectBattler, effectAbility, ABILITY_SYNCHRONIZE))
         return;
 
     if (effect == MOVE_EFFECT_POISON
@@ -1988,7 +1988,7 @@ static void Cmd_jumpifability(void)
     {
     default:
         battler = GetBattlerForBattleScript(cmd->battler);
-        if (GetBattlerAbility(battler) == ability)
+        if (BattlerHasAbility(battler, ability)) // Ability slots: any slot counts.
             hasAbility = TRUE;
         break;
     case BS_ATTACKER_SIDE:
@@ -3260,14 +3260,14 @@ static void Cmd_switchindataupdate(void)
     gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
     gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
-    gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+    SetBattlerAbilitiesFromSpecies(battler, gBattleMons[battler].species); // Ability slots
     #if TESTING
     if (gTestRunnerEnabled)
     {
         enum BattleTrainer trainer = GetBattlerTrainer(battler);
         u32 partyIndex = gBattlerPartyIndexes[battler];
         if (TestRunner_Battle_GetForcedAbility(trainer, partyIndex))
-            gBattleMons[battler].ability = TestRunner_Battle_GetForcedAbility(trainer, partyIndex);
+            SetBattlerOnlyAbility(battler, TestRunner_Battle_GetForcedAbility(trainer, partyIndex));
     }
     #endif
 
@@ -3676,7 +3676,7 @@ static void UpdateSentMonFlags(enum BattlerId battler)
 
     // There is a hack here to ensure the truant counter will be 0 when the battler's next turn starts.
     // The truant counter is not updated in the case where a mon switches in after a lost judgment in the battle arena.
-    if (GetBattlerAbility(battler) == ABILITY_TRUANT
+    if (BattlerHasAbility(battler, ABILITY_TRUANT)
      && gCurrentActionFuncId != B_ACTION_USE_MOVE
      && !gBattleMons[battler].volatiles.truantSwitchInHack)
         gBattleMons[battler].volatiles.truantCounter = 1;
@@ -4433,7 +4433,7 @@ static void Cmd_removeitem(void)
      && GetMoveEffect(gCurrentMove) != EFFECT_CORROSIVE_GAS)
         GetBattlerPartyState(battler)->usedHeldItem = itemId; // Remember if switched out
 
-    if (GetItemPocket(itemId) == POCKET_BERRIES && GetBattlerAbility(battler) == ABILITY_CUD_CHEW)
+    if (GetItemPocket(itemId) == POCKET_BERRIES && BattlerHasAbility(battler, ABILITY_CUD_CHEW))
     {
         gBattleMons[battler].volatiles.cudChewTimer = 2;
     }
@@ -5056,7 +5056,7 @@ u32 IsFlowerVeilProtected(enum BattlerId battler)
 u32 IsLeafGuardProtected(enum BattlerId battler, enum Ability ability)
 {
     if (IsBattlerWeatherAffected(GetBattlerHoldEffect(battler), GetWeather(), B_WEATHER_SUN))
-        return ability == ABILITY_LEAF_GUARD;
+        return HAS_ABILITY(battler, ability, ABILITY_LEAF_GUARD);
     else
         return 0;
 }
@@ -5341,7 +5341,7 @@ static void Cmd_trysetrest(void)
 bool8 UproarWakeUpCheck(enum BattlerId battler)
 {
     enum BattlerId i;
-    bool32 hasSoundproof = (GetConfig(B_UPROAR_IGNORE_SOUNDPROOF) < GEN_5 && GetBattlerAbility(battler) == ABILITY_SOUNDPROOF);
+    bool32 hasSoundproof = (GetConfig(B_UPROAR_IGNORE_SOUNDPROOF) < GEN_5 && BattlerHasAbility(battler, ABILITY_SOUNDPROOF));
 
     for (i = 0; i < gBattlersCount; i++)
     {
@@ -5768,7 +5768,7 @@ static void Cmd_tryinfatuating(void)
         return;
     }
 
-    if (GetBattlerAbility(gBattlerTarget) == ABILITY_OBLIVIOUS)
+    if (BattlerHasAbility(gBattlerTarget, ABILITY_OBLIVIOUS))
     {
         gBattlescriptCurrInstr = BattleScript_NotAffectedAbilityPopUp;
         gBattleStruct->moveResultFlags[gBattlerTarget] |= MOVE_RESULT_DOESNT_AFFECT_FOE;
@@ -6397,7 +6397,7 @@ static void Cmd_healpartystatus(void)
 
     if (GetConfig(B_HEAL_BELL_SOUNDPROOF) == GEN_5
      || GetConfig(B_HEAL_BELL_SOUNDPROOF) >= GEN_8
-     || !(isSoundMove && GetBattlerAbility(gBattlerAttacker) == ABILITY_SOUNDPROOF))
+     || !(isSoundMove && BattlerHasAbility(gBattlerAttacker, ABILITY_SOUNDPROOF)))
     {
         if (isSoundMove)
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_BELL;
@@ -6417,7 +6417,7 @@ static void Cmd_healpartystatus(void)
     if (IsBattlerAlive(partner))
     {
         if (GetConfig(B_HEAL_BELL_SOUNDPROOF) == GEN_5
-         || !(isSoundMove && GetBattlerAbility(partner) == ABILITY_SOUNDPROOF))
+         || !(isSoundMove && BattlerHasAbility(partner, ABILITY_SOUNDPROOF)))
         {
             gBattleMons[partner].status1 = 0;
             gBattleMons[partner].volatiles.nightmare = FALSE;
@@ -6434,7 +6434,6 @@ static void Cmd_healpartystatus(void)
     for (i = 0; i < PARTY_SIZE; i++)
     {
         enum Species species = GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG);
-        u8 abilityNum = GetMonData(&party[i], MON_DATA_ABILITY_NUM);
 
         if (species != SPECIES_NONE && species != SPECIES_EGG)
         {
@@ -6447,13 +6446,14 @@ static void Cmd_healpartystatus(void)
                 ability = ABILITY_NONE;
             else if (GetConfig(B_HEAL_BELL_SOUNDPROOF) > GEN_5 && !isAttacker && !isDoublesPartner)
                 ability = ABILITY_NONE;
+            // Ability slots: only Soundproof matters here, in any slot.
             else if (isAttacker)
-                ability = GetBattlerAbility(gBattlerAttacker);
+                ability = BattlerHasAbility(gBattlerAttacker, ABILITY_SOUNDPROOF) ? ABILITY_SOUNDPROOF : ABILITY_NONE;
             else if (isDoublesPartner)
-                ability = GetBattlerAbility(partner);
+                ability = BattlerHasAbility(partner, ABILITY_SOUNDPROOF) ? ABILITY_SOUNDPROOF : ABILITY_NONE;
             else
             {
-                ability = GetAbilityBySpecies(species, abilityNum);
+                ability = SpeciesHasAbility(species, ABILITY_SOUNDPROOF) ? ABILITY_SOUNDPROOF : ABILITY_NONE;
                 #if TESTING
                 if (gTestRunnerEnabled)
                 {
@@ -6926,7 +6926,7 @@ static void Cmd_settaunt(void)
 {
     CMD_ARGS(const u8 *failInstr);
 
-    if (GetConfig(B_OBLIVIOUS_TAUNT) >= GEN_6 && GetBattlerAbility(gBattlerTarget) == ABILITY_OBLIVIOUS)
+    if (GetConfig(B_OBLIVIOUS_TAUNT) >= GEN_6 && BattlerHasAbility(gBattlerTarget, ABILITY_OBLIVIOUS))
     {
         gBattlescriptCurrInstr = BattleScript_NotAffectedAbilityPopUp;
         gBattleStruct->moveResultFlags[gBattlerTarget] |= MOVE_RESULT_DOESNT_AFFECT_FOE;
@@ -7025,7 +7025,7 @@ static void Cmd_tryswapitems(void)
             gBattlescriptCurrInstr = cmd->failInstr;
         }
         // check if ability prevents swapping
-        else if (GetBattlerAbility(gBattlerTarget) == ABILITY_STICKY_HOLD)
+        else if (BattlerHasAbility(gBattlerTarget, ABILITY_STICKY_HOLD))
         {
             gBattlescriptCurrInstr = BattleScript_StickyHoldActivates;
             gBattlerAbility = gBattlerTarget;
@@ -7442,35 +7442,47 @@ static void Cmd_switchoutabilities(void)
         }
     }
 
-    switch (GetBattlerAbility(battler))
+    // Ability slots: each of the battler's switch-out abilities activates. Each one
+    // updates the party through the controller, so this command runs once per
+    // ability that activates and continues with the next slot.
+    u8 *slotsDone = &gBattleStruct->abilitySlotsDone[battler][ABILITY_SLOTS_SWITCH_OUT];
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_NATURAL_CURE:
-        if (gBattleMons[battler].status1 & STATUS1_SLEEP)
-            TryDeactivateSleepClause(battler, gBattlerPartyIndexes[battler]);
+        if (*slotsDone & (1u << abilitySlot))
+            continue;
+        *slotsDone |= (1u << abilitySlot);
 
-        gBattleMons[battler].status1 = 0;
-        BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_STATUS_BATTLE,
-                                        1u << gBattlerPartyIndexes[battler],
-                                        sizeof(gBattleMons[battler].status1),
-                                        &gBattleMons[battler].status1);
-        MarkBattlerForControllerExec(battler);
-        break;
-    case ABILITY_REGENERATOR:
-    {
-        u32 regenerate = GetNonDynamaxMaxHP(battler) / 3;
-        regenerate += gBattleMons[battler].hp;
-        if (regenerate > gBattleMons[battler].maxHP)
-            regenerate = gBattleMons[battler].maxHP;
-        BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_HP_BATTLE,
-                                        1u << gBattlerPartyIndexes[battler],
-                                        sizeof(regenerate),
-                                        &regenerate);
-        MarkBattlerForControllerExec(battler);
-        break;
+        switch (GetBattlerAbilityInSlot(battler, abilitySlot))
+        {
+        case ABILITY_NATURAL_CURE:
+            if (gBattleMons[battler].status1 & STATUS1_SLEEP)
+                TryDeactivateSleepClause(battler, gBattlerPartyIndexes[battler]);
+
+            gBattleMons[battler].status1 = 0;
+            BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_STATUS_BATTLE,
+                                            1u << gBattlerPartyIndexes[battler],
+                                            sizeof(gBattleMons[battler].status1),
+                                            &gBattleMons[battler].status1);
+            MarkBattlerForControllerExec(battler);
+            return;
+        case ABILITY_REGENERATOR:
+        {
+            u32 regenerate = GetNonDynamaxMaxHP(battler) / 3;
+            regenerate += gBattleMons[battler].hp;
+            if (regenerate > gBattleMons[battler].maxHP)
+                regenerate = gBattleMons[battler].maxHP;
+            BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_HP_BATTLE,
+                                            1u << gBattlerPartyIndexes[battler],
+                                            sizeof(regenerate),
+                                            &regenerate);
+            MarkBattlerForControllerExec(battler);
+            return;
+        }
+        default:
+            break;
+        }
     }
-    default:
-        break;
-    }
+    *slotsDone = 0;
 
     gBattleStruct->battlerState[battler].notOnField = TRUE;
 
@@ -7679,7 +7691,7 @@ static void Cmd_tryrecycleitem(void)
 
     enum Item *usedHeldItem;
 
-    if (gCurrentMove == MOVE_NONE && GetBattlerAbility(gBattlerAttacker) == ABILITY_PICKUP)
+    if (gCurrentMove == MOVE_NONE && BattlerHasAbility(gBattlerAttacker, ABILITY_PICKUP))
         usedHeldItem = &GetBattlerPartyState(gBattlerTarget)->usedHeldItem;
     else
         usedHeldItem = &GetBattlerPartyState(gBattlerAttacker)->usedHeldItem;
@@ -9580,7 +9592,7 @@ void BS_TryHealPulse(void)
     else
     {
         s32 healAmount = 0;
-        if (GetBattlerAbility(gBattlerAttacker) == ABILITY_MEGA_LAUNCHER && IsPulseMove(gCurrentMove))
+        if (BattlerHasAbility(gBattlerAttacker, ABILITY_MEGA_LAUNCHER) && IsPulseMove(gCurrentMove))
             healAmount = GetNonDynamaxMaxHP(gBattlerTarget) * 75 / 100;
         else if (gFieldTimers.terrain == B_TERRAIN_GRASSY && GetMoveEffectArg_MoveProperty(gCurrentMove) == MOVE_EFFECT_FLORAL_HEALING)
             healAmount = GetNonDynamaxMaxHP(gBattlerTarget) * 2 / 3;
@@ -9765,7 +9777,7 @@ void BS_JumpIfBlockedBySoundproof(void)
 {
     NATIVE_ARGS(u8 battler, const u8 *jumpInstr);
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
-    if (IsSoundMove(gCurrentMove) && GetBattlerAbility(battler) == ABILITY_SOUNDPROOF)
+    if (IsSoundMove(gCurrentMove) && BattlerHasAbility(battler, ABILITY_SOUNDPROOF))
     {
         gLastUsedAbility = ABILITY_SOUNDPROOF;
         gBattlescriptCurrInstr = cmd->jumpInstr;
@@ -9820,24 +9832,19 @@ void BS_TryWindRiderPower(void)
 
     gBattlescriptCurrInstr = cmd->nextInstr;
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
-    enum Ability ability = GetBattlerAbility(battler);
     if (IsBattlerAlive(battler) && IsBattlerAlly(battler, gBattlerAttacker))
     {
-        switch (ability)
+        // Ability slots: each of these abilities the battler has activates.
+        // Starting Status Tailwind causes the Wind Rider boost to go off twice
+        if (BattlerHasAbility(battler, ABILITY_WIND_RIDER)
+         && gBattleStruct->eventState.beforeFirstTurn != FIRST_TURN_EVENTS_STARTING_STATUS)
         {
-        case ABILITY_WIND_RIDER:
-            // Starting Status Tailwind causes the Wind Rider boost to go off twice
-            if (gBattleStruct->eventState.beforeFirstTurn != FIRST_TURN_EVENTS_STARTING_STATUS)
-            {
-                AbilityBattleEffects(ABILITYEFFECT_ON_SWITCHIN, battler, ABILITY_WIND_RIDER, MOVE_NONE, TRUE);
-            }
-            break;
-        case ABILITY_WIND_POWER:
+            AbilityBattleEffects(ABILITYEFFECT_ON_SWITCHIN, battler, ABILITY_WIND_RIDER, MOVE_NONE, TRUE);
+        }
+        if (BattlerHasAbility(battler, ABILITY_WIND_POWER))
+        {
             gBattlerAbility = battler;
             BattleScriptCall(BattleScript_WindPowerActivates);
-            break;
-        default:
-            break;
         }
     }
 }
@@ -9847,8 +9854,10 @@ void BS_ActivateWeatherChangeAbilities(void)
     NATIVE_ARGS(u8 battler);
 
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
+    // Ability slots: run this command again after each slot that activates, until every slot is done.
+    if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_WEATHER, battler, MOVE_NONE, TRUE, NULL))
+        return;
     gBattlescriptCurrInstr = cmd->nextInstr;
-    AbilityBattleEffects(ABILITYEFFECT_ON_WEATHER, battler, GetBattlerAbility(battler), MOVE_NONE, TRUE);
 }
 
 void BS_ActivateTerrainChangeAbilities(void)
@@ -9856,8 +9865,10 @@ void BS_ActivateTerrainChangeAbilities(void)
     NATIVE_ARGS(u8 battler);
 
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
+    // Ability slots: run this command again after each slot that activates, until every slot is done.
+    if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_TERRAIN, battler, MOVE_NONE, TRUE, NULL))
+        return;
     gBattlescriptCurrInstr = cmd->nextInstr;
-    AbilityBattleEffects(ABILITYEFFECT_ON_TERRAIN, battler, GetBattlerAbility(battler), MOVE_NONE, TRUE);
 }
 
 void BS_ResetTerrainAbilityFlags(void)
@@ -9945,17 +9956,15 @@ static void UpdatePokeFlutePartyStatus(struct Pokemon* party, enum BattlerPositi
     enum BattlerId battler;
     u32 monToCheck, status;
     enum Species species;
-    u16 abilityNum;
     monToCheck = 0;
     for (i = 0; i < PARTY_SIZE; i++)
     {
         species = GetMonData(&party[i], MON_DATA_SPECIES_OR_EGG);
-        abilityNum = GetMonData(&party[i], MON_DATA_ABILITY_NUM);
         status = GetMonData(&party[i], MON_DATA_STATUS);
         if (species != SPECIES_NONE
             && species != SPECIES_EGG
             && status & AILMENT_FNT
-            && GetAbilityBySpecies(species, abilityNum) != ABILITY_SOUNDPROOF)
+            && !SpeciesHasAbility(species, ABILITY_SOUNDPROOF)) // Ability slots: any slot counts.
             monToCheck |= (1 << i);
     }
     if (monToCheck)
@@ -9975,7 +9984,7 @@ void BS_CheckPokeFlute(void)
 
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
     {
-        if (GetBattlerAbility(i) != ABILITY_SOUNDPROOF)
+        if (!BattlerHasAbility(i, ABILITY_SOUNDPROOF))
         {
             gBattleMons[i].status1 &= ~STATUS1_SLEEP;
             gBattleMons[i].volatiles.nightmare = FALSE;
@@ -10170,7 +10179,7 @@ void BS_TrySetInfatuation(void)
     NATIVE_ARGS(const u8 *failInstr);
 
     if (!gBattleMons[gBattlerTarget].volatiles.infatuation
-        && gBattleMons[gBattlerTarget].ability != ABILITY_OBLIVIOUS
+        && !BattlerHasAbility(gBattlerTarget, ABILITY_OBLIVIOUS) // Ability slots: any slot counts.
         && !IsAbilityOnSide(gBattlerTarget, ABILITY_AROMA_VEIL)
         && AreBattlersOfOppositeGender(gBattlerAttacker, gBattlerTarget))
     {
@@ -10806,18 +10815,18 @@ void BS_SwitchinAbilities(void)
 {
     NATIVE_ARGS(u8 battler);
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
-    enum Ability ability = GetBattlerAbility(battler);
-    gBattlescriptCurrInstr = cmd->nextInstr;
-    if (AbilityBattleEffects(ABILITYEFFECT_TERA_SHIFT, battler, ability, MOVE_NONE, TRUE)
-     || AbilityBattleEffects(ABILITYEFFECT_NEUTRALIZINGGAS, battler, ability, MOVE_NONE, TRUE)
-     || AbilityBattleEffects(ABILITYEFFECT_UNNERVE, battler, ability, MOVE_NONE, TRUE)
-     || AbilityBattleEffects(ABILITYEFFECT_ON_SWITCHIN, battler, ability, MOVE_NONE, TRUE)
-     || AbilityBattleEffects(ABILITYEFFECT_IMMUNITY, battler, ability, MOVE_NONE, TRUE)
-     || AbilityBattleEffects(ABILITYEFFECT_DEPENDS_ON_ALLY, battler, ability, MOVE_NONE, TRUE)
-     || AbilityBattleEffects(ABILITYEFFECT_ON_WEATHER, battler, ability, MOVE_NONE, TRUE)
-     || AbilityBattleEffects(ABILITYEFFECT_ON_TERRAIN, battler, ability, MOVE_NONE, TRUE)
-     || AbilityBattleEffects(ABILITYEFFECT_OPPORTUNIST, battler, ability, MOVE_NONE, TRUE))
+    // Ability slots: run this command again after each slot that activates, until every slot is done.
+    if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_TERA_SHIFT, battler, MOVE_NONE, TRUE, NULL)
+     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_NEUTRALIZINGGAS, battler, MOVE_NONE, TRUE, NULL)
+     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_UNNERVE, battler, MOVE_NONE, TRUE, NULL)
+     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_SWITCHIN, battler, MOVE_NONE, TRUE, NULL)
+     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_IMMUNITY, battler, MOVE_NONE, TRUE, NULL)
+     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_DEPENDS_ON_ALLY, battler, MOVE_NONE, TRUE, NULL)
+     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_WEATHER, battler, MOVE_NONE, TRUE, NULL)
+     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_TERRAIN, battler, MOVE_NONE, TRUE, NULL)
+     || AbilityBattleEffectsEachSlot(ABILITYEFFECT_OPPORTUNIST, battler, MOVE_NONE, TRUE, NULL))
         return;
+    gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
 void BS_EffectsAfterFormChange(void)
@@ -12001,7 +12010,7 @@ void BS_TryWakeBattlersUproar(void)
     while (gBattleScripting.battler < gBattlersCount)
     {
         enum BattlerId battler = gBattleScripting.battler++;
-        bool32 hasSoundproof = GetConfig(B_UPROAR_IGNORE_SOUNDPROOF) < GEN_5 && GetBattlerAbility(battler) == ABILITY_SOUNDPROOF;
+        bool32 hasSoundproof = GetConfig(B_UPROAR_IGNORE_SOUNDPROOF) < GEN_5 && BattlerHasAbility(battler, ABILITY_SOUNDPROOF);
 
         if (IsBattlerAlive(battler) && gBattleMons[battler].status1 & STATUS1_SLEEP && !hasSoundproof)
         {
@@ -12025,39 +12034,53 @@ void BS_TryDefiantRattled(void)
     NATIVE_ARGS();
 
     enum BattlerId battler = gBattleScripting.battler;
-    enum Ability ability = GetBattlerAbility(battler);
+    // Ability slots: each of these abilities the battler has activates. After one
+    // activates, this command runs again to continue with the next slot.
+    u8 *slotsDone = &gBattleStruct->abilitySlotsDone[battler][ABILITY_SLOTS_DEFIANT];
 
-    switch (ability)
+    for (u32 abilitySlot = 0; abilitySlot < NUM_ABILITY_SLOTS; abilitySlot++)
     {
-    case ABILITY_DEFIANT:
-    case ABILITY_COMPETITIVE:
-        if (ShouldDefiantCompetitiveActivate(battler, ability))
+        enum Ability ability = GetBattlerAbilityInSlot(battler, abilitySlot);
+
+        if (*slotsDone & (1u << abilitySlot))
+            continue;
+        *slotsDone |= (1u << abilitySlot);
+
+        switch (ability)
         {
-            if (ability == ABILITY_DEFIANT)
-                SetStatChange2(battler, STAT_ATK, 2);
-            else
-                SetStatChange2(battler, STAT_SPATK, 2);
-            gBattlerAbility = battler;
-            RecordAbilityBattle(battler, ability);
-            BattleScriptPush(cmd->nextInstr);
-            gBattlescriptCurrInstr = BattleScript_DefiantActivates;
-            return;
+        case ABILITY_DEFIANT:
+        case ABILITY_COMPETITIVE:
+            if (ShouldDefiantCompetitiveActivate(battler, ability))
+            {
+                if (ability == ABILITY_DEFIANT)
+                    SetStatChange2(battler, STAT_ATK, 2);
+                else
+                    SetStatChange2(battler, STAT_SPATK, 2);
+                gBattlerAbility = battler;
+                gLastUsedAbility = ability;
+                RecordAbilityBattle(battler, ability);
+                BattleScriptPush(gBattlescriptCurrInstr);
+                gBattlescriptCurrInstr = BattleScript_DefiantActivates;
+                return;
+            }
+            break;
+        case ABILITY_RATTLED:
+            if (GetConfig(B_UPDATED_INTIMIDATE) >= GEN_8 && gBattleStruct->intimidateActivated)
+            {
+                SetStatChange2(battler, STAT_SPEED, 1);
+                gBattlerAbility = battler;
+                gLastUsedAbility = ability;
+                RecordAbilityBattle(battler, ability);
+                BattleScriptPush(gBattlescriptCurrInstr);
+                gBattlescriptCurrInstr = BattleScript_DefiantActivates;
+                return;
+            }
+            break;
+        default:
+            break;
         }
-        break;
-    case ABILITY_RATTLED:
-        if (GetConfig(B_UPDATED_INTIMIDATE) >= GEN_8 && gBattleStruct->intimidateActivated)
-        {
-            SetStatChange2(battler, STAT_SPEED, 1);
-            gBattlerAbility = battler;
-            RecordAbilityBattle(battler, ability);
-            BattleScriptPush(cmd->nextInstr);
-            gBattlescriptCurrInstr = BattleScript_DefiantActivates;
-            return;
-        }
-        break;
-    default:
-        break;
     }
+    *slotsDone = 0;
 
     gBattleStruct->ignoreDefiant = FALSE;
     gBattlescriptCurrInstr = cmd->nextInstr;

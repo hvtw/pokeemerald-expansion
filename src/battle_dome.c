@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "battle_dome.h"
 #include "battle.h"
 #include "battle_ai_util.h"
