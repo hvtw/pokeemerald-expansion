@@ -15,13 +15,15 @@ Usage: python3 tools/tracker_import/import_tracker.py [options]
 
 Run it from the repository root. The tracker is only read, never written.
 
-  --only WHAT       Import only "stats" or "abilities" (default: both).
+  --only WHAT       Import only "stats", "abilities" or "ability-text" (default: all).
 
 Currently imports, into src/data/pokemon/species_info/*.h:
   - base stats
   - ability slots I-III (.abilities). Every ability in every slot is active at
     once. A slot is left empty (ABILITY_NONE) when its ability debuts after
     --gen or isn't in the game yet; those are listed at the end.
+  - ability descriptions (src/data/abilities.h) from each ability's flavor
+    text, for abilities that exist in the game and debut by --gen.
 Tracker Pokémon that debut after --gen, or have no SPECIES_ constant in the
 game, are skipped and listed at the end.
 """
@@ -286,13 +288,66 @@ def import_abilities(pokemon, abilities, gen, only, dry_run):
             print("    %s: %s" % (aid, why))
 
 
+ABILITIES_DATA_PATH = "src/data/abilities.h"
+
+
+def import_ability_text(abilities, gen, dry_run):
+    text = open(ABILITIES_DATA_PATH, encoding="utf-8").read()
+    original = text
+    changed = 0
+    unchanged = 0
+    skipped = []
+
+    for aid, info in sorted(abilities.items()):
+        if info.get("debut", 1) > gen:
+            continue
+        flavor = merged_gen_data(info, gen).get("flavor")
+        if not flavor:
+            skipped.append((aid, "no flavor text"))
+            continue
+        constant = ability_constant(aid)
+        span = find_species_block(text, constant)  # Same [CONSTANT] = { ... } shape.
+        if not span or span[0] == span[1]:
+            continue  # Not in the game yet.
+        start, end = span
+        block = text[start:end]
+        m = re.search(r'(\.description\s*=\s*COMPOUND_STRING\()("(?:[^"\\]|\\.)*")(\))', block)
+        new = '"%s"' % flavor.strip().replace("\\", "\\\\").replace('"', '\\"')
+        if not m:
+            # Description chosen by #if on a config: replace the whole thing.
+            cm = re.search(r"(^[ \t]*)\.description\s*=.*?(?=^[ \t]*\.(?!description))", block, re.MULTILINE | re.DOTALL)
+            if not cm:
+                skipped.append((aid, "%s has no description line" % constant))
+                continue
+            changed += 1
+            line = "%s.description = COMPOUND_STRING(%s),\n" % (cm.group(1), new)
+            text = text[:start] + block[:cm.start()] + line + block[cm.end():] + text[end:]
+            print("%s: (config-dependent) -> %s" % (info.get("name", aid), new))
+            continue
+        if m.group(2) == new:
+            unchanged += 1
+            continue
+        changed += 1
+        text = text[:start] + block[:m.start(2)] + new + block[m.end(2):] + text[end:]
+        print("%s: %s -> %s" % (info.get("name", aid), m.group(2), new))
+
+    if not dry_run and text != original:
+        with open(ABILITIES_DATA_PATH, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    print("\nAbility text: %d changed, %d already matched, %d skipped%s." %
+          (changed, unchanged, len(skipped), " (dry run, nothing written)" if dry_run else ""))
+    for aid, why in skipped:
+        print("    skipped %s: %s" % (aid, why))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Import Pokémon Tracker data into the game.")
     parser.add_argument("--tracker", default="/mnt/c/Users/hjgij/Downloads/pokemon-tracker")
     parser.add_argument("--species", action="append", default=[])
     parser.add_argument("--gen", type=int, default=3)
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--only", choices=["stats", "abilities"])
+    parser.add_argument("--only", choices=["stats", "abilities", "ability-text"])
     args = parser.parse_args()
 
     if not os.path.isdir("src/data/pokemon/species_info"):
@@ -310,10 +365,12 @@ def main():
 
     if args.only in (None, "stats"):
         import_base_stats(pokemon, args.gen, only, args.dry_run)
+    with open(os.path.join(args.tracker, "data", "abilities.json"), encoding="utf-8") as f:
+        abilities = json.load(f)
     if args.only in (None, "abilities"):
-        with open(os.path.join(args.tracker, "data", "abilities.json"), encoding="utf-8") as f:
-            abilities = json.load(f)
         import_abilities(pokemon, abilities, args.gen, only, args.dry_run)
+    if args.only in (None, "ability-text"):
+        import_ability_text(abilities, args.gen, args.dry_run)
 
 
 if __name__ == "__main__":

@@ -12,28 +12,28 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_STENCH] =
     {
         .name = _("Stench"),
-        .description = COMPOUND_STRING("Moves may cause flinching."),
+        .description = COMPOUND_STRING("The stench may cause the target flinch."),
         .aiRating = 1,
     },
 
     [ABILITY_DRIZZLE] =
     {
         .name = _("Drizzle"),
-        .description = COMPOUND_STRING("Summons rain in battle."),
+        .description = COMPOUND_STRING("The Pokémon summons Heavy Rain."),
         .aiRating = 9,
     },
 
     [ABILITY_SPEED_BOOST] =
     {
         .name = _("Speed Boost"),
-        .description = COMPOUND_STRING("Speed raises every turn."),
+        .description = COMPOUND_STRING("The Pokémon's Speed stat is gradually boosted."),
         .aiRating = 9,
     },
 
     [ABILITY_BATTLE_ARMOR] =
     {
         .name = _("Battle Armor"),
-        .description = COMPOUND_STRING("Blocks critical hits."),
+        .description = COMPOUND_STRING("The Pokémon is protected from critical hits"),
         .aiRating = 2,
         .breakable = TRUE,
     },
@@ -41,7 +41,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_STURDY] =
     {
         .name = _("Sturdy"),
-        .description = COMPOUND_STRING("Negates 1-hit KO attacks."),
+        .description = COMPOUND_STRING("Protects the Pokémon from 1-hit KO moves."),
         .aiRating = 6,
         .breakable = TRUE,
     },
@@ -49,7 +49,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_DAMP] =
     {
         .name = _("Damp"),
-        .description = COMPOUND_STRING("Prevents self-destruction."),
+        .description = COMPOUND_STRING("Halves the damage taken from moves that make direct contact, but doubles that of Electric-type moves"),
         .aiRating = 2,
         .breakable = TRUE,
     },
@@ -57,7 +57,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_LIMBER] =
     {
         .name = _("Limber"),
-        .description = COMPOUND_STRING("Prevents paralysis."),
+        .description = COMPOUND_STRING("Protects the Pokémon from paralysis."),
         .aiRating = 3,
         .breakable = TRUE,
     },
@@ -65,7 +65,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SAND_VEIL] =
     {
         .name = _("Sand Veil"),
-        .description = COMPOUND_STRING("Ups evasion in a sandstorm."),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Evasion in Sandstorm or Sandy Terrain."),
         .aiRating = 3,
         .breakable = TRUE,
     },
@@ -73,14 +73,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_STATIC] =
     {
         .name = _("Static"),
-        .description = COMPOUND_STRING("May paralyze on contact."),
+        .description = COMPOUND_STRING("Contact with the Pokémon may paralyze the attacker."),
         .aiRating = 4,
     },
 
     [ABILITY_VOLT_ABSORB] =
     {
         .name = _("Volt Absorb"),
-        .description = COMPOUND_STRING("Restores if hit by Electric."),
+        .description = COMPOUND_STRING("Restores the Pokémon's HP if hit by an Electric-type move."),
         .aiRating = 7,
         .breakable = TRUE,
     },
@@ -88,7 +88,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_WATER_ABSORB] =
     {
         .name = _("Water Absorb"),
-        .description = COMPOUND_STRING("Restores HP if hit by Water."),
+        .description = COMPOUND_STRING("Restores the Pokémon's HP if hit by a Water-type move."),
         .aiRating = 7,
         .breakable = TRUE,
     },
@@ -96,12 +96,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_OBLIVIOUS] =
     {
         .name = _("Oblivious"),
-        .description = COMPOUND_STRING(
-        #if B_OBLIVIOUS_TAUNT >= GEN_6
-            "Blocks Attract and Taunt."),
-        #else
-            "Prevents attraction."),
-        #endif
+        .description = COMPOUND_STRING("Protects the Pokémon from mental effects."),
         .aiRating = 2,
         .breakable = TRUE,
     },
@@ -116,14 +111,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_COMPOUND_EYES] =
     {
         .name = _("Compound Eyes"),
-        .description = COMPOUND_STRING("Boosts accuracy."),
+        .description = COMPOUND_STRING("The Pokémon's Accuracy is boosted and cannot be lowered."),
         .aiRating = 7,
     },
 
     [ABILITY_INSOMNIA] =
     {
         .name = _("Insomnia"),
-        .description = COMPOUND_STRING("Prevents sleep."),
+        .description = COMPOUND_STRING("Prevents the Pokémon from becoming drowsy or falling asleep."),
         .aiRating = 4,
         .breakable = TRUE,
     },
@@ -138,7 +133,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_IMMUNITY] =
     {
         .name = _("Immunity"),
-        .description = COMPOUND_STRING("Prevents poisoning."),
+        .description = COMPOUND_STRING("Prevents the Pokémon from getting poisoned."),
         .aiRating = 4,
         .breakable = TRUE,
     },
@@ -146,7 +141,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_FLASH_FIRE] =
     {
         .name = _("Flash Fire"),
-        .description = COMPOUND_STRING("Powers up Fire if hit by it."),
+        .description = COMPOUND_STRING("The Pokémon draws in all Fire-type moves to power up its Fire-type moves."),
         .aiRating = 6,
         .breakable = TRUE,
     },
@@ -162,7 +157,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_OWN_TEMPO] =
     {
         .name = _("Own Tempo"),
-        .description = COMPOUND_STRING("Prevents confusion."),
+        .description = COMPOUND_STRING("Prevents the Pokémon from becoming confused and prevents its Speed stat from being changed."),
         .aiRating = 3,
         .breakable = TRUE,
     },
@@ -170,7 +165,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SUCTION_CUPS] =
     {
         .name = _("Suction Cups"),
-        .description = COMPOUND_STRING("Can't be forced to switch."),
+        .description = COMPOUND_STRING("The Pokémon is immune to moves that force it to switch out."),
         .aiRating = 2,
         .breakable = TRUE,
     },
@@ -178,28 +173,28 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_INTIMIDATE] =
     {
         .name = _("Intimidate"),
-        .description = COMPOUND_STRING("Lowers foes' Atk on entry."),
+        .description = COMPOUND_STRING("Lowers the foe's Attack stat when in battle."),
         .aiRating = 7,
     },
 
     [ABILITY_SHADOW_TAG] =
     {
         .name = _("Shadow Tag"),
-        .description = COMPOUND_STRING("Prevents the foes' escape."),
+        .description = COMPOUND_STRING("Contact with the Pokémon traps the attacker."),
         .aiRating = 10,
     },
 
     [ABILITY_ROUGH_SKIN] =
     {
         .name = _("Rough Skin"),
-        .description = COMPOUND_STRING("Damages foe on contact."),
+        .description = COMPOUND_STRING("Contact with the Pokémon inflicts damage."),
         .aiRating = 6,
     },
 
     [ABILITY_WONDER_GUARD] =
     {
         .name = _("Wonder Guard"),
-        .description = COMPOUND_STRING("Only “supereffective” hits."),
+        .description = COMPOUND_STRING("Only super-effective moves will hit."),
         .aiRating = 10,
         .cantBeCopied = TRUE,
         .cantBeSwapped = TRUE,
@@ -209,7 +204,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_LEVITATE] =
     {
         .name = _("Levitate"),
-        .description = COMPOUND_STRING("Not hit by Ground attacks."),
+        .description = COMPOUND_STRING("Not hit by Ground-type attacks."),
         .aiRating = 7,
         .breakable = TRUE,
     },
@@ -217,21 +212,21 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_EFFECT_SPORE] =
     {
         .name = _("Effect Spore"),
-        .description = COMPOUND_STRING("Contact may psn/slp/par."),
+        .description = COMPOUND_STRING("Contact with the Pokémon may cause paralysis, poison, or drowsiness."),
         .aiRating = 4,
     },
 
     [ABILITY_SYNCHRONIZE] =
     {
         .name = _("Synchronize"),
-        .description = COMPOUND_STRING("Passes on brn/par/psn."),
+        .description = COMPOUND_STRING("Passes on status problems."),
         .aiRating = 4,
     },
 
     [ABILITY_CLEAR_BODY] =
     {
         .name = _("Clear Body"),
-        .description = COMPOUND_STRING("Stats can't be lowered."),
+        .description = COMPOUND_STRING("Prevents the Pokémon's stats from being lowered."),
         .aiRating = 4,
         .breakable = TRUE,
     },
@@ -239,19 +234,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_NATURAL_CURE] =
     {
         .name = _("Natural Cure"),
-        .description = COMPOUND_STRING("Heals status upon switch."),
+        .description = COMPOUND_STRING("All status problems are healed upon switching out."),
         .aiRating = 7,
     },
 
     [ABILITY_LIGHTNING_ROD] =
     {
         .name = _("Lightning Rod"),
-        .description = COMPOUND_STRING(
-        #if B_REDIRECT_ABILITY_IMMUNITY >= GEN_4
-            "Draws Electr. to up Sp. Atk."),
-        #else
-            "Draws Electric moves."),
-        #endif
+        .description = COMPOUND_STRING("The Pokémon draws in all Electric-type moves to power up its Electric-type moves."),
         .aiRating = 7,
         .breakable = TRUE,
     },
@@ -259,33 +249,28 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SERENE_GRACE] =
     {
         .name = _("Serene Grace"),
-        .description = COMPOUND_STRING("Promotes added effects."),
+        .description = COMPOUND_STRING("Increases the chance of added effects appearing."),
         .aiRating = 8,
     },
 
     [ABILITY_SWIFT_SWIM] =
     {
         .name = _("Swift Swim"),
-        .description = COMPOUND_STRING("Boosts Speed in rain."),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Speed in water-based terrains."),
         .aiRating = 6,
     },
 
     [ABILITY_CHLOROPHYLL] =
     {
         .name = _("Chlorophyll"),
-        .description = COMPOUND_STRING("Boosts Speed in sunlight."),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Speed in Harsh Sunlight."),
         .aiRating = 6,
     },
 
     [ABILITY_ILLUMINATE] =
     {
         .name = _("Illuminate"),
-        .description = 
-        #if B_ILLUMINATE_EFFECT >= GEN_9
-            COMPOUND_STRING("Accuracy can't be lowered."),
-        #else
-            COMPOUND_STRING("Encounter rate increases."),
-        #endif
+        .description = COMPOUND_STRING("Raises the Accuracy of all Pokémon and prevents it from being lowered."),
         .aiRating = 0,
         .breakable = TRUE,
     },
@@ -293,7 +278,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_TRACE] =
     {
         .name = _("Trace"),
-        .description = COMPOUND_STRING("Copies a foe's Ability."),
+        .description = COMPOUND_STRING("The Pokémon copies a random ability from the foe."),
         .aiRating = 6,
         .cantBeCopied = TRUE,
         .cantBeTraced = TRUE, //B_UPDATED_ABILITY_DATA >= GEN_4
@@ -302,21 +287,21 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_HUGE_POWER] =
     {
         .name = _("Huge Power"),
-        .description = COMPOUND_STRING("Doubles Attack."),
+        .description = COMPOUND_STRING("Raises the Pokémon's Attack."),
         .aiRating = 10,
     },
 
     [ABILITY_POISON_POINT] =
     {
         .name = _("Poison Point"),
-        .description = COMPOUND_STRING("May poison foe on contact."),
+        .description = COMPOUND_STRING("Contact with the Pokémon may poison the attacker."),
         .aiRating = 4,
     },
 
     [ABILITY_INNER_FOCUS] =
     {
         .name = _("Inner Focus"),
-        .description = COMPOUND_STRING("Prevents flinching."),
+        .description = COMPOUND_STRING("The Pokémon is prevented from flinching."),
         .aiRating = 2,
         .breakable = TRUE,
     },
@@ -324,12 +309,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_MAGMA_ARMOR] =
     {
         .name = _("Magma Armor"),
-        .description = COMPOUND_STRING(
-        #if B_USE_FROSTBITE
-            "Prevents frostbite."),
-        #else
-            "Prevents freezing."),
-        #endif
+        .description = COMPOUND_STRING("Lowers the power of Water-type attacks done to this Pokémon."),
         .aiRating = 1,
         .breakable = TRUE,
     },
@@ -337,7 +317,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_WATER_VEIL] =
     {
         .name = _("Water Veil"),
-        .description = COMPOUND_STRING("Prevents burns."),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Evasion in water-based terrains."),
         .aiRating = 4,
         .breakable = TRUE,
     },
@@ -352,7 +332,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SOUNDPROOF] =
     {
         .name = _("Soundproof"),
-        .description = COMPOUND_STRING("Avoids sound-based moves."),
+        .description = COMPOUND_STRING("Protects the Pokémon from sound-based moves."),
         .aiRating = 4,
         .breakable = TRUE,
     },
@@ -360,28 +340,28 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_RAIN_DISH] =
     {
         .name = _("Rain Dish"),
-        .description = COMPOUND_STRING("Slight HP recovery in rain."),
+        .description = COMPOUND_STRING("The Pokémon gradually recovers HP in Heavy Rain."),
         .aiRating = 3,
     },
 
     [ABILITY_SAND_STREAM] =
     {
         .name = _("Sand Stream"),
-        .description = COMPOUND_STRING("Summons a sandstorm."),
+        .description = COMPOUND_STRING("The Pokémon summons Sandstorm."),
         .aiRating = 9,
     },
 
     [ABILITY_PRESSURE] =
     {
         .name = _("Pressure"),
-        .description = COMPOUND_STRING("Raises foe's PP usage."),
+        .description = COMPOUND_STRING("Lowers the foe's Attack and Special Attack when in battle."),
         .aiRating = 5,
     },
 
     [ABILITY_THICK_FAT] =
     {
         .name = _("Thick Fat"),
-        .description = COMPOUND_STRING("Halves Fire and Ice damage."),
+        .description = COMPOUND_STRING("Raises resistance to Fire- and Ice-type moves."),
         .aiRating = 7,
         .breakable = TRUE,
     },
@@ -396,21 +376,21 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_FLAME_BODY] =
     {
         .name = _("Flame Body"),
-        .description = COMPOUND_STRING("May burn foe on contact."),
+        .description = COMPOUND_STRING("Contact with the Pokémon may burn the attacker."),
         .aiRating = 4,
     },
 
     [ABILITY_RUN_AWAY] =
     {
         .name = _("Run Away"),
-        .description = COMPOUND_STRING("Enables a sure getaway."),
+        .description = COMPOUND_STRING("Allows the Pokémon to switch out without fail."),
         .aiRating = 0,
     },
 
     [ABILITY_KEEN_EYE] =
     {
         .name = _("Keen Eye"),
-        .description = COMPOUND_STRING("Accuracy can't be lowered."),
+        .description = COMPOUND_STRING("The Pokémon's Accuracy is boosted and cannot be lowered."),
         .aiRating = 1,
         .breakable = TRUE,
     },
@@ -418,7 +398,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_HYPER_CUTTER] =
     {
         .name = _("Hyper Cutter"),
-        .description = COMPOUND_STRING("Attack can't be lowered."),
+        .description = COMPOUND_STRING("Prevents the Pokémon's Attack stat from being lowered."),
         .aiRating = 3,
         .breakable = TRUE,
     },
@@ -426,7 +406,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_PICKUP] =
     {
         .name = _("Pickup"),
-        .description = COMPOUND_STRING("May pick up items."),
+        .description = COMPOUND_STRING("The Pokémon may pick up items."),
         .aiRating = 1,
     },
 
@@ -441,45 +421,35 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_HUSTLE] =
     {
         .name = _("Hustle"),
-        .description = COMPOUND_STRING("Trades accuracy for power."),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Attack, but lowers Accuracy."),
         .aiRating = 7,
     },
 
     [ABILITY_CUTE_CHARM] =
     {
         .name = _("Cute Charm"),
-        .description = COMPOUND_STRING("May infatuate on contact."),
+        .description = COMPOUND_STRING("Contact with the Pokémon may cause infatuation."),
         .aiRating = 2,
     },
 
     [ABILITY_PLUS] =
     {
         .name = _("Plus"),
-        .description =
-        #if B_PLUS_MINUS_INTERACTION >= GEN_5
-            COMPOUND_STRING("Ups Sp. Atk with Minus."),
-        #else
-            COMPOUND_STRING("Plus or Minus ups Sp. Atk."),
-        #endif
+        .description = COMPOUND_STRING("Raises Special Attack if another Pokémon has Minus."),
         .aiRating = 0,
     },
 
     [ABILITY_MINUS] =
     {
         .name = _("Minus"),
-        .description =
-        #if B_PLUS_MINUS_INTERACTION >= GEN_5
-            COMPOUND_STRING("Ups Sp. Atk with Plus."),
-        #else
-            COMPOUND_STRING("Plus or Minus ups Sp. Atk."),
-        #endif
+        .description = COMPOUND_STRING("Raises Special Attack if another Pokémon has Plus."),
         .aiRating = 0,
     },
 
     [ABILITY_FORECAST] =
     {
         .name = _("Forecast"),
-        .description = COMPOUND_STRING("Changes with the weather."),
+        .description = COMPOUND_STRING("The Pokémon changes with the weather."),
         .aiRating = 6,
         .cantBeCopied = TRUE,
         .cantBeTraced = B_UPDATED_ABILITY_DATA >= GEN_4,
@@ -489,7 +459,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_STICKY_HOLD] =
     {
         .name = _("Sticky Hold"),
-        .description = COMPOUND_STRING("Held item can't be removed."),
+        .description = COMPOUND_STRING("Protects the Pokémon from item theft."),
         .aiRating = 3,
         .breakable = TRUE,
     },
@@ -497,21 +467,21 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SHED_SKIN] =
     {
         .name = _("Shed Skin"),
-        .description = COMPOUND_STRING("May heal status problems."),
+        .description = COMPOUND_STRING("The Pokémon may heal its own status problems."),
         .aiRating = 7,
     },
 
     [ABILITY_GUTS] =
     {
         .name = _("Guts"),
-        .description = COMPOUND_STRING("Boosts Attack if statused."),
+        .description = COMPOUND_STRING("Raises the Pokémon's Attack if there is a status problem."),
         .aiRating = 6,
     },
 
     [ABILITY_MARVEL_SCALE] =
     {
         .name = _("Marvel Scale"),
-        .description = COMPOUND_STRING("Ups Defense if statused."),
+        .description = COMPOUND_STRING("Raises the Pokémon's Defense if there is a status problem."),
         .aiRating = 5,
         .breakable = TRUE,
     },
@@ -519,63 +489,63 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_LIQUID_OOZE] =
     {
         .name = _("Liquid Ooze"),
-        .description = COMPOUND_STRING("Damages HP-draining foes."),
+        .description = COMPOUND_STRING("Damages any attacker that uses a draining move."),
         .aiRating = 3,
     },
 
     [ABILITY_OVERGROW] =
     {
         .name = _("Overgrow"),
-        .description = COMPOUND_STRING("Ups Grass moves at low HP."),
+        .description = COMPOUND_STRING("Powers up Grass-type moves in a pinch."),
         .aiRating = 5,
     },
 
     [ABILITY_BLAZE] =
     {
         .name = _("Blaze"),
-        .description = COMPOUND_STRING("Ups Fire moves at low HP."),
+        .description = COMPOUND_STRING("Powers up Fire-type moves in a pinch."),
         .aiRating = 5,
     },
 
     [ABILITY_TORRENT] =
     {
         .name = _("Torrent"),
-        .description = COMPOUND_STRING("Ups Water moves at low HP."),
+        .description = COMPOUND_STRING("Powers up Water-type moves in a pinch."),
         .aiRating = 5,
     },
 
     [ABILITY_SWARM] =
     {
         .name = _("Swarm"),
-        .description = COMPOUND_STRING("Ups Bug moves at low HP."),
+        .description = COMPOUND_STRING("Powers up Bug-type moves in a pinch."),
         .aiRating = 5,
     },
 
     [ABILITY_ROCK_HEAD] =
     {
         .name = _("Rock Head"),
-        .description = COMPOUND_STRING("Prevents recoil damage."),
+        .description = COMPOUND_STRING("Protects the Pokémon from recoil damage."),
         .aiRating = 5,
     },
 
     [ABILITY_DROUGHT] =
     {
         .name = _("Drought"),
-        .description = COMPOUND_STRING("Summons sunlight in battle."),
+        .description = COMPOUND_STRING("The Pokémon summons Harsh Sunlight."),
         .aiRating = 9,
     },
 
     [ABILITY_ARENA_TRAP] =
     {
         .name = _("Arena Trap"),
-        .description = COMPOUND_STRING("Prevents foes from fleeing."),
+        .description = COMPOUND_STRING("Prevents Pokémon from escaping in Sandy Terrain."),
         .aiRating = 9,
     },
 
     [ABILITY_VITAL_SPIRIT] =
     {
         .name = _("Vital Spirit"),
-        .description = COMPOUND_STRING("Prevents sleep."),
+        .description = COMPOUND_STRING("Prevents the Pokémon from becoming drowsy or falling asleep."),
         .aiRating = 4,
         .breakable = TRUE,
     },
@@ -583,7 +553,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_WHITE_SMOKE] =
     {
         .name = _("White Smoke"),
-        .description = COMPOUND_STRING("Stats can't be lowered."),
+        .description = COMPOUND_STRING("Prevents the Pokémon's stats from being lowered."),
         .aiRating = 4,
         .breakable = TRUE,
     },
@@ -591,14 +561,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_PURE_POWER] =
     {
         .name = _("Pure Power"),
-        .description = COMPOUND_STRING("Doubles Attack."),
+        .description = COMPOUND_STRING("Raises the Pokémon's Attack and prevents it from being lowered."),
         .aiRating = 10,
     },
 
     [ABILITY_SHELL_ARMOR] =
     {
         .name = _("Shell Armor"),
-        .description = COMPOUND_STRING("Blocks critical hits."),
+        .description = COMPOUND_STRING("The Pokémon is protected from critical hits."),
         .aiRating = 2,
         .breakable = TRUE,
     },
@@ -658,14 +628,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_GLUTTONY] =
     {
         .name = _("Gluttony"),
-        .description = COMPOUND_STRING("Eats Berries at half HP."),
+        .description = COMPOUND_STRING("The Pokémon eats berries early."),
         .aiRating = 3,
     },
 
     [ABILITY_ANGER_POINT] =
     {
         .name = _("Anger Point"),
-        .description = COMPOUND_STRING("Maxes Attack when crit."),
+        .description = COMPOUND_STRING("Maximizes the Pokémon's Attack stat upon taking a critical hit."),
         .aiRating = 4,
     },
 
@@ -731,21 +701,21 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SKILL_LINK] =
     {
         .name = _("Skill Link"),
-        .description = COMPOUND_STRING("Maxes multistrike hits."),
+        .description = COMPOUND_STRING("Increases the frequency of multi-strike moves."),
         .aiRating = 7,
     },
 
     [ABILITY_HYDRATION] =
     {
         .name = _("Hydration"),
-        .description = COMPOUND_STRING("Cures status in rain."),
+        .description = COMPOUND_STRING("Heals status problems if it is raining."),
         .aiRating = 4,
     },
 
     [ABILITY_SOLAR_POWER] =
     {
         .name = _("Solar Power"),
-        .description = COMPOUND_STRING("Sunlight boosts, but hurts."),
+        .description = COMPOUND_STRING("Boosts Special Attack but lowers HP in Harsh Sunlight."),
         .aiRating = 3,
     },
 
@@ -766,14 +736,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SNIPER] =
     {
         .name = _("Sniper"),
-        .description = COMPOUND_STRING("Powers up critical hits."),
+        .description = COMPOUND_STRING("Raises the chance the Pokémon will land a critical hit."),
         .aiRating = 3,
     },
 
     [ABILITY_MAGIC_GUARD] =
     {
         .name = _("Magic Guard"),
-        .description = COMPOUND_STRING("Only damaged by attacks."),
+        .description = COMPOUND_STRING("The Pokémon only takes damage from attacks."),
         .aiRating = 9,
     },
 
@@ -837,14 +807,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_ANTICIPATION] =
     {
         .name = _("Anticipation"),
-        .description = COMPOUND_STRING("Senses dangerous moves."),
+        .description = COMPOUND_STRING("Senses the foe's dangerous moves."),
         .aiRating = 2,
     },
 
     [ABILITY_FOREWARN] =
     {
         .name = _("Forewarn"),
-        .description = COMPOUND_STRING("Determines a foe's move."),
+        .description = COMPOUND_STRING("Determines the foe's strongest move."),
         .aiRating = 2,
     },
 
@@ -901,14 +871,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_ICE_BODY] =
     {
         .name = _("Ice Body"),
-        .description = COMPOUND_STRING(
-        #if B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_HAIL
-            "Slight HP recovery in hail."),
-        #elif B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_SNOW
-            "Slight HP recovery in snow."),
-        #else
-            "HP recovery in hail or snow."),
-        #endif
+        .description = COMPOUND_STRING("Contact with the Pokémon may give the attacker Frostbite."),
         .aiRating = 3,
     },
 
@@ -924,7 +887,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     {
         .name = _("Snow Warning"),
     #if B_SNOW_WARNING >= GEN_9
-        .description = COMPOUND_STRING("Summons snow in battle."),
+        .description = COMPOUND_STRING("The Pokémon summons a Snowstorm."),
     #else
         .description = COMPOUND_STRING("Summons hail in battle."),
     #endif
@@ -948,7 +911,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_RECKLESS] =
     {
         .name = _("Reckless"),
-        .description = COMPOUND_STRING("Powers up recoil moves."),
+        .description = COMPOUND_STRING("Boosts the power of the Pokémon's recoil moves."),
         .aiRating = 6,
     },
 
@@ -992,7 +955,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SHEER_FORCE] =
     {
         .name = _("Sheer Force"),
-        .description = COMPOUND_STRING("Trades effects for power."),
+        .description = COMPOUND_STRING("Removes secondary effects to boost power."),
         .aiRating = 8,
     },
 
@@ -1007,14 +970,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_UNNERVE] =
     {
         .name = _("Unnerve"),
-        .description = COMPOUND_STRING("Foes can't eat Berries."),
+        .description = COMPOUND_STRING("Lowers the foe's Special Attack stat when in battle."),
         .aiRating = 3,
     },
 
     [ABILITY_DEFIANT] =
     {
         .name = _("Defiant"),
-        .description = COMPOUND_STRING("Stat-lowering ups Attack."),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Attack stat when a stat is lowered."),
         .aiRating = 5,
     },
 
@@ -1035,7 +998,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_HEALER] =
     {
         .name = _("Healer"),
-        .description = COMPOUND_STRING("May cure ally's status."),
+        .description = COMPOUND_STRING("The Pokémon may heal its ally's status problems."),
         .aiRating = 0,
     },
 
@@ -1095,14 +1058,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_HARVEST] =
     {
         .name = _("Harvest"),
-        .description = COMPOUND_STRING("May create another Berry."),
+        .description = COMPOUND_STRING("May create another Berry after one is used."),
         .aiRating = 5,
     },
 
     [ABILITY_TELEPATHY] =
     {
         .name = _("Telepathy"),
-        .description = COMPOUND_STRING("Dodges ally's attacks."),
+        .description = COMPOUND_STRING("The Pokémon dodges the attacks of its allies."),
         .aiRating = 0,
         .breakable = TRUE,
     },
@@ -1117,12 +1080,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_OVERCOAT] =
     {
         .name = _("Overcoat"),
-        .description = COMPOUND_STRING(
-        #if B_POWDER_OVERCOAT >= GEN_6
-            "Blocks weather and powder."),
-        #else
-            "Prevents weather damage."),
-        #endif
+        .description = COMPOUND_STRING("Protects the Pokémon from damage from weather."),
         .aiRating = 5,
         .breakable = TRUE,
     },
@@ -1130,7 +1088,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_POISON_TOUCH] =
     {
         .name = _("Poison Touch"),
-        .description = COMPOUND_STRING("Contact moves may poison."),
+        .description = COMPOUND_STRING("The Pokémon may poison the target when making contact."),
         .aiRating = 4,
     },
 
@@ -1152,7 +1110,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SAND_RUSH] =
     {
         .name = _("Sand Rush"),
-        .description = COMPOUND_STRING("Ups Speed in a sandstorm."),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Speed in Sandy Terrain."),
         .aiRating = 6,
     },
 
@@ -1236,7 +1194,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SAP_SIPPER] =
     {
         .name = _("Sap Sipper"),
-        .description = COMPOUND_STRING("Ups Attack if hit by Grass."),
+        .description = COMPOUND_STRING("Restores the Pokémon's HP if hit by a Grass-type move."),
         .aiRating = 7,
         .breakable = TRUE,
     },
@@ -1258,7 +1216,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_IRON_BARBS] =
     {
         .name = _("Iron Barbs"),
-        .description = COMPOUND_STRING("Damages foe on contact."),
+        .description = COMPOUND_STRING("Contact with the Pokémon inflicts damage."),
         .aiRating = 6,
     },
 
@@ -1352,14 +1310,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_COMPETITIVE] =
     {
         .name = _("Competitive"),
-        .description = COMPOUND_STRING("Stat-lowering ups Sp. Atk."),
+        .description = COMPOUND_STRING("Boosts the Pokémon's Special Attack stat when a stat is lowered."),
         .aiRating = 5,
     },
 
     [ABILITY_STRONG_JAW] =
     {
         .name = _("Strong Jaw"),
-        .description = COMPOUND_STRING("Boosts biting moves."),
+        .description = COMPOUND_STRING("Boosts the power of the Pokémon's biting moves."),
         .aiRating = 6,
     },
 
@@ -1566,7 +1524,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_STEELWORKER] =
     {
         .name = _("Steelworker"),
-        .description = COMPOUND_STRING("Ups Steel-type moves."),
+        .description = COMPOUND_STRING("Powers up Steel-type moves."),
         .aiRating = 6,
     },
 
@@ -1580,14 +1538,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SLUSH_RUSH] =
     {
         .name = _("Slush Rush"),
-        .description = COMPOUND_STRING(
-        #if B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_HAIL
-            "Boosts Speed in hail."),
-        #elif B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_SNOW
-            "Boosts Speed in snow."),
-        #else
-            "Ups Speed in hail or snow."),
-        #endif
+        .description = COMPOUND_STRING("Boosts the Pokémon's Speed in Icy Terrain."),
         .aiRating = 5,
     },
 
@@ -1730,7 +1681,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_FLUFFY] =
     {
         .name = _("Fluffy"),
-        .description = COMPOUND_STRING("Halves contact, heat hurts."),
+        .description = COMPOUND_STRING("Reduces damage taken from contact and Ice-type moves, but doubles damage taken from Fire-type moves."),
         .aiRating = 5,
         .breakable = TRUE,
     },
@@ -1798,7 +1749,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_ELECTRIC_SURGE] =
     {
         .name = _("Electric Surge"),
-        .description = COMPOUND_STRING("Makes the field electrified."),
+        .description = COMPOUND_STRING("The Pokémon summons an Electric Terrain."),
         .aiRating = 8,
     },
 
@@ -1819,7 +1770,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_GRASSY_SURGE] =
     {
         .name = _("Grassy Surge"),
-        .description = COMPOUND_STRING("Makes the field grassy."),
+        .description = COMPOUND_STRING("The Pokémon summons a Grassy Terrain."),
         .aiRating = 8,
     },
 
@@ -1847,7 +1798,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_NEUROFORCE] =
     {
         .name = _("Neuroforce"),
-        .description = COMPOUND_STRING("Ups “supereffective” hits."),
+        .description = COMPOUND_STRING("Powers up Psychic-type moves."),
         .aiRating = 6,
     },
 
@@ -2188,7 +2139,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_WIND_RIDER] =
     {
         .name = _("Wind Rider"),
-        .description = COMPOUND_STRING("Wind moves raise Attack."),
+        .description = COMPOUND_STRING("Raises the Pokémon's Speed if hit by a wind-based move."),
         .aiRating = 4,
         .breakable = TRUE,
     },
@@ -2338,7 +2289,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_SHARPNESS] =
     {
         .name = _("Sharpness"),
-        .description = COMPOUND_STRING("Powers up slicing moves."),
+        .description = COMPOUND_STRING("Boosts the power of the Pokémon's slicing moves."),
         .aiRating = 7,
     },
 
@@ -2374,7 +2325,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_EARTH_EATER] =
     {
         .name = _("Earth Eater"),
-        .description = COMPOUND_STRING("Restores if hit by Ground."),
+        .description = COMPOUND_STRING("Restores HP when hit by certain Ground-type moves."),
         .aiRating = 7,
         .breakable = TRUE,
     },
