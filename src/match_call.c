@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_setup.h"
@@ -1057,7 +1058,7 @@ static bool32 UpdateMatchCallMinutesCounter(void)
 static bool32 CheckMatchCallChance(void)
 {
     int callChance = 1;
-    if (!GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SANITY_IS_EGG) && GetMonAbility(&gParties[B_TRAINER_PLAYER][0]) == ABILITY_LIGHTNING_ROD)
+    if (!GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SANITY_IS_EGG) && MonHasAbility(&gParties[B_TRAINER_PLAYER][0], ABILITY_LIGHTNING_ROD)) // Ability slots: any slot counts.
         callChance = 2;
 
     if (Random() % 10 < callChance * 3)

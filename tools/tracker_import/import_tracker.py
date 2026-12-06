@@ -6,7 +6,7 @@ data files.
 
 Usage: python3 tools/tracker_import/import_tracker.py [options]
 
-  --tracker DIR     Path to the tracker folder (default: ~/decomps/pokemon-tracker).
+  --tracker DIR     Path to the tracker folder (default: the Windows Downloads copy).
   --species NAME    Only import these tracker Pokémon (repeatable), e.g. bulbasaur.
   --gen N           Generation to import (default: 3). Data from earlier
                     generations is used where generation N doesn't change it,
@@ -15,7 +15,13 @@ Usage: python3 tools/tracker_import/import_tracker.py [options]
 
 Run it from the repository root. The tracker is only read, never written.
 
-Currently imports: base stats (src/data/pokemon/species_info/*.h).
+  --only WHAT       Import only "stats" or "abilities" (default: both).
+
+Currently imports, into src/data/pokemon/species_info/*.h:
+  - base stats
+  - ability slots I-III (.abilities). Every ability in every slot is active at
+    once. A slot is left empty (ABILITY_NONE) when its ability debuts after
+    --gen or isn't in the game yet; those are listed at the end.
 Tracker Pokémon that debut after --gen, or have no SPECIES_ constant in the
 game, are skipped and listed at the end.
 """
@@ -28,6 +34,8 @@ import re
 import sys
 
 SPECIES_INFO_GLOB = "src/data/pokemon/species_info/*.h"
+ABILITY_CONSTANTS_PATH = "include/constants/abilities.h"
+NUM_ABILITY_SLOTS = 3
 
 # Tracker stat key -> game field. Gen I trackers store one Special stat ("spc"),
 # which fills both Sp. Atk and Sp. Def when no later generation splits it.
@@ -128,8 +136,21 @@ def set_stats_in_block(block, stats):
     return block, changes
 
 
+def read_species_files():
+    return {path: open(path, encoding="utf-8").read() for path in sorted(glob.glob(SPECIES_INFO_GLOB))}
+
+
+def write_species_files(files, original, dry_run):
+    if dry_run:
+        return
+    for path, text in files.items():
+        if text != original[path]:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+
+
 def import_base_stats(pokemon, gen, only, dry_run):
-    files = {path: open(path, encoding="utf-8").read() for path in sorted(glob.glob(SPECIES_INFO_GLOB))}
+    files = read_species_files()
     original = dict(files)
     skipped = []
     unchanged = 0
@@ -171,11 +192,7 @@ def import_base_stats(pokemon, gen, only, dry_run):
         for field, old, new in changes:
             print("    %-15s %s -> %s" % (field, old, new))
 
-    if not dry_run:
-        for path, text in files.items():
-            if text != original[path]:
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(text)
+    write_species_files(files, original, dry_run)
 
     print("\nBase stats: %d changed, %d already matched, %d skipped%s." %
           (changed, unchanged, len(skipped), " (dry run, nothing written)" if dry_run else ""))
@@ -183,12 +200,99 @@ def import_base_stats(pokemon, gen, only, dry_run):
         print("    skipped %s: %s" % (tid, why))
 
 
+def ability_constant(tracker_id):
+    return "ABILITY_" + re.sub(r"[^A-Za-z0-9]", "_", tracker_id).upper()
+
+
+def tracker_ability_slots(entry, gen, abilities, game_abilities, left_out):
+    """Returns the 3 ability constants for a Pokémon, or None if it has none set.
+
+    Each tracker slot is a list of options; Gen III never has more than one.
+    Abilities that debut after `gen`, or don't exist in the game yet, leave
+    their slot empty and are recorded in left_out."""
+    slots = merged_gen_data(entry, gen).get("abilitySlots")
+    if not slots:
+        return None
+    out = []
+    for slot in slots[:NUM_ABILITY_SLOTS]:
+        constant = "ABILITY_NONE"
+        if slot:
+            aid = slot[0]
+            info = abilities.get(aid, {})
+            if info.get("debut", 1) > gen:
+                left_out.setdefault(aid, "debuts after Gen %d" % gen)
+            elif ability_constant(aid) not in game_abilities:
+                left_out.setdefault(aid, "not in the game yet")
+            else:
+                constant = ability_constant(aid)
+        out.append(constant)
+    while len(out) < NUM_ABILITY_SLOTS:
+        out.append("ABILITY_NONE")
+    return out
+
+
+ABILITIES_FIELD = re.compile(r"(^[ \t]*\.abilities\s*=\s*\{)([^}]*)(\})", re.MULTILINE)
+
+
+def import_abilities(pokemon, abilities, gen, only, dry_run):
+    game_abilities = set(re.findall(r"\b(ABILITY_[A-Z0-9_]+)\b", open(ABILITY_CONSTANTS_PATH, encoding="utf-8").read()))
+    files = read_species_files()
+    original = dict(files)
+    skipped = []
+    left_out = {}
+    unchanged = 0
+    changed = 0
+
+    for tid, entry in pokemon.items():
+        if only and tid not in only:
+            continue
+        if entry.get("debut", 1) > gen:
+            continue
+        slots = tracker_ability_slots(entry, gen, abilities, game_abilities, left_out)
+        if slots is None:
+            skipped.append((tid, "ability slots not filled in"))
+            continue
+        constant = species_constant(tid)
+        for path, text in files.items():
+            span = find_species_block(text, constant)
+            if span:
+                break
+        else:
+            continue  # Already reported by the base stats import.
+        start, end = span
+        block = text[start:end]
+        m = ABILITIES_FIELD.search(block)
+        if start == end or not m:
+            skipped.append((tid, "%s has no .abilities line; edit it by hand" % constant))
+            continue
+        old = [a.strip() for a in m.group(2).split(",") if a.strip()]
+        if old == slots:
+            unchanged += 1
+            continue
+        changed += 1
+        new_block = block[:m.start(2)] + " " + ", ".join(slots) + " " + block[m.end(2):]
+        files[path] = text[:start] + new_block + text[end:]
+        print("%s: %s -> %s" % (entry.get("name", tid), ", ".join(old), ", ".join(slots)))
+
+    write_species_files(files, original, dry_run)
+
+    print("\nAbility slots: %d changed, %d already matched, %d skipped%s." %
+          (changed, unchanged, len(skipped), " (dry run, nothing written)" if dry_run else ""))
+    for tid, why in skipped:
+        print("    skipped %s: %s" % (tid, why))
+    if left_out:
+        print("Abilities left out (their slots are empty for now):")
+        for aid, why in sorted(left_out.items()):
+            print("    %s: %s" % (aid, why))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Import Pokémon Tracker data into the game.")
-    parser.add_argument("--tracker", default=os.path.expanduser("~/decomps/pokemon-tracker"))
+    parser.add_argument("--tracker", default="/mnt/c/Users/hjgij/Downloads/pokemon-tracker")
     parser.add_argument("--species", action="append", default=[])
     parser.add_argument("--gen", type=int, default=3)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--only", choices=["stats", "abilities"])
     args = parser.parse_args()
 
     if not os.path.isdir("src/data/pokemon/species_info"):
@@ -204,7 +308,12 @@ def main():
     if unknown:
         sys.exit("Not in the tracker: %s" % ", ".join(sorted(unknown)))
 
-    import_base_stats(pokemon, args.gen, only, args.dry_run)
+    if args.only in (None, "stats"):
+        import_base_stats(pokemon, args.gen, only, args.dry_run)
+    if args.only in (None, "abilities"):
+        with open(os.path.join(args.tracker, "data", "abilities.json"), encoding="utf-8") as f:
+            abilities = json.load(f)
+        import_abilities(pokemon, abilities, args.gen, only, args.dry_run)
 
 
 if __name__ == "__main__":

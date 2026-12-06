@@ -188,6 +188,8 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     s16 switchCounter; // Used for various switch statement cases that decompress/load graphics or Pokémon data
     u8 unk_filler4[6];
     u8 categoryIconSpriteId;
+    u8 abilitySlotShown; // Ability slots: which ability's description is shown.
+    u8 abilityCycleTimer;
 } *sMonSummaryScreen = NULL;
 
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
@@ -260,6 +262,7 @@ static void PrintMonOTName(void);
 static void PrintMonOTID(void);
 static void PrintMonAbilityName(void);
 static void PrintMonAbilityDescription(void);
+static void TryCycleAbilityDescription(void);
 static void BufferMonTrainerMemo(void);
 static void PrintMonTrainerMemo(void);
 static void BufferNatureString(void);
@@ -1812,6 +1815,10 @@ static void Task_HandleInput(u8 taskId)
         else if (ShouldShowMoveRelearner() && IS_MOVE_PAGE(sMonSummaryScreen->currPageIndex))
         {
             HandleMoveRelearnerInput(taskId);
+        }
+        else
+        {
+            TryCycleAbilityDescription();
         }
     }
 }
@@ -3524,16 +3531,97 @@ static void PrintMonOTID(void)
     }
 }
 
+// Ability slots: a Pokémon has all of its abilities (up to 3) at once. The top
+// line lists them all with the one being described highlighted, and the line
+// below shows that ability's description, moving on to the next ability every
+// ABILITY_CYCLE_FRAMES.
+#define ABILITY_CYCLE_FRAMES 120
+
+static u32 GetSummaryAbilities(enum Ability *abilities)
+{
+    u32 count = 0;
+    for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+    {
+        enum Ability ability = GetSpeciesAbility(sMonSummaryScreen->summary.species, i);
+        if (ability != ABILITY_NONE)
+            abilities[count++] = ability;
+    }
+    return count;
+}
+
+static void PrintMonAbilityNames(void)
+{
+    static const u8 sSeparator[] = _(" / ");
+    enum Ability abilities[NUM_ABILITY_SLOTS];
+    u32 count = GetSummaryAbilities(abilities);
+    u32 windowId = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
+    u8 *allNames = gStringVar4;
+    u32 fontId, x = 0;
+
+    if (count == 0)
+    {
+        PrintTextOnWindow(windowId, gAbilitiesInfo[ABILITY_NONE].name, 0, 1, 0, 1);
+        return;
+    }
+
+    // Pick one font that fits every name on the line, then print each name
+    // separately so the one being described can be highlighted.
+    allNames[0] = EOS;
+    for (u32 i = 0; i < count; i++)
+    {
+        if (i != 0)
+            StringAppend(allNames, sSeparator);
+        StringAppend(allNames, gAbilitiesInfo[abilities[i]].name);
+    }
+    fontId = GetFontIdToFit(allNames, FONT_NORMAL, 0, WindowWidthPx(windowId));
+
+    for (u32 i = 0; i < count; i++)
+    {
+        if (i != 0)
+        {
+            PrintTextOnWindowWithFont(windowId, sSeparator, x, 1, 0, 0, fontId);
+            x += GetStringWidth(fontId, sSeparator, 0);
+        }
+        PrintTextOnWindowWithFont(windowId, gAbilitiesInfo[abilities[i]].name, x, 1, 0, (i == sMonSummaryScreen->abilitySlotShown || count == 1) ? 1 : 0, fontId);
+        x += GetStringWidth(fontId, gAbilitiesInfo[abilities[i]].name, 0);
+    }
+}
+
 static void PrintMonAbilityName(void)
 {
-    enum Ability ability = GetAbilityBySpecies(sMonSummaryScreen->summary.species, sMonSummaryScreen->summary.abilityNum);
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilitiesInfo[ability].name, 0, 1, 0, 1);
+    sMonSummaryScreen->abilitySlotShown = 0;
+    sMonSummaryScreen->abilityCycleTimer = 0;
+    PrintMonAbilityNames();
 }
 
 static void PrintMonAbilityDescription(void)
 {
-    enum Ability ability = GetAbilityBySpecies(sMonSummaryScreen->summary.species, sMonSummaryScreen->summary.abilityNum);
+    enum Ability abilities[NUM_ABILITY_SLOTS];
+    u32 count = GetSummaryAbilities(abilities);
+    enum Ability ability = (count == 0) ? ABILITY_NONE : abilities[sMonSummaryScreen->abilitySlotShown % count];
     PrintTextOnWindowToFit(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilitiesInfo[ability].description, 0, 17, 0, 0);
+}
+
+// Called every frame while the summary screen is waiting for input.
+static void TryCycleAbilityDescription(void)
+{
+    enum Ability abilities[NUM_ABILITY_SLOTS];
+    u32 count, windowId;
+
+    if (sMonSummaryScreen->currPageIndex != PSS_PAGE_INFO || sMonSummaryScreen->summary.isEgg)
+        return;
+    count = GetSummaryAbilities(abilities);
+    if (count < 2 || ++sMonSummaryScreen->abilityCycleTimer < ABILITY_CYCLE_FRAMES)
+        return;
+
+    sMonSummaryScreen->abilityCycleTimer = 0;
+    sMonSummaryScreen->abilitySlotShown = (sMonSummaryScreen->abilitySlotShown + 1) % count;
+    windowId = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    PrintMonAbilityNames();
+    PrintMonAbilityDescription();
+    PutWindowTilemap(windowId);
+    CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
 static void BufferMonTrainerMemo(void)

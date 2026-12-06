@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "mp.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
@@ -7499,7 +7500,6 @@ static void Cmd_pickup(void)
     enum Species species;
     enum Item heldItem;
     u8 lvlDivBy10;
-    enum Ability ability;
 
     if (!InBattlePike()) // No items in Battle Pike.
     {
@@ -7512,9 +7512,8 @@ static void Cmd_pickup(void)
             if (lvlDivBy10 > 9)
                 lvlDivBy10 = 9;
 
-            ability = GetSpeciesAbility(species, GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_ABILITY_NUM));
-
-            if (ability == ABILITY_PICKUP
+            // Ability slots: any of the Pokémon's abilities counts.
+            if (MonHasAbility(&gParties[B_TRAINER_PLAYER][i], ABILITY_PICKUP)
                 && species != SPECIES_NONE
                 && species != SPECIES_EGG
                 && heldItem == ITEM_NONE
@@ -7541,7 +7540,7 @@ static void Cmd_pickup(void)
                     }
                 }
             }
-            else if (ability == ABILITY_HONEY_GATHER
+            else if (MonHasAbility(&gParties[B_TRAINER_PLAYER][i], ABILITY_HONEY_GATHER)
                 && species != 0
                 && species != SPECIES_EGG
                 && heldItem == ITEM_NONE)

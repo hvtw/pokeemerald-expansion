@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "main.h"
 #include "event_object_movement.h"
 #include "fieldmap.h"
@@ -484,14 +485,12 @@ static bool32 DoesFishingMinigameAllowCancel(void)
 
 static bool32 Fishing_DoesFirstMonInPartyHaveSuctionCupsOrStickyHold(void)
 {
-    enum Ability ability;
-
     if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SANITY_IS_EGG))
         return FALSE;
 
-    ability = GetMonAbility(&gParties[B_TRAINER_PLAYER][0]);
-
-    return (ability == ABILITY_SUCTION_CUPS || ability == ABILITY_STICKY_HOLD);
+    // Ability slots: any of the lead's abilities counts.
+    return (MonHasAbility(&gParties[B_TRAINER_PLAYER][0], ABILITY_SUCTION_CUPS)
+         || MonHasAbility(&gParties[B_TRAINER_PLAYER][0], ABILITY_STICKY_HOLD));
 }
 
 static bool32 Fishing_RollForBite(u32 rod, bool32 isStickyHold)

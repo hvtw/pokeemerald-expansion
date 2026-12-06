@@ -70,6 +70,13 @@ The hack's design decisions are listed here. Add entries only when the user spec
   - Tests for the system are in `test/battle/mp.c`; `MP(n)` sets a test Pokémon's current MP.
 - **Pressure** lowers the opposing Pokémon's Attack and Special Attack by one stage each when the Pressure Pokémon switches in (like Intimidate), instead of increasing PP use.
 - **Spite and Grudge are deleted from the game** (move data, learnsets, trainer teams, Battle Frontier sets).
+- **Ability slots (core feature).** Each species has up to three ability slots (I–III, the species' `.abilities` array) and *every* ability in every slot is active at once; a Pokémon no longer has "one" ability. Empty slots are `ABILITY_NONE` (e.g. Treecko has only Overgrow; Sceptile has Overgrow, Run Away, Sharpness). Slot data comes from the Pokémon Tracker (`tools/tracker_import/import_tracker.py --only abilities`); abilities the tracker marks as debuting after Gen III, or that aren't implemented yet, are left as empty slots for now.
+  - Anything that asks "does this Pokémon have ability X?" must check all slots: `MonHasAbility` / `SpeciesHasAbility` (`include/ability_slots.h`, `src/ability_slots.c`). Keep slot logic there, with small `Ability slots:` hooks in engine code.
+  - When two abilities on one Pokémon trigger at the same moment, they activate in slot order (I, then II, then III), each with its normal effect: e.g. two weather abilities both activate and the later one replaces the first; effects that both lower a stat stack.
+  - Trace copies a random one of the target's abilities. Role Play copies a random one of the target's abilities into the user's first empty slot; if the user has 3 abilities, it replaces slots in order (first use replaces slot I, the next slot II, …). Skill Swap swaps one random ability of the user with one random ability of the target. These last until the battle ends.
+  - The summary screen lists all of a Pokémon's abilities and cycles through their descriptions.
+  - Ability Capsule and Ability Patch are removed (their item IDs remain as blank `?????` entries).
+  - Ability descriptions/behaviour for new and changed abilities come from the tracker's `data/abilities.json`.
 
 ## Contribution branches
 

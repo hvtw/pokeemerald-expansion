@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "event_object_lock.h"
 #include "event_object_movement.h"
 #include "event_scripts.h"
@@ -163,7 +164,11 @@ bool32 SetUpFieldMove_Cut(void)
     else
     {
         PlayerGetDestCoords(&gPlayerFacingPosition.x, &gPlayerFacingPosition.y);
-        userAbility = GetMonAbility(&gParties[B_TRAINER_PLAYER][GetCursorSelectionMonId()]);
+        // Ability slots: any of the Pokémon's abilities counts.
+        if (MonHasAbility(&gParties[B_TRAINER_PLAYER][GetCursorSelectionMonId()], ABILITY_HYPER_CUTTER))
+            userAbility = ABILITY_HYPER_CUTTER;
+        else
+            userAbility = ABILITY_NONE;
         if (userAbility == ABILITY_HYPER_CUTTER)
         {
             sCutSquareSide = CUT_HYPER_SIDE;

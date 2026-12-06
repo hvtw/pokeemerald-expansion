@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "battle_pike.h"
 #include "event_data.h"
 #include "frontier_util.h"
@@ -799,37 +800,25 @@ static void HealMon(struct Pokemon *mon)
 
 static bool8 DoesAbilityPreventStatus(struct Pokemon *mon, u32 status)
 {
-    enum Ability ability = GetMonAbility(mon);
-    bool8 ret = FALSE;
-
-    if (ability == ABILITY_COMATOSE)
+    // Ability slots: any of the Pokémon's abilities can prevent the status.
+    if (MonHasAbility(mon, ABILITY_COMATOSE))
         return TRUE;
 
     switch (status)
     {
     case STATUS1_FREEZE:
     case STATUS1_FROSTBITE:
-        if (ability == ABILITY_MAGMA_ARMOR)
-            ret = TRUE;
-        break;
+        return MonHasAbility(mon, ABILITY_MAGMA_ARMOR);
     case STATUS1_BURN:
-        if (ability == ABILITY_WATER_VEIL || ability == ABILITY_WATER_BUBBLE)
-            ret = TRUE;
-        break;
+        return MonHasAbility(mon, ABILITY_WATER_VEIL) || MonHasAbility(mon, ABILITY_WATER_BUBBLE);
     case STATUS1_PARALYSIS:
-        if (ability == ABILITY_LIMBER)
-            ret = TRUE;
-        break;
+        return MonHasAbility(mon, ABILITY_LIMBER);
     case STATUS1_SLEEP:
-        if (ability == ABILITY_INSOMNIA || ability == ABILITY_VITAL_SPIRIT)
-            ret = TRUE;
-        break;
+        return MonHasAbility(mon, ABILITY_INSOMNIA) || MonHasAbility(mon, ABILITY_VITAL_SPIRIT);
     case STATUS1_TOXIC_POISON:
-        if (ability == ABILITY_IMMUNITY || ability == ABILITY_PASTEL_VEIL)
-            ret = TRUE;
-        break;
+        return MonHasAbility(mon, ABILITY_IMMUNITY) || MonHasAbility(mon, ABILITY_PASTEL_VEIL);
     }
-    return ret;
+    return FALSE;
 }
 
 static bool8 DoesTypePreventStatus(enum Species species, u32 status)
@@ -1609,8 +1598,8 @@ static bool8 CanEncounterWildMon(u8 enemyMonLevel)
 {
     if (!GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SANITY_IS_EGG))
     {
-        enum Ability monAbility = GetMonAbility(&gParties[B_TRAINER_PLAYER][0]);
-        if (monAbility == ABILITY_KEEN_EYE || monAbility == ABILITY_INTIMIDATE)
+        // Ability slots: any of the lead's abilities counts.
+        if (MonHasAbility(&gParties[B_TRAINER_PLAYER][0], ABILITY_KEEN_EYE) || MonHasAbility(&gParties[B_TRAINER_PLAYER][0], ABILITY_INTIMIDATE))
         {
             u8 playerMonLevel = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_LEVEL);
             if (playerMonLevel > 5 && enemyMonLevel <= playerMonLevel - 5 && Random() % 2 == 0)

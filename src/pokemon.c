@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "malloc.h"
 #include "apprentice.h"
 #include "mp.h"
@@ -5414,14 +5415,13 @@ static s32 GetWildMonTableIdInAlteringCave(enum Species species)
 
 static inline bool32 CanFirstMonBoostHeldItemRarity(void)
 {
-    enum Ability ability;
     if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SANITY_IS_EGG))
         return FALSE;
 
-    ability = GetMonAbility(&gParties[B_TRAINER_PLAYER][0]);
-    if (ability == ABILITY_COMPOUND_EYES)
+    // Ability slots: any of the lead's abilities counts.
+    if (MonHasAbility(&gParties[B_TRAINER_PLAYER][0], ABILITY_COMPOUND_EYES))
         return TRUE;
-    else if ((OW_SUPER_LUCK >= GEN_8) && ability == ABILITY_SUPER_LUCK)
+    else if ((OW_SUPER_LUCK >= GEN_8) && MonHasAbility(&gParties[B_TRAINER_PLAYER][0], ABILITY_SUPER_LUCK))
         return TRUE;
     return FALSE;
 }

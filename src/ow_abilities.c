@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ability_slots.h"
 #include "ow_abilities.h"
 #include "pokemon.h"
 #include "random.h"
@@ -86,13 +87,8 @@ bool32 DoesLeadingMonHaveAbilityEffect(const enum Ability *abilityArray)
 {
     if (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SANITY_IS_EGG))
         return FALSE;
-    enum Ability leadingMonAbility = GetMonAbility(&gParties[B_TRAINER_PLAYER][0]);
-    for (u32 i = 0; abilityArray[i] != ABILITY_NONE; i++)
-    {
-        if (leadingMonAbility == abilityArray[i])
-            return TRUE;
-    }
-    return FALSE;
+    // Ability slots: any of the lead's abilities counts.
+    return MonHasAnyAbility(&gParties[B_TRAINER_PLAYER][0], abilityArray);
 }
 
 bool32 DoesPartyMemberHaveAbilityEffect(const enum Ability *abilityArray)
@@ -101,12 +97,9 @@ bool32 DoesPartyMemberHaveAbilityEffect(const enum Ability *abilityArray)
     {
         if (GetMonData(&gParties[B_TRAINER_PLAYER][j], MON_DATA_SANITY_IS_EGG))
             continue;
-        enum Ability monAbility = GetMonAbility(&gParties[B_TRAINER_PLAYER][j]);
-        for (u32 i = 0; abilityArray[i] != ABILITY_NONE; i++)
-        {
-            if (monAbility == abilityArray[i])
-                return TRUE;
-        }
+        // Ability slots: any of the Pokémon's abilities counts.
+        if (MonHasAnyAbility(&gParties[B_TRAINER_PLAYER][j], abilityArray))
+            return TRUE;
     }
     return FALSE;
 }
