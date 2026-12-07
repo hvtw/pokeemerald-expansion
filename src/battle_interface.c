@@ -81,6 +81,9 @@ enum
     HEALTHBOX_GFX_STATUS_FRB_BATTLER0,  //status frb
     HEALTHBOX_GFX_116,
     HEALTHBOX_GFX_117,
+    HEALTHBOX_GFX_STATUS_DRW_BATTLER0,  //status drw (Hack: drowsy)
+    HEALTHBOX_GFX_DRW0_1,
+    HEALTHBOX_GFX_DRW0_2,
     HEALTHBOX_GFX_36, //misc [Black section]
     HEALTHBOX_GFX_37, //misc [Black section]
     HEALTHBOX_GFX_38, //misc [Black section]
@@ -134,6 +137,9 @@ enum
     HEALTHBOX_GFX_STATUS_FRB_BATTLER1, //status2 "FRB"
     HEALTHBOX_GFX_118,
     HEALTHBOX_GFX_119,
+    HEALTHBOX_GFX_STATUS_DRW_BATTLER1, //status2 "DRW"
+    HEALTHBOX_GFX_DRW1_1,
+    HEALTHBOX_GFX_DRW1_2,
     HEALTHBOX_GFX_STATUS_PSN_BATTLER2, //status3 "PSN"
     HEALTHBOX_GFX_87,
     HEALTHBOX_GFX_88,
@@ -152,6 +158,9 @@ enum
     HEALTHBOX_GFX_STATUS_FRB_BATTLER2, //status3 "FRB"
     HEALTHBOX_GFX_120,
     HEALTHBOX_GFX_121,
+    HEALTHBOX_GFX_STATUS_DRW_BATTLER2, //status3 "DRW"
+    HEALTHBOX_GFX_DRW2_1,
+    HEALTHBOX_GFX_DRW2_2,
     HEALTHBOX_GFX_STATUS_PSN_BATTLER3, //status4 "PSN"
     HEALTHBOX_GFX_102,
     HEALTHBOX_GFX_103,
@@ -170,6 +179,9 @@ enum
     HEALTHBOX_GFX_STATUS_FRB_BATTLER3, //status4 "FRB"
     HEALTHBOX_GFX_122,
     HEALTHBOX_GFX_123,
+    HEALTHBOX_GFX_STATUS_DRW_BATTLER3, //status4 "DRW"
+    HEALTHBOX_GFX_DRW3_1,
+    HEALTHBOX_GFX_DRW3_2,
     HEALTHBOX_GFX_PLAYER_FRAME_END,
     HEALTHBOX_GFX_PLAYER_FRAME_END_BAR,
     HEALTHBOX_GFX_OPPONENT_FRAME_END,
@@ -1927,6 +1939,11 @@ static void UpdateStatusIconInHealthbox(u8 healthboxSpriteId)
         statusGfxPtr = GetHealthboxElementGfxPtr(GetStatusIconForBattlerId(HEALTHBOX_GFX_STATUS_PRZ_BATTLER0, battler));
         statusPalId = PAL_STATUS_PAR;
     }
+    else if (status & STATUS1_DROWSY)
+    {
+        statusGfxPtr = GetHealthboxElementGfxPtr(GetStatusIconForBattlerId(HEALTHBOX_GFX_STATUS_DRW_BATTLER0, battler));
+        statusPalId = PAL_STATUS_SLP;
+    }
     else
     {
         statusGfxPtr = GetHealthboxElementGfxPtr(HEALTHBOX_GFX_39);
@@ -2013,6 +2030,16 @@ static u8 GetStatusIconForBattlerId(u8 statusElementId, enum BattlerId battler)
             ret = HEALTHBOX_GFX_STATUS_FRB_BATTLER2;
         else
             ret = HEALTHBOX_GFX_STATUS_FRB_BATTLER3;
+        break;
+    case HEALTHBOX_GFX_STATUS_DRW_BATTLER0:
+        if (battler == 0)
+            ret = HEALTHBOX_GFX_STATUS_DRW_BATTLER0;
+        else if (battler == 1)
+            ret = HEALTHBOX_GFX_STATUS_DRW_BATTLER1;
+        else if (battler == 2)
+            ret = HEALTHBOX_GFX_STATUS_DRW_BATTLER2;
+        else
+            ret = HEALTHBOX_GFX_STATUS_DRW_BATTLER3;
         break;
     case HEALTHBOX_GFX_STATUS_BRN_BATTLER0:
         if (battler == 0)

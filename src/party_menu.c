@@ -2242,6 +2242,8 @@ u8 GetAilmentFromStatus(u32 status)
         return AILMENT_BRN;
     if (status & STATUS1_FROSTBITE)
         return AILMENT_FRB;
+    if (status & STATUS1_DROWSY)
+        return AILMENT_DRW;
     return AILMENT_NONE;
 }
 

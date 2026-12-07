@@ -171,6 +171,7 @@ enum RandomTag
     RNG_QUICK_CLAW,
     RNG_TRACE,
     RNG_WOBBLE,
+    RNG_DROWSY,
     RNG_FOREWARN,
     RNG_FICKLE_BEAM,
     RNG_AI_ABILITY,

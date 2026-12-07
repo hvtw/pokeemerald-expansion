@@ -195,6 +195,12 @@ static enum CancelerResult CancelerAsleepOrFrozen(struct BattleCalcValues *cv)
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_DEFROSTED;
         }
     }
+    else if (gBattleMons[cv->battlerAtk].status1 & STATUS1_DROWSY && RandomPercentage(RNG_DROWSY, 25))
+    {
+        // Hack: a drowsy Pokémon has a 25% chance to nod off and lose its turn.
+        gBattlescriptCurrInstr = BattleScript_MoveUsedNoddedOff;
+        result = CANCELER_RESULT_FAILURE;
+    }
 
     return result;
 }
@@ -5645,6 +5651,8 @@ static enum MoveResult StatChangeBeforeChange(struct BattleCalcValues *cv)
                 gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FREEZE;
             else if (status & STATUS1_FROSTBITE)
                 gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FROSTBITE;
+            else if (status & STATUS1_DROWSY)
+                gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_DROWSY;
 
             gBattleScripting.battler = cv->battlerAtk;
             gBattleMons[gBattlerAttacker].status1 = 0;

@@ -722,6 +722,13 @@ static enum ItemEffect TryCureSleep(enum BattlerId battler)
         BattleScriptCall(BattleScript_BerryCureStatusRet);
         effect = ITEM_STATUS_CHANGE;
     }
+    else if (gBattleMons[battler].status1 & STATUS1_DROWSY) // Hack: sleep cures also cure drowsiness.
+    {
+        gBattleMons[battler].status1 &= ~STATUS1_DROWSY;
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_DROWSY;
+        BattleScriptCall(BattleScript_BerryCureStatusRet);
+        effect = ITEM_STATUS_CHANGE;
+    }
 
     return effect;
 }
@@ -778,6 +785,11 @@ static enum ItemEffect TryCureAnyStatus(enum BattlerId battler)
         if (gBattleMons[battler].status1 & STATUS1_FROSTBITE)
         {
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FROSTBITE;
+            curedStatus = TRUE;
+        }
+        if (gBattleMons[battler].status1 & STATUS1_DROWSY)
+        {
+            gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_DROWSY;
             curedStatus = TRUE;
         }
         if (gBattleMons[battler].volatiles.confusionTimer > 0)

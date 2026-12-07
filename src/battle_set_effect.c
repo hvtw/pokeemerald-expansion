@@ -1329,6 +1329,7 @@ static void (*const sSetEffectHandlers[])(struct BattleCalcValues *cv, struct Se
     [MOVE_EFFECT_PARALYSIS] = HandleSetEffectNonVolatile,
     [MOVE_EFFECT_TOXIC] = HandleSetEffectNonVolatile,
     [MOVE_EFFECT_FROSTBITE] = HandleSetEffectNonVolatile,
+    [MOVE_EFFECT_DROWSY] = HandleSetEffectNonVolatile,
     [MOVE_EFFECT_CONFUSION] = HandleSetEffectConfusion,
     [MOVE_EFFECT_FLINCH] = HandleSetEffectFlinch,
     [MOVE_EFFECT_ABSORB] = HandleSetEffectAbsorb,

@@ -475,6 +475,8 @@ void InitAndLaunchChosenStatusAnimation(enum BattlerId battler, bool32 isVolatil
             LaunchStatusAnimation(battler, B_ANIM_STATUS_FRZ);
         else if (status == STATUS1_FROSTBITE)
             LaunchStatusAnimation(battler, B_ANIM_STATUS_FRB);
+        else if (status == STATUS1_DROWSY) // Hack: drowsy uses the sleep animation.
+            LaunchStatusAnimation(battler, B_ANIM_STATUS_SLP);
         else if (status == STATUS1_POISON || status & STATUS1_TOXIC_POISON)
             LaunchStatusAnimation(battler, B_ANIM_STATUS_PSN);
         else if (status == STATUS1_BURN)

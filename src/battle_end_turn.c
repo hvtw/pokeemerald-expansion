@@ -1296,10 +1296,11 @@ static bool32 HandleEndTurnThirdEventBlock(enum BattlerId battler)
 
                 bool32 hasSoundproof = GetConfig(B_UPROAR_IGNORE_SOUNDPROOF) < GEN_5 && BattlerHasAbility(gEffectBattler, ABILITY_SOUNDPROOF);
 
-                if ((gBattleMons[gEffectBattler].status1 & STATUS1_SLEEP)
+                // Hack: Uproar also removes drowsiness.
+                if ((gBattleMons[gEffectBattler].status1 & (STATUS1_SLEEP | STATUS1_DROWSY))
                  && !hasSoundproof)
                 {
-                    gBattleMons[gEffectBattler].status1 &= ~STATUS1_SLEEP;
+                    gBattleMons[gEffectBattler].status1 &= ~(STATUS1_SLEEP | STATUS1_DROWSY);
                     gBattleMons[gEffectBattler].volatiles.nightmare = FALSE;
                     gBattleCommunication[MULTISTRING_CHOOSER] = 1;
                     BattleScriptCall(BattleScript_MonWokeUpInUproar);

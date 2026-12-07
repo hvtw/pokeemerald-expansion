@@ -1666,7 +1666,9 @@ void TrySynchronizeActivation(enum BattlerId battlerAtk, enum BattlerId effectBa
     if (effect == MOVE_EFFECT_POISON
      || effect == MOVE_EFFECT_TOXIC
      || effect == MOVE_EFFECT_PARALYSIS
-     || effect == MOVE_EFFECT_BURN)
+     || effect == MOVE_EFFECT_BURN
+     || effect == MOVE_EFFECT_FROSTBITE // Hack: Synchronize also passes on frostbite and drowsiness.
+     || effect == MOVE_EFFECT_DROWSY)
     {
         if (CanSetNonVolatileStatus(
                 effectBattler,
@@ -1736,6 +1738,10 @@ void SetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId effectBattle
         gBattleMons[effectBattler].status1 |= STATUS1_FROSTBITE;
         gBattlescriptCurrInstr = BattleScript_MoveEffectFrostbite;
         break;
+    case MOVE_EFFECT_DROWSY: // Hack.
+        gBattleMons[effectBattler].status1 |= STATUS1_DROWSY;
+        gBattlescriptCurrInstr = BattleScript_MoveEffectDrowsy;
+        break;
     default:
         break;
     }
@@ -1762,7 +1768,7 @@ static bool32 CanApplyAdditionalEffect(const struct AdditionalEffect *additional
         return FALSE;
 
     // If Toxic Chain will activate it blocks all other non volatile effects
-    if (gBattleStruct->toxicChainPriority && additionalEffect->moveEffect <= MOVE_EFFECT_FROSTBITE)
+    if (gBattleStruct->toxicChainPriority && additionalEffect->moveEffect <= MOVE_EFFECT_DROWSY)
         return FALSE;
 
     if (additionalEffect->self
@@ -6892,6 +6898,8 @@ static void Cmd_curestatuswithmove(void)
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FREEZE;
         else if (status & STATUS1_FROSTBITE)
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FROSTBITE;
+        else if (status & STATUS1_DROWSY)
+            gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_DROWSY;
 
         gBattleScripting.battler = gBattlerAttacker;
 
@@ -8777,6 +8785,10 @@ static u32 GetMoveEffectFromStatus(enum BattlerId battler)
         return MOVE_EFFECT_PARALYSIS;
     case STATUS1_BURN:
         return MOVE_EFFECT_BURN;
+    case STATUS1_FROSTBITE: // Hack.
+        return MOVE_EFFECT_FROSTBITE;
+    case STATUS1_DROWSY: // Hack.
+        return MOVE_EFFECT_DROWSY;
     default:
         return MOVE_EFFECT_NONE;
     }
@@ -11348,6 +11360,8 @@ void BS_CureStatus(void)
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FREEZE;
     else if (status & STATUS1_FROSTBITE)
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FROSTBITE;
+    else if (status & STATUS1_DROWSY)
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_DROWSY;
 
     gBattleScripting.battler = battler;
 

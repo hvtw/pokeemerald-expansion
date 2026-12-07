@@ -3686,6 +3686,8 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FREEZE;
                     if (gBattleMons[battler].status1 & STATUS1_FROSTBITE)
                         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_FROSTBITE;
+                    if (gBattleMons[battler].status1 & STATUS1_DROWSY)
+                        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_CURED_DROWSY;
 
                     gBattleMons[battler].status1 = 0;
                     gBattleMons[battler].volatiles.nightmare = FALSE;
@@ -4118,33 +4120,17 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
              && !CanBattlerAvoidContactEffects(gBattlerAttacker, gBattlerTarget, abilityAtk, holdEffectAtk, move)
              && IsAffectedByPowderMove(gBattlerAttacker, abilityAtk, holdEffectAtk))
             {
-                u32 poison, paralysis, sleep;
-
-                if (GetConfig(B_ABILITY_TRIGGER_CHANCE) >= GEN_5)
-                {
-                    poison = 9;
-                    paralysis = 19;
-                }
-                else
-                {
-                    poison = 10;
-                    paralysis = 20;
-                }
-                sleep = 30;
-
-                i = RandomUniform(RNG_EFFECT_SPORE, 0, GetConfig(B_ABILITY_TRIGGER_CHANCE) >= GEN_4 ? 99 : 299);
-                if (i < poison)
+                // Hack: 10% chance each of poison, paralysis and drowsiness (30% total).
+                i = RandomUniform(RNG_EFFECT_SPORE, 0, 99);
+                if (i < 10)
                     goto POISON_POINT;
-                if (i < paralysis)
+                if (i < 20)
                     goto STATIC;
-                // Sleep
-                if (i < sleep && CanBeSlept(gBattlerTarget, gBattlerAttacker, abilityAtk, NOT_BLOCKED_BY_SLEEP_CLAUSE))
+                if (i < 30 && CanSetNonVolatileStatus(gBattlerTarget, gBattlerAttacker, ABILITY_NONE, abilityAtk, MOVE_EFFECT_DROWSY, CHECK_TRIGGER))
                 {
-                    if (IsSleepClauseEnabled())
-                        gBattleStruct->battlerState[gBattlerAttacker].sleepClauseEffectExempt = TRUE;
                     gEffectBattler = gBattlerAttacker;
                     gBattleScripting.battler = gBattlerTarget;
-                    gBattleScripting.moveEffect = MOVE_EFFECT_SLEEP;
+                    gBattleScripting.moveEffect = MOVE_EFFECT_DROWSY;
                     PREPARE_ABILITY_BUFFER(gBattleTextBuff1, gLastUsedAbility);
                     BattleScriptCall(BattleScript_AbilityStatusEffect);
                     effect++;
@@ -5428,6 +5414,28 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
         else if (!gBattleStruct->sleepClauseNotBlocked && CanSleepDueToSleepClause(battlerAtk, battlerDef, option))
         {
             battleScript = BattleScript_SleepClauseBlocked;
+        }
+        else if (IsElectricTerrainAffected(battlerDef, abilityDef, GetBattlerHoldEffect(battlerDef), gFieldTimers.terrain))
+        {
+            battleScript = BattleScript_ElectricTerrainPrevents;
+        }
+        else if ((sideBattler = IsAbilityOnSide(battlerDef, ABILITY_SWEET_VEIL)))
+        {
+            abilityAffected = TRUE;
+            battlerDef = sideBattler - 1;
+            abilityDef = ABILITY_SWEET_VEIL;
+            battleScript = BattleScript_ImmunityProtected;
+        }
+        else if (HAS_ABILITY(battlerDef, abilityDef, ABILITY_VITAL_SPIRIT) || HAS_ABILITY(battlerDef, abilityDef, ABILITY_INSOMNIA))
+        {
+            abilityAffected = TRUE;
+            battleScript = BattleScript_PrintAbilityMadeIneffective;
+        }
+        break;
+    case MOVE_EFFECT_DROWSY: // Hack: blocked by the same things as sleep (Uproar, Insomnia, Vital Spirit...).
+        if (UproarWakeUpCheck(battlerDef))
+        {
+            battleScript = BattleScript_CantMakeAsleep;
         }
         else if (IsElectricTerrainAffected(battlerDef, abilityDef, GetBattlerHoldEffect(battlerDef), gFieldTimers.terrain))
         {
@@ -8164,6 +8172,7 @@ s32 CalcCritChanceStage(struct DamageContext *ctx)
                     + ((B_AFFECTION_MECHANICS == TRUE && GetBattlerAffectionHearts(ctx->battlerAtk) == AFFECTION_FIVE_HEARTS) ? 2 : 0)
                     + (HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_SUPER_LUCK) ? 1 : 0)
                     + (HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_SNIPER) ? 1 : 0) // Hack: Sniper raises the crit stage.
+                    + ((gBattleMons[ctx->battlerDef].status1 & STATUS1_DROWSY) ? 1 : 0) // Hack: drowsy Pokémon are easier to land critical hits on.
                     + gBattleMons[ctx->battlerAtk].volatiles.bonusCritStages;
 
         if (critChance >= ARRAY_COUNT(sCriticalHitOdds))

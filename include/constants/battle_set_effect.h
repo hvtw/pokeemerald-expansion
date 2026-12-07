@@ -1,7 +1,7 @@
 #ifndef GUARD_CONSTANTS_BATTLE_SET_EFFECT_H
 #define GUARD_CONSTANTS_BATTLE_SET_EFFECT_H
 
-// Explicit numbers until frostbite because those shouldn't be shifted
+// Explicit numbers until drowsy because those shouldn't be shifted
 enum __attribute__((packed)) MoveEffect
 {
     MOVE_EFFECT_NONE = 0,
@@ -12,6 +12,7 @@ enum __attribute__((packed)) MoveEffect
     MOVE_EFFECT_PARALYSIS = 5,
     MOVE_EFFECT_TOXIC = 6,
     MOVE_EFFECT_FROSTBITE = 7,
+    MOVE_EFFECT_DROWSY = 8, // Hack.
     MOVE_EFFECT_CONFUSION,
     MOVE_EFFECT_FLINCH,
     MOVE_EFFECT_ABSORB,
