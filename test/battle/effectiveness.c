@@ -3,7 +3,7 @@
 
 ASSUMPTIONS {
     ASSUME(GetMoveType(MOVE_POUND) == TYPE_NORMAL);
-    ASSUME(GetMoveType(MOVE_ROCK_THROW) == TYPE_ROCK);
+    ASSUME(GetMoveType(MOVE_CONFUSION) == TYPE_PSYCHIC);
     ASSUME(GetMoveType(MOVE_WATER_GUN) == TYPE_WATER);
     ASSUME(GetMoveType(MOVE_KARATE_CHOP) == TYPE_FIGHTING);
 }
@@ -12,7 +12,7 @@ SINGLE_BATTLE_TEST("Effectiveness strings are correct in Single Battles")
 {
     enum Move move;
     PARAMETRIZE { move = MOVE_POUND; } // It's mostly ineffective…
-    PARAMETRIZE { move = MOVE_ROCK_THROW; } // It's not very effective…
+    PARAMETRIZE { move = MOVE_CONFUSION; } // It's not very effective…
     PARAMETRIZE { move = MOVE_WATER_GUN; } // It's super effective!
     PARAMETRIZE { move = MOVE_KARATE_CHOP; } // It's extremely effective!
     GIVEN {
@@ -26,7 +26,7 @@ SINGLE_BATTLE_TEST("Effectiveness strings are correct in Single Battles")
             case MOVE_POUND:
                 MESSAGE("It's mostly ineffective…");
                 break;
-            case MOVE_ROCK_THROW:
+            case MOVE_CONFUSION:
                 MESSAGE("It's not very effective…");
                 break;
             case MOVE_WATER_GUN:
