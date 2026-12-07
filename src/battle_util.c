@@ -5576,11 +5576,12 @@ bool32 HasEnoughHpToEatBerry(enum BattlerId battler, enum Ability ability, u32 h
     if (gBattleMons[battler].hp <= gBattleMons[battler].maxHP / hpFraction)
         return TRUE;
 
-    // Hack: Gluttony doubles the HP threshold of every berry (e.g. 1/4 -> 1/2, 1/2 -> any damage).
-    if (GetItemPocket(itemId) == POCKET_BERRIES
-         && gBattleMons[battler].hp < gBattleMons[battler].maxHP
-         && gBattleMons[battler].hp <= (gBattleMons[battler].maxHP * 2) / hpFraction
-         && BattlerHasAbility(battler, ABILITY_GLUTTONY))
+    // Gluttony (Gen 4+ behaviour): berries that activate at 1/4 HP or less activate at 1/2 instead.
+    // Ability slots: Gluttony counts from any slot.
+    if (hpFraction <= 4
+     && GetItemPocket(itemId) == POCKET_BERRIES
+     && gBattleMons[battler].hp <= gBattleMons[battler].maxHP / 2
+     && BattlerHasAbility(battler, ABILITY_GLUTTONY))
     {
         RecordAbilityBattle(battler, ABILITY_GLUTTONY);
         return TRUE;
