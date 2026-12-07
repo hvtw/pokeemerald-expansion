@@ -80,8 +80,10 @@ SINGLE_BATTLE_TEST("Ability slots: passive damage abilities apply from any slot 
     GIVEN {
         ASSUME(GetSpeciesAbility(SPECIES_FERALIGATR, 1) == ABILITY_STRONG_JAW);
         ASSUME(IsBitingMove(MOVE_BITE));
+        // Ability(X) with an ability the species doesn't have gives it only X; one it
+        // already has would keep all of its slots, Strong Jaw included.
         if (ability == ABILITY_NONE)
-            PLAYER(SPECIES_FERALIGATR) { Ability(ABILITY_TORRENT); }
+            PLAYER(SPECIES_FERALIGATR) { Ability(ABILITY_TELEPATHY); }
         else
             PLAYER(SPECIES_FERALIGATR);
         OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }

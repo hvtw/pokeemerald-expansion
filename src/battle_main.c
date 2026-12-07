@@ -4757,7 +4757,10 @@ static void TurnValuesCleanUp(bool32 endTurn)
 {
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
     {
-        ResetAbilitySlotTriggers(i); // Ability slots
+        // Ability slots: EndTurnEvents calls this again after every end-of-turn script, so
+        // clearing the slot triggers there would make end-of-turn abilities repeat forever.
+        if (!endTurn)
+            ResetAbilitySlotTriggers(i);
         if (endTurn)
         {
             gProtectStructs[i].protected = PROTECT_NONE;
