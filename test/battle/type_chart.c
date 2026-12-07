@@ -57,3 +57,21 @@ SINGLE_BATTLE_TEST("Type chart: tracker matchups are not very effective")
         MESSAGE("It's not very effective…");
     }
 }
+
+SINGLE_BATTLE_TEST("Type chart: Bug moves are neutral against Fairy")
+{
+    GIVEN {
+        ASSUME(GetMoveType(MOVE_FURY_CUTTER) == TYPE_BUG);
+        ASSUME(GetSpeciesType(SPECIES_CLEFAIRY, 0) == TYPE_FAIRY && GetSpeciesType(SPECIES_CLEFAIRY, 1) == TYPE_FAIRY);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_CLEFAIRY);
+    } WHEN {
+        TURN { MOVE(player, MOVE_FURY_CUTTER); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_FURY_CUTTER, player);
+        NONE_OF {
+            MESSAGE("It's not very effective…");
+            MESSAGE("It's super effective!");
+        }
+    }
+}
