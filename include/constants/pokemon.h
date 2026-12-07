@@ -47,6 +47,18 @@ enum __attribute__((packed)) EggGroup
     EGG_GROUP_DITTO,
     EGG_GROUP_DRAGON,
     EGG_GROUP_NO_EGGS_DISCOVERED,
+    // Hack: egg groups from the Pokémon Tracker (tracker groups "None" and "Undiscovered" are EGG_GROUP_NO_EGGS_DISCOVERED).
+    EGG_GROUP_CREATURE,
+    EGG_GROUP_REPTILE,
+    EGG_GROUP_PLANT,
+    EGG_GROUP_BEAST,
+    EGG_GROUP_BIRD,
+    EGG_GROUP_FISH,
+    EGG_GROUP_AMPHIBIAN,
+    EGG_GROUP_MOLLUSK,
+    EGG_GROUP_GHOST,
+    EGG_GROUP_CRUSTACEAN,
+    EGG_GROUP_INVERTEBRATE,
 };
 
 #define EGG_GROUPS_PER_MON            2

@@ -125,6 +125,17 @@ static const u8 sText_Stats_eggGroup_DITTO[] = _("DITTO");
 static const u8 sText_Stats_eggGroup_DRAGON[] = _("DRAGON");
 static const u8 sText_Stats_eggGroup_NO_EGGS_DISCOVERED[] = _("---");
 static const u8 sText_Stats_eggGroup_UNKNOWN[] = _("???");
+static const u8 sText_Stats_eggGroup_CREATURE[] = _("CREATURE");
+static const u8 sText_Stats_eggGroup_REPTILE[] = _("REPTILE");
+static const u8 sText_Stats_eggGroup_PLANT[] = _("PLANT");
+static const u8 sText_Stats_eggGroup_BEAST[] = _("BEAST");
+static const u8 sText_Stats_eggGroup_BIRD[] = _("BIRD");
+static const u8 sText_Stats_eggGroup_FISH[] = _("FISH");
+static const u8 sText_Stats_eggGroup_AMPHIBIAN[] = _("AMPHIBIAN");
+static const u8 sText_Stats_eggGroup_MOLLUSK[] = _("MOLLUSK");
+static const u8 sText_Stats_eggGroup_GHOST[] = _("GHOST");
+static const u8 sText_Stats_eggGroup_CRUSTACEAN[] = _("CRUSTACEAN");
+static const u8 sText_Stats_eggGroup_INVERTEBRATE[] = _("INVERTEBRATE");
 static const u8 sText_Dex_SEEN[] = _("SEEN");
 static const u8 sText_Dex_OWN[] = _("OWN");
 
@@ -2854,6 +2865,39 @@ static void PrintStatsScreen_Left(u8 taskId)
         case EGG_GROUP_NO_EGGS_DISCOVERED:
             StringCopy(gStringVar1, sText_Stats_eggGroup_NO_EGGS_DISCOVERED);
             break;
+        case EGG_GROUP_CREATURE:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_CREATURE);
+            break;
+        case EGG_GROUP_REPTILE:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_REPTILE);
+            break;
+        case EGG_GROUP_PLANT:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_PLANT);
+            break;
+        case EGG_GROUP_BEAST:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_BEAST);
+            break;
+        case EGG_GROUP_BIRD:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_BIRD);
+            break;
+        case EGG_GROUP_FISH:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_FISH);
+            break;
+        case EGG_GROUP_AMPHIBIAN:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_AMPHIBIAN);
+            break;
+        case EGG_GROUP_MOLLUSK:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_MOLLUSK);
+            break;
+        case EGG_GROUP_GHOST:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_GHOST);
+            break;
+        case EGG_GROUP_CRUSTACEAN:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_CRUSTACEAN);
+            break;
+        case EGG_GROUP_INVERTEBRATE:
+            StringCopy(gStringVar1, sText_Stats_eggGroup_INVERTEBRATE);
+            break;
         default:
             StringCopy(gStringVar1, sText_Stats_eggGroup_UNKNOWN);
             break;
@@ -2907,6 +2951,39 @@ static void PrintStatsScreen_Left(u8 taskId)
                 break;
             case EGG_GROUP_NO_EGGS_DISCOVERED:
                 StringCopy(gStringVar2, sText_Stats_eggGroup_NO_EGGS_DISCOVERED);
+                break;
+            case EGG_GROUP_CREATURE:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_CREATURE);
+                break;
+            case EGG_GROUP_REPTILE:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_REPTILE);
+                break;
+            case EGG_GROUP_PLANT:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_PLANT);
+                break;
+            case EGG_GROUP_BEAST:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_BEAST);
+                break;
+            case EGG_GROUP_BIRD:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_BIRD);
+                break;
+            case EGG_GROUP_FISH:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_FISH);
+                break;
+            case EGG_GROUP_AMPHIBIAN:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_AMPHIBIAN);
+                break;
+            case EGG_GROUP_MOLLUSK:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_MOLLUSK);
+                break;
+            case EGG_GROUP_GHOST:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_GHOST);
+                break;
+            case EGG_GROUP_CRUSTACEAN:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_CRUSTACEAN);
+                break;
+            case EGG_GROUP_INVERTEBRATE:
+                StringCopy(gStringVar2, sText_Stats_eggGroup_INVERTEBRATE);
                 break;
             default:
                 StringCopy(gStringVar2, sText_Stats_eggGroup_UNKNOWN);
