@@ -4628,9 +4628,9 @@
                 "species": "SPECIES_MAKUHITA"
               },
               {
-                "min_level": 6,
-                "max_level": 6,
-                "species": "SPECIES_MAKUHITA"
+                "min_level": 8,
+                "max_level": 8,
+                "species": "SPECIES_BELDUM"
               },
               {
                 "min_level": 7,
