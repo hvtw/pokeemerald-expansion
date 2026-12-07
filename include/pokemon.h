@@ -431,12 +431,12 @@ struct SpeciesInfo /*0xC4*/
     u8 safariZoneFleeRate;
 
     // Pokédex data
-    u8 categoryName[13];
+    u8 categoryName[16]; // Hack: room for the tracker's longer categories (e.g. "Giant Jellyfish").
     u8 speciesName[POKEMON_NAME_LENGTH + 1];
     enum PokemonCry cryId:16;
     enum NationalDexOrder natDexNum:16;
     u16 height; //in decimeters
-    u16 weight; //in hectograms
+    u32 weight; //in hectograms. Hack: u32 for the tracker's heaviest Pokémon (e.g. Wailord, 30,000 kg).
     u16 pokemonScale;
     u16 pokemonOffset;
     u16 trainerScale;

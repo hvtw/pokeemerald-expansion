@@ -3004,7 +3004,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .genderRatio = PERCENT_FEMALE(50),
         .eggCycles = 20,
         .friendship = STANDARD_FRIENDSHIP,
-        .growthRate = GROWTH_MEDIUM_FAST,
+        .growthRate = GROWTH_MEDIUM_SLOW,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_WATER_1, EGG_GROUP_AMORPHOUS),
         .abilities = { ABILITY_STICKY_HOLD, ABILITY_EARTH_EATER, ABILITY_NONE },
         .bodyColor = BODY_COLOR_PURPLE,
@@ -3012,8 +3012,8 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .cryId = CRY_SHELLOS,
         .natDexNum = NATIONAL_DEX_SHELLOS,
         .categoryName = _("Sea Slug"),
-        .height = 3,
-        .weight = 63,
+        .height = 5,
+        .weight = 30,
         .description = COMPOUND_STRING(
             "It oozes a purple fluid to deter enemies.\n"
             "While harmless, the fluid is awfully sticky.\n"
@@ -3070,7 +3070,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .genderRatio = PERCENT_FEMALE(50),
         .eggCycles = 20,
         .friendship = STANDARD_FRIENDSHIP,
-        .growthRate = GROWTH_MEDIUM_FAST,
+        .growthRate = GROWTH_MEDIUM_SLOW,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_WATER_1, EGG_GROUP_AMORPHOUS),
         .abilities = { ABILITY_STICKY_HOLD, ABILITY_WATER_ABSORB, ABILITY_NONE },
         .bodyColor = BODY_COLOR_BLUE,
@@ -3078,8 +3078,8 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .cryId = CRY_SHELLOS,
         .natDexNum = NATIONAL_DEX_SHELLOS,
         .categoryName = _("Sea Slug"),
-        .height = 3,
-        .weight = 63,
+        .height = 5,
+        .weight = 30,
         .description = COMPOUND_STRING(
             "It's capable of spending a limited amount\n"
             "of time on land until their skin dries out.\n"
@@ -3136,16 +3136,16 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .genderRatio = PERCENT_FEMALE(50),
         .eggCycles = 20,
         .friendship = STANDARD_FRIENDSHIP,
-        .growthRate = GROWTH_MEDIUM_FAST,
+        .growthRate = GROWTH_MEDIUM_SLOW,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_WATER_1, EGG_GROUP_AMORPHOUS),
         .abilities = { ABILITY_STICKY_HOLD, ABILITY_EARTH_EATER, ABILITY_NONE },
         .bodyColor = BODY_COLOR_PURPLE,
         .speciesName = _("Gastrodon"),
         .cryId = CRY_GASTRODON,
         .natDexNum = NATIONAL_DEX_GASTRODON,
-        .categoryName = _("Sea Slug"),
-        .height = 9,
-        .weight = 299,
+        .categoryName = _("Sea Hare"),
+        .height = 15,
+        .weight = 600,
         .description = COMPOUND_STRING(
             "It appears on shallow-water beaches to\n"
             "eat sand for nourishment. Should one\n"
@@ -3200,16 +3200,16 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
         .genderRatio = PERCENT_FEMALE(50),
         .eggCycles = 20,
         .friendship = STANDARD_FRIENDSHIP,
-        .growthRate = GROWTH_MEDIUM_FAST,
+        .growthRate = GROWTH_MEDIUM_SLOW,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_WATER_1, EGG_GROUP_AMORPHOUS),
         .abilities = { ABILITY_STICKY_HOLD, ABILITY_WATER_ABSORB, ABILITY_NONE },
         .bodyColor = BODY_COLOR_BLUE,
         .speciesName = _("Gastrodon"),
         .cryId = CRY_GASTRODON,
         .natDexNum = NATIONAL_DEX_GASTRODON,
-        .categoryName = _("Sea Slug"),
-        .height = 9,
-        .weight = 299,
+        .categoryName = _("Sea Hare"),
+        .height = 15,
+        .weight = 600,
         .description = COMPOUND_STRING(
             "Found more often on land than in the sea.\n"
             "They normally live in rocky seashores, but\n"

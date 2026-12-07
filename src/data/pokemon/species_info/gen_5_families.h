@@ -5070,9 +5070,9 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         .speciesName = _("Darumaka"),
         .cryId = CRY_DARUMAKA,
         .natDexNum = NATIONAL_DEX_DARUMAKA,
-        .categoryName = _("Zen Charm"),
+        .categoryName = _("Tumbler"),
         .height = 6,
-        .weight = 375,
+        .weight = 200,
         .description = COMPOUND_STRING(
             "When its internal fire is burning, it\n"
             "cannot calm down and it runs around.\n"
@@ -5140,9 +5140,9 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         .speciesName = _("Darmanitan"),
         .cryId = CRY_DARMANITAN,
         .natDexNum = NATIONAL_DEX_DARMANITAN,
-        .categoryName = _("Blazing"),
+        .categoryName = _("Fire Ape"),
         .height = 13,
-        .weight = 929,
+        .weight = 1199,
         .description = COMPOUND_STRING(
             "When one is injured in a fierce battle,\n"
             "it transforms into a stone statue.\n"
@@ -5210,9 +5210,9 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         .speciesName = _("Darmanitan"),
         .cryId = CRY_DARMANITAN,
         .natDexNum = NATIONAL_DEX_DARMANITAN,
-        .categoryName = _("Blazing"),
+        .categoryName = _("Daruma"),
         .height = 13,
-        .weight = 929,
+        .weight = 1199,
         .description = COMPOUND_STRING(
             "When wounded, it stops moving. It\n"
             "goes as still as stone to meditate,\n"

@@ -5587,7 +5587,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         .genderRatio = MON_GENDERLESS,
         .eggCycles = 25,
         .friendship = STANDARD_FRIENDSHIP,
-        .growthRate = GROWTH_MEDIUM_FAST,
+        .growthRate = GROWTH_MEDIUM_SLOW,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_MINERAL),
         .abilities = { ABILITY_STEELWORKER, ABILITY_SHEER_FORCE, ABILITY_NONE },
         .bodyColor = BODY_COLOR_GREEN,
@@ -5597,7 +5597,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         .natDexNum = NATIONAL_DEX_DHELMISE,
         .categoryName = _("Sea Creeper"),
         .height = 39,
-        .weight = 2100,
+        .weight = 15000,
         .description = COMPOUND_STRING(
             "The soul of seaweed adrift in the waves\n"
             "became reborn as this Pokémon.\n"
