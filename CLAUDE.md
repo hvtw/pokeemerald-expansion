@@ -85,6 +85,7 @@ The hack's design decisions are listed here. Add entries only when the user spec
   - Ability Capsule and Ability Patch are removed (their item IDs remain as blank `?????` entries).
   - Ability descriptions/behaviour for new and changed abilities come from the tracker's `data/abilities.json`.
 - **Ability effects follow the Pokémon Tracker.** New abilities and changed effects of existing ones are implemented as described in the tracker's `data/abilities.json` (Gen III entries). Engine changes are marked with `// Hack:` comments. New ability constants are named `ABILITY_<TRACKER_ID>` so `tools/tracker_import` fills species slots automatically. Move groups the tracker uses (Punching, Kicking, Biting, Sound, Slicing, Mental) are move flags (`kickingMove` and `mentalMove` are hack additions).
+  - Multi-hit abilities (Twin Beat, Triple Threat) don't split moves that deal set damage (Seismic Toss, Night Shade, Dragon Rage, Sonic Boom, Super Fang, Psywave, Counter, Mirror Coat, Endeavor, Bide); those hit once, so the abilities aren't busted.
 
 ## Contribution branches
 

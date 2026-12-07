@@ -60,6 +60,37 @@ SINGLE_BATTLE_TEST("Twin Beat doesn't change moves that already hit more than on
     }
 }
 
+SINGLE_BATTLE_TEST("Twin Beat and Triple Threat don't split moves that deal set damage")
+{
+    enum Ability ability = ABILITY_NONE;
+    enum Move move = MOVE_NONE;
+    PARAMETRIZE { ability = ABILITY_TWIN_BEAT;     move = MOVE_SEISMIC_TOSS; }
+    PARAMETRIZE { ability = ABILITY_TRIPLE_THREAT; move = MOVE_SEISMIC_TOSS; }
+    PARAMETRIZE { ability = ABILITY_TWIN_BEAT;     move = MOVE_DRAGON_RAGE; }
+    PARAMETRIZE { ability = ABILITY_TRIPLE_THREAT; move = MOVE_SUPER_FANG; }
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_SEISMIC_TOSS) == EFFECT_LEVEL_DAMAGE);
+        ASSUME(GetMoveEffect(MOVE_DRAGON_RAGE) == EFFECT_FIXED_HP_DAMAGE);
+        ASSUME(GetMoveEffect(MOVE_SUPER_FANG) == EFFECT_FIXED_PERCENT_DAMAGE);
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ability); Level(50); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); HP(200); MaxHP(200); }
+    } WHEN {
+        TURN { MOVE(player, move); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, move, player);
+        if (move == MOVE_SEISMIC_TOSS)
+            HP_BAR(opponent, damage: 50);
+        else if (move == MOVE_DRAGON_RAGE)
+            HP_BAR(opponent, damage: 40);
+        else
+            HP_BAR(opponent, damage: 100);
+        NONE_OF {
+            ANIMATION(ANIM_TYPE_MOVE, move, player);
+            MESSAGE("The Pokémon was hit 2 times!");
+        }
+    }
+}
+
 SINGLE_BATTLE_TEST("Phoenix Down brings the Pokémon back with half its HP the first time it faints")
 {
     GIVEN {

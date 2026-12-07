@@ -2312,9 +2312,30 @@ static bool32 IsMoveParentalBondAffected(struct BattleCalcValues *cv)
 // Hack: Twin Beat and Triple Threat split a damaging move into 2 or 3 hits. Moves that
 // already hit more than once are handled before this is checked. Spread moves, two-turn
 // moves, OHKO moves and the moves Parental Bond can't copy are left alone.
+// Moves that deal set damage (Seismic Toss, Dragon Rage, Super Fang, Counter...) also hit
+// only once so the abilities don't multiply them.
+static bool32 IsSetDamageMoveEffect(enum BattleMoveEffects effect)
+{
+    switch (effect)
+    {
+    case EFFECT_LEVEL_DAMAGE:
+    case EFFECT_PSYWAVE:
+    case EFFECT_FIXED_HP_DAMAGE:
+    case EFFECT_FIXED_PERCENT_DAMAGE:
+    case EFFECT_FINAL_GAMBIT:
+    case EFFECT_REFLECT_DAMAGE:
+    case EFFECT_ENDEAVOR:
+    case EFFECT_BIDE:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
 static u32 GetSplitHitsCount(struct BattleCalcValues *cv)
 {
     if (gBattleStruct->numSpreadTargets > 1
+     || IsSetDamageMoveEffect(cv->moveEffect)
      || IsMoveParentalBondBanned(cv->move)
      || IsBattleMoveStatus(cv->move)
      || gBattleMoveEffects[cv->moveEffect].twoTurnEffect
