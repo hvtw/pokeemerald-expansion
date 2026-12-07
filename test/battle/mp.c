@@ -166,7 +166,7 @@ SINGLE_BATTLE_TEST("MP: Moves that share a type with the user cost half MP, roun
     }
 }
 
-TEST("MP: The summary screen's MP cost includes the STAB discount")
+TEST("MP: GetMonMoveMPCost includes the STAB discount")
 {
     EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, 0, 0), 10);
     EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, 0, 0), 20);

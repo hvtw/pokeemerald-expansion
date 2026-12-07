@@ -4179,8 +4179,9 @@ static void PrintMoveNameAndPP(u8 moveIndex)
 
     if (move != 0)
     {
-        // MP system: show the move's MP cost (after PP Ups and STAB) instead of its PP.
-        pp = GetMonMoveMPCost(summary->species, move, summary->ppBonuses, moveIndex);
+        // MP system: show the move's MP cost (after PP Ups) instead of its PP. The STAB
+        // discount isn't shown, like STAB's extra power isn't.
+        pp = GetMoveMPCost(move, summary->ppBonuses, moveIndex);
         PrintTextOnWindowToFit(moveNameWindowId, GetMoveName(move), 0, moveIndex * 16 + 1, 0, 1);
         ConvertIntToDecimalStringN(gStringVar1, pp, STR_CONV_MODE_LEFT_ALIGN, 3);
         DynamicPlaceholderTextUtil_Reset();
@@ -4443,8 +4444,8 @@ static void PrintNewMoveDetailsOrCancelText(void)
         else
             PrintTextOnWindowToFit(windowId1, GetMoveName(move), 0, 65, 0, 5);
 
-        // MP system: the move being learned shows its MP cost (with STAB).
-        ConvertIntToDecimalStringN(gStringVar1, IsSpeciesStabMove(sMonSummaryScreen->summary.species, move) ? ApplyStabMPDiscount(GetMoveBaseMPCost(move)) : GetMoveBaseMPCost(move), STR_CONV_MODE_LEFT_ALIGN, 3);
+        // MP system: the move being learned shows its MP cost (without the STAB discount).
+        ConvertIntToDecimalStringN(gStringVar1, GetMoveBaseMPCost(move), STR_CONV_MODE_LEFT_ALIGN, 3);
         DynamicPlaceholderTextUtil_Reset();
         DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
         DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sMovesMPLayout);

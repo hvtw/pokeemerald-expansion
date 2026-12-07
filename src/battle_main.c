@@ -3909,7 +3909,8 @@ static void HandleTurnActionSelectionState(void)
                             // (1/1 = yes, 0/1 = no), which drives the cost's text color.
                             moveInfo.currentPP[i] = CanBattlerAffordMove(battler, i);
                             moveInfo.maxPP[i] = 1;
-                            moveInfo.mpCost[i] = GetBattlerMoveMPCost(battler, i);
+                            // The menu shows the cost without the STAB discount, like STAB's extra power isn't shown.
+                            moveInfo.mpCost[i] = GetMoveMPCost(gBattleMons[battler].moves[i], gBattleMons[battler].ppBonuses, i);
                         }
 
                         BtlController_EmitChooseMove(battler, B_COMM_TO_CONTROLLER, IsDoubleBattle() != 0, FALSE, &moveInfo);
