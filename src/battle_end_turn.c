@@ -102,11 +102,13 @@ static bool32 HandleEndTurnWeather(enum BattlerId battler)
 // Ability slots: end-of-turn abilities, by when they activate.
 static const enum Ability sRainEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_RAIN_DISH, ABILITY_NONE};
 static const enum Ability sSunEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_SOLAR_POWER, ABILITY_SUNBATHE, ABILITY_NONE};
-static const enum Ability sFirstBlockEndTurnAbilities[] = {ABILITY_HEALER, ABILITY_HYDRATION, ABILITY_SHED_SKIN, ABILITY_NONE};
+static const enum Ability sFirstBlockEndTurnAbilities[] = {ABILITY_HEALER, ABILITY_HYDRATION, ABILITY_SHED_SKIN, ABILITY_HIBERNATE, ABILITY_NONE};
 static const enum Ability sThirdBlockEndTurnAbilities[] =
 {
     ABILITY_TRUANT, ABILITY_CUD_CHEW, ABILITY_SLOW_START, ABILITY_BAD_DREAMS, ABILITY_BALL_FETCH,
-    ABILITY_HARVEST, ABILITY_MOODY, ABILITY_PICKUP, ABILITY_SPEED_BOOST, ABILITY_NONE
+    ABILITY_HARVEST, ABILITY_MOODY, ABILITY_PICKUP, ABILITY_SPEED_BOOST,
+    ABILITY_HYPNOTIC, ABILITY_HEADACHE, // Hack.
+    ABILITY_NONE
 };
 
 static bool32 HandleEndTurnWeatherDamage(enum BattlerId battler)

@@ -366,6 +366,16 @@ enum __attribute__((packed)) Ability
     ABILITY_TITAN_BODY,
     ABILITY_WICKED_POWER,
     ABILITY_WOBBLE,
+    // Hack: batch 2 (abilities with more complex effects).
+    ABILITY_BLACK_HOLE,
+    ABILITY_CALMING_SCENT,
+    ABILITY_HEADACHE,
+    ABILITY_HIBERNATE,
+    ABILITY_HYPNOTIC,
+    ABILITY_PHOENIX_DOWN,
+    ABILITY_TRIPLE_THREAT,
+    ABILITY_TWIN_BEAT,
+    ABILITY_VENGEANCE,
     ABILITIES_COUNT,
 };
 

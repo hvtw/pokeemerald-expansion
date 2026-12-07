@@ -2354,6 +2354,22 @@ bool32 CanAbilityAbsorbMove(struct DamageContext *ctx)
             if (ctx->moveType == TYPE_ROCK)
                 battleScript = AbsorbedByDrainHpAbility(ctx->battlerDef);
             break;
+        case ABILITY_BLACK_HOLE: // Hack: single-target status moves have no effect and heal 1/8 of max HP.
+            if (IsBattleMoveStatus(ctx->move)
+             && ctx->battlerAtk != ctx->battlerDef
+             && GetBattlerMoveTargetType(ctx->battlerAtk, ctx->move) == TARGET_SELECTED)
+            {
+                if (IsBattlerAtMaxHp(ctx->battlerDef) || gBattleMons[ctx->battlerDef].volatiles.healBlockTimer)
+                {
+                    battleScript = BattleScript_AbilityProtectedTarget;
+                }
+                else
+                {
+                    SetHealAmount(ctx->battlerDef, GetNonDynamaxMaxHP(ctx->battlerDef) / 8);
+                    battleScript = BattleScript_MoveHPDrain;
+                }
+            }
+            break;
         case ABILITY_OBLIVIOUS: // Hack: Oblivious and Titan Body block Mental moves.
         case ABILITY_TITAN_BODY:
             if (IsMentalMove(ctx->move))
@@ -2423,6 +2439,74 @@ bool32 CanAbilityAbsorbMove(struct DamageContext *ctx)
         BattleScriptCall(battleScript);
     }
 
+    return TRUE;
+}
+
+// Hack: Phoenix Down. If the battler has just reached 0 HP and hasn't used Phoenix Down
+// this battle, sets it up to come back with half its max HP. Returns TRUE if it will.
+bool32 TryPhoenixDown(enum BattlerId battler)
+{
+    if (IsBattlerAlive(battler)
+     || !BattlerHasAbility(battler, ABILITY_PHOENIX_DOWN)
+     || GetBattlerPartyState(battler)->phoenixDownUsed)
+        return FALSE;
+
+    GetBattlerPartyState(battler)->phoenixDownUsed = TRUE;
+    gBattleScripting.battler = battler;
+    gBattlerAbility = battler;
+    gLastUsedAbility = ABILITY_PHOENIX_DOWN;
+    RecordAbilityBattle(battler, ABILITY_PHOENIX_DOWN);
+    SetHealAmount(battler, GetNonDynamaxMaxHP(battler) / 2);
+    return TRUE;
+}
+
+// Hack: Headache's 120-power typeless attack. It uses the attacker's higher attacking
+// stat (Attack or Sp. Atk, with stat stages) against the matching defensive stat.
+static s32 CalcHeadacheDamage(enum BattlerId battlerAtk, enum BattlerId battlerDef)
+{
+    u32 atkStage = gBattleMons[battlerAtk].statStages[STAT_ATK];
+    u32 spAtkStage = gBattleMons[battlerAtk].statStages[STAT_SPATK];
+    u32 attack = gBattleMons[battlerAtk].attack * gStatStageRatios[atkStage][0] / gStatStageRatios[atkStage][1];
+    u32 spAttack = gBattleMons[battlerAtk].spAttack * gStatStageRatios[spAtkStage][0] / gStatStageRatios[spAtkStage][1];
+    u32 atkStat, defStat, defStage;
+    s32 damage;
+
+    if (attack >= spAttack)
+    {
+        atkStat = attack;
+        defStage = gBattleMons[battlerDef].statStages[STAT_DEF];
+        defStat = gBattleMons[battlerDef].defense;
+    }
+    else
+    {
+        atkStat = spAttack;
+        defStage = gBattleMons[battlerDef].statStages[STAT_SPDEF];
+        defStat = gBattleMons[battlerDef].spDefense;
+    }
+    defStat = defStat * gStatStageRatios[defStage][0] / gStatStageRatios[defStage][1];
+    if (defStat == 0)
+        defStat = 1;
+
+    damage = ((2 * gBattleMons[battlerAtk].level / 5 + 2) * 120 * atkStat / defStat) / 50 + 2;
+    damage = damage * RandomUniform(RNG_DAMAGE_MODIFIER, 85, 100) / 100;
+    return damage > 0 ? damage : 1;
+}
+
+// Hack: Calming Scent lowers the Attack of every Pokémon on the field (itself included)
+// by one stage while the sun is harsh. It activates once per period of harsh sunlight.
+static bool32 TryActivateCalmingScent(enum BattlerId battler)
+{
+    if (!(GetWeather() & B_WEATHER_SUN) || gBattleMons[battler].volatiles.calmingScentDone)
+        return FALSE;
+
+    gBattleMons[battler].volatiles.calmingScentDone = TRUE;
+    for (enum BattlerId i = 0; i < gBattlersCount; i++)
+    {
+        if (IsBattlerAlive(i))
+            SetStatChange(i, STAT_ATK, -1);
+    }
+    gEffectBattler = gBattlerAbility = battler;
+    BattleScriptCall(BattleScript_AbilityStatChange);
     return TRUE;
 }
 
@@ -3418,6 +3502,10 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 effect++;
             }
             break;
+        case ABILITY_CALMING_SCENT: // Hack.
+            if (shouldAbilityTrigger && TryActivateCalmingScent(battler))
+                effect++;
+            break;
         case ABILITY_INTIMIDATE:
             if (shouldAbilityTrigger && !IsOpposingSideEmpty(battler))
             {
@@ -3647,6 +3735,45 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                     SetHealAmount(battler, GetNonDynamaxMaxHP(battler) / healAmount);
                     BattleScriptCall(BattleScript_AbilityHpHeal);
                     effect++;
+                }
+                break;
+            case ABILITY_HIBERNATE: // Hack: restores 1/8 of max HP each turn while asleep.
+                if (gBattleMons[battler].status1 & STATUS1_SLEEP
+                 && !IsBattlerAtMaxHp(battler)
+                 && !gBattleMons[battler].volatiles.healBlockTimer)
+                {
+                    SetHealAmount(battler, GetNonDynamaxMaxHP(battler) / 8);
+                    BattleScriptCall(BattleScript_AbilityHpHeal);
+                    effect++;
+                }
+                break;
+            case ABILITY_HYPNOTIC: // Hack: each opponent has a 10% chance to become drowsy.
+                if (!IsOpposingSideEmpty(battler))
+                {
+                    BattleScriptCall(BattleScript_HypnoticActivates);
+                    effect++;
+                }
+                break;
+            case ABILITY_HEADACHE: // Hack: every third turn, a 120-power typeless attack on a random opponent.
+                if (++gBattleMons[battler].volatiles.headacheTurns >= 3)
+                {
+                    enum BattlerId targets[MAX_BATTLERS_COUNT];
+                    u32 numTargets = 0;
+
+                    gBattleMons[battler].volatiles.headacheTurns = 0;
+                    for (enum BattlerId i = 0; i < gBattlersCount; i++)
+                    {
+                        if (!IsBattlerAlly(battler, i) && IsBattlerAlive(i))
+                            targets[numTargets++] = i;
+                    }
+                    if (numTargets != 0)
+                    {
+                        gBattlerTarget = targets[RandomUniform(RNG_HEADACHE_TARGET, 0, numTargets - 1)];
+                        gBattlerAbility = battler;
+                        gBattleStruct->passiveHpUpdate[gBattlerTarget] = CalcHeadacheDamage(battler, gBattlerTarget);
+                        BattleScriptCall(BattleScript_HeadacheActivates);
+                        effect++;
+                    }
                 }
                 break;
             case ABILITY_SUNBATHE: // Hack: restores 1/8 of max HP in harsh sunlight.
@@ -4795,6 +4922,12 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
         // Ability slots: gLastUsedAbility is already the slot being processed.
         switch (gLastUsedAbility)
         {
+        case ABILITY_CALMING_SCENT: // Hack: activates again whenever harsh sunlight starts.
+            if (!(GetWeather() & B_WEATHER_SUN))
+                gBattleMons[battler].volatiles.calmingScentDone = FALSE;
+            else if (TryActivateCalmingScent(battler))
+                effect++;
+            break;
         case ABILITY_FORECAST:
         case ABILITY_FLOWER_GIFT:
         case ABILITY_ICE_FACE:
@@ -7467,6 +7600,20 @@ static inline uq4_12_t GetTargetDamageModifier(struct DamageContext *ctx)
     return UQ_4_12(1.0);
 }
 
+// Hack: each hit of a Twin Beat (2 hits) or Triple Threat (3 hits) move has 1/2 or 1/3 of its power.
+static inline uq4_12_t GetSplitHitsModifier(enum BattlerId battlerAtk)
+{
+    switch (gSpecialStatuses[battlerAtk].splitHits)
+    {
+    case 2:
+        return UQ_4_12(0.5);
+    case 3:
+        return UQ_4_12(0.3333);
+    default:
+        return UQ_4_12(1.0);
+    }
+}
+
 static inline uq4_12_t GetParentalBondModifier(enum BattlerId battlerAtk)
 {
     if (gSpecialStatuses[battlerAtk].parentalBondState != PARENTAL_BOND_2ND_HIT)
@@ -7918,6 +8065,7 @@ static inline s32 DoMoveDamageCalcVars(struct DamageContext *ctx)
     dmg = CalculateBaseDamage(gBattleMovePower, userFinalAttack, gBattleMons[ctx->battlerAtk].level, targetFinalDefense);
     DAMAGE_APPLY_MODIFIER(GetTargetDamageModifier(ctx));
     DAMAGE_APPLY_MODIFIER(GetParentalBondModifier(ctx->battlerAtk));
+    DAMAGE_APPLY_MODIFIER(GetSplitHitsModifier(ctx->battlerAtk)); // Hack: Twin Beat / Triple Threat.
     DAMAGE_APPLY_MODIFIER(GetWeatherDamageModifier(ctx));
     DAMAGE_APPLY_MODIFIER(GetCriticalModifier(ctx->isCrit));
     DAMAGE_APPLY_MODIFIER(GetGlaiveRushModifier(ctx->battlerDef));

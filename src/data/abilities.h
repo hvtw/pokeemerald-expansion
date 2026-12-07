@@ -2671,4 +2671,67 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .description = COMPOUND_STRING("The Pokémon may survive a knockout hit with 1 HP."),
         .aiRating = 6,
     },
+
+    [ABILITY_BLACK_HOLE] =
+    {
+        .name = _("Black Hole"),
+        .description = COMPOUND_STRING("The Pokémon draws in all non-damaging moves to heal itself."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_CALMING_SCENT] =
+    {
+        .name = _("Calming Scent"),
+        .description = COMPOUND_STRING("Lowers the Attack stat of all Pokémon in battle when in Harsh Sunlight."),
+        .aiRating = 3,
+    },
+
+    [ABILITY_HEADACHE] =
+    {
+        .name = _("Headache"),
+        .description = COMPOUND_STRING("Every three turns the Pokémon unleashes a strong attack."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_HIBERNATE] =
+    {
+        .name = _("Hibernate"),
+        .description = COMPOUND_STRING("The Pokémon sleeps longer but heals HP while asleep."),
+        .aiRating = 3,
+    },
+
+    [ABILITY_HYPNOTIC] =
+    {
+        .name = _("Hypnotic"),
+        .description = COMPOUND_STRING("The Pokémon may cause foes to become drowsy."),
+        .aiRating = 5,
+    },
+
+    [ABILITY_PHOENIX_DOWN] =
+    {
+        .name = _("Phoenix Down"),
+        .description = COMPOUND_STRING("Upon fainting, the Pokémon will come back."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_TRIPLE_THREAT] =
+    {
+        .name = _("Triple Threat"),
+        .description = COMPOUND_STRING("The Pokémon's moves hit three times with reduced power."),
+        .aiRating = 7,
+    },
+
+    [ABILITY_TWIN_BEAT] =
+    {
+        .name = _("Twin Beat"),
+        .description = COMPOUND_STRING("The Pokémon's moves hit twice with reduced power."),
+        .aiRating = 7,
+    },
+
+    [ABILITY_VENGEANCE] =
+    {
+        .name = _("Vengeance"),
+        .description = COMPOUND_STRING("The Pokémon puts a curse on the attacker that caused it to faint."),
+        .aiRating = 4,
+    },
 };

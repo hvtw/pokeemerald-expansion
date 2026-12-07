@@ -1702,7 +1702,9 @@ void SetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId effectBattle
     switch (effect)
     {
     case MOVE_EFFECT_SLEEP:
-        if (GetConfig(B_SLEEP_TURNS) >= GEN_CHAMPIONS)
+        if (BattlerHasAbility(effectBattler, ABILITY_HIBERNATE)) // Hack: Hibernate sleeps for 4-6 turns.
+            gBattleMons[effectBattler].status1 |= STATUS1_SLEEP_TURN(RandomUniform(RNG_SLEEP_TURNS, 5, 7));
+        else if (GetConfig(B_SLEEP_TURNS) >= GEN_CHAMPIONS)
             gBattleMons[effectBattler].status1 |= STATUS1_SLEEP_TURN(RandomWeighted(RNG_SLEEP_TURNS, 0, 0, 1, 2));
         else if (GetConfig(B_SLEEP_TURNS) >= GEN_5)
             gBattleMons[effectBattler].status1 |= STATUS1_SLEEP_TURN(RandomUniform(RNG_SLEEP_TURNS, 2, 4));
@@ -1898,6 +1900,13 @@ static void Cmd_tryfaintmon(void)
         if (!IsBattlerAlive(battler)
          && !(gBattleStruct->battlerState[battler].notOnField))
         {
+            // Hack: Phoenix Down brings the Pokémon back instead of fainting (once per battle).
+            if (TryPhoenixDown(battler))
+            {
+                BattleScriptPush(cmd->nextInstr);
+                gBattlescriptCurrInstr = BattleScript_PhoenixDownRevives;
+                return;
+            }
             if (gBattleMons[battler].volatiles.neutralizingGas)
             {
                 gBattleMons[battler].volatiles.neutralizingGas = FALSE;
@@ -9163,6 +9172,30 @@ void BS_CheckParentalBondCounter(void)
         gBattlescriptCurrInstr = cmd->jumpInstr;
     else
         gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// Hack: Hypnotic. Rolls the 10% chance for gBattlerTarget to become drowsy at the end of the turn.
+void BS_TryHypnotic(void)
+{
+    NATIVE_ARGS(const u8 *failInstr);
+
+    if (gBattlerTarget < gBattlersCount
+     && IsBattlerAlive(gBattlerTarget)
+     && !IsBattlerAlly(gBattlerAttacker, gBattlerTarget)
+     && RandomPercentage(RNG_HYPNOTIC, 10)
+     && CanSetNonVolatileStatus(gBattlerAttacker, gBattlerTarget, ABILITY_NONE, GetBattlerAbility(gBattlerTarget), MOVE_EFFECT_DROWSY, CHECK_TRIGGER))
+    {
+        gEffectBattler = gBattlerTarget;
+        gBattleScripting.battler = gBattlerAttacker;
+        gBattlerAbility = gBattlerAttacker;
+        gLastUsedAbility = ABILITY_HYPNOTIC;
+        gBattleScripting.moveEffect = MOVE_EFFECT_DROWSY;
+        gBattlescriptCurrInstr = cmd->nextInstr;
+    }
+    else
+    {
+        gBattlescriptCurrInstr = cmd->failInstr;
+    }
 }
 
 void BS_JumpIfCantLoseItem(void)

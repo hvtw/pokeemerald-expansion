@@ -876,6 +876,30 @@ static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum Move
         return TRUE;
     }
 
+    // Hack: Black Hole draws in every single-target status move.
+    if (IsBattleMoveStatus(cv->move)
+     && moveTarget == TARGET_SELECTED
+     && IsDoubleBattle()
+     && !BattlerHasAbility(cv->battlerDef, ABILITY_BLACK_HOLE))
+    {
+        for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+        {
+            if (battler != cv->battlerAtk
+             && battler != cv->battlerDef
+             && IsBattlerAlive(battler)
+             && BattlerHasAbility(battler, ABILITY_BLACK_HOLE)
+             && GetBattlerTurnOrderNum(battler) < redirectorOrderNum)
+                redirectorOrderNum = GetBattlerTurnOrderNum(battler);
+        }
+        if (redirectorOrderNum != MAX_BATTLERS_COUNT)
+        {
+            cv->battlerDef = gBattlerByTurnOrder[redirectorOrderNum];
+            RecordAbilityBattle(cv->battlerDef, ABILITY_BLACK_HOLE);
+            gSpecialStatuses[cv->battlerDef].abilityRedirected = TRUE;
+            return TRUE;
+        }
+    }
+
     enum Type moveType = GetBattleMoveType(cv->move);
     enum Ability ability = cv->abilities[cv->battlerDef];
     // Ability slots: any slot counts. Hack: Flash Fire also draws in Fire-type moves.
@@ -2285,6 +2309,25 @@ static bool32 IsMoveParentalBondAffected(struct BattleCalcValues *cv)
     return TRUE;
 }
 
+// Hack: Twin Beat and Triple Threat split a damaging move into 2 or 3 hits. Moves that
+// already hit more than once are handled before this is checked. Spread moves, two-turn
+// moves, OHKO moves and the moves Parental Bond can't copy are left alone.
+static u32 GetSplitHitsCount(struct BattleCalcValues *cv)
+{
+    if (gBattleStruct->numSpreadTargets > 1
+     || IsMoveParentalBondBanned(cv->move)
+     || IsBattleMoveStatus(cv->move)
+     || gBattleMoveEffects[cv->moveEffect].twoTurnEffect
+     || cv->moveEffect == EFFECT_OHKO
+     || cv->move == MOVE_STRUGGLE)
+        return 0;
+    if (HAS_ABILITY(cv->battlerAtk, cv->abilities[cv->battlerAtk], ABILITY_TRIPLE_THREAT))
+        return 3;
+    if (HAS_ABILITY(cv->battlerAtk, cv->abilities[cv->battlerAtk], ABILITY_TWIN_BEAT))
+        return 2;
+    return 0;
+}
+
 static void SetPossibleNewSmartTarget(u32 move)
 {
     if (!IsBattlerUnaffectedByMove(gBattlerTarget)
@@ -2373,6 +2416,12 @@ static enum CancelerResult CancelerMultihitMoves(struct BattleCalcValues *cv)
             }
         }
 
+        PREPARE_BYTE_NUMBER_BUFFER(gBattleScripting.multihitString, 1, 0)
+    }
+    else if (GetSplitHitsCount(cv) > 1) // Hack: Twin Beat / Triple Threat.
+    {
+        gSpecialStatuses[gBattlerAttacker].splitHits = GetSplitHitsCount(cv);
+        gMultiHitCounter = gSpecialStatuses[gBattlerAttacker].splitHits;
         PREPARE_BYTE_NUMBER_BUFFER(gBattleScripting.multihitString, 1, 0)
     }
     else if (IsMoveParentalBondAffected(cv))
@@ -3684,6 +3733,16 @@ static enum MoveEndResult MoveEndFaintBlock(struct BattleCalcValues *cv)
             }
             gBattleStruct->eventState.moveEndBlock++;
             break;
+        case FAINT_BLOCK_PHOENIX_DOWN: // Hack: the Pokémon comes back instead of fainting (once per battle).
+            if (TryPhoenixDown(cv->battlerDef))
+            {
+                BattleScriptCall(BattleScript_PhoenixDownRevives);
+                gBattleStruct->eventState.moveEndBlock = 0;
+                gBattleScripting.moveendState++;
+                return MOVEEND_RESULT_RUN_SCRIPT;
+            }
+            gBattleStruct->eventState.moveEndBlock++;
+            break;
         case FAINT_BLOCK_END_NEUTRALIZING_GAS:
             if (gBattleMons[cv->battlerDef].volatiles.neutralizingGas)
             {
@@ -3726,6 +3785,21 @@ static enum MoveEndResult MoveEndFaintBlock(struct BattleCalcValues *cv)
                 gBattleStruct->passiveHpUpdate[cv->battlerAtk] = gBattleMons[cv->battlerAtk].hp;
                 BattleScriptCall(BattleScript_DestinyBondTakesLife);
                 // Hack: don't change result here so that Faint Target's script plays first
+            }
+            gBattleStruct->eventState.moveEndBlock++;
+            break;
+        case FAINT_BLOCK_VENGEANCE: // Hack: curses the attacker that knocked out a Vengeance Pokémon.
+            if (BattlerHasAbility(cv->battlerDef, ABILITY_VENGEANCE)
+             && IsBattlerTurnDamaged(cv->battlerDef, EXCLUDING_SUBSTITUTES)
+             && IsBattlerAlive(cv->battlerAtk)
+             && !IsBattlerAlly(cv->battlerAtk, cv->battlerDef)
+             && !gBattleMons[cv->battlerAtk].volatiles.cursed)
+            {
+                gBattleMons[cv->battlerAtk].volatiles.cursed = TRUE;
+                gBattlerAbility = cv->battlerDef;
+                gLastUsedAbility = ABILITY_VENGEANCE;
+                BattleScriptCall(BattleScript_VengeanceCurses);
+                // Like Destiny Bond, don't change result so that the faint script plays first.
             }
             gBattleStruct->eventState.moveEndBlock++;
             break;
@@ -4055,6 +4129,7 @@ static enum MoveEndResult MoveEndMultihitMove(struct BattleCalcValues *cv)
 
     gMultiHitCounter = 0;
     gSpecialStatuses[cv->battlerAtk].parentalBondState = PARENTAL_BOND_OFF;
+    gSpecialStatuses[cv->battlerAtk].splitHits = 0; // Hack: Twin Beat / Triple Threat.
     gSpecialStatuses[cv->battlerAtk].multiHitOn = 0;
     gBattleScripting.moveendState++;
     return result;

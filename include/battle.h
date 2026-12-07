@@ -139,6 +139,9 @@ struct SpecialStatus
     u8 backUpTarget:3;
     u8 padding1:1;
     // End of byte
+    u8 splitHits:2; // Hack: Twin Beat / Triple Threat hit count for the current move.
+    u8 padding2:6;
+    // End of byte
     enum QueuedSwitch queuedSwitch;
     struct StatStages statStageQueue[NUM_BATTLE_STATS];
     struct StatStages statStageQueue2[NUM_BATTLE_STATS]; // For Mirror Armor, Defiant, Competitive and Rattled (avoids overwriting the first queue)
@@ -558,7 +561,8 @@ struct PartyState
     u32 sentOut:1;
     u32 isKnockedOff:1;
     u32 freezeTurns:2;
-    u32 padding:3;
+    u32 phoenixDownUsed:1; // Hack: Phoenix Down revives a Pokémon only once per battle.
+    u32 padding:2;
     enum Item usedHeldItem;
 };
 

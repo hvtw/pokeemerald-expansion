@@ -306,6 +306,8 @@ enum VolatileFlags
     F(VOLATILE_EMBODY_ASPECT_ACTIVATED,     embodyAspectActivated,         (u32, 1)) \
     F(VOLATILE_FLASH_FIRE_BOOSTED,          flashFireBoosted,              (u32, 1)) \
     F(VOLATILE_LIGHTNING_ROD_BOOSTED,       lightningRodBoosted,           (u32, 1)) /* Hack: Lightning Rod. */ \
+    F(VOLATILE_HEADACHE_TURNS,              headacheTurns,                 (u32, 3)) /* Hack: Headache. */ \
+    F(VOLATILE_CALMING_SCENT_DONE,          calmingScentDone,              (u32, 1)) /* Hack: Calming Scent. */ \
     F(VOLATILE_BOOSTER_ENERGY_ACTIVATED,    boosterEnergyActivated,        (u32, 1)) \
     F(VOLATILE_OVERWRITTEN_ABILITY,         overwrittenAbility,            (enum Ability, ABILITIES_COUNT)) \
     F(VOLATILE_ROOST_ACTIVE,                roostActive,                   (u32, 1)) \

@@ -4157,6 +4157,41 @@ BattleScript_FrostbiteTurnDmg::
 	waitmessage B_WAIT_TIME_LONG
 	goto BattleScript_DoStatusTurnDmg
 
+BattleScript_PhoenixDownRevives::
+	call BattleScript_AbilityPopUp
+	playanimation BS_SCRIPTING, B_ANIM_SIMPLE_HEAL
+	waitanimation
+	healthbarupdate BS_SCRIPTING
+	datahpupdate BS_SCRIPTING, ASSURANCE_DOUBLE
+	printstring STRINGID_PHOENIXDOWNREVIVED
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_VengeanceCurses::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_VENGEANCECURSED
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_HypnoticActivates::
+	setbyte gBattlerTarget, 0
+BattleScript_HypnoticLoop:
+	tryhypnotic BattleScript_HypnoticIncrement
+	call BattleScript_AbilityStatusEffect
+BattleScript_HypnoticIncrement:
+	addbyte gBattlerTarget, 1
+	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_HypnoticLoop
+	return
+
+BattleScript_HeadacheActivates::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_HEADACHEATTACK
+	waitmessage B_WAIT_TIME_LONG
+	healthbarupdate BS_TARGET
+	datahpupdate BS_TARGET, ASSURANCE_DOUBLE
+	tryfaintmon BS_TARGET
+	return
+
 BattleScript_MoveUsedNoddedOff::
 	printstring STRINGID_PKMNNODDEDOFF
 	waitmessage B_WAIT_TIME_LONG

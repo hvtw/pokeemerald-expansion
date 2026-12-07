@@ -1217,6 +1217,12 @@
 	.4byte \ptr
 	.endm
 
+	@ Hack: Hypnotic.
+	.macro tryhypnotic failInstr:req
+	callnative BS_TryHypnotic
+	.4byte \failInstr
+	.endm
+
 	.macro jumpifcantloseitem ptr:req
 	callnative BS_JumpIfCantLoseItem
 	.4byte \ptr
