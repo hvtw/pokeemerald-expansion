@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "item_use.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -1297,7 +1298,12 @@ bool32 CannotUseItemsInBattle(enum Item itemId, struct Pokemon *mon)
             cannotUse = TRUE;
         break;
     case EFFECT_ITEM_RESTORE_PP:
-        if (GetItemEffect(itemId)[4] == ITEM4_HEAL_PP)
+        if (IsMPItem(itemId)) // MP system: Ether and Max Ether restore MP.
+        {
+            if (!CanMPItemHaveEffect(mon, itemId, 0))
+                cannotUse = TRUE;
+        }
+        else if (GetItemEffect(itemId)[4] == ITEM4_HEAL_PP)
         {
             for (i = 0; i < MAX_MON_MOVES; i++)
             {

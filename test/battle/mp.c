@@ -36,16 +36,143 @@ TEST("MP: Struggle costs no MP")
     EXPECT_EQ(GetMoveBaseMPCost(MOVE_STRUGGLE), 0);
 }
 
-TEST("MP: Each PP Up on a move cuts its MP cost by 10%")
+TEST("MP: Each PP Down on a move cuts its MP cost by 10%, up to 50%")
 {
     ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 0, 0), 20);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 1, 0), 18);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 3, 0), 14);
-    // PP Ups on another slot don't affect this one.
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 3 << 2, 0), 20);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 0), 20);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 1), 18);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 3), 14);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, MAX_PP_DOWNS), 10);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, MAX_PP_DOWNS + 2), 10);
     // Never cheaper than 1 MP.
-    EXPECT_EQ(GetMoveMPCost(MOVE_TACKLE, 3, 0), 1);
+    EXPECT_EQ(GetMoveMPCost(MOVE_TACKLE, MAX_PP_DOWNS), 1);
+}
+
+TEST("MP: PP Down counts up to 5 are stored per move and follow their move")
+{
+    struct Pokemon mon;
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetBoxMonMovePPDowns(&mon.box, 0, 5);
+    SetBoxMonMovePPDowns(&mon.box, 1, 2);
+    SetBoxMonMovePPDowns(&mon.box, 3, 4);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 0), 5);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 1), 2);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 2), 0);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 3), 4);
+    // Forgetting a move clears its PP Downs.
+    RemoveMonPPBonus(&mon, 0);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 0), 0);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 3), 4);
+    // When the first move is deleted the others move up a slot, PP Downs included.
+    DeleteFirstMoveAndGiveMoveToMon(&mon, MOVE_TACKLE);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 0), 2);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 2), 4);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 3), 0);
+}
+
+TEST("MP: Ether restores 25% of max MP and Max Ether restores all of it")
+{
+    struct Pokemon mon;
+    const enum Item items[] = {ITEM_ETHER, ITEM_MAX_ETHER};
+    const u32 expected[] = {100 + 125, 500};
+    for (u32 j = 0; j < ARRAY_COUNT(items); j++)
+    {
+        u32 mp = 100;
+        CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+        ASSUME(GetMonMaxMP(&mon) == 500);
+        SetMonData(&mon, MON_DATA_MP, &mp);
+        EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, items[j], 0, 0), FALSE); // FALSE = the item was used.
+        EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), expected[j]);
+        // Does nothing at full MP.
+        if (expected[j] == 500)
+            EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, items[j], 0, 0), TRUE);
+    }
+}
+
+TEST("MP: Ether doesn't restore more than max MP")
+{
+    struct Pokemon mon;
+    u32 mp = 490;
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(&mon, MON_DATA_MP, &mp);
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_ETHER, 0, 0), FALSE);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 500);
+}
+
+TEST("MP: MP Up raises max MP by 10% up to 5 times, and current MP with it")
+{
+    struct Pokemon mon;
+    u32 mp = 200;
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(&mon, MON_DATA_MP, &mp);
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_ELIXIR, 0, 0), FALSE);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP_UPS), 1);
+    EXPECT_EQ(GetMonMaxMP(&mon), 550);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 250);
+    for (u32 i = 1; i < MAX_MP_UPS; i++)
+        EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_ELIXIR, 0, 0), FALSE);
+    EXPECT_EQ(GetMonMaxMP(&mon), 750);
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_ELIXIR, 0, 0), TRUE);
+    EXPECT_EQ(GetMonMaxMP(&mon), 750);
+}
+
+TEST("MP: MP Max raises max MP by the full 50% at once")
+{
+    struct Pokemon mon;
+    u32 mpUps = 2;
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(&mon, MON_DATA_MP_UPS, &mpUps);
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_MAX_ELIXIR, 0, 0), FALSE);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP_UPS), MAX_MP_UPS);
+    EXPECT_EQ(GetMonMaxMP(&mon), 750);
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_MAX_ELIXIR, 0, 0), TRUE);
+}
+
+TEST("MP: PP Down lowers one move's cost by 10% up to 5 times; PP Min goes straight to 50%")
+{
+    struct Pokemon mon;
+    enum Move moves[MAX_MON_MOVES] = {MOVE_FLAMETHROWER, MOVE_FIRE_BLAST, MOVE_TACKLE, MOVE_NONE};
+    ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
+    ASSUME(GetMoveBaseMPCost(MOVE_TACKLE) == 1);
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+        SetMonData(&mon, MON_DATA_MOVE1 + i, &moves[i]);
+
+    for (u32 i = 0; i < MAX_PP_DOWNS; i++)
+        EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_PP_UP, 0, 0), FALSE);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 0), MAX_PP_DOWNS);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, GetBoxMonMovePPDowns(&mon.box, 0)), 10);
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_PP_UP, 0, 0), TRUE);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 1), 0);
+
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_PP_MAX, 0, 1), FALSE);
+    EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 1), MAX_PP_DOWNS);
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_PP_MAX, 0, 1), TRUE);
+
+    // A move that costs 1 MP can't get cheaper, and an empty slot can't be lowered.
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_PP_UP, 0, 2), TRUE);
+    EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_PP_MAX, 0, 3), TRUE);
+}
+
+TEST("MP: PP Downs stack with the STAB discount")
+{
+    ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, MAX_PP_DOWNS), 5);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, MAX_PP_DOWNS), 10);
+}
+
+SINGLE_BATTLE_TEST("MP: Ether can be used in battle and restores MP")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Level(50); MP(100); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { USE_ITEM(player, ITEM_ETHER, partyIndex: 0); }
+    } SCENE {
+        MESSAGE("Wobbuffet's MP was restored!");
+    } THEN {
+        EXPECT_EQ(player->mp, 225);
+    }
 }
 
 SINGLE_BATTLE_TEST("MP: Using a move spends its MP cost")
@@ -168,6 +295,6 @@ SINGLE_BATTLE_TEST("MP: Moves that share a type with the user cost half MP, roun
 
 TEST("MP: GetMonMoveMPCost includes the STAB discount")
 {
-    EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, 0, 0), 10);
-    EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, 0, 0), 20);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, 0), 10);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, 0), 20);
 }

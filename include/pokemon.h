@@ -127,6 +127,7 @@ enum MonData {
     MON_DATA_EVOLUTION_TRACKER,
     MON_DATA_MP,
     MON_DATA_MP_UPS,
+    MON_DATA_PP_DOWNS_HIGH,
     // Hack: 9th bit of each stat's EVs (see include/ev_rules.h); same order as the stats.
     MON_DATA_HP_EV_HIGH_BIT,
     MON_DATA_ATK_EV_HIGH_BIT,
@@ -170,7 +171,8 @@ struct PokemonSubstruct1
     u32 mp:11;     // Current MP, 2047 max (see include/mp.h).
     u32 mpUps:3;   // MP Ups used (0 to MAX_MP_UPS).
     u32 evHighBits:6; // Hack: 9th bit of each stat's EVs, bit N = stat N (see include/ev_rules.h).
-    u32 unused_08:8;
+    u32 ppDownsHigh:4; // MP system: bit N = move slot N has 4+ PP Downs (see include/mp.h).
+    u32 unused_08:4;
     u32 hyperTrainedDefense:1;
     u32 hyperTrainedSpeed:1;
     u32 hyperTrainedSpAttack:1;

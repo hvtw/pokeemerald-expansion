@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
@@ -1087,6 +1088,7 @@ void HandleMoveSwitching(enum BattlerId battler)
                 }
 
                 SetMonData(GetBattlerMon(battler), MON_DATA_PP_BONUSES, &totalPPBonuses);
+                SwapBoxMonPPDownsHigh(&GetBattlerMon(battler)->box, gMoveSelectionCursor[battler], gMultiUsePlayerCursor); // MP system.
             }
         }
 

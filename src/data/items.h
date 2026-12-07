@@ -953,13 +953,14 @@ const struct ItemInfo gItemsInfo[] =
         .name = ITEM_NAME("Ether"),
         .price = (I_PRICE >= GEN_2) ? 1200 : 1,
         .holdEffectParam = 10,
+        // MP system: restores ETHER_MP_RESTORE_PERCENT of the Pokémon's max MP.
         .description = COMPOUND_STRING(
-            "Restores the PP\n"
-            "of a selected move\n"
-            "by 10."),
+            "Restores 25% of\n"
+            "a Pokémon's max\n"
+            "MP."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_PP_RECOVERY,
-        .type = ITEM_USE_PARTY_MENU_MOVES,
+        .type = ITEM_USE_PARTY_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_PPRecovery,
         .battleUsage = EFFECT_ITEM_RESTORE_PP,
         .effect = gItemEffect_Ether,
@@ -973,13 +974,13 @@ const struct ItemInfo gItemsInfo[] =
         .name = ITEM_NAME("Max Ether"),
         .price = (I_PRICE >= GEN_2) ? 2000 : 1,
         .holdEffectParam = 255,
+        // MP system: fully restores the Pokémon's MP.
         .description = COMPOUND_STRING(
-            "Fully restores the\n"
-            "PP of a selected\n"
-            "move."),
+            "Fully restores a\n"
+            "Pokémon's MP."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_PP_RECOVERY,
-        .type = ITEM_USE_PARTY_MENU_MOVES,
+        .type = ITEM_USE_PARTY_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_PPRecovery,
         .battleUsage = EFFECT_ITEM_RESTORE_PP,
         .effect = gItemEffect_MaxEther,
@@ -990,17 +991,18 @@ const struct ItemInfo gItemsInfo[] =
 
     [ITEM_ELIXIR] =
     {
-        .name = ITEM_NAME("Elixir"),
-        .price = (I_PRICE >= GEN_2) ? 3000 : 1,
+        // MP system: Elixir became MP Up (+MP_UP_PERCENT max MP, up to MAX_MP_UPS times).
+        .name = ITEM_NAME("MP Up"),
+        .price = (I_PRICE >= GEN_7) ? 10000 : 9800,
         .holdEffectParam = 10,
         .description = COMPOUND_STRING(
-            "Restores the PP\n"
-            "of all moves by 10."),
+            "Raises a Pokémon's\n"
+            "max MP by 10%. Can\n"
+            "be used 5 times."),
         .pocket = POCKET_ITEMS,
-        .sortType = ITEM_TYPE_PP_RECOVERY,
+        .sortType = ITEM_TYPE_STAT_BOOST_DRINK,
         .type = ITEM_USE_PARTY_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_PPRecovery,
-        .battleUsage = EFFECT_ITEM_RESTORE_PP,
         .effect = gItemEffect_Elixir,
         .flingPower = 30,
         .iconPic = gItemIcon_Ether,
@@ -1009,18 +1011,19 @@ const struct ItemInfo gItemsInfo[] =
 
     [ITEM_MAX_ELIXIR] =
     {
-        .name = ITEM_NAME("Max Elixir"),
-        .price = (I_PRICE >= GEN_2) ? 4500 : 1,
+        // MP system: Max Elixir became MP Max (uses up all MAX_MP_UPS at once).
+        .name = ITEM_NAME("MP Max"),
+        .pluralName = ITEM_PLURAL_NAME("MP Maxes"),
+        .price = (I_PRICE >= GEN_7) ? 10000 : 9800,
         .holdEffectParam = 255,
         .description = COMPOUND_STRING(
-            "Fully restores the\n"
-            "PP of a Pokémon's\n"
-            "moves."),
+            "Raises a Pokémon's\n"
+            "max MP to its\n"
+            "highest (+50%)."),
         .pocket = POCKET_ITEMS,
-        .sortType = ITEM_TYPE_PP_RECOVERY,
+        .sortType = ITEM_TYPE_STAT_BOOST_DRINK,
         .type = ITEM_USE_PARTY_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_PPRecovery,
-        .battleUsage = EFFECT_ITEM_RESTORE_PP,
         .effect = gItemEffect_MaxElixir,
         .flingPower = 30,
         .iconPic = gItemIcon_Ether,
@@ -1375,7 +1378,8 @@ const struct ItemInfo gItemsInfo[] =
 
     [ITEM_PP_UP] =
     {
-        .name = ITEM_NAME("PP Up"),
+        // MP system: PP Up became PP Down (-PP_UP_COST_REDUCTION_PERCENT MP cost, up to MAX_PP_DOWNS times).
+        .name = ITEM_NAME("PP Down"),
     #if I_PRICE >= GEN_7
         .price = 10000,
     #elif I_PRICE >= GEN_2
@@ -1384,9 +1388,9 @@ const struct ItemInfo gItemsInfo[] =
         .price = 1,
     #endif
         .description = COMPOUND_STRING(
-            "Raises the maximum\n"
-            "PP of a selected\n"
-            "move."),
+            "Lowers a move's MP\n"
+            "cost by 10%. Can\n"
+            "be used 5 times."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_STAT_BOOST_DRINK,
         .type = ITEM_USE_PARTY_MENU,
@@ -1399,13 +1403,13 @@ const struct ItemInfo gItemsInfo[] =
 
     [ITEM_PP_MAX] =
     {
-        .name = ITEM_NAME("PP Max"),
-        .pluralName = ITEM_PLURAL_NAME("PP Maxes"),
+        // MP system: PP Max became PP Min (uses up all MAX_PP_DOWNS on a move at once).
+        .name = ITEM_NAME("PP Min"),
         .price = (I_PRICE >= GEN_7) ? 10000 : 9800,
         .description = COMPOUND_STRING(
-            "Raises the PP of a\n"
-            "move to its maximum\n"
-            "points."),
+            "Lowers a move's MP\n"
+            "cost to its lowest\n"
+            "(-50%)."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_STAT_BOOST_DRINK,
         .type = ITEM_USE_PARTY_MENU,

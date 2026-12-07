@@ -140,13 +140,14 @@ const u8 gItemEffect_SuperbRemedy[10] = {
     [9] = -20, // Friendship change, high
 };
 
+// MP system: Ether and Max Ether restore MP (src/mp.c), so they don't ask for a move.
 const u8 gItemEffect_Ether[7] = {
-    [4] = ITEM4_HEAL_PP_ONE | ITEM4_HEAL_PP,
+    [4] = ITEM4_HEAL_PP,
     [6] = 10,
 };
 
 const u8 gItemEffect_MaxEther[7] = {
-    [4] = ITEM4_HEAL_PP_ONE | ITEM4_HEAL_PP,
+    [4] = ITEM4_HEAL_PP,
     [6] = ITEM6_HEAL_PP_FULL,
 };
 

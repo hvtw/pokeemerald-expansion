@@ -7,7 +7,9 @@
 #define MP_PER_LEVEL                 10 // Base max MP = level * MP_PER_LEVEL.
 #define MAX_MP_UPS                    5 // MP Up can be used this many times per Pokémon.
 #define MP_UP_PERCENT                10 // Each MP Up raises max MP by this % of the base max MP.
-#define PP_UP_COST_REDUCTION_PERCENT 10 // Each PP Up on a move cuts its MP cost by this %.
+#define MAX_PP_DOWNS                  5 // PP Down (the old PP Up) can be used this many times per move.
+#define PP_UP_COST_REDUCTION_PERCENT 10 // Each PP Down on a move cuts its MP cost by this % (PP Min = all 5).
+#define ETHER_MP_RESTORE_PERCENT     25 // Ether restores this % of max MP; Max Ether restores all of it.
 #define MP_COST_FROM_PP_BASE         35 // MP cost = MP_COST_FROM_PP_BASE - the move's original PP (minimum 1).
 #define MP_STEP_REGEN_STEPS          10 // Party MP is restored once every this many steps.
 #define MP_STEP_REGEN                 1 // MP each party Pokémon regains each time.
@@ -22,13 +24,31 @@ void BoxMonRestoreMP(struct BoxPokemon *boxMon);
 void RestorePartyMPOnStep(void);
 
 u32 GetMoveBaseMPCost(enum Move move);
-u32 GetMoveMPCost(enum Move move, u8 ppBonuses, u32 moveIndex);
+u32 GetMoveMPCost(enum Move move, u32 ppDowns);
 u32 ApplyStabMPDiscount(u32 cost);
 bool32 IsSpeciesStabMove(enum Species species, enum Move move);
-u32 GetMonMoveMPCost(enum Species species, enum Move move, u8 ppBonuses, u32 moveIndex);
+u32 GetMonMoveMPCost(enum Species species, enum Move move, u32 ppDowns);
+u32 GetBattlerMovePPDowns(enum BattlerId battler, u32 moveIndex);
 u32 GetBattlerMoveMPCost(enum BattlerId battler, u32 moveIndex);
 bool32 CanBattlerAffordMove(enum BattlerId battler, u32 moveIndex);
 void SpendBattlerMP(enum BattlerId battler, u32 moveIndex);
+
+// PP Downs on a move (0 to MAX_PP_DOWNS). The count's low 2 bits are the move's slot in
+// MON_DATA_PP_BONUSES (the old PP Up count); the 3rd bit is in MON_DATA_PP_DOWNS_HIGH.
+u32 GetPPDowns(u32 ppBonuses, u32 ppDownsHigh, u32 moveIndex);
+u32 GetBoxMonMovePPDowns(struct BoxPokemon *boxMon, u32 moveIndex);
+void SetBoxMonMovePPDowns(struct BoxPokemon *boxMon, u32 moveIndex, u32 ppDowns);
+// Keep the 3rd bit with its move when moves are swapped, forgotten or shifted.
+void SwapBoxMonPPDownsHigh(struct BoxPokemon *boxMon, u32 moveIndex1, u32 moveIndex2);
+void ClearBoxMonPPDownsHigh(struct BoxPokemon *boxMon, u32 moveIndex);
+void ShiftBoxMonPPDownsHighDown(struct BoxPokemon *boxMon);
+
+// MP items: Ether / Max Ether restore MP, MP Up / MP Max (the old Elixir / Max Elixir) raise
+// max MP, PP Down / PP Min (the old PP Up / PP Max) lower one move's MP cost.
+bool32 IsMPItem(enum Item item);
+bool32 UseMPItem(struct Pokemon *mon, enum Item item, u32 moveIndex);
+bool32 CanMPItemHaveEffect(struct Pokemon *mon, enum Item item, u32 moveIndex);
+void GetMPItemMessage(struct Pokemon *mon, enum Item item, u32 moveIndex);
 
 // Battle MP bar (src/battle_mp_bar.c).
 void CreateBattlerMPBar(enum BattlerId battler, u8 healthboxSpriteId);

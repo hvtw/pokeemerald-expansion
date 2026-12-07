@@ -9482,6 +9482,18 @@ void BS_ItemRestorePP(void)
         battler = GetPartnerBattler(gBattlerAttacker);
     }
 
+    // MP system: Ether and Max Ether restore MP instead of PP.
+    if (IsMPItem(gLastUsedItem))
+    {
+        UseMPItem(mon, gLastUsedItem, 0);
+        if (battler != MAX_BATTLERS_COUNT)
+            gBattleMons[battler].mp = GetMonData(mon, MON_DATA_MP);
+        gBattleScripting.battler = battler;
+        PREPARE_SPECIES_BUFFER(gBattleTextBuff1, GetMonData(mon, MON_DATA_SPECIES));
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        return;
+    }
+
     // Heal PP!
     for (; i < loopEnd; i++)
     {

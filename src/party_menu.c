@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -5503,7 +5504,10 @@ static void TryUseItemOnMove(u8 taskId)
             RemoveBagItem(item, 1);
             move = GetMonData(mon, MON_DATA_MOVE1 + *moveSlot);
             StringCopy(gStringVar1, GetMoveName(move));
-            GetMedicineItemEffectMessage(item, 0);
+            if (IsMPItem(item))
+                GetMPItemMessage(mon, item, *moveSlot); // MP system.
+            else
+                GetMedicineItemEffectMessage(item, 0);
             DisplayPartyMenuMessage(gStringVar4, TRUE);
             ScheduleBgCopyTilemapToVram(2);
             gTasks[taskId].func = Task_ClosePartyMenuAfterText;
@@ -8227,6 +8231,7 @@ void MoveDeleterForgetMove(void)
     u8 ppBonuses = GetBoxMonData(boxmon, MON_DATA_PP_BONUSES);
     ppBonuses &= gPPUpClearMask[gSpecialVar_0x8005];
     SetBoxMonData(boxmon, MON_DATA_PP_BONUSES, &ppBonuses);
+    ClearBoxMonPPDownsHigh(boxmon, gSpecialVar_0x8005); // MP system.
     for (u32 i = gSpecialVar_0x8005; i < MAX_MON_MOVES - 1; i++)
         ShiftMoveSlot(boxmon, i, i + 1);
 }
@@ -8250,6 +8255,7 @@ static void ShiftMoveSlot(struct BoxPokemon *mon, u8 slotTo, u8 slotFrom)
     SetBoxMonData(mon, MON_DATA_PP1 + slotTo, &pp0);
     SetBoxMonData(mon, MON_DATA_PP1 + slotFrom, &pp1);
     SetBoxMonData(mon, MON_DATA_PP_BONUSES, &ppBonuses);
+    SwapBoxMonPPDownsHigh(mon, slotTo, slotFrom); // MP system.
 }
 
 void IsSelectedMonEgg(void)

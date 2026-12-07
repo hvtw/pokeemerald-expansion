@@ -3910,7 +3910,7 @@ static void HandleTurnActionSelectionState(void)
                             moveInfo.currentPP[i] = CanBattlerAffordMove(battler, i);
                             moveInfo.maxPP[i] = 1;
                             // The menu shows the cost without the STAB discount, like STAB's extra power isn't shown.
-                            moveInfo.mpCost[i] = GetMoveMPCost(gBattleMons[battler].moves[i], gBattleMons[battler].ppBonuses, i);
+                            moveInfo.mpCost[i] = GetMoveMPCost(gBattleMons[battler].moves[i], GetBattlerMovePPDowns(battler, i));
                         }
 
                         BtlController_EmitChooseMove(battler, B_COMM_TO_CONTROLLER, IsDoubleBattle() != 0, FALSE, &moveInfo);

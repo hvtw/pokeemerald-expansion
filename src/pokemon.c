@@ -1746,6 +1746,7 @@ void DeleteFirstMoveAndGiveMoveToMon(struct Pokemon *mon, enum Move move)
 
     ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
     ppBonuses >>= 2;
+    ShiftBoxMonPPDownsHighDown(&mon->box); // MP system: PP Downs move up with their moves.
     moves[MAX_MON_MOVES - 1] = move;
     pp[MAX_MON_MOVES - 1] = GetMovePP(move);
 
@@ -2172,6 +2173,9 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
             break;
         case MON_DATA_MP_UPS:
             retVal = GetSubstruct1(boxMon)->mpUps;
+            break;
+        case MON_DATA_PP_DOWNS_HIGH:
+            retVal = GetSubstruct1(boxMon)->ppDownsHigh;
             break;
         case MON_DATA_HP_EV_HIGH_BIT:
             retVal = (GetSubstruct1(boxMon)->evHighBits >> STAT_HP) & 1;
@@ -2705,6 +2709,9 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             break;
         case MON_DATA_MP_UPS:
             SET8(GetSubstruct1(boxMon)->mpUps);
+            break;
+        case MON_DATA_PP_DOWNS_HIGH:
+            SET8(GetSubstruct1(boxMon)->ppDownsHigh);
             break;
         case MON_DATA_HP_EV_HIGH_BIT:
             if (*data & 1)
@@ -3437,6 +3444,7 @@ void RemoveBoxMonPPBonus(struct BoxPokemon *mon, u8 moveIndex)
     u8 ppBonuses = GetBoxMonData(mon, MON_DATA_PP_BONUSES);
     ppBonuses &= gPPUpClearMask[moveIndex];
     SetBoxMonData(mon, MON_DATA_PP_BONUSES, &ppBonuses);
+    ClearBoxMonPPDownsHigh(mon, moveIndex); // MP system.
 }
 
 void RemoveBattleMonPPBonus(struct BattlePokemon *mon, u8 moveIndex)
@@ -3548,6 +3556,10 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, enum Item item, u8 partyIndex, 
     u8 levelBefore;
     bool8 didLevelUp = FALSE;
     bool8 isLevelUpItem;
+
+    // MP system: Ether, Max Ether, MP Up, MP Max, PP Down and PP Min are handled in src/mp.c.
+    if (IsMPItem(item))
+        return !UseMPItem(mon, item, moveIndex);
 
     // Determine the EV cap to use
     u32 maxAllowedEVs = !B_EV_ITEMS_CAP ? MAX_TOTAL_EVS : GetCurrentEVCap();

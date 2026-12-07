@@ -164,6 +164,7 @@ static EWRAM_DATA struct PokemonSummaryScreenData
         u8 OTGender; // 0x32
         u8 nature; // 0x33
         u8 ppBonuses; // 0x34
+        u8 ppDownsHigh; // MP system: see MON_DATA_PP_DOWNS_HIGH.
         u8 sanity; // 0x35
         u8 OTName[17]; // 0x36
         u32 OTID; // 0x48
@@ -1560,6 +1561,7 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
             sum->pp[i] = GetMonData(mon, MON_DATA_PP1+i);
         }
         sum->ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
+        sum->ppDownsHigh = GetMonData(mon, MON_DATA_PP_DOWNS_HIGH);
         break;
     case 2:
         ExtractMonSkillStatsData(mon, sum);
@@ -2572,6 +2574,7 @@ static void SwapMonMoves(struct Pokemon *mon, u8 moveIndex1, u8 moveIndex2)
     SetMonData(mon, MON_DATA_PP1 + moveIndex1, &move2pp);
     SetMonData(mon, MON_DATA_PP1 + moveIndex2, &move1pp);
     SetMonData(mon, MON_DATA_PP_BONUSES, &ppBonuses);
+    SwapBoxMonPPDownsHigh(&mon->box, moveIndex1, moveIndex2); // MP system.
 
     summary->moves[moveIndex1] = move2;
     summary->moves[moveIndex2] = move1;
@@ -2580,6 +2583,7 @@ static void SwapMonMoves(struct Pokemon *mon, u8 moveIndex1, u8 moveIndex2)
     summary->pp[moveIndex2] = move1pp;
 
     summary->ppBonuses = ppBonuses;
+    summary->ppDownsHigh = GetMonData(mon, MON_DATA_PP_DOWNS_HIGH);
 }
 
 static void SwapBoxMonMoves(struct BoxPokemon *mon, u8 moveIndex1, u8 moveIndex2)
@@ -2607,6 +2611,7 @@ static void SwapBoxMonMoves(struct BoxPokemon *mon, u8 moveIndex1, u8 moveIndex2
     SetBoxMonData(mon, MON_DATA_PP1 + moveIndex1, &move2pp);
     SetBoxMonData(mon, MON_DATA_PP1 + moveIndex2, &move1pp);
     SetBoxMonData(mon, MON_DATA_PP_BONUSES, &ppBonuses);
+    SwapBoxMonPPDownsHigh(mon, moveIndex1, moveIndex2); // MP system.
 
     summary->moves[moveIndex1] = move2;
     summary->moves[moveIndex2] = move1;
@@ -2615,6 +2620,7 @@ static void SwapBoxMonMoves(struct BoxPokemon *mon, u8 moveIndex1, u8 moveIndex2
     summary->pp[moveIndex2] = move1pp;
 
     summary->ppBonuses = ppBonuses;
+    summary->ppDownsHigh = GetBoxMonData(mon, MON_DATA_PP_DOWNS_HIGH);
 }
 
 static void Task_SetHandleReplaceMoveInput(u8 taskId)
@@ -4179,9 +4185,9 @@ static void PrintMoveNameAndPP(u8 moveIndex)
 
     if (move != 0)
     {
-        // MP system: show the move's MP cost (after PP Ups) instead of its PP. The STAB
+        // MP system: show the move's MP cost (after PP Downs) instead of its PP. The STAB
         // discount isn't shown, like STAB's extra power isn't.
-        pp = GetMoveMPCost(move, summary->ppBonuses, moveIndex);
+        pp = GetMoveMPCost(move, GetPPDowns(summary->ppBonuses, summary->ppDownsHigh, moveIndex));
         PrintTextOnWindowToFit(moveNameWindowId, GetMoveName(move), 0, moveIndex * 16 + 1, 0, 1);
         ConvertIntToDecimalStringN(gStringVar1, pp, STR_CONV_MODE_LEFT_ALIGN, 3);
         DynamicPlaceholderTextUtil_Reset();
