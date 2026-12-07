@@ -330,7 +330,7 @@ class App(tk.Tk):
         ttk.Button(mbf, text="Clear moves", command=self.clear_moves).pack(side="left")
 
         # IVs / EVs.
-        sf = ttk.LabelFrame(ed, text="IVs (0-31) and EVs (0-255)", padding=6)
+        sf = ttk.LabelFrame(ed, text=f"IVs (0-{pm.MAX_IV}) and EVs (0-{pm.MAX_EV} each, {pm.MAX_TOTAL_EVS} total)", padding=6)
         sf.grid(row=6, column=0, columnspan=4, sticky="we", pady=4, padx=4)
         self.iv_vars, self.ev_vars = {}, {}
         ttk.Label(sf, text="IV").grid(row=1, column=0, sticky="e", padx=4)
@@ -339,14 +339,16 @@ class App(tk.Tk):
             ttk.Label(sf, text=s).grid(row=0, column=c)
             self.iv_vars[s] = tk.StringVar()
             self.ev_vars[s] = tk.StringVar()
-            ttk.Spinbox(sf, from_=0, to=31, width=5, textvariable=self.iv_vars[s]).grid(row=1, column=c, padx=2, pady=1)
-            ttk.Spinbox(sf, from_=0, to=255, width=5, increment=4, textvariable=self.ev_vars[s]).grid(row=2, column=c, padx=2, pady=1)
+            ttk.Spinbox(sf, from_=0, to=pm.MAX_IV, width=5, textvariable=self.iv_vars[s]).grid(row=1, column=c, padx=2, pady=1)
+            ttk.Spinbox(sf, from_=0, to=pm.MAX_EV, width=5, increment=4, textvariable=self.ev_vars[s]).grid(row=2, column=c, padx=2, pady=1)
             self.iv_vars[s].trace_add("write", lambda *a: self.commit_mon())
             self.ev_vars[s].trace_add("write", lambda *a: self.commit_mon())
         qf = ttk.Frame(sf)
         qf.grid(row=1, column=7, rowspan=2, padx=(12, 0))
-        ttk.Button(qf, text="IVs all 31", command=lambda: self.set_all_ivs(31)).pack(fill="x")
+        ttk.Button(qf, text=f"IVs all {pm.MAX_IV}", command=lambda: self.set_all_ivs(pm.MAX_IV)).pack(fill="x")
         ttk.Button(qf, text="IVs all 0", command=lambda: self.set_all_ivs(0)).pack(fill="x", pady=2)
+        self.ev_total_label = ttk.Label(sf, text="")
+        self.ev_total_label.grid(row=3, column=0, columnspan=7, sticky="w", padx=4, pady=(4, 0))
 
         ttk.Label(ed, text="Other lines").grid(row=7, column=0, sticky="nw", padx=6, pady=(6, 2))
         self.extra_mon = tk.Text(ed, height=3, width=40, font=("Consolas", 9))
@@ -650,6 +652,7 @@ class App(tk.Tk):
             self.ev_vars[s].set(str(evs[s]))
         for i, v in enumerate(self.move_vars):
             v.set(m.moves[i] if i < len(m.moves) else "")
+        self.update_ev_total()
         known = set(self.mv) | {"Shiny", "IVs", "EVs"}
         self.extra_mon.delete("1.0", "end")
         self.extra_mon.insert("1.0", "\n".join(f"{k}: {v}" for k, v in m.fields if k not in known))
@@ -687,6 +690,7 @@ class App(tk.Tk):
             return out
         m.set("IVs", pm.format_ivs(stats(self.iv_vars, pm.DEFAULT_IV)))
         m.set("EVs", pm.format_evs(stats(self.ev_vars, 0)))
+        self.update_ev_total()
         m.moves = [v.get().strip() for v in self.move_vars if v.get().strip()]
         known = set(self.mv) | {"Shiny", "IVs", "EVs"}
         extras = []
@@ -704,6 +708,19 @@ class App(tk.Tk):
                 self.mon_list.insert(self.mon_index, label)
                 self.mon_list.selection_set(self.mon_index)
         self.after_edit()
+
+    def update_ev_total(self):
+        total, over = 0, False
+        for s in pm.STATS:
+            try:
+                v = int(self.ev_vars[s].get())
+            except ValueError:
+                v = 0
+            total += v
+            over |= v > pm.MAX_EV
+        bad = over or total > pm.MAX_TOTAL_EVS
+        self.ev_total_label.config(text=f"EV total: {total} / {pm.MAX_TOTAL_EVS}" + ("   (too high)" if bad else ""),
+                                   foreground="#c00" if bad else "#333")
 
     def species_const(self):
         return self.gd.resolve(pm.mangle_species(self.mv["species"].get()))

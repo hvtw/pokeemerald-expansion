@@ -81,7 +81,12 @@ def title_from_constant(const, prefix):
 # ---------------------------------------------------------------------------
 
 STATS = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"]
-DEFAULT_IV = 31
+# The game's limits (include/constants/pokemon.h). With no IVs line, trainerproc gives 31,
+# which the game lowers to the maximum of 30, so a missing IVs line means all 30.
+MAX_IV = 30
+DEFAULT_IV = MAX_IV
+MAX_EV = 300
+MAX_TOTAL_EVS = 1000
 DEFAULT_LEVEL = 100
 TRAINER_FIELD_ORDER = [
     "Name", "Class", "Pic", "Back Pic", "Gender", "Music", "Items", "Double Battle",
@@ -589,11 +594,14 @@ def validate_trainer(t, gd):
         if hap and (not hap.isdigit() or not 0 <= int(hap) <= 255):
             errs.append(f"{pre}: happiness must be 0-255")
         for s, v in parse_stats(m.get("IVs"), DEFAULT_IV).items():
-            if not 0 <= v <= 31:
-                errs.append(f"{pre}: {s} IV must be 0-31")
-        for s, v in parse_stats(m.get("EVs"), 0).items():
-            if not 0 <= v <= 255:
-                errs.append(f"{pre}: {s} EV must be 0-255")
+            if not 0 <= v <= MAX_IV:
+                errs.append(f"{pre}: {s} IV must be 0-{MAX_IV}")
+        evs = parse_stats(m.get("EVs"), 0)
+        for s, v in evs.items():
+            if not 0 <= v <= MAX_EV:
+                errs.append(f"{pre}: {s} EV must be 0-{MAX_EV}")
+        if sum(evs.values()) > MAX_TOTAL_EVS:
+            errs.append(f"{pre}: EVs add up to {sum(evs.values())}; the most is {MAX_TOTAL_EVS}")
         moves = [mv for mv in m.moves if mv.strip()]
         if len(moves) > 4:
             errs.append(f"{pre}: more than 4 moves")
