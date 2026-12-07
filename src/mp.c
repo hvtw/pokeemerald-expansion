@@ -1,7 +1,9 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_controllers.h"
+#include "event_data.h"
 #include "mp.h"
+#include "constants/vars.h"
 #include "pokemon.h"
 #include "constants/moves.h"
 
@@ -116,11 +118,17 @@ void SpendBattlerMP(enum BattlerId battler, u32 moveIndex)
     MarkBattlerForControllerExec(battler);
 }
 
-// Each step the player takes restores MP_STEP_REGEN MP to every Pokémon in the party,
-// and MP_STEP_REGEN_LEAD to the lead (the first party Pokémon that isn't an egg or fainted).
+// Every MP_STEP_REGEN_STEPS steps the player takes restore MP_STEP_REGEN MP to every Pokémon
+// in the party, and MP_STEP_REGEN_LEAD to the lead (the first party Pokémon that isn't an
+// egg or fainted).
 void RestorePartyMPOnStep(void)
 {
     bool32 leadFound = FALSE;
+    u16 *steps = GetVarPointer(VAR_MP_STEP_COUNTER);
+
+    if (++(*steps) < MP_STEP_REGEN_STEPS)
+        return;
+    *steps = 0;
 
     for (u32 i = 0; i < PARTY_SIZE; i++)
     {
