@@ -6,6 +6,7 @@ ASSUMPTIONS {
     ASSUME(GetMoveType(MOVE_CONFUSION) == TYPE_PSYCHIC);
     ASSUME(GetMoveType(MOVE_WATER_GUN) == TYPE_WATER);
     ASSUME(GetMoveType(MOVE_KARATE_CHOP) == TYPE_FIGHTING);
+    ASSUME(GetSpeciesType(SPECIES_BASTIODON, 0) == TYPE_ROCK && GetSpeciesType(SPECIES_BASTIODON, 1) == TYPE_STEEL);
 }
 
 SINGLE_BATTLE_TEST("Effectiveness strings are correct in Single Battles")
@@ -16,8 +17,8 @@ SINGLE_BATTLE_TEST("Effectiveness strings are correct in Single Battles")
     PARAMETRIZE { move = MOVE_WATER_GUN; } // It's super effective!
     PARAMETRIZE { move = MOVE_KARATE_CHOP; } // It's extremely effective!
     GIVEN {
-        PLAYER(SPECIES_AGGRON);
-        OPPONENT(SPECIES_AGGRON);
+        PLAYER(SPECIES_BASTIODON);
+        OPPONENT(SPECIES_BASTIODON);
     } WHEN {
         TURN { MOVE(player, move); MOVE(opponent, move); }
     } SCENE {
@@ -50,30 +51,30 @@ DOUBLE_BATTLE_TEST("Effectiveness strings are correct in Double Battles")
     PARAMETRIZE { move = MOVE_EARTHQUAKE; } // It's extremely effective!
     GIVEN {
         ASSUME(GetMoveTarget(move) == TARGET_FOES_AND_ALLY);
-        PLAYER(SPECIES_AGGRON) { Attack(1); SpAttack(1); }
-        PLAYER(SPECIES_AGGRON) { Attack(1); SpAttack(1); }
-        OPPONENT(SPECIES_AGGRON) { Attack(1); SpAttack(1); }
-        OPPONENT(SPECIES_AGGRON) { Attack(1); SpAttack(1); }
+        PLAYER(SPECIES_BASTIODON) { Ability(ABILITY_KEEN_EYE); Attack(1); SpAttack(1); } // Not Soundproof, so Boomburst hits.
+        PLAYER(SPECIES_BASTIODON) { Ability(ABILITY_KEEN_EYE); Attack(1); SpAttack(1); } // Not Soundproof, so Boomburst hits.
+        OPPONENT(SPECIES_BASTIODON) { Ability(ABILITY_KEEN_EYE); Attack(1); SpAttack(1); } // Not Soundproof, so Boomburst hits.
+        OPPONENT(SPECIES_BASTIODON) { Ability(ABILITY_KEEN_EYE); Attack(1); SpAttack(1); } // Not Soundproof, so Boomburst hits.
     } WHEN {
         TURN { MOVE(playerLeft, move); MOVE(opponentLeft, move); }
     } SCENE {
         switch (move)
         {
             case MOVE_BOOMBURST:
-                MESSAGE("It's mostly ineffective on the opposing Aggron and Aggron.");
-                MESSAGE("It's mostly ineffective on Aggron and Aggron.");
+                MESSAGE("It's mostly ineffective on the opposing Bastiodon and Bastiodon.");
+                MESSAGE("It's mostly ineffective on Bastiodon and Bastiodon.");
                 break;
             case MOVE_SYNCHRONOISE:
-                MESSAGE("It's not very effective on the opposing Aggron and Aggron.");
-                MESSAGE("It's not very effective on Aggron and Aggron.");
+                MESSAGE("It's not very effective on the opposing Bastiodon and Bastiodon.");
+                MESSAGE("It's not very effective on Bastiodon and Bastiodon.");
                 break;
             case MOVE_SURF:
-                MESSAGE("It's super effective on the opposing Aggron and Aggron!");
-                MESSAGE("It's super effective on Aggron and Aggron!");
+                MESSAGE("It's super effective on the opposing Bastiodon and Bastiodon!");
+                MESSAGE("It's super effective on Bastiodon and Bastiodon!");
                 break;
             case MOVE_EARTHQUAKE:
-                MESSAGE("It's extremely effective on the opposing Aggron and Aggron!");
-                MESSAGE("It's extremely effective on Aggron and Aggron!");
+                MESSAGE("It's extremely effective on the opposing Bastiodon and Bastiodon!");
+                MESSAGE("It's extremely effective on Bastiodon and Bastiodon!");
                 break;
             default:
                 break;
