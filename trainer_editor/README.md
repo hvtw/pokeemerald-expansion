@@ -27,6 +27,20 @@ To run from source instead: `python trainer_editor.py` (Python for Windows with 
 - **Build ROM** saves and runs `make` in WSL, showing the output (this also catches any mistakes in
   the file).
 
+## Opening trainers from Porymap
+
+In Porymap, open **Options > Edit Preferences** and set **Goto Line Command** to:
+
+```
+"\\wsl.localhost\Ubuntu\home\hvtw\decomps\pokeemerald-expansion\trainer_editor\TrainerEditor.exe" --script %F %L
+```
+
+(**Help > Connect to Porymap…** in the editor copies this command for you.) Then select a trainer NPC
+on a map and press the button next to its **Script** box: the editor opens on that NPC's trainer, or
+jumps to it if it's already open, switching to `trainers_frlg.party` for FireRed maps. Scripts
+without a fixed trainer (Battle Pyramid, ordinary NPCs) open in a text editor as before (VS Code if
+installed, otherwise Notepad).
+
 ## Rebuilding the .exe
 
 Run `build_exe.bat` (needs `python -m pip install --user pyinstaller` once).

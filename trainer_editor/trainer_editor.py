@@ -8,6 +8,8 @@ import json
 import os
 import queue
 import re
+import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -20,6 +22,75 @@ APP_NAME = "Trainer Team Editor"
 PARTY_FILES = ["trainers.party", "trainers_frlg.party", "battle_partners.party", "debug_trainers.party"]
 GENDERS = ["", "M", "F"]
 TRAINER_GENDERS = ["Male", "Female"]
+
+
+# ---------------------------------------------------------------------------
+# Porymap link.
+#
+# Porymap runs its "Goto Line Command" (Options > Edit Preferences) when you click the button next
+# to an event's Script box. Setting that command to `TrainerEditor.exe --script %F %L` makes the
+# button open the trainer that script battles; scripts without a trainer battle open in a text
+# editor instead. If the editor is already open, the new copy hands the trainer to it and exits.
+# ---------------------------------------------------------------------------
+
+LINK_PORT = 47613
+TRAINER_BATTLE_RE = re.compile(r"^\s*trainerbattle\w*\s+(?:\w+,\s*)?(TRAINER_\w+)")  # Lavaridge Gym puts a local ID first.
+LABEL_RE = re.compile(r"^[A-Za-z_]\w*::?\s*$")
+
+
+def parse_script_args(argv):
+    """`--script FILE LINE` -> (file, line), or None when not started from Porymap."""
+    if "--script" not in argv:
+        return None
+    rest = [a.strip('"') for a in argv[argv.index("--script") + 1:]]
+    if not rest:
+        return None
+    line = int(rest[1]) if len(rest) > 1 and rest[1].isdigit() else 0
+    return os.path.normpath(rest[0]), line
+
+
+def trainer_in_script(path, line):
+    """The first trainer battled by the script starting at `line` (1-based) of `path`, or None."""
+    if line <= 0:
+        return None
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.readlines()
+    except OSError:
+        return None
+    start = line - 1
+    for i in range(start, min(len(lines), start + 300)):
+        if i > start and LABEL_RE.match(lines[i]):
+            break  # Reached the next script.
+        m = TRAINER_BATTLE_RE.match(lines[i])
+        if m:
+            return m.group(1)
+    return None
+
+
+def open_in_text_editor(path, line):
+    """What Porymap's button would normally do: open the script in a text editor."""
+    code = shutil.which("code")
+    try:
+        if code:
+            subprocess.Popen([code, "-g", f"{path}:{max(line, 1)}"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        else:
+            subprocess.Popen(["notepad.exe", path])
+    except OSError as e:
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showerror(APP_NAME, f"Couldn't open {path} in a text editor:\n{e}")
+        root.destroy()
+
+
+def send_to_running_editor(trainer):
+    """Ask an already open editor to show `trainer`. True if one did."""
+    try:
+        with socket.create_connection(("127.0.0.1", LINK_PORT), timeout=1) as s:
+            s.sendall(trainer.encode() + b"\n")
+            return s.recv(16).startswith(b"ok")
+    except OSError:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -114,7 +185,7 @@ def labeled(parent, text, row, col, widget, colspan=1, sticky="we"):
 
 
 class App(tk.Tk):
-    def __init__(self):
+    def __init__(self, trainer=None):
         super().__init__()
         self.title(APP_NAME)
         self.geometry("1180x760")
@@ -130,11 +201,13 @@ class App(tk.Tk):
         self.new_ids = []  # New trainers to register in the opponents header on save.
         self.visible_ids = []
         self.build_proc = None
+        self.pending_trainer = trainer  # Trainer to show once a project is loaded (from Porymap).
 
         self._build_menu()
         self._build_ui()
         self.bind_all("<Control-s>", lambda e: self.save())
         self.bind_all("<Control-f>", lambda e: self.search_entry.focus_set())
+        self.start_link_server()
 
         root = find_project()
         if root:
@@ -157,6 +230,7 @@ class App(tk.Tk):
         mb.add_cascade(label="File", menu=fm)
         hm = tk.Menu(mb, tearoff=False)
         hm.add_command(label="How it works", command=self.show_help)
+        hm.add_command(label="Connect to Porymap…", command=self.show_porymap_help)
         mb.add_cascade(label="Help", menu=hm)
         self.config(menu=mb)
 
@@ -436,6 +510,95 @@ class App(tk.Tk):
         if self.visible_ids:
             self.select_trainer(self.visible_ids[0])
         self.set_status(f"Loaded {len(self.party.trainers)} trainers from {name}.")
+        if self.pending_trainer:
+            tid, self.pending_trainer = self.pending_trainer, None
+            self.after_idle(lambda: self.jump_to_trainer(tid))
+
+    # ---- Porymap link ---------------------------------------------------------
+
+    def start_link_server(self):
+        self.link_queue = queue.Queue()
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            srv.bind(("127.0.0.1", LINK_PORT))
+            srv.listen()
+        except OSError:
+            srv.close()
+            return  # Another copy of the editor is already listening.
+
+        def serve():
+            while True:
+                conn, _ = srv.accept()
+                with conn:
+                    try:
+                        conn.settimeout(2)
+                        data = conn.recv(256).decode("ascii", "replace").strip()
+                        if re.fullmatch(r"TRAINER_\w+", data):
+                            self.link_queue.put(data)
+                            conn.sendall(b"ok")
+                    except OSError:
+                        pass
+
+        threading.Thread(target=serve, daemon=True).start()
+        self.after(200, self.poll_link)
+
+    def poll_link(self):
+        try:
+            while True:
+                self.jump_to_trainer(self.link_queue.get_nowait())
+        except queue.Empty:
+            pass
+        self.after(200, self.poll_link)
+
+    def party_file_ids(self, name):
+        try:
+            with open(os.path.join(self.root_dir, "src", "data", name), encoding="utf-8") as f:
+                return set(re.findall(r"^=== (\S+) ===", f.read(), re.M))
+        except OSError:
+            return set()
+
+    def jump_to_trainer(self, tid):
+        """Bring the window forward and show trainer `tid`, switching .party file if needed."""
+        self.deiconify()
+        self.lift()
+        self.attributes("-topmost", True)
+        self.after(300, lambda: self.attributes("-topmost", False))
+        self.focus_force()
+        if not self.party:
+            self.pending_trainer = tid
+            return
+        if not self.find_trainer(tid):
+            name = next((n for n in PARTY_FILES if n != self.party_name and tid in self.party_file_ids(n)), None)
+            if not name:
+                messagebox.showinfo(APP_NAME, f"{tid} isn't in any of the .party files.")
+                return
+            if not self.confirm_discard():
+                return
+            self.party = None
+            self.load_party(name)
+        if self.search_var.get():
+            self.search_var.set("")
+        self.select_trainer(tid)
+        self.set_status(f"Opened {tid} from Porymap.")
+
+    def show_porymap_help(self):
+        if getattr(sys, "frozen", False):
+            cmd = f'"{sys.executable}" --script %F %L'
+        else:
+            cmd = f'"{sys.executable}" "{os.path.abspath(__file__)}" --script %F %L'
+        self.clipboard_clear()
+        self.clipboard_append(cmd)
+        messagebox.showinfo(
+            APP_NAME,
+            "To open trainers from Porymap:\n\n"
+            "1. In Porymap, open Options > Edit Preferences.\n"
+            "2. Paste this into \"Goto Line Command\" (it's already copied):\n\n"
+            f"{cmd}\n\n"
+            "3. Click a trainer NPC on a map and press the button next to its Script box. "
+            "This editor opens (or comes to the front) on that NPC's trainer.\n\n"
+            "Scripts without a trainer battle still open in a text editor "
+            "(VS Code if it's installed, otherwise Notepad).",
+        )
 
     def reload(self):
         if self.root_dir and self.confirm_discard():
@@ -1075,7 +1238,16 @@ class BuildWindow(tk.Toplevel):
 
 
 def main():
-    app = App()
+    trainer = None
+    link = parse_script_args(sys.argv[1:])
+    if link:
+        trainer = trainer_in_script(*link)
+        if not trainer:
+            open_in_text_editor(*link)
+            return
+        if send_to_running_editor(trainer):
+            return
+    app = App(trainer)
     app.mainloop()
 
 
