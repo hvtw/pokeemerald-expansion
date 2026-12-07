@@ -769,6 +769,12 @@ static bool8 TryStartStepCountScript(u16 metatileBehavior)
             return TRUE;
         }
     #endif
+        // Hack: tell the player about statuses that wore off while walking.
+        if (HasPendingStatusFadeMessage())
+        {
+            ScriptContext_SetupScript(EventScript_StatusFade);
+            return TRUE;
+        }
         if (ShouldEggHatch())
         {
             IncrementGameStat(GAME_STAT_HATCHED_EGGS);

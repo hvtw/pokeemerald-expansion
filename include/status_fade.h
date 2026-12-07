@@ -8,5 +8,7 @@
 #define STATUS_FADE_CHANCE 20
 
 void TryFadePartyStatusesOnStep(void);
+bool32 HasPendingStatusFadeMessage(void);
+void BufferNextStatusFadeMessage(void);
 
 #endif // GUARD_STATUS_FADE_H

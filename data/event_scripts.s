@@ -1556,6 +1556,7 @@ EventScript_SelectWithoutRegisteredItem::
 	end
 
 	.include "data/scripts/field_poison.inc"
+	.include "data/scripts/status_fade.inc"
 
 Common_EventScript_NopReturn::
 	return
