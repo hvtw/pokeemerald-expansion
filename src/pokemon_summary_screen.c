@@ -293,6 +293,7 @@ static void Task_PrintContestMoves(u8);
 static void PrintContestMoveDescription(u8);
 static void PrintMoveDetails(enum Move move);
 static void PrintNewMoveDetailsOrCancelText(void);
+static void PrintMPBar(void);
 static void AddAndFillMoveNamesWindow(void);
 static void SwapMovesNamesPP(u8, u8);
 static void PrintHMMovesCantBeForgotten(void);
@@ -721,7 +722,7 @@ static const struct WindowTemplate sPageMovesTemplate[] = // This is used for bo
         .tilemapTop = 4,
         .width = 6,
         .height = 10,
-        .paletteNum = 8,
+        .paletteNum = 6, // MP system: same palette as the stats so MP costs and the MP bar are black/blue.
         .baseBlock = 557,
     },
     [PSS_DATA_WINDOW_MOVE_DESCRIPTION] = {
@@ -4099,6 +4100,8 @@ static void PrintBattleMoves(void)
     PrintMoveNameAndPP(1);
     PrintMoveNameAndPP(2);
     PrintMoveNameAndPP(3);
+    if (sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE)
+        PrintMPBar(); // MP system.
     if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
     {
         PrintNewMoveDetailsOrCancelText();
@@ -4135,6 +4138,8 @@ static void Task_PrintBattleMoves(u8 taskId)
     case 5:
         if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
             PrintNewMoveDetailsOrCancelText();
+        else
+            PrintMPBar(); // MP system.
         break;
     case 6:
         if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
@@ -4179,7 +4184,7 @@ static void PrintMoveNameAndPP(u8 moveIndex)
         DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
         DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sMovesMPLayout);
         text = gStringVar4;
-        ppState = 9;
+        ppState = 0; // Black text.
         x = GetStringRightAlignXOffset(FONT_NORMAL, text, 44);
     }
     else
@@ -4321,6 +4326,47 @@ static void PrintMoveDetails(enum Move move)
     ScheduleBgCopyTilemapToVram(0);
 }
 
+// MP system: shows the Pokémon's current/max MP and an MP bar under its moves
+// (the row a new move uses while learning one, so it's hidden then).
+#define MP_BAR_WIDTH 44
+static void PrintMPBar(void)
+{
+    struct Pokemon *mon = &sMonSummaryScreen->currentMon;
+    u8 textWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
+    u8 barWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
+    u32 mp, maxMP, filled;
+
+    if (sMonSummaryScreen->summary.isEgg)
+        return;
+
+    mp = GetMonData(mon, MON_DATA_MP);
+    maxMP = GetMonMaxMP(mon);
+    if (mp > maxMP)
+        mp = maxMP;
+
+    FillWindowPixelRect(textWindowId, PIXEL_FILL(0), 0, 64, WindowWidthPx(textWindowId), 16);
+    FillWindowPixelRect(barWindowId, PIXEL_FILL(0), 0, 64, WindowWidthPx(barWindowId), 16);
+
+    ConvertIntToDecimalStringN(gStringVar1, mp, STR_CONV_MODE_LEFT_ALIGN, 4);
+    ConvertIntToDecimalStringN(gStringVar2, maxMP, STR_CONV_MODE_LEFT_ALIGN, 4);
+    StringCopy(gStringVar4, COMPOUND_STRING("MP "));
+    StringAppend(gStringVar4, gStringVar1);
+    StringAppend(gStringVar4, gText_Slash);
+    StringAppend(gStringVar4, gStringVar2);
+    PrintTextOnWindowToFitPx(textWindowId, gStringVar4, 0, 65, 0, 0, WindowWidthPx(textWindowId));
+
+    // Bar: dark gray border, white when empty, blue for the MP the Pokémon has.
+    filled = maxMP != 0 ? (mp * (MP_BAR_WIDTH - 2)) / maxMP : 0;
+    if (filled == 0 && mp != 0)
+        filled = 1;
+    FillWindowPixelRect(barWindowId, PIXEL_FILL(4), 2, 69, MP_BAR_WIDTH, 6);
+    FillWindowPixelRect(barWindowId, PIXEL_FILL(3), 3, 70, MP_BAR_WIDTH - 2, 4);
+    if (filled != 0)
+        FillWindowPixelRect(barWindowId, PIXEL_FILL(12), 3, 70, filled, 4);
+    CopyWindowToVram(textWindowId, COPYWIN_GFX);
+    CopyWindowToVram(barWindowId, COPYWIN_GFX);
+}
+
 static void PrintNewMoveDetailsOrCancelText(void)
 {
     u8 windowId1 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
@@ -4344,7 +4390,7 @@ static void PrintNewMoveDetailsOrCancelText(void)
         DynamicPlaceholderTextUtil_Reset();
         DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
         DynamicPlaceholderTextUtil_ExpandPlaceholders(gStringVar4, sMovesMPLayout);
-        PrintTextOnWindow(windowId2, gStringVar4, GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 44), 65, 0, 12);
+        PrintTextOnWindow(windowId2, gStringVar4, GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 44), 65, 0, 0);
     }
 }
 
