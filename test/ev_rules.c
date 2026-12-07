@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/test.h"
+#include "data.h"
 #include "ev_rules.h"
 #include "pokemon.h"
 
@@ -78,4 +79,19 @@ TEST("EV rules: vitamins stop at 100 without the stat's Power item")
     SetMonEV(&mon, STAT_ATK, 100);
     PokemonUseItemEffects(&mon, ITEM_PROTEIN, 0, 0, FALSE);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), expected);
+}
+
+TEST("EV rules: trainer Pokémon can have up to 300 EVs in a stat")
+{
+    struct Pokemon mon;
+    // TRAINER_PARTY_EVS takes (HP, Atk, Def, Speed, SpAtk, SpDef), like the generated trainer data.
+    const u16 *evs = TRAINER_PARTY_EVS(300, 0, 4, 252, 0, 256);
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonEVsFromTrainerData(&mon, evs);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_HP_EV), 300);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_DEF_EV), 4);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_SPEED_EV), 252);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_SPATK_EV), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_SPDEF_EV), 256);
 }

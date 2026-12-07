@@ -37,3 +37,13 @@ void SetMonEV(struct Pokemon *mon, enum Stat stat, u32 value)
 {
     SetBoxMonEV(&mon->box, stat, value);
 }
+
+void SetMonEVsFromTrainerData(struct Pokemon *mon, const u16 *ev)
+{
+    SetMonEV(mon, STAT_HP, ev[0]);
+    SetMonEV(mon, STAT_ATK, ev[1]);
+    SetMonEV(mon, STAT_DEF, ev[2]);
+    SetMonEV(mon, STAT_SPATK, ev[3]);
+    SetMonEV(mon, STAT_SPDEF, ev[4]);
+    SetMonEV(mon, STAT_SPEED, ev[5]);
+}

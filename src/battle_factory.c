@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ev_rules.h"
 #include "battle.h"
 #include "battle_factory.h"
 #include "battle_factory_screen.h"
@@ -356,12 +357,7 @@ static void CreateRentalMon(struct Pokemon *dst, struct RentalMon *rentalMon, u3
 
     if (fmon->ev != NULL)
     {
-        SetMonData(dst, MON_DATA_HP_EV, &(fmon->ev[0]));
-        SetMonData(dst, MON_DATA_ATK_EV, &(fmon->ev[1]));
-        SetMonData(dst, MON_DATA_DEF_EV, &(fmon->ev[2]));
-        SetMonData(dst, MON_DATA_SPATK_EV, &(fmon->ev[3]));
-        SetMonData(dst, MON_DATA_SPDEF_EV, &(fmon->ev[4]));
-        SetMonData(dst, MON_DATA_SPEED_EV, &(fmon->ev[5]));
+        SetMonEVsFromTrainerData(dst, fmon->ev); // Hack: trainer EVs can go past 255.
     }
 
     if (fmon->isShiny)
