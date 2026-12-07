@@ -1,4 +1,6 @@
 #include "global.h"
+#include "random.h"
+#include "pokemon_storage_system.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_message.h"
@@ -548,6 +550,109 @@ static void CB2_TradeEvolutionSceneUpdate(void)
     RunTasks();
 }
 
+// Hack: evolutions like three Diglett into Dugtrio (IF_MERGE_SAME_SPECIES, per the Pokémon Tracker).
+// The evolved Pokémon takes each of these at random from one of the merging Pokémon: each IV,
+// each EV, nature, shininess, held item and each move (from all of their moves). The other
+// Pokémon leave the party; their held items that weren't picked go to the bag.
+void MergeEvolutionPartners(enum Species preEvoSpecies, enum Species postEvoSpecies, struct Pokemon *mon)
+{
+    const struct Evolution *evolutions = GetSpeciesEvolutions(preEvoSpecies);
+    struct Pokemon *members[3];
+    u32 needed = 0, minLevel = 0, count = 1, i, j;
+    enum Move pool[MAX_MON_MOVES * 3];
+    u32 poolSize = 0;
+    enum Item item;
+    u32 value;
+
+    if (evolutions == NULL)
+        return;
+    for (i = 0; evolutions[i].method != EVOLUTIONS_END && needed == 0; i++)
+    {
+        if (evolutions[i].targetSpecies != postEvoSpecies || evolutions[i].params == NULL)
+            continue;
+        for (j = 0; evolutions[i].params[j].condition != CONDITIONS_END; j++)
+        {
+            if (evolutions[i].params[j].condition == IF_MERGE_SAME_SPECIES)
+            {
+                needed = evolutions[i].params[j].arg1;
+                minLevel = evolutions[i].params[j].arg2;
+            }
+        }
+    }
+    if (needed == 0 || needed + 1 > ARRAY_COUNT(members))
+        return;
+
+    // The evolved Pokémon is already postEvoSpecies, so look for partners of the old species.
+    members[0] = mon;
+    for (i = 0; i < PARTY_SIZE && count < needed + 1; i++)
+    {
+        struct Pokemon *other = &gParties[B_TRAINER_PLAYER][i];
+        if (other != mon
+         && GetMonData(other, MON_DATA_SPECIES) == preEvoSpecies
+         && !GetMonData(other, MON_DATA_IS_EGG)
+         && GetMonData(other, MON_DATA_LEVEL) >= minLevel)
+            members[count++] = other;
+    }
+    if (count < needed + 1)
+        return;
+
+    for (i = 0; i < NUM_STATS; i++)
+    {
+        value = GetMonData(members[Random() % count], MON_DATA_HP_IV + i);
+        SetMonData(mon, MON_DATA_HP_IV + i, &value);
+        value = GetMonData(members[Random() % count], MON_DATA_HP_EV + i);
+        SetMonData(mon, MON_DATA_HP_EV + i, &value);
+    }
+    value = GetNature(members[Random() % count]);
+    SetMonData(mon, MON_DATA_HIDDEN_NATURE, &value);
+    value = GetMonData(members[Random() % count], MON_DATA_IS_SHINY);
+    SetMonData(mon, MON_DATA_IS_SHINY, &value);
+
+    // Held item: one at random; the others go to the bag.
+    j = Random() % count;
+    for (i = 0; i < count; i++)
+    {
+        item = GetMonData(members[i], MON_DATA_HELD_ITEM);
+        if (i != j && item != ITEM_NONE)
+            AddBagItem(item, 1);
+    }
+    item = GetMonData(members[j], MON_DATA_HELD_ITEM);
+    SetMonData(mon, MON_DATA_HELD_ITEM, &item);
+
+    // Moves: up to four picked at random from all the merging Pokémon's different moves.
+    for (i = 0; i < count; i++)
+    {
+        for (j = 0; j < MAX_MON_MOVES; j++)
+        {
+            enum Move move = GetMonData(members[i], MON_DATA_MOVE1 + j);
+            u32 k;
+            if (move == MOVE_NONE)
+                continue;
+            for (k = 0; k < poolSize && pool[k] != move; k++)
+                ;
+            if (k == poolSize)
+                pool[poolSize++] = move;
+        }
+    }
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        enum Move move = MOVE_NONE;
+        if (poolSize != 0)
+        {
+            j = Random() % poolSize;
+            move = pool[j];
+            pool[j] = pool[--poolSize];
+        }
+        SetMonData(mon, MON_DATA_MOVE1 + i, &move);
+    }
+
+    CalculateMonStats(mon);
+    for (i = 1; i < count; i++)
+        ZeroMonData(members[i]);
+    CompactPartySlots();
+    CalculatePlayerPartyCount();
+}
+
 static void CreateShedinja(enum Species preEvoSpecies, enum Species postEvoSpecies, struct Pokemon *mon)
 {
     u32 data = 0;
@@ -837,7 +942,10 @@ static void Task_EvolutionScene(u8 taskId)
             }
 
             if (!gTasks[taskId].tEvoWasStopped)
+            {
                 CreateShedinja(gTasks[taskId].tPreEvoSpecies, gTasks[taskId].tPostEvoSpecies, mon);
+                MergeEvolutionPartners(gTasks[taskId].tPreEvoSpecies, gTasks[taskId].tPostEvoSpecies, mon); // Hack: Dugtrio/Magneton.
+            }
 
             DestroyTask(taskId);
             FreeMonSpritesGfx();

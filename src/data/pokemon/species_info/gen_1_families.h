@@ -6978,7 +6978,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .teachableLearnset = sDiglettTeachableLearnset,
         .eggMoveLearnset = sDiglettEggMoveLearnset,
         .formSpeciesIdTable = sDiglettFormSpeciesIdTable,
-        .evolutions = EVOLUTION({EVO_LEVEL, 26, SPECIES_DUGTRIO}),
+        .evolutions = EVOLUTION({EVO_LEVEL, 20, SPECIES_DUGTRIO, CONDITIONS({IF_MERGE_SAME_SPECIES, 2, 20})}), // Hack: three Lv. 20 Diglett merge.
     },
 
     [SPECIES_DUGTRIO] =
@@ -11061,7 +11061,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         )
         .levelUpLearnset = sMagnemiteLevelUpLearnset,
         .teachableLearnset = sMagnemiteTeachableLearnset,
-        .evolutions = EVOLUTION({EVO_LEVEL, 30, SPECIES_MAGNETON}),
+        .evolutions = EVOLUTION({EVO_LEVEL, 20, SPECIES_MAGNETON, CONDITIONS({IF_MERGE_SAME_SPECIES, 2, 20})}), // Hack: three Lv. 20 Magnemite merge.
     },
 
     [SPECIES_MAGNETON] =

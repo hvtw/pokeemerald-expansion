@@ -326,6 +326,7 @@ enum EvolutionConditions {
     IF_SPECIES_BEHIND_IN_PARTY,         // The defined species is in the party slot right after the Pokémon.
     IF_SPECIES_IN_FRONT_IN_PARTY,       // The defined species is in the party slot right before the Pokémon.
     IF_MAP_TYPE,                        // The player is on a map of the defined type (MAP_TYPE_*).
+    IF_MERGE_SAME_SPECIES,              // arg1 more party Pokémon of the same species are at least level arg2; they merge into the evolution.
     CONDITIONS_END
 };
 

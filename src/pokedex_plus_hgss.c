@@ -3843,6 +3843,14 @@ static void PrintEvolutionTargetSpeciesAndMethod(u8 taskId, enum Species species
                 case IF_MAP_TYPE:
                     StringAppend(gStringVar4, COMPOUND_STRING("underwater"));
                     break;
+                case IF_MERGE_SAME_SPECIES:
+                    StringAppend(gStringVar4, COMPOUND_STRING("+"));
+                    ConvertIntToDecimalStringN(gStringVar2, evolutions[i].params[j].arg1, STR_CONV_MODE_LEFT_ALIGN, 1);
+                    StringAppend(gStringVar4, gStringVar2);
+                    StringAppend(gStringVar4, COMPOUND_STRING(" more at Lv. "));
+                    ConvertIntToDecimalStringN(gStringVar2, evolutions[i].params[j].arg2, STR_CONV_MODE_LEFT_ALIGN, 3);
+                    StringAppend(gStringVar4, gStringVar2);
+                    break;
                 case IF_REGION:
                 case IF_NOT_REGION:
                 {

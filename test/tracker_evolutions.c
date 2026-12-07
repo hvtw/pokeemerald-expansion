@@ -1,6 +1,8 @@
 #include "global.h"
 #include "test/test.h"
 #include "pokemon.h"
+#include "evolution_scene.h"
+#include "party_menu.h"
 
 // Hack: evolution methods that follow the Pokémon Tracker.
 
@@ -83,4 +85,45 @@ TEST("Tracker evolutions: Gloom no longer evolves with a Sun Stone, Oddish does"
     CreateMon(&gParties[B_TRAINER_PLAYER][1], SPECIES_ODDISH, 10, 0, OTID_STRUCT_PLAYER_ID);
     EXPECT_EQ(EvoTarget(&gParties[B_TRAINER_PLAYER][0], EVO_MODE_ITEM_USE, ITEM_SUN_STONE), SPECIES_NONE);
     EXPECT_EQ(EvoTarget(&gParties[B_TRAINER_PLAYER][1], EVO_MODE_ITEM_USE, ITEM_SUN_STONE), SPECIES_BELLOSSOM);
+}
+
+TEST("Tracker evolutions: Diglett evolves only with two more Diglett at Lv. 20+")
+{
+    u32 partnerLevel, partners;
+    PARAMETRIZE { partners = 1; partnerLevel = 20; }
+    PARAMETRIZE { partners = 2; partnerLevel = 19; }
+    PARAMETRIZE { partners = 2; partnerLevel = 20; }
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_DIGLETT, 20, 0, OTID_STRUCT_PLAYER_ID);
+    for (u32 i = 0; i < partners; i++)
+        CreateMon(&gParties[B_TRAINER_PLAYER][1 + i], SPECIES_DIGLETT, partnerLevel, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(&gParties[B_TRAINER_PLAYER][0], EVO_MODE_NORMAL, ITEM_NONE),
+              (partners == 2 && partnerLevel >= 20) ? SPECIES_DUGTRIO : SPECIES_NONE);
+}
+
+TEST("Tracker evolutions: merging Magnemite leave the party and mix their moves")
+{
+    enum Species species = SPECIES_MAGNETON;
+    enum Move moves[] = { MOVE_THUNDER_SHOCK, MOVE_SUPERSONIC, MOVE_SONIC_BOOM };
+    ZeroPlayerPartyMons();
+    for (u32 i = 0; i < 3; i++)
+    {
+        CreateMon(&gParties[B_TRAINER_PLAYER][i], SPECIES_MAGNEMITE, 20, 0, OTID_STRUCT_PLAYER_ID);
+        for (u32 j = 0; j < MAX_MON_MOVES; j++)
+        {
+            enum Move move = j == 0 ? moves[i] : MOVE_NONE;
+            SetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_MOVE1 + j, &move);
+        }
+    }
+    CreateMon(&gParties[B_TRAINER_PLAYER][3], SPECIES_WOBBUFFET, 20, 0, OTID_STRUCT_PLAYER_ID);
+    CalculatePlayerPartyCount();
+    // The evolution scene has already turned the first one into Magneton.
+    SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES, &species);
+    MergeEvolutionPartners(SPECIES_MAGNEMITE, SPECIES_MAGNETON, &gParties[B_TRAINER_PLAYER][0]);
+    EXPECT_EQ(gPartiesCount[B_TRAINER_PLAYER], 2);
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MAGNETON);
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_SPECIES), SPECIES_WOBBUFFET);
+    // All three different moves end up on Magneton (there's room for four).
+    for (u32 i = 0; i < 3; i++)
+        EXPECT(MonKnowsMove(&gParties[B_TRAINER_PLAYER][0], moves[i]));
 }

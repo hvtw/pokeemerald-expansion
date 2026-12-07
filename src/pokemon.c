@@ -4111,6 +4111,25 @@ enum Species GetGMaxTargetSpecies(enum Species species)
     return species;
 }
 
+// Hack: party Pokémon (not eggs) other than mon of mon's species and at least minLevel,
+// for evolutions where several Pokémon merge (e.g. three Diglett into Dugtrio).
+u32 CountEvolutionMergePartners(struct Pokemon *mon, u32 minLevel)
+{
+    enum Species species = GetMonData(mon, MON_DATA_SPECIES);
+    u32 count = 0;
+
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *other = &gParties[B_TRAINER_PLAYER][i];
+        if (other != mon
+         && GetMonData(other, MON_DATA_SPECIES) == species
+         && !GetMonData(other, MON_DATA_IS_EGG)
+         && GetMonData(other, MON_DATA_LEVEL) >= minLevel)
+            count++;
+    }
+    return count;
+}
+
 bool32 DoesMonMeetAdditionalConditions(struct Pokemon *mon, const struct EvolutionParam *params, struct Pokemon *tradePartner, u32 partyId, bool32 *canStopEvo, enum EvoState evoState)
 {
     u32 i, j;
@@ -4446,6 +4465,10 @@ bool32 DoesMonMeetAdditionalConditions(struct Pokemon *mon, const struct Evoluti
         }
         case IF_MAP_TYPE:
             if (gMapHeader.mapType == params[i].arg1)
+                currentCondition = TRUE;
+            break;
+        case IF_MERGE_SAME_SPECIES:
+            if (CountEvolutionMergePartners(mon, params[i].arg2) >= params[i].arg1)
                 currentCondition = TRUE;
             break;
         case CONDITIONS_END:
