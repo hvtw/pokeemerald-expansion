@@ -463,8 +463,8 @@ static bool32 IsUnnerveAbilityOnOpposingSide(enum BattlerId battler)
             continue;
 
         // Ability slots: any slot counts.
-        if (BattlerHasAbility(battlerDef, ABILITY_UNNERVE)
-         || BattlerHasAbility(battlerDef, ABILITY_AS_ONE_ICE_RIDER)
+        // Hack: Unnerve no longer blocks Berries.
+        if (BattlerHasAbility(battlerDef, ABILITY_AS_ONE_ICE_RIDER)
          || BattlerHasAbility(battlerDef, ABILITY_AS_ONE_SHADOW_RIDER))
             return TRUE;
     }
@@ -3521,6 +3521,20 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 effect++;
             }
             break;
+        case ABILITY_UNNERVE: // Hack: Unnerve lowers opponents' Sp. Atk on switch-in instead of blocking Berries.
+            if (shouldAbilityTrigger && !IsOpposingSideEmpty(battler))
+            {
+                gEffectBattler = battler;
+                for (enum BattlerId i = 0; i < gBattlersCount; i++)
+                {
+                    if (IsBattlerAlly(battler, i) || !IsBattlerAlive(i))
+                        continue;
+                    SetStatChange(i, STAT_SPATK, -1);
+                }
+                BattleScriptCall(BattleScript_AbilityStatChange);
+                effect++;
+            }
+            break;
         case ABILITY_SUPERSWEET_SYRUP:
             if (shouldAbilityTrigger
              && !GetBattlerPartyState(battler)->supersweetSyrup
@@ -4820,17 +4834,6 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
     case ABILITYEFFECT_UNNERVE:
         switch (ability)
         {
-        case ABILITY_UNNERVE:
-            if (shouldAbilityTrigger && !gBattleMons[battler].volatiles.unnerveActivated)
-            {
-                gBattleScripting.battler = battler;
-                gEffectBattler = GetOppositeBattler(battler);
-                gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_SWITCHIN_UNNERVE;
-                gBattleMons[battler].volatiles.unnerveActivated = TRUE;
-                BattleScriptCall(BattleScript_SwitchInAbilityMsg);
-                effect++;
-            }
-            break;
         case ABILITY_AS_ONE_ICE_RIDER:
         case ABILITY_AS_ONE_SHADOW_RIDER:
             if (shouldAbilityTrigger && !gBattleMons[battler].volatiles.unnerveActivated)

@@ -1592,9 +1592,9 @@ static u32 GetSwitchinSingleUseItemHealing(enum BattlerId battler, enum BattlerI
     s32 itemHeal = 0;
 
     // Check if we're at a single use healing item threshold
+    // Hack: Unnerve no longer blocks Berries, so opposingBattler's ability isn't checked.
     if (currentHP <= 0
-     || gAiLogicData->abilities[battler] == ABILITY_KLUTZ
-     || (gAiLogicData->abilities[opposingBattler] == ABILITY_UNNERVE && GetItemPocket(aiItem) == POCKET_BERRIES))
+     || gAiLogicData->abilities[battler] == ABILITY_KLUTZ)
         return itemHeal;
 
     switch (GetItemHoldEffect(aiItem))
@@ -2775,6 +2775,24 @@ static void SetBattlerStatStagesForSwitchin(enum BattlerId battler, enum Battler
             {
                 opponentStatDrop = TRUE;
                 gBattleMons[opposingBattler].statStages[STAT_ATK] -= 1;
+                if (gAiLogicData->abilities[opposingBattler] == ABILITY_DEFIANT)
+                    gBattleMons[opposingBattler].statStages[STAT_ATK] += 2;
+                if (gAiLogicData->abilities[opposingBattler] == ABILITY_COMPETITIVE)
+                    gBattleMons[opposingBattler].statStages[STAT_SPATK] += 2;
+            }
+        }
+        break;
+    case ABILITY_UNNERVE: // Hack: Unnerve lowers Sp. Atk on switch-in.
+        if (CanLowerStat(battler, opposingBattler, gAiLogicData, STAT_SPATK))
+        {
+            if (gAiLogicData->abilities[opposingBattler] == ABILITY_CONTRARY)
+            {
+                gBattleMons[opposingBattler].statStages[STAT_SPATK] += 1;
+            }
+            else
+            {
+                opponentStatDrop = TRUE;
+                gBattleMons[opposingBattler].statStages[STAT_SPATK] -= 1;
                 if (gAiLogicData->abilities[opposingBattler] == ABILITY_DEFIANT)
                     gBattleMons[opposingBattler].statStages[STAT_ATK] += 2;
                 if (gAiLogicData->abilities[opposingBattler] == ABILITY_COMPETITIVE)

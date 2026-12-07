@@ -1,12 +1,88 @@
 #include "global.h"
 #include "test/battle.h"
 
-// Remember to add a PARAMETRIZE for As One in the following tests:
-SINGLE_BATTLE_TEST("Unnerve prevents opposing Pokémon from eating their own berries")
+// Hack: Unnerve lowers the Sp. Atk of all opponents by one stage on switch-in
+// and no longer blocks Berries. As One keeps the vanilla Berry-blocking effect.
+SINGLE_BATTLE_TEST("Unnerve lowers the opponent's Sp. Atk by one stage on switch-in", s16 damage)
+{
+    enum Ability ability;
+    PARAMETRIZE { ability = ABILITY_UNNERVE; }
+    PARAMETRIZE { ability = ABILITY_TELEPATHY; }
+    GIVEN {
+        ASSUME(GetMoveCategory(MOVE_SWIFT) == DAMAGE_CATEGORY_SPECIAL);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ability); }
+    } WHEN {
+        TURN { SWITCH(opponent, 1); }
+        TURN { MOVE(player, MOVE_SWIFT); }
+    } SCENE {
+        if (ability == ABILITY_UNNERVE)
+        {
+            ABILITY_POPUP(opponent, ABILITY_UNNERVE);
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+            MESSAGE("Wobbuffet's Sp. Atk fell!");
+        }
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } THEN {
+        if (ability == ABILITY_UNNERVE)
+            EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.5), results[1].damage);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Unnerve lowers the Sp. Atk of both opponents")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_UNNERVE); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(opponentLeft, ABILITY_UNNERVE);
+        MESSAGE("Wobbuffet's Sp. Atk fell!");
+        MESSAGE("Wynaut's Sp. Atk fell!");
+    } THEN {
+        EXPECT_EQ(playerLeft->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(playerRight->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(opponentRight->statStages[STAT_SPATK], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Unnerve doesn't lower Attack")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_UNNERVE); }
+    } WHEN {
+        TURN {}
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
+    }
+}
+
+SINGLE_BATTLE_TEST("Unnerve no longer prevents opposing Pokémon from eating their own berries")
+{
+    GIVEN {
+        ASSUME(gItemsInfo[ITEM_RAWST_BERRY].holdEffect == HOLD_EFFECT_CURE_BRN);
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_UNNERVE); }
+        OPPONENT(SPECIES_WOBBUFFET) { Item(ITEM_RAWST_BERRY); Status1(STATUS1_BURN); }
+    } WHEN {
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_UNNERVE);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_BERRY, opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("As One (Unnerve) prevents opposing Pokémon from eating their own berries")
 {
     u16 mon;
     enum Ability ability;
-    PARAMETRIZE { mon = SPECIES_JOLTIK, ability = ABILITY_UNNERVE; }
     PARAMETRIZE { mon = SPECIES_CALYREX_ICE, ability = ABILITY_AS_ONE_ICE_RIDER; }
     GIVEN {
         ASSUME(gItemsInfo[ITEM_RAWST_BERRY].holdEffect == HOLD_EFFECT_CURE_BRN);
@@ -21,11 +97,10 @@ SINGLE_BATTLE_TEST("Unnerve prevents opposing Pokémon from eating their own ber
     }
 }
 
-SINGLE_BATTLE_TEST("Unnerve doesn't prevent opposing Pokémon from using Natural Gift")
+SINGLE_BATTLE_TEST("As One (Unnerve) doesn't prevent opposing Pokémon from using Natural Gift")
 {
     u16 mon;
     enum Ability ability;
-    PARAMETRIZE { mon = SPECIES_JOLTIK, ability = ABILITY_UNNERVE; }
     PARAMETRIZE { mon = SPECIES_CALYREX_ICE, ability = ABILITY_AS_ONE_ICE_RIDER; }
     GIVEN {
         ASSUME(GetMoveEffect(MOVE_NATURAL_GIFT) == EFFECT_NATURAL_GIFT);
@@ -39,11 +114,10 @@ SINGLE_BATTLE_TEST("Unnerve doesn't prevent opposing Pokémon from using Natural
     }
 }
 
-SINGLE_BATTLE_TEST("Unnerve prints the correct string (player)")
+SINGLE_BATTLE_TEST("As One (Unnerve) prints the correct string (player)")
 {
     u16 mon;
     enum Ability ability;
-    PARAMETRIZE { mon = SPECIES_JOLTIK, ability = ABILITY_UNNERVE; }
     PARAMETRIZE { mon = SPECIES_CALYREX_ICE, ability = ABILITY_AS_ONE_ICE_RIDER; }
     GIVEN {
         PLAYER(mon) { Ability(ability); }
@@ -56,11 +130,10 @@ SINGLE_BATTLE_TEST("Unnerve prints the correct string (player)")
     }
 }
 
-SINGLE_BATTLE_TEST("Unnerve prints the correct string (opponent)")
+SINGLE_BATTLE_TEST("As One (Unnerve) prints the correct string (opponent)")
 {
     u16 mon;
     enum Ability ability;
-    PARAMETRIZE { mon = SPECIES_JOLTIK, ability = ABILITY_UNNERVE; }
     PARAMETRIZE { mon = SPECIES_CALYREX_ICE, ability = ABILITY_AS_ONE_ICE_RIDER; }
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -73,11 +146,10 @@ SINGLE_BATTLE_TEST("Unnerve prints the correct string (opponent)")
     }
 }
 
-SINGLE_BATTLE_TEST("Unnerve activates only once per switch-in")
+SINGLE_BATTLE_TEST("As One (Unnerve) activates only once per switch-in")
 {
     u16 mon;
     enum Ability ability;
-    PARAMETRIZE { mon = SPECIES_JOLTIK, ability = ABILITY_UNNERVE; }
     PARAMETRIZE { mon = SPECIES_CALYREX_ICE, ability = ABILITY_AS_ONE_ICE_RIDER; }
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -100,11 +172,10 @@ SINGLE_BATTLE_TEST("Unnerve activates only once per switch-in")
     }
 }
 
-DOUBLE_BATTLE_TEST("Unnerve stops applying on death but applies on revive")
+DOUBLE_BATTLE_TEST("As One (Unnerve) stops applying on death but applies on revive")
 {
     u16 mon;
     enum Ability ability;
-    PARAMETRIZE { mon = SPECIES_JOLTIK, ability = ABILITY_UNNERVE; }
     PARAMETRIZE { mon = SPECIES_CALYREX_ICE, ability = ABILITY_AS_ONE_ICE_RIDER; }
     GIVEN {
         ASSUME(gItemsInfo[ITEM_RAWST_BERRY].holdEffect == HOLD_EFFECT_CURE_BRN);
@@ -123,22 +194,4 @@ DOUBLE_BATTLE_TEST("Unnerve stops applying on death but applies on revive")
         NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_BERRY, opponentRight);
     }
 
-}
-
-SINGLE_BATTLE_TEST("Unnerve activates before other switch in abilities regardless of Speed")
-{
-    u32 speed = 0;
-
-    PARAMETRIZE { speed = 50; }
-    PARAMETRIZE { speed = 150; }
-
-    GIVEN {
-        PLAYER(SPECIES_PINSIR) { Speed(100); Ability(ABILITY_MOLD_BREAKER); }
-        OPPONENT(SPECIES_JOLTIK) { Speed(speed); Ability(ABILITY_UNNERVE); }
-    } WHEN {
-        TURN {}
-    } SCENE {
-        ABILITY_POPUP(opponent, ABILITY_UNNERVE);
-        ABILITY_POPUP(player, ABILITY_MOLD_BREAKER);
-    }
 }
