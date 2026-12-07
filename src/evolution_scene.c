@@ -552,7 +552,8 @@ static void CB2_TradeEvolutionSceneUpdate(void)
 
 // Hack: evolutions like three Diglett into Dugtrio (IF_MERGE_SAME_SPECIES, per the Pokémon Tracker).
 // The evolved Pokémon takes each of these at random from one of the merging Pokémon: each IV,
-// each EV, nature, shininess, held item and each move (from all of their moves). The other
+// each EV, nature, held item and each move (from all of their moves); it's shiny if any of
+// them is. The other
 // Pokémon leave the party; their held items that weren't picked go to the bag.
 void MergeEvolutionPartners(enum Species preEvoSpecies, enum Species postEvoSpecies, struct Pokemon *mon)
 {
@@ -605,7 +606,10 @@ void MergeEvolutionPartners(enum Species preEvoSpecies, enum Species postEvoSpec
     }
     value = GetNature(members[Random() % count]);
     SetMonData(mon, MON_DATA_HIDDEN_NATURE, &value);
-    value = GetMonData(members[Random() % count], MON_DATA_IS_SHINY);
+    // Shiny if any of them is.
+    value = FALSE;
+    for (i = 0; i < count; i++)
+        value |= GetMonData(members[i], MON_DATA_IS_SHINY);
     SetMonData(mon, MON_DATA_IS_SHINY, &value);
 
     // Held item: one at random; the others go to the bag.

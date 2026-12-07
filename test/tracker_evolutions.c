@@ -127,3 +127,23 @@ TEST("Tracker evolutions: merging Magnemite leave the party and mix their moves"
     for (u32 i = 0; i < 3; i++)
         EXPECT(MonKnowsMove(&gParties[B_TRAINER_PLAYER][0], moves[i]));
 }
+
+TEST("Tracker evolutions: a merged Magneton is shiny if any merging Magnemite is")
+{
+    enum Species species = SPECIES_MAGNETON;
+    u32 shinySlot, isShiny = TRUE;
+    PARAMETRIZE { shinySlot = 0; }
+    PARAMETRIZE { shinySlot = 1; }
+    PARAMETRIZE { shinySlot = 2; }
+    ZeroPlayerPartyMons();
+    for (u32 i = 0; i < 3; i++)
+    {
+        u32 shiny = (i == shinySlot);
+        CreateMon(&gParties[B_TRAINER_PLAYER][i], SPECIES_MAGNEMITE, 20, 0, OTID_STRUCT_PLAYER_ID);
+        SetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_IS_SHINY, &shiny);
+    }
+    CalculatePlayerPartyCount();
+    SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES, &species);
+    MergeEvolutionPartners(SPECIES_MAGNEMITE, SPECIES_MAGNETON, &gParties[B_TRAINER_PLAYER][0]);
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_IS_SHINY), isShiny);
+}
