@@ -2815,8 +2815,11 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         )
         .levelUpLearnset = sKirliaLevelUpLearnset,
         .teachableLearnset = sKirliaTeachableLearnset,
-        .evolutions = EVOLUTION({EVO_LEVEL, 34, SPECIES_GARDEVOIR, CONDITIONS({IF_SPATK_GE_ATK})}
-                                ,{EVO_LEVEL, 34, SPECIES_GALLADE, CONDITIONS({IF_SPATK_LT_ATK})}),
+        // Hack: Sp. Atk vs Attack picks the evolution; on a tie, males become Gallade and females Gardevoir.
+        .evolutions = EVOLUTION({EVO_LEVEL, 34, SPECIES_GARDEVOIR, CONDITIONS({IF_SPATK_GT_ATK})}
+                                ,{EVO_LEVEL, 34, SPECIES_GALLADE, CONDITIONS({IF_SPATK_LT_ATK})}
+                                ,{EVO_LEVEL, 34, SPECIES_GALLADE, CONDITIONS({IF_SPATK_EQ_ATK}, {IF_GENDER, MON_MALE})}
+                                ,{EVO_LEVEL, 34, SPECIES_GARDEVOIR, CONDITIONS({IF_SPATK_EQ_ATK}, {IF_GENDER, MON_FEMALE})}),
     },
 
     [SPECIES_GARDEVOIR] =

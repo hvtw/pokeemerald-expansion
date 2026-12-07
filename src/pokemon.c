@@ -4436,8 +4436,12 @@ bool32 DoesMonMeetAdditionalConditions(struct Pokemon *mon, const struct Evoluti
             if (GetMonData(mon, MON_DATA_HP_EV + params[i].arg1) >= MAX_PER_STAT_EVS)
                 currentCondition = TRUE;
             break;
-        case IF_SPATK_GE_ATK:
-            if (GetMonData(mon, MON_DATA_SPATK) >= attack)
+        case IF_SPATK_GT_ATK:
+            if (GetMonData(mon, MON_DATA_SPATK) > attack)
+                currentCondition = TRUE;
+            break;
+        case IF_SPATK_EQ_ATK:
+            if (GetMonData(mon, MON_DATA_SPATK) == attack)
                 currentCondition = TRUE;
             break;
         case IF_SPATK_LT_ATK:

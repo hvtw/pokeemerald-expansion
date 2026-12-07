@@ -3826,8 +3826,11 @@ static void PrintEvolutionTargetSpeciesAndMethod(u8 taskId, enum Species species
                     StringAppend(gStringVar4, gStatNamesTable[evolutions[i].params[j].arg1]);
                     StringAppend(gStringVar4, COMPOUND_STRING(" EVs"));
                     break;
-                case IF_SPATK_GE_ATK:
-                    StringAppend(gStringVar4, COMPOUND_STRING("SpA >= Atk"));
+                case IF_SPATK_GT_ATK:
+                    StringAppend(gStringVar4, COMPOUND_STRING("SpA > Atk"));
+                    break;
+                case IF_SPATK_EQ_ATK:
+                    StringAppend(gStringVar4, COMPOUND_STRING("SpA = Atk"));
                     break;
                 case IF_SPATK_LT_ATK:
                     StringAppend(gStringVar4, COMPOUND_STRING("SpA < Atk"));

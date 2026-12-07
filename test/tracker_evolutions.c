@@ -147,3 +147,18 @@ TEST("Tracker evolutions: a merged Magneton is shiny if any merging Magnemite is
     MergeEvolutionPartners(SPECIES_MAGNEMITE, SPECIES_MAGNETON, &gParties[B_TRAINER_PLAYER][0]);
     EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_IS_SHINY), isShiny);
 }
+
+TEST("Tracker evolutions: Kirlia with equal Sp. Atk and Attack evolves by gender")
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    u32 personality, stat;
+    enum Species expected;
+    PARAMETRIZE { personality = 0xFF; expected = SPECIES_GALLADE; }   // Male.
+    PARAMETRIZE { personality = 0x00; expected = SPECIES_GARDEVOIR; } // Female.
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_KIRLIA, 34, personality, OTID_STRUCT_PLAYER_ID);
+    stat = GetMonData(mon, MON_DATA_ATK);
+    SetMonData(mon, MON_DATA_SPATK, &stat);
+    EXPECT_EQ(GetMonGender(mon), expected == SPECIES_GALLADE ? MON_MALE : MON_FEMALE);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), expected);
+}

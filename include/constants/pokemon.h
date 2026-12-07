@@ -321,7 +321,8 @@ enum EvolutionConditions {
     // Hack: conditions used by the Pokémon Tracker's evolution methods.
     IF_MIN_LEVEL,                       // The Pokémon is at least the defined level (for item evolutions).
     IF_MAX_EV,                          // The Pokémon's EVs in the defined stat (STAT_*) are maxed out.
-    IF_SPATK_GE_ATK,                    // The Pokémon's Sp. Atk is greater than or equal to its Attack.
+    IF_SPATK_GT_ATK,                    // The Pokémon's Sp. Atk is greater than its Attack.
+    IF_SPATK_EQ_ATK,                    // The Pokémon's Sp. Atk is equal to its Attack.
     IF_SPATK_LT_ATK,                    // The Pokémon's Sp. Atk is lower than its Attack.
     IF_SPECIES_BEHIND_IN_PARTY,         // The defined species is in the party slot right after the Pokémon.
     IF_SPECIES_IN_FRONT_IN_PARTY,       // The defined species is in the party slot right before the Pokémon.
