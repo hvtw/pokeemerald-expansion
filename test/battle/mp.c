@@ -139,3 +139,35 @@ TEST("MP: New Pokémon start with full MP")
     CreateMon(&mon, SPECIES_WOBBUFFET, 37, 0, OTID_STRUCT_PLAYER_ID);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 370);
 }
+
+SINGLE_BATTLE_TEST("MP: Moves that share a type with the user cost half MP, rounded down")
+{
+    enum Species species = SPECIES_NONE;
+    enum Move move = MOVE_NONE;
+    u32 cost = 0;
+    PARAMETRIZE { species = SPECIES_WOBBUFFET; move = MOVE_FLAMETHROWER; cost = 20; } // Not STAB.
+    PARAMETRIZE { species = SPECIES_CHARMANDER; move = MOVE_FLAMETHROWER; cost = 10; }
+    PARAMETRIZE { species = SPECIES_WOBBUFFET; move = MOVE_PSYCHIC; cost = 12; }     // 25 / 2.
+    PARAMETRIZE { species = SPECIES_WOBBUFFET; move = MOVE_TACKLE; cost = 1; }
+    PARAMETRIZE { species = SPECIES_ZIGZAGOON; move = MOVE_TACKLE; cost = 0; }      // 1 / 2.
+    GIVEN {
+        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
+        ASSUME(GetMoveBaseMPCost(MOVE_PSYCHIC) == 25);
+        ASSUME(GetMoveBaseMPCost(MOVE_TACKLE) == 1);
+        ASSUME(GetSpeciesType(SPECIES_WOBBUFFET, 0) == TYPE_PSYCHIC && GetSpeciesType(SPECIES_WOBBUFFET, 1) == TYPE_PSYCHIC);
+        ASSUME(GetSpeciesType(SPECIES_CHARMANDER, 0) == TYPE_FIRE);
+        ASSUME(GetSpeciesType(SPECIES_ZIGZAGOON, 0) == TYPE_NORMAL);
+        PLAYER(species) { Level(50); MP(100); Moves(move); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, move); }
+    } THEN {
+        EXPECT_EQ(player->mp, 100 - cost);
+    }
+}
+
+TEST("MP: The summary screen's MP cost includes the STAB discount")
+{
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, 0, 0), 10);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, 0, 0), 20);
+}

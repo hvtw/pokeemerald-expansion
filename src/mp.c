@@ -95,9 +95,38 @@ u32 GetMoveMPCost(enum Move move, u8 ppBonuses, u32 moveIndex)
     return cost;
 }
 
+// Moves that share a type with the user (STAB) cost STAB_MP_COST_PERCENT of their MP,
+// rounded down, so a 1 MP STAB move is free.
+u32 ApplyStabMPDiscount(u32 cost)
+{
+    return cost * STAB_MP_COST_PERCENT / 100;
+}
+
+bool32 IsSpeciesStabMove(enum Species species, enum Move move)
+{
+    enum Type type = GetMoveType(move);
+    return GetSpeciesType(species, 0) == type || GetSpeciesType(species, 1) == type;
+}
+
+// Cost outside battle (summary screen), using the species' types.
+u32 GetMonMoveMPCost(enum Species species, enum Move move, u8 ppBonuses, u32 moveIndex)
+{
+    u32 cost = GetMoveMPCost(move, ppBonuses, moveIndex);
+
+    if (IsSpeciesStabMove(species, move))
+        cost = ApplyStabMPDiscount(cost);
+    return cost;
+}
+
+// Cost in battle, using the battler's current types.
 u32 GetBattlerMoveMPCost(enum BattlerId battler, u32 moveIndex)
 {
-    return GetMoveMPCost(gBattleMons[battler].moves[moveIndex], gBattleMons[battler].ppBonuses, moveIndex);
+    enum Move move = gBattleMons[battler].moves[moveIndex];
+    u32 cost = GetMoveMPCost(move, gBattleMons[battler].ppBonuses, moveIndex);
+
+    if (move != MOVE_NONE && IS_BATTLER_OF_TYPE(battler, GetMoveType(move)))
+        cost = ApplyStabMPDiscount(cost);
+    return cost;
 }
 
 bool32 CanBattlerAffordMove(enum BattlerId battler, u32 moveIndex)
