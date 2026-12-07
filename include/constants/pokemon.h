@@ -318,6 +318,14 @@ enum EvolutionConditions {
     IF_BAG_ITEM_COUNT,                  // The Player has the specific amount of an item in the bag. It then removes those items.
     IF_REGION,                          // The Player is in the specific region.
     IF_NOT_REGION,                      // The Player is NOT in the specific region.
+    // Hack: conditions used by the Pokémon Tracker's evolution methods.
+    IF_MIN_LEVEL,                       // The Pokémon is at least the defined level (for item evolutions).
+    IF_MAX_EV,                          // The Pokémon's EVs in the defined stat (STAT_*) are maxed out.
+    IF_SPATK_GE_ATK,                    // The Pokémon's Sp. Atk is greater than or equal to its Attack.
+    IF_SPATK_LT_ATK,                    // The Pokémon's Sp. Atk is lower than its Attack.
+    IF_SPECIES_BEHIND_IN_PARTY,         // The defined species is in the party slot right after the Pokémon.
+    IF_SPECIES_IN_FRONT_IN_PARTY,       // The defined species is in the party slot right before the Pokémon.
+    IF_MAP_TYPE,                        // The player is on a map of the defined type (MAP_TYPE_*).
     CONDITIONS_END
 };
 

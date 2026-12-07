@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle_main.h"
 #include "battle_util.h"
+#include "battle_message.h"
 #include "bg.h"
 #include "contest.h"
 #include "contest_effect.h"
@@ -3812,6 +3813,35 @@ static void PrintEvolutionTargetSpeciesAndMethod(u8 taskId, enum Species species
                 case IF_KNOWS_MOVE_TYPE:
                     StringAppend(gStringVar4, gTypesInfo[evolutions[i].params[j].arg1].name);
                     StringAppend(gStringVar4, COMPOUND_STRING(" move"));
+                    break;
+                // Hack: conditions used by the Pokémon Tracker's evolution methods.
+                case IF_MIN_LEVEL:
+                    StringAppend(gStringVar4, COMPOUND_STRING("Lv. "));
+                    ConvertIntToDecimalStringN(gStringVar2, evolutions[i].params[j].arg1, STR_CONV_MODE_LEFT_ALIGN, 3);
+                    StringAppend(gStringVar4, gStringVar2);
+                    StringAppend(gStringVar4, COMPOUND_STRING("+"));
+                    break;
+                case IF_MAX_EV:
+                    StringAppend(gStringVar4, COMPOUND_STRING("max "));
+                    StringAppend(gStringVar4, gStatNamesTable[evolutions[i].params[j].arg1]);
+                    StringAppend(gStringVar4, COMPOUND_STRING(" EVs"));
+                    break;
+                case IF_SPATK_GE_ATK:
+                    StringAppend(gStringVar4, COMPOUND_STRING("SpA >= Atk"));
+                    break;
+                case IF_SPATK_LT_ATK:
+                    StringAppend(gStringVar4, COMPOUND_STRING("SpA < Atk"));
+                    break;
+                case IF_SPECIES_BEHIND_IN_PARTY:
+                    StringAppend(gStringVar4, GetSpeciesName(evolutions[i].params[j].arg1));
+                    StringAppend(gStringVar4, COMPOUND_STRING(" behind it"));
+                    break;
+                case IF_SPECIES_IN_FRONT_IN_PARTY:
+                    StringAppend(gStringVar4, GetSpeciesName(evolutions[i].params[j].arg1));
+                    StringAppend(gStringVar4, COMPOUND_STRING(" in front"));
+                    break;
+                case IF_MAP_TYPE:
+                    StringAppend(gStringVar4, COMPOUND_STRING("underwater"));
                     break;
                 case IF_REGION:
                 case IF_NOT_REGION:

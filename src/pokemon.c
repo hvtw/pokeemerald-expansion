@@ -4408,6 +4408,46 @@ bool32 DoesMonMeetAdditionalConditions(struct Pokemon *mon, const struct Evoluti
             if (GetCurrentRegion() != params[i].arg1)
                 currentCondition = TRUE;
             break;
+        // Hack: conditions used by the Pokémon Tracker's evolution methods.
+        case IF_MIN_LEVEL:
+            if (GetMonData(mon, MON_DATA_LEVEL) >= params[i].arg1)
+                currentCondition = TRUE;
+            break;
+        case IF_MAX_EV:
+            if (GetMonData(mon, MON_DATA_HP_EV + params[i].arg1) >= MAX_PER_STAT_EVS)
+                currentCondition = TRUE;
+            break;
+        case IF_SPATK_GE_ATK:
+            if (GetMonData(mon, MON_DATA_SPATK) >= attack)
+                currentCondition = TRUE;
+            break;
+        case IF_SPATK_LT_ATK:
+            if (GetMonData(mon, MON_DATA_SPATK) < attack)
+                currentCondition = TRUE;
+            break;
+        case IF_SPECIES_BEHIND_IN_PARTY:
+        case IF_SPECIES_IN_FRONT_IN_PARTY:
+        {
+            // Level-up checks don't pass the slot, so find it from the Pokémon's place in the party.
+            u32 slot = partyId;
+            if (slot >= PARTY_SIZE && mon >= &gParties[B_TRAINER_PLAYER][0] && mon < &gParties[B_TRAINER_PLAYER][PARTY_SIZE])
+                slot = mon - &gParties[B_TRAINER_PLAYER][0];
+            if (slot >= PARTY_SIZE)
+                break;
+            if (params[i].condition == IF_SPECIES_BEHIND_IN_PARTY)
+                slot++;
+            else if (slot != 0)
+                slot--;
+            else
+                break;
+            if (slot < PARTY_SIZE && GetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_SPECIES) == params[i].arg1)
+                currentCondition = TRUE;
+            break;
+        }
+        case IF_MAP_TYPE:
+            if (gMapHeader.mapType == params[i].arg1)
+                currentCondition = TRUE;
+            break;
         case CONDITIONS_END:
             break;
         }
