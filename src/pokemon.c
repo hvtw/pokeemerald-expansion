@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ev_rules.h"
 #include "ability_slots.h"
 #include "malloc.h"
 #include "apprentice.h"
@@ -746,13 +747,14 @@ UNUSED static const struct BoxPokemon sBoxPokemonConstantsFit =
         .move3 = MOVES_COUNT_ALL - 1,
         .move4 = MOVES_COUNT_ALL - 1,
     },
+    // Hack: EVs past 255 use evHighBits (substruct 1).
     .secure.substructs[2].type2 = {
-        .hpEV = MAX_PER_STAT_EVS,
-        .attackEV = MAX_PER_STAT_EVS,
-        .defenseEV = MAX_PER_STAT_EVS,
-        .speedEV = MAX_PER_STAT_EVS,
-        .spAttackEV = MAX_PER_STAT_EVS,
-        .spDefenseEV = MAX_PER_STAT_EVS,
+        .hpEV = MAX_PER_STAT_EVS & 0xFF,
+        .attackEV = MAX_PER_STAT_EVS & 0xFF,
+        .defenseEV = MAX_PER_STAT_EVS & 0xFF,
+        .speedEV = MAX_PER_STAT_EVS & 0xFF,
+        .spAttackEV = MAX_PER_STAT_EVS & 0xFF,
+        .spDefenseEV = MAX_PER_STAT_EVS & 0xFF,
     },
     .secure.substructs[3].type3 = {
         .metLocation = min(MAPSEC_COUNT, min(METLOC_SPECIAL_EGG, min(METLOC_IN_GAME_TRADE, METLOC_FATEFUL_ENCOUNTER))),
@@ -1266,12 +1268,12 @@ void ConvertPokemonToBattleTowerPokemon(struct Pokemon *mon, struct BattleTowerP
     dest->level = GetMonData(mon, MON_DATA_LEVEL);
     dest->ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
     dest->otId = GetMonData(mon, MON_DATA_OT_ID);
-    dest->hpEV = GetMonData(mon, MON_DATA_HP_EV);
-    dest->attackEV = GetMonData(mon, MON_DATA_ATK_EV);
-    dest->defenseEV = GetMonData(mon, MON_DATA_DEF_EV);
-    dest->speedEV = GetMonData(mon, MON_DATA_SPEED_EV);
-    dest->spAttackEV = GetMonData(mon, MON_DATA_SPATK_EV);
-    dest->spDefenseEV = GetMonData(mon, MON_DATA_SPDEF_EV);
+    dest->hpEV = min(GetMonData(mon, MON_DATA_HP_EV), 255); // Hack: one-byte field; EVs can reach MAX_PER_STAT_EVS.
+    dest->attackEV = min(GetMonData(mon, MON_DATA_ATK_EV), 255); // Hack: one-byte field; EVs can reach MAX_PER_STAT_EVS.
+    dest->defenseEV = min(GetMonData(mon, MON_DATA_DEF_EV), 255); // Hack: one-byte field; EVs can reach MAX_PER_STAT_EVS.
+    dest->speedEV = min(GetMonData(mon, MON_DATA_SPEED_EV), 255); // Hack: one-byte field; EVs can reach MAX_PER_STAT_EVS.
+    dest->spAttackEV = min(GetMonData(mon, MON_DATA_SPATK_EV), 255); // Hack: one-byte field; EVs can reach MAX_PER_STAT_EVS.
+    dest->spDefenseEV = min(GetMonData(mon, MON_DATA_SPDEF_EV), 255); // Hack: one-byte field; EVs can reach MAX_PER_STAT_EVS.
     dest->friendship = GetMonData(mon, MON_DATA_FRIENDSHIP);
     dest->hpIV = GetMonData(mon, MON_DATA_HP_IV);
     dest->attackIV = GetMonData(mon, MON_DATA_ATK_IV);
@@ -2177,23 +2179,41 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_MP_UPS:
             retVal = GetSubstruct1(boxMon)->mpUps;
             break;
+        case MON_DATA_HP_EV_HIGH_BIT:
+            retVal = (GetSubstruct1(boxMon)->evHighBits >> STAT_HP) & 1;
+            break;
+        case MON_DATA_ATK_EV_HIGH_BIT:
+            retVal = (GetSubstruct1(boxMon)->evHighBits >> STAT_ATK) & 1;
+            break;
+        case MON_DATA_DEF_EV_HIGH_BIT:
+            retVal = (GetSubstruct1(boxMon)->evHighBits >> STAT_DEF) & 1;
+            break;
+        case MON_DATA_SPEED_EV_HIGH_BIT:
+            retVal = (GetSubstruct1(boxMon)->evHighBits >> STAT_SPEED) & 1;
+            break;
+        case MON_DATA_SPATK_EV_HIGH_BIT:
+            retVal = (GetSubstruct1(boxMon)->evHighBits >> STAT_SPATK) & 1;
+            break;
+        case MON_DATA_SPDEF_EV_HIGH_BIT:
+            retVal = (GetSubstruct1(boxMon)->evHighBits >> STAT_SPDEF) & 1;
+            break;
         case MON_DATA_HP_EV:
-            retVal = GetSubstruct2(boxMon)->hpEV;
+            retVal = GetSubstruct2(boxMon)->hpEV | (((GetSubstruct1(boxMon)->evHighBits >> STAT_HP) & 1) << 8); // Hack: 9-bit EVs.
             break;
         case MON_DATA_ATK_EV:
-            retVal = GetSubstruct2(boxMon)->attackEV;
+            retVal = GetSubstruct2(boxMon)->attackEV | (((GetSubstruct1(boxMon)->evHighBits >> STAT_ATK) & 1) << 8); // Hack: 9-bit EVs.
             break;
         case MON_DATA_DEF_EV:
-            retVal = GetSubstruct2(boxMon)->defenseEV;
+            retVal = GetSubstruct2(boxMon)->defenseEV | (((GetSubstruct1(boxMon)->evHighBits >> STAT_DEF) & 1) << 8); // Hack: 9-bit EVs.
             break;
         case MON_DATA_SPEED_EV:
-            retVal = GetSubstruct2(boxMon)->speedEV;
+            retVal = GetSubstruct2(boxMon)->speedEV | (((GetSubstruct1(boxMon)->evHighBits >> STAT_SPEED) & 1) << 8); // Hack: 9-bit EVs.
             break;
         case MON_DATA_SPATK_EV:
-            retVal = GetSubstruct2(boxMon)->spAttackEV;
+            retVal = GetSubstruct2(boxMon)->spAttackEV | (((GetSubstruct1(boxMon)->evHighBits >> STAT_SPATK) & 1) << 8); // Hack: 9-bit EVs.
             break;
         case MON_DATA_SPDEF_EV:
-            retVal = GetSubstruct2(boxMon)->spDefenseEV;
+            retVal = GetSubstruct2(boxMon)->spDefenseEV | (((GetSubstruct1(boxMon)->evHighBits >> STAT_SPDEF) & 1) << 8); // Hack: 9-bit EVs.
             break;
         case MON_DATA_COOL:
             retVal = GetSubstruct2(boxMon)->cool;
@@ -2692,23 +2712,65 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         case MON_DATA_MP_UPS:
             SET8(GetSubstruct1(boxMon)->mpUps);
             break;
+        case MON_DATA_HP_EV_HIGH_BIT:
+            if (*data & 1)
+                GetSubstruct1(boxMon)->evHighBits |= 1u << STAT_HP;
+            else
+                GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_HP);
+            break;
+        case MON_DATA_ATK_EV_HIGH_BIT:
+            if (*data & 1)
+                GetSubstruct1(boxMon)->evHighBits |= 1u << STAT_ATK;
+            else
+                GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_ATK);
+            break;
+        case MON_DATA_DEF_EV_HIGH_BIT:
+            if (*data & 1)
+                GetSubstruct1(boxMon)->evHighBits |= 1u << STAT_DEF;
+            else
+                GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_DEF);
+            break;
+        case MON_DATA_SPEED_EV_HIGH_BIT:
+            if (*data & 1)
+                GetSubstruct1(boxMon)->evHighBits |= 1u << STAT_SPEED;
+            else
+                GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_SPEED);
+            break;
+        case MON_DATA_SPATK_EV_HIGH_BIT:
+            if (*data & 1)
+                GetSubstruct1(boxMon)->evHighBits |= 1u << STAT_SPATK;
+            else
+                GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_SPATK);
+            break;
+        case MON_DATA_SPDEF_EV_HIGH_BIT:
+            if (*data & 1)
+                GetSubstruct1(boxMon)->evHighBits |= 1u << STAT_SPDEF;
+            else
+                GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_SPDEF);
+            break;
         case MON_DATA_HP_EV:
             SET8(GetSubstruct2(boxMon)->hpEV);
+            GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_HP); // Hack: SetMonEV sets the 9th bit.
             break;
         case MON_DATA_ATK_EV:
             SET8(GetSubstruct2(boxMon)->attackEV);
+            GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_ATK); // Hack: SetMonEV sets the 9th bit.
             break;
         case MON_DATA_DEF_EV:
             SET8(GetSubstruct2(boxMon)->defenseEV);
+            GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_DEF); // Hack: SetMonEV sets the 9th bit.
             break;
         case MON_DATA_SPEED_EV:
             SET8(GetSubstruct2(boxMon)->speedEV);
+            GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_SPEED); // Hack: SetMonEV sets the 9th bit.
             break;
         case MON_DATA_SPATK_EV:
             SET8(GetSubstruct2(boxMon)->spAttackEV);
+            GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_SPATK); // Hack: SetMonEV sets the 9th bit.
             break;
         case MON_DATA_SPDEF_EV:
             SET8(GetSubstruct2(boxMon)->spDefenseEV);
+            GetSubstruct1(boxMon)->evHighBits &= ~(1u << STAT_SPDEF); // Hack: SetMonEV sets the 9th bit.
             break;
         case MON_DATA_COOL:
             SET8(GetSubstruct2(boxMon)->cool);
@@ -3627,7 +3689,8 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, enum Item item, u8 partyIndex, 
                                 return TRUE;
 
                             // Ensure the increase does not exceed the max EV per stat (252)
-                            evCap = (itemEffect[10] & ITEM10_IS_VITAMIN) ? EV_ITEM_RAISE_LIMIT : MAX_PER_STAT_EVS;
+                            // Hack: the stat's EV cap depends on holding its Power item (include/ev_rules.h).
+                            evCap = GetMonEVCap(mon, sGetMonDataEVConstants[temp1] - MON_DATA_HP_EV);
 
                             // Check if the per-stat limit is reached
                             if (dataSigned >= evCap)
@@ -3673,7 +3736,7 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, enum Item item, u8 partyIndex, 
                         }
 
                         // Update EVs and stats
-                        SetMonData(mon, sGetMonDataEVConstants[temp1], &dataSigned);
+                        SetMonEV(mon, sGetMonDataEVConstants[temp1] - MON_DATA_HP_EV, dataSigned); // Hack: 9-bit EVs.
                         CalculateMonStats(mon);
                         itemEffectParam++;
                         retVal = FALSE;
@@ -3821,7 +3884,8 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, enum Item item, u8 partyIndex, 
                                 return TRUE;
 
                             // Ensure the increase does not exceed the max EV per stat (252)
-                            evCap = (itemEffect[10] & ITEM10_IS_VITAMIN) ? EV_ITEM_RAISE_LIMIT : MAX_PER_STAT_EVS;
+                            // Hack: the stat's EV cap depends on holding its Power item (include/ev_rules.h).
+                            evCap = GetMonEVCap(mon, sGetMonDataEVConstants[temp1 + 2] - MON_DATA_HP_EV);
 
                             // Check if the per-stat limit is reached
                             if (dataSigned >= evCap)
@@ -3867,7 +3931,7 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, enum Item item, u8 partyIndex, 
                         }
 
                         // Update EVs and stats
-                        SetMonData(mon, sGetMonDataEVConstants[temp1 + 2], &dataSigned);
+                        SetMonEV(mon, sGetMonDataEVConstants[temp1 + 2] - MON_DATA_HP_EV, dataSigned); // Hack: 9-bit EVs.
                         CalculateMonStats(mon);
                         retVal = FALSE;
                         itemEffectParam++;
@@ -5007,7 +5071,7 @@ s32 CalculateFriendshipBonuses(struct Pokemon *mon, s32 modifier, enum HoldEffec
 
 void MonGainEVs(struct Pokemon *mon, enum Species defeatedSpecies)
 {
-    u8 evs[NUM_STATS];
+    u16 evs[NUM_STATS]; // Hack: EVs can go past 255.
     u16 evIncrease = 0;
     u16 totalEVs = 0;
     enum Item heldItem;
@@ -5088,16 +5152,15 @@ void MonGainEVs(struct Pokemon *mon, enum Species defeatedSpecies)
         if (totalEVs + (s16)evIncrease > currentEVCap)
             evIncrease = ((s16)evIncrease + currentEVCap) - (totalEVs + evIncrease);
 
-        if (evs[i] + (s16)evIncrease > MAX_PER_STAT_EVS)
-        {
-            int val1 = (s16)evIncrease + MAX_PER_STAT_EVS;
-            int val2 = evs[i] + evIncrease;
-            evIncrease = val1 - val2;
-        }
+        // Hack: the stat's EV cap depends on holding its Power item (include/ev_rules.h).
+        if (evs[i] >= GetEVCapForHeldItem(heldItem, i))
+            evIncrease = 0;
+        else if (evs[i] + evIncrease > GetEVCapForHeldItem(heldItem, i))
+            evIncrease = GetEVCapForHeldItem(heldItem, i) - evs[i];
 
         evs[i] += evIncrease;
         totalEVs += evIncrease;
-        SetMonData(mon, MON_DATA_HP_EV + i, &evs[i]);
+        SetMonEV(mon, i, evs[i]);
     }
 }
 
@@ -6925,7 +6988,7 @@ static void ResolveIVs(enum Species species, const u16 *ivsTemplate, u8 *ivs)
     }
 }
 
-void ResolveEVs(const u16 *evsTemplate, u8 *evs, bool32 ignoreTotalEvCheck)
+void ResolveEVs(const u16 *evsTemplate, u16 *evs, bool32 ignoreTotalEvCheck)
 {
     u32 evTotal = 0;
     for (u32 i = 0; i < NUM_STATS; i++)
@@ -7080,13 +7143,13 @@ void CreateMonFromTemplate(struct Pokemon *mon, const struct PokemonTemplate *mo
     }
 
     u8 ivs[NUM_STATS];
-    u8 evs[NUM_STATS];
+    u16 evs[NUM_STATS];
     ResolveIVs(species, monTemplate->ivs, ivs);
     ResolveEVs(monTemplate->evs, evs, monTemplate->ignoreTotalEvCheck);
     for (u32 i = 0; i < NUM_STATS; i++)
     {
         SetMonData(mon, MON_DATA_HP_IV + i, &ivs[i]);
-        SetMonData(mon, MON_DATA_HP_EV + i, &evs[i]);
+        SetMonEV(mon, i, evs[i]);
     }
 
     enum Move moves[MAX_MON_MOVES];

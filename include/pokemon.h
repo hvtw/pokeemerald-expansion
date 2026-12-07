@@ -127,6 +127,13 @@ enum MonData {
     MON_DATA_EVOLUTION_TRACKER,
     MON_DATA_MP,
     MON_DATA_MP_UPS,
+    // Hack: 9th bit of each stat's EVs (see include/ev_rules.h); same order as the stats.
+    MON_DATA_HP_EV_HIGH_BIT,
+    MON_DATA_ATK_EV_HIGH_BIT,
+    MON_DATA_DEF_EV_HIGH_BIT,
+    MON_DATA_SPEED_EV_HIGH_BIT,
+    MON_DATA_SPATK_EV_HIGH_BIT,
+    MON_DATA_SPDEF_EV_HIGH_BIT,
 };
 
 #define BLOCK_AI_DYNAMAX 15 // Used as dynamax level value by the AI to indicate this mon shouldn't dynamax
@@ -162,7 +169,8 @@ struct PokemonSubstruct1
     // MP system: these bits used to hold the PP of each move slot.
     u32 mp:11;     // Current MP, 2047 max (see include/mp.h).
     u32 mpUps:3;   // MP Ups used (0 to MAX_MP_UPS).
-    u32 unused_08:14;
+    u32 evHighBits:6; // Hack: 9th bit of each stat's EVs, bit N = stat N (see include/ev_rules.h).
+    u32 unused_08:8;
     u32 hyperTrainedDefense:1;
     u32 hyperTrainedSpeed:1;
     u32 hyperTrainedSpAttack:1;
@@ -996,7 +1004,7 @@ struct BoxPokemon *GetSelectedBoxMonFromPcOrParty(void);
 u32 GiveScriptedMonToPlayer(struct Pokemon *mon, u8 slot);
 void ChangePokemonNicknameWithCallback(void (*callback)(void));
 bool32 HasShedinjaHPHandling(enum Species species);
-void ResolveEVs(const u16 *evsTemplate, u8 *evs, bool32 ignoreTotalEvCheck);
+void ResolveEVs(const u16 *evsTemplate, u16 *evs, bool32 ignoreTotalEvCheck);
 void CreateMonFromTemplate(struct Pokemon *mon, const struct PokemonTemplate *monTemplate);
 
 static inline u32 OWE_GetMovementTypeFromSpecies(enum Species speciesId)

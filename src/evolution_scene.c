@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ev_rules.h"
 #include "random.h"
 #include "pokemon_storage_system.h"
 #include "malloc.h"
@@ -602,7 +603,7 @@ void MergeEvolutionPartners(enum Species preEvoSpecies, enum Species postEvoSpec
         value = GetMonData(members[Random() % count], MON_DATA_HP_IV + i);
         SetMonData(mon, MON_DATA_HP_IV + i, &value);
         value = GetMonData(members[Random() % count], MON_DATA_HP_EV + i);
-        SetMonData(mon, MON_DATA_HP_EV + i, &value);
+        SetMonEV(mon, i, value);
     }
     value = GetNature(members[Random() % count]);
     SetMonData(mon, MON_DATA_HIDDEN_NATURE, &value);

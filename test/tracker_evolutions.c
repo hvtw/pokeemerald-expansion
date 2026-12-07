@@ -2,6 +2,7 @@
 #include "test/test.h"
 #include "pokemon.h"
 #include "evolution_scene.h"
+#include "ev_rules.h"
 #include "party_menu.h"
 
 // Hack: evolution methods that follow the Pokémon Tracker.
@@ -30,7 +31,7 @@ TEST("Tracker evolutions: Machoke evolves with maxed Attack EVs")
     PARAMETRIZE { evs = MAX_PER_STAT_EVS; }
     ZeroPlayerPartyMons();
     CreateMon(mon, SPECIES_MACHOKE, 40, 0, OTID_STRUCT_PLAYER_ID);
-    SetMonData(mon, MON_DATA_ATK_EV, &evs);
+    SetMonEV(mon, STAT_ATK, evs);
     EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), evs >= MAX_PER_STAT_EVS ? SPECIES_MACHAMP : SPECIES_NONE);
 }
 

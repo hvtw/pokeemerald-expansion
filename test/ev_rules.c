@@ -1,0 +1,81 @@
+#include "global.h"
+#include "test/test.h"
+#include "ev_rules.h"
+#include "pokemon.h"
+
+// Hack: EV rules. A stat's EVs stop at EV_UNBRACED_CAP unless the Pokémon holds that
+// stat's Power item, then MAX_PER_STAT_EVS (300); MAX_TOTAL_EVS (1000) in total.
+
+TEST("EV rules: EVs past 255 are stored")
+{
+    struct Pokemon mon;
+    u8 lowValue = 200;
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonEV(&mon, STAT_ATK, MAX_PER_STAT_EVS);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), MAX_PER_STAT_EVS);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_DEF_EV), 0);
+    // Upstream callers write one byte; that clears the 9th bit.
+    SetMonData(&mon, MON_DATA_ATK_EV, &lowValue);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), 200);
+}
+
+TEST("EV rules: battle EVs stop at 100 in a stat without its Power item")
+{
+    struct Pokemon mon;
+    enum Item item;
+    u32 expected;
+    PARAMETRIZE { item = ITEM_NONE;         expected = EV_UNBRACED_CAP; }
+    PARAMETRIZE { item = ITEM_POWER_BELT;   expected = EV_UNBRACED_CAP; } // Defense, not Attack.
+    PARAMETRIZE { item = ITEM_POWER_BRACER; expected = MAX_PER_STAT_EVS; }
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(&mon, MON_DATA_HELD_ITEM, &item);
+    for (u32 i = 0; i < 200; i++)
+        MonGainEVs(&mon, SPECIES_MACHOP); // Machop gives Attack EVs.
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), expected);
+}
+
+TEST("EV rules: EVs above the unbraced cap stay when the Power item is removed")
+{
+    struct Pokemon mon;
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonEV(&mon, STAT_ATK, 250);
+    MonGainEVs(&mon, SPECIES_MACHOP);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), 250);
+}
+
+TEST("EV rules: total EVs stop at 1000")
+{
+    struct Pokemon mon;
+    u32 total = 0;
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    for (u32 i = 0; i < NUM_STATS; i++)
+        SetMonEV(&mon, i, 160);
+    SetMonEV(&mon, STAT_HP, 40); // 40 + 5 * 160 = 840.
+    for (u32 i = 0; i < 200; i++)
+        MonGainEVs(&mon, SPECIES_CHANSEY); // Chansey gives HP EVs; HP stops at 100 without the Power Weight.
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_HP_EV), EV_UNBRACED_CAP);
+    {
+        enum Item item = ITEM_POWER_WEIGHT;
+        SetMonData(&mon, MON_DATA_HELD_ITEM, &item);
+    }
+    for (u32 i = 0; i < 200; i++)
+        MonGainEVs(&mon, SPECIES_CHANSEY);
+    for (u32 i = 0; i < NUM_STATS; i++)
+        total += GetMonData(&mon, MON_DATA_HP_EV + i);
+    EXPECT_EQ(total, MAX_TOTAL_EVS);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_HP_EV), MAX_TOTAL_EVS - 5 * 160);
+}
+
+TEST("EV rules: vitamins stop at 100 without the stat's Power item")
+{
+    struct Pokemon mon;
+    enum Item item;
+    u32 expected;
+    PARAMETRIZE { item = ITEM_NONE;         expected = EV_UNBRACED_CAP; }
+    PARAMETRIZE { item = ITEM_POWER_BRACER; expected = 110; }
+    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(&mon, MON_DATA_HELD_ITEM, &item);
+    SetMonEV(&mon, STAT_ATK, 100);
+    PokemonUseItemEffects(&mon, ITEM_PROTEIN, 0, 0, FALSE);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), expected);
+}

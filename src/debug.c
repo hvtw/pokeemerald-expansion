@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ev_rules.h"
 #include "battle.h"
 #include "battle_setup.h"
 #include "berry.h"
@@ -3445,11 +3446,11 @@ static bool32 DebugSelection_GiveComplexPokemon_OnComplete(u8 taskId)
         rawEvs[i] = monData[16 + i];
     }
 
-    u8 evs[NUM_STATS];
+    u16 evs[NUM_STATS];
     ResolveEVs(rawEvs, evs, FALSE);
     for (u32 i = 0; i < NUM_STATS; i++)
     {
-        SetMonData(&mon, MON_DATA_HP_EV + i, &evs[i]);
+        SetMonEV(&mon, i, evs[i]); // Hack: 9-bit EVs.
     }
 
     SetMonData(&mon, MON_DATA_DYNAMAX_LEVEL, &monData[22]);
