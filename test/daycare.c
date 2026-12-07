@@ -859,8 +859,8 @@ TEST("InheritIVs will pass 3 random stats from the parents to the egg")
     ZeroPlayerPartyMons();
     memset(&gSaveBlock1Ptr->daycare, 0, sizeof(gSaveBlock1Ptr->daycare));
     RUN_OVERWORLD_SCRIPT(
-        givemon SPECIES_BULBASAUR, 100, gender=MON_MALE, hpIv=31, atkIv=31, defIv=31, speedIv=31, spAtkIv=31, spDefIv=31;
-        givemon SPECIES_BULBASAUR, 100, gender=MON_FEMALE, hpIv=31, atkIv=31, defIv=31, speedIv=31, spAtkIv=31, spDefIv=31;
+        givemon SPECIES_BULBASAUR, 100, gender=MON_MALE, hpIv=30, atkIv=30, defIv=30, speedIv=30, spAtkIv=30, spDefIv=30;
+        givemon SPECIES_BULBASAUR, 100, gender=MON_FEMALE, hpIv=30, atkIv=30, defIv=30, speedIv=30, spAtkIv=30, spDefIv=30;
     );
 
     gSpecialVar_0x8004 = 0;
@@ -871,7 +871,7 @@ TEST("InheritIVs will pass 3 random stats from the parents to the egg")
     u32 passedIvCount = 0;
     for (j = 0; j < NUM_STATS; j++)
     {
-        if (GetMonData(&egg, MON_DATA_HP_IV + j) == 31)
+        if (GetMonData(&egg, MON_DATA_HP_IV + j) == MAX_PER_STAT_IVS)
             passedIvCount++;
     }
 
@@ -896,8 +896,8 @@ TEST("InheritIVs will pass 5 random stats from the parents to the egg if one par
     ZeroPlayerPartyMons();
     memset(&gSaveBlock1Ptr->daycare, 0, sizeof(gSaveBlock1Ptr->daycare));
     RUN_OVERWORLD_SCRIPT(
-        givemon SPECIES_BULBASAUR, 100, gender=MON_MALE, hpIv=31, atkIv=31, defIv=31, speedIv=31, spAtkIv=31, spDefIv=31, item=ITEM_DESTINY_KNOT;
-        givemon SPECIES_BULBASAUR, 100, gender=MON_FEMALE, hpIv=31, atkIv=31, defIv=31, speedIv=31, spAtkIv=31, spDefIv=31;
+        givemon SPECIES_BULBASAUR, 100, gender=MON_MALE, hpIv=30, atkIv=30, defIv=30, speedIv=30, spAtkIv=30, spDefIv=30, item=ITEM_DESTINY_KNOT;
+        givemon SPECIES_BULBASAUR, 100, gender=MON_FEMALE, hpIv=30, atkIv=30, defIv=30, speedIv=30, spAtkIv=30, spDefIv=30;
     );
 
     gSpecialVar_0x8004 = slot;
@@ -909,7 +909,7 @@ TEST("InheritIVs will pass 5 random stats from the parents to the egg if one par
     u32 passedIvCount = 0;
     for (j = 0; j < NUM_STATS; j++)
     {
-        if (GetMonData(&egg, MON_DATA_HP_IV + j) == 31)
+        if (GetMonData(&egg, MON_DATA_HP_IV + j) == MAX_PER_STAT_IVS)
             passedIvCount++;
     }
 
@@ -941,8 +941,8 @@ TEST("InheritIVs does not pass more stats when a power item is equipped")
     gSpecialVar_0x8000 = item0;
     gSpecialVar_0x8001 = item1;
     RUN_OVERWORLD_SCRIPT(
-        givemon SPECIES_BULBASAUR, 100, gender=MON_MALE, hpIv=31, atkIv=31, defIv=31, speedIv=31, spAtkIv=31, spDefIv=31, item=VAR_0x8000;
-        givemon SPECIES_BULBASAUR, 100, gender=MON_FEMALE, hpIv=31, atkIv=31, defIv=31, speedIv=31, spAtkIv=31, spDefIv=31, item=VAR_0x8001;
+        givemon SPECIES_BULBASAUR, 100, gender=MON_MALE, hpIv=30, atkIv=30, defIv=30, speedIv=30, spAtkIv=30, spDefIv=30, item=VAR_0x8000;
+        givemon SPECIES_BULBASAUR, 100, gender=MON_FEMALE, hpIv=30, atkIv=30, defIv=30, speedIv=30, spAtkIv=30, spDefIv=30, item=VAR_0x8001;
     );
 
     gSpecialVar_0x8004 = 0;
@@ -953,7 +953,7 @@ TEST("InheritIVs does not pass more stats when a power item is equipped")
     u32 passedIvCount = 0;
     for (j = 0; j < NUM_STATS; j++)
     {
-        if (GetMonData(&egg, MON_DATA_HP_IV + j) == 31)
+        if (GetMonData(&egg, MON_DATA_HP_IV + j) == MAX_PER_STAT_IVS)
             passedIvCount++;
     }
 
@@ -991,7 +991,7 @@ TEST("InheritIVs will always pass the preferred stat from the parent holding the
         givemon SPECIES_BULBASAUR, 100, gender=MON_FEMALE, hpIv=1, atkIv=1, defIv=1, speedIv=1, spAtkIv=1, spDefIv=1;
     );
 
-    u32 value = 31;
+    u32 value = MAX_PER_STAT_IVS;
     SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HP_IV + powerStat, &value);
     gSpecialVar_0x8004 = 0;
     StoreSelectedPokemonInDaycare();
@@ -1003,7 +1003,7 @@ TEST("InheritIVs will always pass the preferred stat from the parent holding the
     {
         value = GetMonData(&egg, MON_DATA_HP_IV + j);
         if (j == powerStat)
-            EXPECT_EQ(value, 31);
+            EXPECT_EQ(value, MAX_PER_STAT_IVS);
         else if (value == 1)
             passedValues++;
         else
@@ -1041,7 +1041,7 @@ TEST("InheritIVs pick one parent at random to pass its power stat if two power i
         givemon SPECIES_BULBASAUR, 100, gender=MON_FEMALE, hpIv=0, atkIv=0, defIv=0, speedIv=0, spAtkIv=0, spDefIv=0, item=VAR_0x8001;
     );
 
-    u32 value = 31;
+    u32 value = MAX_PER_STAT_IVS;
     SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HP_IV + powerStat0, &value);
     value = 30;
     SetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_HP_IV + powerStat1, &value);
@@ -1051,7 +1051,7 @@ TEST("InheritIVs pick one parent at random to pass its power stat if two power i
 
     InheritIVs(&egg, &gSaveBlock1Ptr->daycare);
     if (parent == 0)
-        EXPECT_EQ(GetMonData(&egg, MON_DATA_HP_IV + powerStat0), 31);
+        EXPECT_EQ(GetMonData(&egg, MON_DATA_HP_IV + powerStat0), MAX_PER_STAT_IVS);
     else
         EXPECT_EQ(GetMonData(&egg, MON_DATA_HP_IV + powerStat1), 30);
 }

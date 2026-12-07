@@ -907,6 +907,12 @@ bool32 ComputePlayerShinyOdds(u32 personality, u32 value)
     return GET_SHINY_VALUE(value, personality) < SHINY_ODDS;
 }
 
+// Hack: IVs max out at MAX_PER_STAT_IVS (30) even though the fields can hold 31.
+static inline u32 ClampIV(u32 iv)
+{
+    return iv > MAX_PER_STAT_IVS ? MAX_PER_STAT_IVS : iv;
+}
+
 void SetBoxMonIVs(struct BoxPokemon *mon, u8 fixedIV)
 {
     u32 i, value;
@@ -918,26 +924,14 @@ void SetBoxMonIVs(struct BoxPokemon *mon, u8 fixedIV)
         return;
     }
 
-    u32 iv;
-    u32 ivRandom = Random32();
     enum Species species = GetBoxMonData(mon, MON_DATA_SPECIES);
-    value = (u16)ivRandom;
 
-    iv = value & MAX_IV_MASK;
-    SetBoxMonData(mon, MON_DATA_HP_IV, &iv);
-    iv = (value & (MAX_IV_MASK << 5)) >> 5;
-    SetBoxMonData(mon, MON_DATA_ATK_IV, &iv);
-    iv = (value & (MAX_IV_MASK << 10)) >> 10;
-    SetBoxMonData(mon, MON_DATA_DEF_IV, &iv);
-
-    value = (u16)(ivRandom >> 16);
-
-    iv = value & MAX_IV_MASK;
-    SetBoxMonData(mon, MON_DATA_SPEED_IV, &iv);
-    iv = (value & (MAX_IV_MASK << 5)) >> 5;
-    SetBoxMonData(mon, MON_DATA_SPATK_IV, &iv);
-    iv = (value & (MAX_IV_MASK << 10)) >> 10;
-    SetBoxMonData(mon, MON_DATA_SPDEF_IV, &iv);
+    // Hack: each IV is rolled evenly from 0 to MAX_PER_STAT_IVS (30).
+    for (i = 0; i < NUM_STATS; i++)
+    {
+        value = Random() % (MAX_PER_STAT_IVS + 1);
+        SetBoxMonData(mon, MON_DATA_HP_IV + i, &value);
+    }
 
     SetBoxMonPerfectIVs(mon, gSpeciesInfo[species].perfectIVCount);
 }
@@ -2258,22 +2252,22 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
             retVal = GetSubstruct3(boxMon)->otGender;
             break;
         case MON_DATA_HP_IV:
-            retVal = GetSubstruct3(boxMon)->hpIV;
+            retVal = ClampIV(GetSubstruct3(boxMon)->hpIV);
             break;
         case MON_DATA_ATK_IV:
-            retVal = GetSubstruct3(boxMon)->attackIV;
+            retVal = ClampIV(GetSubstruct3(boxMon)->attackIV);
             break;
         case MON_DATA_DEF_IV:
-            retVal = GetSubstruct3(boxMon)->defenseIV;
+            retVal = ClampIV(GetSubstruct3(boxMon)->defenseIV);
             break;
         case MON_DATA_SPEED_IV:
-            retVal = GetSubstruct3(boxMon)->speedIV;
+            retVal = ClampIV(GetSubstruct3(boxMon)->speedIV);
             break;
         case MON_DATA_SPATK_IV:
-            retVal = GetSubstruct3(boxMon)->spAttackIV;
+            retVal = ClampIV(GetSubstruct3(boxMon)->spAttackIV);
             break;
         case MON_DATA_SPDEF_IV:
-            retVal = GetSubstruct3(boxMon)->spDefenseIV;
+            retVal = ClampIV(GetSubstruct3(boxMon)->spDefenseIV);
             break;
         case MON_DATA_IS_EGG:
             retVal = IsEggOrBadEgg(boxMon);
@@ -2343,12 +2337,12 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_IVS:
         {
             struct PokemonSubstruct3 *substruct3 = GetSubstruct3(boxMon);
-            retVal = substruct3->hpIV
-                    | (substruct3->attackIV << 5)
-                    | (substruct3->defenseIV << 10)
-                    | (substruct3->speedIV << 15)
-                    | (substruct3->spAttackIV << 20)
-                    | (substruct3->spDefenseIV << 25);
+            retVal = ClampIV(substruct3->hpIV)
+                    | (ClampIV(substruct3->attackIV) << 5)
+                    | (ClampIV(substruct3->defenseIV) << 10)
+                    | (ClampIV(substruct3->speedIV) << 15)
+                    | (ClampIV(substruct3->spAttackIV) << 20)
+                    | (ClampIV(substruct3->spDefenseIV) << 25);
             break;
         }
         case MON_DATA_KNOWN_MOVES:
@@ -2815,22 +2809,22 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             SET8(GetSubstruct3(boxMon)->otGender);
             break;
         case MON_DATA_HP_IV:
-            SET8(GetSubstruct3(boxMon)->hpIV);
+            GetSubstruct3(boxMon)->hpIV = ClampIV(*data);
             break;
         case MON_DATA_ATK_IV:
-            SET8(GetSubstruct3(boxMon)->attackIV);
+            GetSubstruct3(boxMon)->attackIV = ClampIV(*data);
             break;
         case MON_DATA_DEF_IV:
-            SET8(GetSubstruct3(boxMon)->defenseIV);
+            GetSubstruct3(boxMon)->defenseIV = ClampIV(*data);
             break;
         case MON_DATA_SPEED_IV:
-            SET8(GetSubstruct3(boxMon)->speedIV);
+            GetSubstruct3(boxMon)->speedIV = ClampIV(*data);
             break;
         case MON_DATA_SPATK_IV:
-            SET8(GetSubstruct3(boxMon)->spAttackIV);
+            GetSubstruct3(boxMon)->spAttackIV = ClampIV(*data);
             break;
         case MON_DATA_SPDEF_IV:
-            SET8(GetSubstruct3(boxMon)->spDefenseIV);
+            GetSubstruct3(boxMon)->spDefenseIV = ClampIV(*data);
             break;
         case MON_DATA_IS_EGG:
             SET8(GetSubstruct3(boxMon)->isEgg);
@@ -2898,12 +2892,12 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             u32 ivs;
             struct PokemonSubstruct3 *substruct3 = GetSubstruct3(boxMon);
             SET32(ivs);
-            substruct3->hpIV = ivs & MAX_IV_MASK;
-            substruct3->attackIV = (ivs >> 5) & MAX_IV_MASK;
-            substruct3->defenseIV = (ivs >> 10) & MAX_IV_MASK;
-            substruct3->speedIV = (ivs >> 15) & MAX_IV_MASK;
-            substruct3->spAttackIV = (ivs >> 20) & MAX_IV_MASK;
-            substruct3->spDefenseIV = (ivs >> 25) & MAX_IV_MASK;
+            substruct3->hpIV = ClampIV(ivs & MAX_IV_MASK);
+            substruct3->attackIV = ClampIV((ivs >> 5) & MAX_IV_MASK);
+            substruct3->defenseIV = ClampIV((ivs >> 10) & MAX_IV_MASK);
+            substruct3->speedIV = ClampIV((ivs >> 15) & MAX_IV_MASK);
+            substruct3->spAttackIV = ClampIV((ivs >> 20) & MAX_IV_MASK);
+            substruct3->spDefenseIV = ClampIV((ivs >> 25) & MAX_IV_MASK);
             break;
         }
         case MON_DATA_HYPER_TRAINED_HP:

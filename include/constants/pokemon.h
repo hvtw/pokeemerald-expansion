@@ -237,9 +237,12 @@ enum OtIdMethod
 #define MAX_SHEEN       255
 #define MAX_CONDITION   255
 
-#define MAX_PER_STAT_IVS 31
+// Hack: IVs go up to 30. The 5-bit fields can still hold 31, so values are clamped when read
+// and written (see GetBoxMonData/SetBoxMonData). USE_RANDOM_IVS stays 32 so a stray 31 is
+// treated as a fixed (then clamped) IV rather than "random".
+#define MAX_PER_STAT_IVS 30
 #define MAX_IV_MASK 31
-#define USE_RANDOM_IVS (MAX_PER_STAT_IVS + 1)
+#define USE_RANDOM_IVS 32
 // Hack: 300 per stat (only while holding the stat's Power item past EV_UNBRACED_CAP) and 1000 in total; see include/ev_rules.h.
 #define MAX_PER_STAT_EVS 300
 #define MAX_TOTAL_EVS 1000

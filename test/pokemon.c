@@ -195,7 +195,7 @@ TEST("canhypertrain/hypertrain affect MON_DATA_HYPER_TRAINED_* and recalculate s
         canhypertrain STAT_ATK, 0;
     );
     EXPECT(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HYPER_TRAINED_ATK));
-    EXPECT_EQ(atk + 31, GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ATK));
+    EXPECT_EQ(atk + MAX_PER_STAT_IVS, GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ATK));
     EXPECT(!VarGet(VAR_RESULT));
 }
 
@@ -722,7 +722,7 @@ TEST("BoxPokemon encryption works")
     EXPECT_EQ(GetMonData(&mon, MON_DATA_FRIENDSHIP), 123);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_POKERUS), 2);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_POKEBALL), BALL_FRIEND);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_HP_IV), 31);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_HP_IV), MAX_PER_STAT_IVS); // Hack: a stored 31 reads as the 30 maximum.
     EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_IV), 30);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_DEF_IV), 29);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_SPEED_IV), 28);
