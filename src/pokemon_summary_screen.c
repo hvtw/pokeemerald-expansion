@@ -294,6 +294,7 @@ static void PrintContestMoveDescription(u8);
 static void PrintMoveDetails(enum Move move);
 static void PrintNewMoveDetailsOrCancelText(void);
 static void PrintMPBar(void);
+static void ClearMPBarRow(void);
 static void AddAndFillMoveNamesWindow(void);
 static void SwapMovesNamesPP(u8, u8);
 static void PrintHMMovesCantBeForgotten(void);
@@ -2458,6 +2459,8 @@ static void CloseMoveSelectMode(u8 taskId)
     TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], 3, TRUE);
     TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], 1, TRUE);
     AddAndFillMoveNamesWindow(); // This function seems to have no effect.
+    if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+        PrintMPBar(); // MP system: the MP bar comes back once move selection closes.
     if (sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
     {
         ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
@@ -4326,51 +4329,106 @@ static void PrintMoveDetails(enum Move move)
     ScheduleBgCopyTilemapToVram(0);
 }
 
-// MP system: shows the Pokémon's current/max MP and an MP bar under its moves
-// (the row a new move uses while learning one, so it's hidden then).
-#define MP_BAR_WIDTH 44
+// MP system: under the move list, shows "MP", an MP bar drawn with the EXP bar's tiles
+// (in the moves page's colours) and the Pokémon's current/max MP. The row is used by
+// the new move / CANCEL while choosing moves, so it's hidden then.
+#define MP_BAR_ROW          13
+#define MP_BAR_FIRST_COL    17 // Left end cap; fill tiles follow, then the right end cap.
+#define MP_BAR_FILL_TILES   5
+#define MP_BAR_TILE_END_CAP 0x6B
+#define MP_BAR_TILE_FILL    0x62 // + 0..8 filled pixels.
+#define MP_BAR_PALETTE      (3 << 12)
+#define MP_TEXT_Y           67
+
+static void DrawMPBarTiles(u32 mp, u32 maxMP, bool32 show)
+{
+    u16 *dst = &sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][1][MP_BAR_ROW * 32 + MP_BAR_FIRST_COL];
+    u16 blank = dst[-1];
+    s32 ticks = 0;
+    u32 i;
+
+    if (show && maxMP != 0)
+    {
+        ticks = (mp * MP_BAR_FILL_TILES * 8) / maxMP;
+        if (ticks == 0 && mp != 0)
+            ticks = 1;
+    }
+
+    for (i = 0; i < MP_BAR_FILL_TILES + 2; i++)
+    {
+        if (!show)
+        {
+            dst[i] = blank;
+        }
+        else if (i == 0)
+        {
+            dst[i] = MP_BAR_PALETTE | 0x400 | MP_BAR_TILE_END_CAP; // Flipped right cap.
+        }
+        else if (i == MP_BAR_FILL_TILES + 1)
+        {
+            dst[i] = MP_BAR_PALETTE | MP_BAR_TILE_END_CAP;
+        }
+        else
+        {
+            dst[i] = MP_BAR_PALETTE | (MP_BAR_TILE_FILL + min(ticks, 8));
+            ticks = max(ticks - 8, 0);
+        }
+    }
+    ScheduleBgCopyTilemapToVram(1);
+    ScheduleBgCopyTilemapToVram(2);
+}
+
+static void ClearMPBarRow(void)
+{
+    u8 namesWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
+    u8 costWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
+
+    FillWindowPixelRect(namesWindowId, PIXEL_FILL(0), 0, 64, WindowWidthPx(namesWindowId), 16);
+    FillWindowPixelRect(costWindowId, PIXEL_FILL(0), 0, 64, WindowWidthPx(costWindowId), 16);
+}
+
 static void PrintMPBar(void)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
-    u8 textWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
-    u8 barWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
-    u32 mp, maxMP, filled;
+    u8 namesWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
+    u8 costWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
+    u32 mp, maxMP;
+    s32 x;
 
-    if (sMonSummaryScreen->summary.isEgg)
-        return;
+    ClearMPBarRow();
+    if (!sMonSummaryScreen->summary.isEgg)
+    {
+        mp = GetMonData(mon, MON_DATA_MP);
+        maxMP = GetMonMaxMP(mon);
+        if (mp > maxMP)
+            mp = maxMP;
 
-    mp = GetMonData(mon, MON_DATA_MP);
-    maxMP = GetMonMaxMP(mon);
-    if (mp > maxMP)
-        mp = maxMP;
+        // White text, like the page's headers, since it sits on the page background.
+        PrintTextOnWindow(namesWindowId, COMPOUND_STRING("MP"), 0, MP_TEXT_Y, 0, 1);
+        DrawMPBarTiles(mp, maxMP, TRUE);
 
-    FillWindowPixelRect(textWindowId, PIXEL_FILL(0), 0, 64, WindowWidthPx(textWindowId), 16);
-    FillWindowPixelRect(barWindowId, PIXEL_FILL(0), 0, 64, WindowWidthPx(barWindowId), 16);
-
-    ConvertIntToDecimalStringN(gStringVar1, mp, STR_CONV_MODE_LEFT_ALIGN, 4);
-    ConvertIntToDecimalStringN(gStringVar2, maxMP, STR_CONV_MODE_LEFT_ALIGN, 4);
-    StringCopy(gStringVar4, COMPOUND_STRING("MP "));
-    StringAppend(gStringVar4, gStringVar1);
-    StringAppend(gStringVar4, gText_Slash);
-    StringAppend(gStringVar4, gStringVar2);
-    PrintTextOnWindowToFitPx(textWindowId, gStringVar4, 0, 65, 0, 0, WindowWidthPx(textWindowId));
-
-    // Bar: dark gray border, white when empty, blue for the MP the Pokémon has.
-    filled = maxMP != 0 ? (mp * (MP_BAR_WIDTH - 2)) / maxMP : 0;
-    if (filled == 0 && mp != 0)
-        filled = 1;
-    FillWindowPixelRect(barWindowId, PIXEL_FILL(4), 2, 69, MP_BAR_WIDTH, 6);
-    FillWindowPixelRect(barWindowId, PIXEL_FILL(3), 3, 70, MP_BAR_WIDTH - 2, 4);
-    if (filled != 0)
-        FillWindowPixelRect(barWindowId, PIXEL_FILL(12), 3, 70, filled, 4);
-    CopyWindowToVram(textWindowId, COPYWIN_GFX);
-    CopyWindowToVram(barWindowId, COPYWIN_GFX);
+        ConvertIntToDecimalStringN(gStringVar1, mp, STR_CONV_MODE_LEFT_ALIGN, 4);
+        ConvertIntToDecimalStringN(gStringVar2, maxMP, STR_CONV_MODE_LEFT_ALIGN, 4);
+        StringCopy(gStringVar4, gStringVar1);
+        StringAppend(gStringVar4, gText_Slash);
+        StringAppend(gStringVar4, gStringVar2);
+        x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 46);
+        PrintTextOnWindowToFitPx(costWindowId, gStringVar4, max(x, 0), MP_TEXT_Y, 0, 1, 46);
+    }
+    else
+    {
+        DrawMPBarTiles(0, 0, FALSE);
+    }
+    CopyWindowToVram(namesWindowId, COPYWIN_GFX);
+    CopyWindowToVram(costWindowId, COPYWIN_GFX);
 }
 
 static void PrintNewMoveDetailsOrCancelText(void)
 {
     u8 windowId1 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
     u8 windowId2 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
+
+    ClearMPBarRow(); // MP system: this row shows the MP text outside move selection (the move box covers the bar).
 
     if (sMonSummaryScreen->newMove == MOVE_NONE)
     {
