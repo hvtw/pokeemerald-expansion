@@ -1019,7 +1019,7 @@ void CreateBoxMon(struct BoxPokemon *boxMon, enum Species species, u8 level, u32
     if (GetSpeciesAbility(species, 1))
         SetBoxMonData(boxMon, MON_DATA_ABILITY_NUM, &value);
 
-    value = GetMaxMP(level, 0);
+    value = GetMaxMP(species, level, 0);
     SetBoxMonData(boxMon, MON_DATA_MP, &value);
 }
 
@@ -2169,7 +2169,7 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
             retVal = CalculatePPWithBonus(GetSubstruct1(boxMon)->move4, GetSubstruct0(boxMon)->ppBonuses, 3);
             break;
         case MON_DATA_MP:
-            retVal = GetSubstruct1(boxMon)->mp;
+            retVal = GetSubstruct1(boxMon)->mp | (GetSubstruct1(boxMon)->mpHighBit << 11);
             break;
         case MON_DATA_MP_UPS:
             retVal = GetSubstruct1(boxMon)->mpUps;
@@ -2705,8 +2705,15 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         case MON_DATA_PP4:
             break;
         case MON_DATA_MP:
-            SET16(GetSubstruct1(boxMon)->mp);
+        {
+            // MP system: current MP is 12 bits split over mp (low 11) and mpHighBit.
+            u32 mp = data[0] | (data[1] << 8);
+            if (mp > MP_MAX_STORED)
+                mp = MP_MAX_STORED;
+            GetSubstruct1(boxMon)->mp = mp & 0x7FF;
+            GetSubstruct1(boxMon)->mpHighBit = mp >> 11;
             break;
+        }
         case MON_DATA_MP_UPS:
             SET8(GetSubstruct1(boxMon)->mpUps);
             break;

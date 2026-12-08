@@ -1,15 +1,35 @@
 #include "global.h"
+#include "event_data.h"
 #include "mp.h"
 #include "test/battle.h"
 
 // MP system: Pokémon have one MP pool instead of per-move PP (see include/mp.h).
 
-TEST("MP: Max MP is level x 10, plus 10% per MP Up")
+TEST("MP: Max MP is level x 20 fully evolved, x 15 with one evolution left, x 10 with two left")
 {
-    EXPECT_EQ(GetMaxMP(5, 0), 50);
-    EXPECT_EQ(GetMaxMP(100, 0), 1000);
-    EXPECT_EQ(GetMaxMP(100, 1), 1100);
-    EXPECT_EQ(GetMaxMP(100, MAX_MP_UPS), 1500);
+    EXPECT_EQ(GetMaxMP(SPECIES_BULBASAUR, 10, 0), 100);
+    EXPECT_EQ(GetMaxMP(SPECIES_IVYSAUR, 10, 0), 150);
+    EXPECT_EQ(GetMaxMP(SPECIES_VENUSAUR, 10, 0), 200);
+    EXPECT_EQ(GetMaxMP(SPECIES_EKANS, 10, 0), 150);
+    EXPECT_EQ(GetMaxMP(SPECIES_ARBOK, 10, 0), 200);
+    EXPECT_EQ(GetMaxMP(SPECIES_TAUROS, 10, 0), 200); // Never evolves.
+    EXPECT_EQ(GetMaxMP(SPECIES_PICHU, 10, 0), 100);
+}
+
+TEST("MP: MP Ups raise max MP by 10% of the base each, up to 50%")
+{
+    EXPECT_EQ(GetMaxMP(SPECIES_VENUSAUR, 100, 0), 2000);
+    EXPECT_EQ(GetMaxMP(SPECIES_VENUSAUR, 100, 1), 2200);
+    EXPECT_EQ(GetMaxMP(SPECIES_VENUSAUR, 100, MAX_MP_UPS), 3000);
+}
+
+TEST("MP: A Pokémon can store more than 2047 MP")
+{
+    struct Pokemon mon;
+    u32 mp = 3000;
+    CreateMon(&mon, SPECIES_VENUSAUR, 100, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(&mon, MON_DATA_MP, &mp);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 3000);
 }
 
 TEST("MP: Gen I-III moves cost what the Pokémon Tracker sets")
@@ -79,7 +99,7 @@ TEST("MP: Ether restores 25% of max MP and Max Ether restores all of it")
     for (u32 j = 0; j < ARRAY_COUNT(items); j++)
     {
         u32 mp = 100;
-        CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+        CreateMon(&mon, SPECIES_BULBASAUR, 50, 0, OTID_STRUCT_PLAYER_ID);
         ASSUME(GetMonMaxMP(&mon) == 500);
         SetMonData(&mon, MON_DATA_MP, &mp);
         EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, items[j], 0, 0), FALSE); // FALSE = the item was used.
@@ -94,7 +114,7 @@ TEST("MP: Ether doesn't restore more than max MP")
 {
     struct Pokemon mon;
     u32 mp = 490;
-    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&mon, SPECIES_BULBASAUR, 50, 0, OTID_STRUCT_PLAYER_ID);
     SetMonData(&mon, MON_DATA_MP, &mp);
     EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_ETHER, 0, 0), FALSE);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 500);
@@ -104,7 +124,7 @@ TEST("MP: MP Up raises max MP by 10% up to 5 times, and current MP with it")
 {
     struct Pokemon mon;
     u32 mp = 200;
-    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&mon, SPECIES_BULBASAUR, 50, 0, OTID_STRUCT_PLAYER_ID);
     SetMonData(&mon, MON_DATA_MP, &mp);
     EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_ELIXIR, 0, 0), FALSE);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MP_UPS), 1);
@@ -121,7 +141,7 @@ TEST("MP: MP Max raises max MP by the full 50% at once")
 {
     struct Pokemon mon;
     u32 mpUps = 2;
-    CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&mon, SPECIES_BULBASAUR, 50, 0, OTID_STRUCT_PLAYER_ID);
     SetMonData(&mon, MON_DATA_MP_UPS, &mpUps);
     EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_MAX_ELIXIR, 0, 0), FALSE);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MP_UPS), MAX_MP_UPS);
@@ -172,7 +192,7 @@ SINGLE_BATTLE_TEST("MP: Ether can be used in battle and restores MP")
     } SCENE {
         MESSAGE("Wobbuffet's MP was restored!");
     } THEN {
-        EXPECT_EQ(player->mp, 225);
+        EXPECT_EQ(player->mp, 100 + 250); // 25% of 1000 (level 50, fully evolved).
     }
 }
 
@@ -257,7 +277,7 @@ TEST("MP: Restoring PP refills MP")
     CreateMon(&mon, SPECIES_WOBBUFFET, 20, 0, OTID_STRUCT_PLAYER_ID);
     SetMonData(&mon, MON_DATA_MP, &mp);
     MonRestorePP(&mon);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 200);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 400); // Level 20, fully evolved.
 }
 
 TEST("MP: New Pokémon start with full MP")
@@ -265,7 +285,7 @@ TEST("MP: New Pokémon start with full MP")
     struct Pokemon mon;
 
     CreateMon(&mon, SPECIES_WOBBUFFET, 37, 0, OTID_STRUCT_PLAYER_ID);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 370);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 740); // Level 37, fully evolved.
 }
 
 SINGLE_BATTLE_TEST("MP: Moves that share a type with the user cost half MP, rounded down")
@@ -298,4 +318,20 @@ TEST("MP: GetMonMoveMPCost includes the STAB discount")
 {
     EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, 0), 40);
     EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, 0), 80);
+}
+
+TEST("MP: Evolving raises max MP and current MP by the same amount")
+{
+    struct Pokemon mon;
+    u32 mp = 50, oldMaxMP;
+    enum Species species = SPECIES_IVYSAUR;
+    CreateMon(&mon, SPECIES_BULBASAUR, 20, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(&mon, MON_DATA_MP, &mp);
+    oldMaxMP = GetMonMaxMP(&mon);
+    EXPECT_EQ(oldMaxMP, 200);
+    SetMonData(&mon, MON_DATA_SPECIES, &species);
+    CalculateMonStats(&mon);
+    RaiseMPAfterEvolution(&mon, oldMaxMP);
+    EXPECT_EQ(GetMonMaxMP(&mon), 300);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 150);
 }

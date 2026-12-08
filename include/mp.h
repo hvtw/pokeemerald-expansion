@@ -4,7 +4,10 @@
 // MP system: Pokémon have a single MP pool instead of per-move PP.
 // Every move costs MP to use; see src/mp.c for how costs are worked out.
 
-#define MP_PER_LEVEL                 10 // Base max MP = level * MP_PER_LEVEL.
+#define MP_PER_LEVEL_FINAL           20 // Base max MP = level * this for fully evolved and single-stage Pokémon,
+#define MP_PER_LEVEL_ONE_EVO_LEFT    15 // this for Pokémon with one evolution left,
+#define MP_PER_LEVEL_TWO_EVOS_LEFT   10 // and this for Pokémon with two evolutions left.
+#define MP_MAX_STORED              4095 // The most current MP a Pokémon can store (12 bits).
 #define MAX_MP_UPS                    5 // MP Up can be used this many times per Pokémon.
 #define MP_UP_PERCENT                10 // Each MP Up raises max MP by this % of the base max MP.
 #define MAX_PP_DOWNS                  5 // PP Down (the old PP Up) can be used this many times per move.
@@ -15,9 +18,11 @@
 #define MP_STEP_REGEN                 1 // MP each party Pokémon regains each time.
 #define MP_STEP_REGEN_LEAD            2 // MP the lead Pokémon regains instead.
 #define STAB_MP_COST_PERCENT        50 // Moves that share a type with the user cost this % of their MP (rounded down).
-#define TEST_DEFAULT_MP            2047 // Tests: MP given to Pokémon whose MP isn't set with MP(n). The most MP can store.
+#define TEST_DEFAULT_MP   MP_MAX_STORED // Tests: MP given to Pokémon whose MP isn't set with MP(n). The most MP can store.
 
-u32 GetMaxMP(u32 level, u32 mpUps);
+u32 GetSpeciesEvolutionsLeft(enum Species species);
+u32 GetMaxMP(enum Species species, u32 level, u32 mpUps);
+void RaiseMPAfterEvolution(struct Pokemon *mon, u32 oldMaxMP);
 u32 GetMonMaxMP(struct Pokemon *mon);
 u32 GetBoxMonMaxMP(struct BoxPokemon *boxMon);
 void BoxMonRestoreMP(struct BoxPokemon *boxMon);

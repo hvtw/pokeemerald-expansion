@@ -13,15 +13,56 @@
 // MP system.
 //
 // Instead of each move having its own PP, every Pokémon has one MP pool.
-// Max MP is level * MP_PER_LEVEL, raised by MP_UP_PERCENT per MP Up used.
+// Max MP is level * 20 for fully evolved and single-stage Pokémon, level * 15 with one
+// evolution left and level * 10 with two left, raised by MP_UP_PERCENT per MP Up used.
 // Moves cost MP: moves that used to have lots of PP are cheap and moves that
 // had little PP are expensive, so the cost is worked out from the move's
 // original PP value. Very powerful moves have hand-set costs below.
 
-u32 GetMaxMP(u32 level, u32 mpUps)
+// How many more times the species can evolve (0 = fully evolved or never evolves), along its
+// longest evolution path. Evolutions into disabled species don't count, nor does Shedinja.
+static u32 GetEvolutionsLeft(enum Species species, u32 depth)
 {
-    u32 baseMaxMP = level * MP_PER_LEVEL;
+    const struct Evolution *evolutions = GetSpeciesEvolutions(species);
+    u32 best = 0;
 
+    if (evolutions == NULL || depth >= 3) // Depth guards against evolution loops in the data.
+        return 0;
+    for (u32 i = 0; evolutions[i].method != EVOLUTIONS_END; i++)
+    {
+        u32 left;
+        if (evolutions[i].method == EVO_NONE || evolutions[i].method == EVO_SPLIT_FROM_EVO)
+            continue;
+        if (evolutions[i].targetSpecies == species || !IsSpeciesEnabled(evolutions[i].targetSpecies))
+            continue;
+        left = 1 + GetEvolutionsLeft(evolutions[i].targetSpecies, depth + 1);
+        if (left > best)
+            best = left;
+    }
+    return best;
+}
+
+u32 GetSpeciesEvolutionsLeft(enum Species species)
+{
+    return GetEvolutionsLeft(species, 0);
+}
+
+u32 GetMaxMP(enum Species species, u32 level, u32 mpUps)
+{
+    u32 baseMaxMP;
+
+    switch (GetSpeciesEvolutionsLeft(species))
+    {
+    case 0:
+        baseMaxMP = level * MP_PER_LEVEL_FINAL;
+        break;
+    case 1:
+        baseMaxMP = level * MP_PER_LEVEL_ONE_EVO_LEFT;
+        break;
+    default:
+        baseMaxMP = level * MP_PER_LEVEL_TWO_EVOS_LEFT;
+        break;
+    }
     if (mpUps > MAX_MP_UPS)
         mpUps = MAX_MP_UPS;
     return baseMaxMP + (baseMaxMP * MP_UP_PERCENT * mpUps) / 100;
@@ -29,12 +70,25 @@ u32 GetMaxMP(u32 level, u32 mpUps)
 
 u32 GetMonMaxMP(struct Pokemon *mon)
 {
-    return GetMaxMP(GetMonData(mon, MON_DATA_LEVEL), GetMonData(mon, MON_DATA_MP_UPS));
+    return GetMaxMP(GetMonData(mon, MON_DATA_SPECIES), GetMonData(mon, MON_DATA_LEVEL), GetMonData(mon, MON_DATA_MP_UPS));
 }
 
 u32 GetBoxMonMaxMP(struct BoxPokemon *boxMon)
 {
-    return GetMaxMP(GetLevelFromBoxMonExp(boxMon), GetBoxMonData(boxMon, MON_DATA_MP_UPS));
+    return GetMaxMP(GetBoxMonData(boxMon, MON_DATA_SPECIES), GetLevelFromBoxMonExp(boxMon), GetBoxMonData(boxMon, MON_DATA_MP_UPS));
+}
+
+// Evolving raises max MP; like HP, current MP goes up by the same amount.
+void RaiseMPAfterEvolution(struct Pokemon *mon, u32 oldMaxMP)
+{
+    u32 maxMP = GetMonMaxMP(mon);
+    u32 mp = GetMonData(mon, MON_DATA_MP);
+
+    if (maxMP > oldMaxMP)
+        mp += maxMP - oldMaxMP;
+    if (mp > maxMP)
+        mp = maxMP;
+    SetMonData(mon, MON_DATA_MP, &mp);
 }
 
 void BoxMonRestoreMP(struct BoxPokemon *boxMon)

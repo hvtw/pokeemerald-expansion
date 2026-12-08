@@ -168,11 +168,12 @@ struct PokemonSubstruct1
     u16 hyperTrainedHP:1;
     u16 hyperTrainedAttack:1;
     // MP system: these bits used to hold the PP of each move slot.
-    u32 mp:11;     // Current MP, 2047 max (see include/mp.h).
+    u32 mp:11;     // Current MP, low 11 bits (the 12th is mpHighBit; 4095 max, see include/mp.h).
     u32 mpUps:3;   // MP Ups used (0 to MAX_MP_UPS).
     u32 evHighBits:6; // Hack: 9th bit of each stat's EVs, bit N = stat N (see include/ev_rules.h).
     u32 ppDownsHigh:4; // MP system: bit N = move slot N has 4+ PP Downs (see include/mp.h).
-    u32 unused_08:4;
+    u32 mpHighBit:1; // MP system: 12th bit of current MP.
+    u32 unused_08:3;
     u32 hyperTrainedDefense:1;
     u32 hyperTrainedSpeed:1;
     u32 hyperTrainedSpAttack:1;
