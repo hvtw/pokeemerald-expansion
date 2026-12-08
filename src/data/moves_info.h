@@ -363,7 +363,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .criticalHitStage = 2,
         .pp = 10,
         .mpCost = 20,
-        .target = TARGET_SELECTED,
+        .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .sleepTalkBanned = TRUE,
@@ -1053,7 +1053,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 100,
         .pp = 30,
         .mpCost = 20,
-        .target = TARGET_SELECTED,
+        .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_STATUS,
         .zMove = { .effect = Z_EFFECT_ATK_UP_1 },
@@ -1161,7 +1161,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 100,
         .pp = 30,
         .mpCost = 20,
-        .target = TARGET_SELECTED,
+        .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_STATUS,
         .additionalEffects = ADDITIONAL_EFFECTS({
@@ -1594,7 +1594,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = B_UPDATED_MOVE_DATA >= GEN_2 ? 70 : 90,
         .pp = 5,
         .mpCost = 100,
-        .target = TARGET_SELECTED,
+        .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .windMove = TRUE,
@@ -2025,7 +2025,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .criticalHitStage = 2,
         .pp = 25,
         .mpCost = 25,
-        .target = TARGET_SELECTED,
+        .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .slicingMove = TRUE,
@@ -3269,7 +3269,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 100,
         .pp = 5,
         .mpCost = 200,
-        .target = TARGET_SELECTED,
+        .target = TARGET_FOES_AND_ALLY,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .explosion = TRUE,
@@ -4168,7 +4168,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 100,
         .pp = 5,
         .mpCost = 200,
-        .target = TARGET_SELECTED,
+        .target = TARGET_FOES_AND_ALLY,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .ignoresTargetDefenseEvasionStages = TRUE,
@@ -5267,7 +5267,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 50,
         .pp = 5,
         .mpCost = 120,
-        .target = TARGET_BOTH,
+        .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .ballisticMove = TRUE,
@@ -7814,7 +7814,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 100,
         .pp = 5,
         .mpCost = 120,
-        .target = TARGET_SELECTED,
+        .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_USER_MORE_EASILY_STARTLED : CONTEST_EFFECT_BETTER_WHEN_LATER,
@@ -8912,7 +8912,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 100,
         .pp = 5,
         .mpCost = 120,
-        .target = TARGET_SELECTED,
+        .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_USER_MORE_EASILY_STARTLED : CONTEST_EFFECT_BETTER_WHEN_LATER,
@@ -13893,7 +13893,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 50,
         .pp = 5,
         .mpCost = 120,
-        .target = TARGET_BOTH,
+        .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .additionalEffects = ADDITIONAL_EFFECTS({
@@ -22667,7 +22667,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .accuracy = 70,
         .pp = 5,
         .mpCost = 100,
-        .target = TARGET_SELECTED,
+        .target = TARGET_BOTH,
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .additionalEffects = ADDITIONAL_EFFECTS({
@@ -22675,294 +22675,6 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .chance = 10,
         }),
         .battleAnimScript = gBattleAnimMove_FireBlast,
-    },
-
-    [MOVE_HIDDEN_POWER_BUG] =
-    {
-        .name = COMPOUND_STRING("H.Power Bug"),
-        .description = COMPOUND_STRING(
-            "A Bug-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_BUG,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_DARK] =
-    {
-        .name = COMPOUND_STRING("H.Power Dark"),
-        .description = COMPOUND_STRING(
-            "A Dark-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_DARK,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_DRAGON] =
-    {
-        .name = COMPOUND_STRING("H.Power Dragon"),
-        .description = COMPOUND_STRING(
-            "A Dragon-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_DRAGON,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_ELECTRIC] =
-    {
-        .name = COMPOUND_STRING("H.Power Electric"),
-        .description = COMPOUND_STRING(
-            "A Electric-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_ELECTRIC,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_SPECIAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_FIGHTING] =
-    {
-        .name = COMPOUND_STRING("H.Power Fighting"),
-        .description = COMPOUND_STRING(
-            "A Fighting-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_FIGHTING,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_FIRE] =
-    {
-        .name = COMPOUND_STRING("H.Power Fire"),
-        .description = COMPOUND_STRING(
-            "A Fire-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_FIRE,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_SPECIAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_FLYING] =
-    {
-        .name = COMPOUND_STRING("H.Power Flying"),
-        .description = COMPOUND_STRING(
-            "A Flying-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_FLYING,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_GHOST] =
-    {
-        .name = COMPOUND_STRING("H.Power Ghost"),
-        .description = COMPOUND_STRING(
-            "A Ghost-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_GHOST,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_SPECIAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_GRASS] =
-    {
-        .name = COMPOUND_STRING("H.Power Grass"),
-        .description = COMPOUND_STRING(
-            "A Grass-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_GRASS,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_SPECIAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_GROUND] =
-    {
-        .name = COMPOUND_STRING("H.Power Ground"),
-        .description = COMPOUND_STRING(
-            "A Ground-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_GROUND,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_ICE] =
-    {
-        .name = COMPOUND_STRING("H.Power Ice"),
-        .description = COMPOUND_STRING(
-            "A Ice-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_ICE,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_SPECIAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_POISON] =
-    {
-        .name = COMPOUND_STRING("H.Power Poison"),
-        .description = COMPOUND_STRING(
-            "A Poison-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_POISON,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_PSYCHIC] =
-    {
-        .name = COMPOUND_STRING("H.Power Psychic"),
-        .description = COMPOUND_STRING(
-            "A Psychic-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_PSYCHIC,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_SPECIAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_ROCK] =
-    {
-        .name = COMPOUND_STRING("H.Power Rock"),
-        .description = COMPOUND_STRING(
-            "A Rock-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_ROCK,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_STEEL] =
-    {
-        .name = COMPOUND_STRING("H.Power Steel"),
-        .description = COMPOUND_STRING(
-            "A Steel-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_STEEL,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_PHYSICAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
-    },
-
-    [MOVE_HIDDEN_POWER_WATER] =
-    {
-        .name = COMPOUND_STRING("H.Power Water"),
-        .description = COMPOUND_STRING(
-            "A Water-type version\n"
-            "of Hidden Power."),
-        .effect = EFFECT_HIT,
-        .power = 60,
-        .type = TYPE_WATER,
-        .accuracy = 100,
-        .pp = 10,
-        .mpCost = 30,
-        .target = TARGET_SELECTED,
-        .priority = 0,
-        .category = DAMAGE_CATEGORY_SPECIAL,
-        .battleAnimScript = gBattleAnimMove_HiddenPower,
     },
 
     // Z-Moves

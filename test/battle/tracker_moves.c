@@ -185,20 +185,6 @@ DOUBLE_BATTLE_TEST("Moves: Toxic Dust badly poisons both foes")
     }
 }
 
-SINGLE_BATTLE_TEST("Moves: Each typed Hidden Power has its own type")
-{
-    GIVEN {
-        ASSUME(GetMoveType(MOVE_HIDDEN_POWER_FIRE) == TYPE_FIRE);
-        PLAYER(SPECIES_WOBBUFFET);
-        OPPONENT(SPECIES_TREECKO);
-    } WHEN {
-        TURN { MOVE(player, MOVE_HIDDEN_POWER_FIRE); }
-    } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_HIDDEN_POWER_FIRE, player);
-        MESSAGE("It's super effective!");
-    }
-}
-
 SINGLE_BATTLE_TEST("Moves: Multi-hit moves hit 3 to 5 times")
 {
     u32 hits = 0;
@@ -338,7 +324,7 @@ SINGLE_BATTLE_TEST("Moves: Pay Day deals double damage when the user holds an Am
     }
 }
 
-DOUBLE_BATTLE_TEST("Moves: Blizzard hits only the chosen foe in double battles")
+DOUBLE_BATTLE_TEST("Moves: Zap Cannon hits only the chosen foe in double battles")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -346,15 +332,15 @@ DOUBLE_BATTLE_TEST("Moves: Blizzard hits only the chosen foe in double battles")
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WYNAUT);
     } WHEN {
-        TURN { MOVE(playerLeft, MOVE_BLIZZARD, target: opponentLeft, hit: TRUE); }
+        TURN { MOVE(playerLeft, MOVE_ZAP_CANNON, target: opponentLeft, hit: TRUE); }
     } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_BLIZZARD, playerLeft);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ZAP_CANNON, playerLeft);
         HP_BAR(opponentLeft);
         NOT HP_BAR(opponentRight);
     }
 }
 
-DOUBLE_BATTLE_TEST("Moves: Zap Cannon hits both foes in double battles")
+DOUBLE_BATTLE_TEST("Moves: Blizzard hits both foes in double battles")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -362,10 +348,28 @@ DOUBLE_BATTLE_TEST("Moves: Zap Cannon hits both foes in double battles")
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WYNAUT);
     } WHEN {
-        TURN { MOVE(playerLeft, MOVE_ZAP_CANNON, hit: TRUE); }
+        TURN { MOVE(playerLeft, MOVE_BLIZZARD, hit: TRUE); }
     } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_ZAP_CANNON, playerLeft);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BLIZZARD, playerLeft);
         HP_BAR(opponentLeft);
         HP_BAR(opponentRight);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Moves: Explosion hits every other Pokémon in double battles")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_ZIGZAGOON); // Not Wynaut: Telepathy would block the hit.
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_EXPLOSION); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EXPLOSION, playerLeft);
+    } THEN {
+        EXPECT_LT(opponentLeft->hp, opponentLeft->maxHP);
+        EXPECT_LT(opponentRight->hp, opponentRight->maxHP);
+        EXPECT_LT(playerRight->hp, playerRight->maxHP);
     }
 }
