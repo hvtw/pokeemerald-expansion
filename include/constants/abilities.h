@@ -376,6 +376,13 @@ enum __attribute__((packed)) Ability
     ABILITY_TRIPLE_THREAT,
     ABILITY_TWIN_BEAT,
     ABILITY_VENGEANCE,
+    // Hack: terrain abilities (src/terrain.c).
+    ABILITY_FIERY_SURGE,
+    ABILITY_SANDY_SURGE,
+    ABILITY_WATERY_SURGE,
+    ABILITY_ICY_SURGE,
+    ABILITY_FERRY,
+    ABILITY_CAMOUFLAGE,
     ABILITIES_COUNT,
 };
 

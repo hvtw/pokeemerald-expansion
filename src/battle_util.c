@@ -1,4 +1,5 @@
 #include "global.h"
+#include "terrain.h"
 #include "ability_slots.h"
 #include "battle.h"
 #include "tracker_moves.h"
@@ -303,7 +304,12 @@ enum BattleWeather GetBattleWeather(u32 weather)
     return currBattleWeather;
 }
 
+// Hack: terrains follow the Pokémon Tracker; Misty and Psychic Terrain have no effects (see src/terrain.c).
 const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT] = {
+    [B_TERRAIN_NONE] = {
+        .seedHoldEffect = TERRAIN_NO_SEED,
+    },
+
     [B_TERRAIN_GRASSY] = {
         .type = TYPE_GRASS,
         .secretPowerAnimation = gBattleAnimMove_NeedleArm,
@@ -314,6 +320,7 @@ const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT] = {
         .seedHoldEffect = HOLD_EFFECT_PARAM_GRASSY_TERRAIN,
         .startMessage = B_MSG_TERRAIN_SET_GRASSY,
         .endMessage = B_MSG_TERRAIN_END_GRASSY,
+        .boostTypes = { TYPE_GRASS, TYPE_NONE },
     },
 
     [B_TERRAIN_MISTY] = {
@@ -338,6 +345,7 @@ const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT] = {
         .seedHoldEffect = HOLD_EFFECT_PARAM_ELECTRIC_TERRAIN,
         .startMessage = B_MSG_TERRAIN_SET_ELECTRIC,
         .endMessage = B_MSG_TERRAIN_END_ELECTRIC,
+        .boostTypes = { TYPE_ELECTRIC, TYPE_NONE },
     },
 
     [B_TERRAIN_PSYCHIC] = {
@@ -350,6 +358,74 @@ const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT] = {
         .seedHoldEffect = HOLD_EFFECT_PARAM_PSYCHIC_TERRAIN,
         .startMessage = B_MSG_TERRAIN_SET_PSYCHIC,
         .endMessage = B_MSG_TERRAIN_END_PSYCHIC,
+    },
+
+    [B_TERRAIN_FIERY] = {
+        .type = TYPE_FIRE,
+        .secretPowerAnimation = gBattleAnimMove_Ember,
+        .secretPowerEffect = MOVE_EFFECT_BURN,
+        .naturePowerMove = MOVE_FLAMETHROWER,
+        .seedHoldEffect = TERRAIN_NO_SEED,
+        .startMessage = B_MSG_TERRAIN_SET_FIERY,
+        .endMessage = B_MSG_TERRAIN_END_FIERY,
+        .boostTypes = { TYPE_FIRE, TYPE_NONE },
+        .useEnvironmentBackground = TRUE,
+        .environmentBackground = BATTLE_ENVIRONMENT_CAVE,
+    },
+
+    [B_TERRAIN_SANDY] = {
+        .type = TYPE_GROUND,
+        .secretPowerAnimation = gBattleAnimMove_MudSlap,
+        .secretPowerEffect = SECRET_POWER_ACC_MINUS_1,
+        .naturePowerMove = MOVE_EARTHQUAKE,
+        .seedHoldEffect = TERRAIN_NO_SEED,
+        .startMessage = B_MSG_TERRAIN_SET_SANDY,
+        .endMessage = B_MSG_TERRAIN_END_SANDY,
+        .boostTypes = { TYPE_GROUND, TYPE_ROCK },
+        .halvesSpeed = TRUE,
+        .speedKeepTypes = { TYPE_GROUND, TYPE_ROCK },
+        .useEnvironmentBackground = TRUE,
+        .environmentBackground = BATTLE_ENVIRONMENT_SAND,
+    },
+
+    [B_TERRAIN_WATERY] = {
+        .type = TYPE_WATER,
+        .secretPowerAnimation = gBattleAnimMove_WaterPulse,
+        .secretPowerEffect = SECRET_POWER_ATK_MINUS_1,
+        .naturePowerMove = MOVE_HYDRO_PUMP,
+        .seedHoldEffect = TERRAIN_NO_SEED,
+        .startMessage = B_MSG_TERRAIN_SET_WATERY,
+        .endMessage = B_MSG_TERRAIN_END_WATERY,
+        .boostTypes = { TYPE_WATER, TYPE_NONE },
+        .halvesSpeed = TRUE,
+        .speedKeepTypes = { TYPE_WATER, TYPE_NONE },
+        .useEnvironmentBackground = TRUE,
+        .environmentBackground = BATTLE_ENVIRONMENT_WATER,
+    },
+
+    [B_TERRAIN_ICY] = {
+        .type = TYPE_ICE,
+        .secretPowerAnimation = gBattleAnimMove_IceShard,
+        .secretPowerEffect = MOVE_EFFECT_FREEZE_OR_FROSTBITE,
+        .naturePowerMove = MOVE_ICE_BEAM,
+        .seedHoldEffect = TERRAIN_NO_SEED,
+        .startMessage = B_MSG_TERRAIN_SET_ICY,
+        .endMessage = B_MSG_TERRAIN_END_ICY,
+        .boostTypes = { TYPE_ICE, TYPE_NONE },
+        .keepBattleBackground = TRUE,
+    },
+
+    [B_TERRAIN_UNDERWATER] = {
+        .type = TYPE_WATER,
+        .secretPowerAnimation = gBattleAnimMove_WaterPulse,
+        .secretPowerEffect = SECRET_POWER_DEF_MINUS_1,
+        .naturePowerMove = MOVE_HYDRO_PUMP,
+        .seedHoldEffect = TERRAIN_NO_SEED,
+        .startMessage = B_MSG_TERRAIN_SET_UNDERWATER,
+        .endMessage = B_MSG_TERRAIN_END_UNDERWATER,
+        .boostTypes = { TYPE_WATER, TYPE_NONE },
+        .permanent = TRUE,
+        .keepBattleBackground = TRUE,
     },
 };
 
@@ -1798,7 +1874,8 @@ void TryToRevertMimicryAndFlags(void)
     {
         gBattleMons[battler].volatiles.terrainAbilityDone = FALSE;
         ResetParadoxTerrainStat(battler);
-        if (IsAbilityAndRecord(battler, GetBattlerAbility(battler), ABILITY_MIMICRY))
+        if (IsAbilityAndRecord(battler, GetBattlerAbility(battler), ABILITY_MIMICRY)
+         || IsAbilityAndRecord(battler, GetBattlerAbility(battler), ABILITY_CAMOUFLAGE)) // Hack: terrains.
             RESTORE_BATTLER_TYPE(battler);
     }
 }
@@ -2121,7 +2198,7 @@ bool32 TryChangeBattleTerrain(enum BattlerId battler, enum BattleTerrain terrain
     if (terrain == B_TERRAIN_NONE || terrain == gFieldTimers.terrain)
         return FALSE;
 
-    if (gBattleStruct->isSkyBattle)
+    if (gBattleStruct->isSkyBattle || !CanTerrainBeChanged()) // Hack: terrains. Underwater Terrain can't change.
         return FALSE;
 
     if (gFieldTimers.terrain != terrain)
@@ -2138,6 +2215,7 @@ bool32 TryChangeBattleTerrain(enum BattlerId battler, enum BattleTerrain terrain
             gFieldTimers.terrainTimer = 8;
         else
             gFieldTimers.terrainTimer = 5;
+        gFieldTimers.terrainSurge = ABILITY_NONE; // Hack: terrains. A move or item ends a Surge's hold.
         gBattleScripting.battler = battler;
         return TRUE;
     }
@@ -3015,7 +3093,16 @@ bool32 TryFieldEffects(enum FieldEffectCases caseId)
         }
         break;
     case FIELD_EFFECT_OVERWORLD_TERRAIN:   // terrain starting from overworld weather
-        if (B_THUNDERSTORM_TERRAIN == TRUE
+        // Hack: terrains. Underwater battles and some caves always have a terrain.
+        if (GetMapTerrain() != B_TERRAIN_NONE && gFieldTimers.terrain != GetMapTerrain())
+        {
+            gFieldTimers.terrain = GetMapTerrain();
+            gFieldTimers.terrainTimer = 0;
+            gBattleCommunication[MULTISTRING_CHOOSER] = gBattleTerrainInfo[gFieldTimers.terrain].startMessage;
+            BattleScriptPushCursorAndCallback(BattleScript_OverworldTerrain);
+            effect = TRUE;
+        }
+        else if (B_THUNDERSTORM_TERRAIN == TRUE
          && gFieldTimers.terrain != B_TERRAIN_ELECTRIC
          && GetCurrentWeather() == WEATHER_RAIN_THUNDERSTORM)
         {
@@ -3454,13 +3541,28 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
             if (shouldAbilityTrigger && TryChangeWeatherWithAbility(battler, GetConfig(B_SNOW_WARNING) >= GEN_9 ? BATTLE_WEATHER_SNOW : BATTLE_WEATHER_HAIL, gLastUsedAbility))
                 effect++;
             break;
-        case ABILITY_ELECTRIC_SURGE:
+        case ABILITY_ELECTRIC_SURGE: // Hack: terrains. Surges last while the Pokémon is in battle (src/terrain.c).
+        case ABILITY_GRASSY_SURGE:
+        case ABILITY_FIERY_SURGE:
+        case ABILITY_SANDY_SURGE:
+        case ABILITY_WATERY_SURGE:
+        case ABILITY_ICY_SURGE:
             if (!shouldAbilityTrigger)
                 break;
-            if (TryChangeBattleTerrain(battler, B_TERRAIN_ELECTRIC))
+            switch (TryActivateTerrainSurge(battler, gLastUsedAbility))
             {
-                BattleScriptCall(BattleScript_ElectricSurgeActivates);
+            case SURGE_SET:
+                gBattlerAbility = battler;
+                BattleScriptCall(BattleScript_TerrainSurgeActivates);
                 effect++;
+                break;
+            case SURGE_CLASH:
+                gBattlerAbility = battler;
+                BattleScriptCall(BattleScript_TerrainSurgeClash);
+                effect++;
+                break;
+            default:
+                break;
             }
             break;
         case ABILITY_HADRON_ENGINE:
@@ -3474,15 +3576,6 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
             else if (TryChangeBattleTerrain(battler, B_TERRAIN_ELECTRIC))
             {
                 BattleScriptCall(BattleScript_HadronEngineActivates);
-                effect++;
-            }
-            break;
-        case ABILITY_GRASSY_SURGE:
-            if (!shouldAbilityTrigger)
-                break;
-            if (TryChangeBattleTerrain(battler, B_TERRAIN_GRASSY))
-            {
-                BattleScriptCall(BattleScript_GrassySurgeActivates);
                 effect++;
             }
             break;
@@ -3802,8 +3895,8 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                     effect++;
                 }
                 break;
-            case ABILITY_HYDRATION:
-                if (IsBattlerWeatherAffected(GetBattlerHoldEffect(battler), GetWeather(), B_WEATHER_RAIN)
+            case ABILITY_HYDRATION: // Hack: terrains. Also in Watery and Underwater Terrain (rain stands in for Heavy Rain for now).
+                if ((IsBattlerWeatherAffected(GetBattlerHoldEffect(battler), GetWeather(), B_WEATHER_RAIN) || IsWaterTerrainUp())
                  && gBattleMons[battler].status1 & STATUS1_ANY)
                 {
                     goto ABILITY_HEAL_MON_STATUS;
@@ -4978,12 +5071,22 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
         switch (gLastUsedAbility)
         {
         case ABILITY_MIMICRY:
+        case ABILITY_CAMOUFLAGE: // Hack: terrains. Camouflage changes the Pokémon's type with the terrain, like Mimicry.
             if (!gBattleMons[battler].volatiles.terrainAbilityDone && ChangeTypeBasedOnTerrain(battler))
             {
                 gBattleMons[battler].volatiles.terrainAbilityDone = TRUE;
                 ChangeTypeBasedOnTerrain(battler);
                 gBattlerAbility = gBattleScripting.battler = battler;
                 BattleScriptCall(BattleScript_MimicryActivates);
+                effect++;
+            }
+            break;
+        case ABILITY_ARENA_TRAP: // Hack: terrains. Traps foes in a Sand Tomb in Sandy Terrain.
+            if (!gBattleMons[battler].volatiles.terrainAbilityDone && TryArenaTrapSandTomb(battler))
+            {
+                gBattleMons[battler].volatiles.terrainAbilityDone = TRUE;
+                gBattlerAbility = gBattleScripting.battler = battler;
+                BattleScriptCall(BattleScript_ArenaTrapSandTomb);
                 effect++;
             }
             break;
@@ -5169,7 +5272,7 @@ u32 IsAbilityPreventingEscape(enum BattlerId battler)
         // Ability slots: any slot counts.
         // Hack: Shadow Tag no longer traps on its own; it traps attackers that make contact.
 
-        if (BattlerHasAbility(battlerDef, ABILITY_ARENA_TRAP) && isBattlerGrounded)
+        if (BattlerHasAbility(battlerDef, ABILITY_ARENA_TRAP) && isBattlerGrounded && IsTerrainUp(B_TERRAIN_SANDY)) // Hack: terrains. Only in Sandy Terrain.
             return battlerDef + 1;
 
         if (BattlerHasAbility(battlerDef, ABILITY_MAGNET_PULL) && IS_BATTLER_OF_TYPE(battler, TYPE_STEEL))
@@ -5205,21 +5308,33 @@ bool32 CanBattlerEscape(enum BattlerId battler) // no ability check
 
 bool32 IsPsychicTerrainAffected(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum BattleTerrain currTerrain)
 {
+    // Hack: terrains. This checks for Gen VII terrain side effects, which the tracker's terrains don't have.
+    if (!TerrainHasGen7Effects())
+        return FALSE;
     return IsBattlerTerrainAffected(battler, ability, holdEffect, B_TERRAIN_PSYCHIC, currTerrain);
 }
 
 bool32 IsMistyTerrainAffected(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum BattleTerrain currTerrain)
 {
+    // Hack: terrains. This checks for Gen VII terrain side effects, which the tracker's terrains don't have.
+    if (!TerrainHasGen7Effects())
+        return FALSE;
     return IsBattlerTerrainAffected(battler, ability, holdEffect, B_TERRAIN_MISTY, currTerrain);
 }
 
 bool32 IsGrassyTerrainAffected(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum BattleTerrain currTerrain)
 {
+    // Hack: terrains. This checks for Gen VII terrain side effects, which the tracker's terrains don't have.
+    if (!TerrainHasGen7Effects())
+        return FALSE;
     return IsBattlerTerrainAffected(battler, ability, holdEffect, B_TERRAIN_GRASSY, currTerrain);
 }
 
 bool32 IsElectricTerrainAffected(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum BattleTerrain currTerrain)
 {
+    // Hack: terrains. This checks for Gen VII terrain side effects, which the tracker's terrains don't have.
+    if (!TerrainHasGen7Effects())
+        return FALSE;
     return IsBattlerTerrainAffected(battler, ability, holdEffect, B_TERRAIN_ELECTRIC, currTerrain);
 }
 
@@ -5531,7 +5646,7 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
         {
             battleScript = BattleScript_NotAffected;
         }
-        else if (HAS_ABILITY(battlerDef, abilityDef, ABILITY_WATER_VEIL) || abilityDef == ABILITY_WATER_BUBBLE)
+        else if (abilityDef == ABILITY_WATER_BUBBLE) // Hack: terrains. Water Veil no longer prevents burns.
         {
             abilityAffected = TRUE;
             battleScript = BattleScript_ImmunityProtected;
@@ -6749,14 +6864,8 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         modifier = uq4_12_multiply(modifier, UQ_4_12(2.0));
     if (GetMoveEffect(ctx->chosenMove) == EFFECT_ME_FIRST)
         modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
-    if (IsGrassyTerrainAffected(battlerAtk, ctx->abilities[battlerAtk], ctx->holdEffects[battlerAtk], ctx->terrain) && moveType == TYPE_GRASS)
-        modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));
-    if (IsMistyTerrainAffected(battlerDef, ctx->abilities[battlerDef], ctx->holdEffects[battlerDef], ctx->terrain) && moveType == TYPE_DRAGON)
-        modifier = uq4_12_multiply(modifier, UQ_4_12(0.5));
-    if (IsElectricTerrainAffected(battlerAtk, ctx->abilities[battlerAtk], ctx->holdEffects[battlerAtk], ctx->terrain) && moveType == TYPE_ELECTRIC)
-        modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));
-    if (IsPsychicTerrainAffected(battlerAtk, ctx->abilities[battlerAtk], ctx->holdEffects[battlerAtk], ctx->terrain) && moveType == TYPE_PSYCHIC)
-        modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));
+    // Hack: terrains power up their types' moves against grounded targets.
+    modifier = uq4_12_multiply(modifier, GetTerrainTypeBoost(battlerDef, ctx->abilities[battlerDef], ctx->holdEffects[battlerDef], moveType, ctx->terrain));
     if (IsFieldMudSportAffected(ctx->moveType))
         modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_SPORT_DMG_REDUCTION) >= GEN_5 ? 0.33 : 0.5));
     modifier = uq4_12_multiply(modifier, TrackerAttackerPowerModifier(battlerAtk, ctx->moveType)); // Hack: tracker moves (Muddy Water).
@@ -9378,8 +9487,7 @@ enum ImmunityHealStatusOutcome TryImmunityAbilityHealStatus(enum BattlerId battl
             outcome = IMMUNITY_STATUS_CLEARED;
         }
         break;
-    case ABILITY_WATER_VEIL:
-    case ABILITY_WATER_BUBBLE:
+    case ABILITY_WATER_BUBBLE: // Hack: terrains. Water Veil no longer prevents burns.
     case ABILITY_THERMAL_EXCHANGE:
         if (gBattleMons[battler].status1 & STATUS1_BURN)
         {
@@ -10903,9 +11011,13 @@ u32 GetTotalAccuracy(struct BattleCalcValues *cv, u32 weather)
     {
         switch (GetAbilityForSlot(battlerDef, cv->abilities[battlerDef], abilitySlot))
         {
-        case ABILITY_SAND_VEIL:
-            if (attackerWeather & B_WEATHER_SANDSTORM)
+        case ABILITY_SAND_VEIL: // Hack: terrains. Also in Sandy Terrain (doesn't stack).
+            if (attackerWeather & B_WEATHER_SANDSTORM || IsTerrainUp(B_TERRAIN_SANDY))
                 calc = (calc * 80) / 100; // 1.2 sand veil loss
+            break;
+        case ABILITY_WATER_VEIL: // Hack: terrains. 20% more evasion in Watery and Underwater Terrain.
+            if (IsWaterTerrainUp())
+                calc = (calc * 80) / 100;
             break;
         case ABILITY_SNOW_CLOAK:
             if (attackerWeather & B_WEATHER_ICY_ANY)

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "terrain.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_bg.h"
@@ -1359,9 +1360,14 @@ bool8 LoadChosenBattleElement(u8 caseId)
 
 void DrawTerrainTypeBattleBackground(void)
 {
-    if (gFieldTimers.terrain != B_TERRAIN_NONE)
-        LoadMoveBg(gBattleTerrainInfo[gFieldTimers.terrain].battleBackground);
-    else
+    const struct TerrainInfo *info = &gBattleTerrainInfo[gFieldTimers.terrain];
+
+    // Hack: terrains. Some terrains show a battle environment's background, or keep the normal one.
+    if (gFieldTimers.terrain == B_TERRAIN_NONE || info->keepBattleBackground)
         DrawMainBattleBackground();
+    else if (info->useEnvironmentBackground)
+        LoadBattleEnvironmentGfx(info->environmentBackground);
+    else
+        LoadMoveBg(info->battleBackground);
 }
 

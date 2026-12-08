@@ -443,6 +443,12 @@ enum BattleTerrain
     B_TERRAIN_MISTY,
     B_TERRAIN_ELECTRIC,
     B_TERRAIN_PSYCHIC,
+    // Hack: tracker terrains.
+    B_TERRAIN_FIERY,
+    B_TERRAIN_SANDY,
+    B_TERRAIN_WATERY,
+    B_TERRAIN_ICY,
+    B_TERRAIN_UNDERWATER,
     B_TERRAIN_COUNT,
 };
 

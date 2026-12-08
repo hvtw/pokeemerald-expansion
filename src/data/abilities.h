@@ -2734,4 +2734,47 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .description = COMPOUND_STRING("The Pokémon puts a curse on the attacker that caused it to faint."),
         .aiRating = 4,
     },
+    // Hack: terrain abilities (src/terrain.c).
+    [ABILITY_FIERY_SURGE] =
+    {
+        .name = _("Fiery Surge"),
+        .description = COMPOUND_STRING("The Pokémon summons a Fiery Terrain."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_SANDY_SURGE] =
+    {
+        .name = _("Sandy Surge"),
+        .description = COMPOUND_STRING("The Pokémon summons a Sandy Terrain."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_WATERY_SURGE] =
+    {
+        .name = _("Watery Surge"),
+        .description = COMPOUND_STRING("The Pokémon summons a Watery Terrain."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_ICY_SURGE] =
+    {
+        .name = _("Icy Surge"),
+        .description = COMPOUND_STRING("The Pokémon summons an Icy Terrain."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_FERRY] =
+    {
+        .name = _("Ferry"),
+        .description = COMPOUND_STRING("The Pokémon helps its allies in Watery Terrain."),
+        .aiRating = 5,
+    },
+
+    [ABILITY_CAMOUFLAGE] =
+    {
+        .name = _("Camouflage"),
+        .description = COMPOUND_STRING("The Pokémon changes type with the terrain."),
+        .aiRating = 5,
+    },
+
 };

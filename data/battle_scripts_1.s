@@ -2741,11 +2741,21 @@ BattleScript_EffectStruggle::
 BattleScript_EffectMudSport::
 BattleScript_EffectWaterSport::
 	attackcanceler
+	trysportremoveterrain BattleScript_SportRemovedTerrain
 	settypebasedhalvers BattleScript_ButItFailed
 	attackanimation
 	waitanimation
 	printfromtable gSportsUsedStringIds
 	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_MoveEnd
+
+@ Hack: terrains. Mud Sport removes Electric Terrain and Water Sport removes Fiery Terrain.
+BattleScript_SportRemovedTerrain::
+	attackanimation
+	waitanimation
+	printfromtable gTerrainStringIds
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_ATTACKER, B_ANIM_RESTORE_BG
 	goto BattleScript_MoveEnd
 
 BattleScript_EffectCamouflage::
@@ -4876,6 +4886,31 @@ BattleScript_ActivateTerrainAbility:
 	jumpifbytenotequal gBattlerAttacker, gBattlersCount, BattleScript_ActivateTerrainSeed
 	restoreattacker
 	restoretarget
+	return
+
+@ Hack: terrains (src/terrain.c).
+BattleScript_TerrainSurgeActivates::
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printfromtable gTerrainStringIds
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_SCRIPTING, B_ANIM_RESTORE_BG
+	call BattleScript_ActivateTerrainEffects
+	return
+
+BattleScript_TerrainSurgeClash::
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_TERRAINSURGESCLASH
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_SCRIPTING, B_ANIM_RESTORE_BG
+	return
+
+BattleScript_ArenaTrapSandTomb::
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_ARENATRAPSANDTOMB
+	waitmessage B_WAIT_TIME_LONG
 	return
 
 BattleScript_ElectricSurgeActivates::

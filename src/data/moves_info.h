@@ -15530,8 +15530,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Grassy Terrain"),
         .description = COMPOUND_STRING(
-            "The ground turns to grass\n"
-            "for 5 turns. Restores HP."),
+            "Grass covers the field for\n"
+            "5 turns. Ups Grass moves."),
         .effect = EFFECT_TERRAIN,
         .power = 0,
         .type = TYPE_GRASS,
@@ -16182,8 +16182,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Electric Terrain"),
         .description = COMPOUND_STRING(
-            "Electrifies the ground for\n"
-            "5 turns. Prevents sleep."),
+            "Electrifies the field for\n"
+            "5 turns. Ups Electric moves."),
         .effect = EFFECT_TERRAIN,
         .power = 0,
         .type = TYPE_ELECTRIC,
@@ -22653,6 +22653,72 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .chance = 10,
         }),
         .battleAnimScript = gBattleAnimMove_FireBlast,
+    },
+
+    [MOVE_FIERY_TERRAIN] =
+    {
+        .name = COMPOUND_STRING("Fiery Terrain"),
+        .description = COMPOUND_STRING(
+            "Sets the field ablaze for\n"
+            "5 turns. Ups Fire moves."),
+        .effect = EFFECT_TERRAIN,
+        .power = 0,
+        .type = TYPE_FIRE,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 100,
+        .target = TARGET_FIELD,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .argument = { .terrainType = B_TERRAIN_FIERY },
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .skyBattleBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_SunnyDay,
+    },
+
+    [MOVE_SANDY_TERRAIN] =
+    {
+        .name = COMPOUND_STRING("Sandy Terrain"),
+        .description = COMPOUND_STRING(
+            "Covers the field in sand for\n"
+            "5 turns. Slows non-Ground."),
+        .effect = EFFECT_TERRAIN,
+        .power = 0,
+        .type = TYPE_GROUND,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 100,
+        .target = TARGET_FIELD,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .argument = { .terrainType = B_TERRAIN_SANDY },
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .skyBattleBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_Sandstorm,
+    },
+
+    [MOVE_WATERY_TERRAIN] =
+    {
+        .name = COMPOUND_STRING("Watery Terrain"),
+        .description = COMPOUND_STRING(
+            "Floods the field for 5\n"
+            "turns. Slows non-Water."),
+        .effect = EFFECT_TERRAIN,
+        .power = 0,
+        .type = TYPE_WATER,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 100,
+        .target = TARGET_FIELD,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .argument = { .terrainType = B_TERRAIN_WATERY },
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .skyBattleBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_RainDance,
     },
 
     // Z-Moves

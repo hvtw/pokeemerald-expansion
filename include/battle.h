@@ -185,6 +185,7 @@ struct FieldTimer
     u8 trickRoomTimer;
     u8 terrain;
     u8 terrainTimer;
+    u16 terrainSurge; // Hack: terrains. The Surge ability keeping the terrain up while its Pokémon is in battle.
     u8 gravityTimer;
     u8 fairyLockTimer;
 };
@@ -774,8 +775,16 @@ struct TerrainInfo
     u8 battleBackground;
     enum Stat seedStat:4;
     u8 seedHoldEffect:4;
-    u8 startMessage:4;
-    u8 endMessage:4;
+    u8 startMessage:5;
+    u8 endMessage:5;
+    // Hack: tracker terrains (src/terrain.c).
+    enum Type boostTypes[2];     // Moves of these types deal 50% more damage to grounded targets.
+    enum Type speedKeepTypes[2]; // With halvesSpeed: grounded Pokémon not of these types have half Speed.
+    u8 halvesSpeed:1;
+    u8 permanent:1;              // Can't be replaced or removed.
+    u8 keepBattleBackground:1;   // Doesn't change the battle background.
+    u8 useEnvironmentBackground:1;
+    u8 environmentBackground;    // With useEnvironmentBackground: the battle environment whose background is shown.
 };
 
 extern const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT];

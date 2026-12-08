@@ -2144,3 +2144,9 @@
 	.macro trackercelebrate
 	callnative BS_TrackerCelebrate
 	.endm
+
+	@ Hack: terrains (src/terrain.c).
+	.macro trysportremoveterrain jumpInstr:req
+	callnative BS_TrySportRemoveTerrain
+	.4byte \jumpInstr
+	.endm

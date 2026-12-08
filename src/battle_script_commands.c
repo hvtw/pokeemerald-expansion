@@ -1,4 +1,5 @@
 #include "global.h"
+#include "terrain.h"
 #include "ability_slots.h"
 #include "mp.h"
 #include "battle.h"
@@ -4927,6 +4928,11 @@ static void RemoveAllWeather(void)
 
 static void RemoveAllTerrains(void)
 {
+    if (!CanTerrainBeChanged()) // Hack: terrains. Underwater Terrain can't be removed.
+    {
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TERRAIN_COUNT;
+        return;
+    }
     if (gFieldTimers.terrain != B_TERRAIN_NONE)
         gBattleCommunication[MULTISTRING_CHOOSER] = gBattleTerrainInfo[gFieldTimers.terrain].endMessage;
     else
@@ -9555,9 +9561,8 @@ void BS_SetTerrain(void)
     {
         gBattlescriptCurrInstr = cmd->jumpInstr;
     }
-    else if (terrain != B_TERRAIN_NONE)
+    else if (terrain != B_TERRAIN_NONE && TryChangeBattleTerrain(gBattlerAttacker, terrain)) // Hack: terrains. Can fail.
     {
-        TryChangeBattleTerrain(gBattlerAttacker, terrain);
         gBattlescriptCurrInstr = cmd->nextInstr;
     }
     else
@@ -10491,6 +10496,17 @@ void BS_TrackerCureParalysis(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
     if (TrackerCureParalysis(gBattlerTarget))
         BattleScriptCall(BattleScript_TrackerCuredParalysis);
+}
+
+// Hack: terrains. Mud Sport and Water Sport remove Electric and Fiery Terrain instead of their usual effect.
+void BS_TrySportRemoveTerrain(void)
+{
+    NATIVE_ARGS(const u8 *jumpInstr);
+
+    if (TrySportRemovesTerrain(gCurrentMove))
+        gBattlescriptCurrInstr = cmd->jumpInstr;
+    else
+        gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
 void BS_JumpIfRoarFails(void)

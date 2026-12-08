@@ -1,0 +1,258 @@
+#include "global.h"
+#include "battle.h"
+#include "battle_util.h"
+#include "ability_slots.h"
+#include "random.h"
+#include "terrain.h"
+#include "constants/abilities.h"
+#include "constants/battle.h"
+#include "constants/maps.h"
+#include "constants/moves.h"
+
+// Hack: terrains follow the Pokémon Tracker. See include/terrain.h.
+
+static bool32 TerrainSuppressed(void)
+{
+    // Down to Earth suppresses all terrain effects.
+    return IsAbilityOnField(ABILITY_DOWN_TO_EARTH);
+}
+
+// Every Pokémon counts as grounded in Underwater Terrain.
+static bool32 IsGroundedForTerrain(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum BattleTerrain terrain)
+{
+    if (terrain == B_TERRAIN_UNDERWATER)
+        return TRUE;
+    if (IsSemiInvulnerable(battler, CHECK_ALL))
+        return FALSE;
+    return IsBattlerGrounded(battler, ability, holdEffect);
+}
+
+// Moves of the terrain's types deal 50% more damage to grounded targets.
+uq4_12_t GetTerrainTypeBoost(enum BattlerId battlerDef, enum Ability abilityDef, enum HoldEffect holdEffectDef, enum Type moveType, enum BattleTerrain terrain)
+{
+    const struct TerrainInfo *info;
+
+    if (terrain == B_TERRAIN_NONE || terrain >= B_TERRAIN_COUNT || TerrainSuppressed())
+        return UQ_4_12(1.0);
+    info = &gBattleTerrainInfo[terrain];
+    if (moveType == TYPE_NONE || (moveType != info->boostTypes[0] && moveType != info->boostTypes[1]))
+        return UQ_4_12(1.0);
+    if (!IsGroundedForTerrain(battlerDef, abilityDef, holdEffectDef, terrain))
+        return UQ_4_12(1.0);
+    return TERRAIN_BOOST_MODIFIER;
+}
+
+// Sandy and Watery Terrain halve the Speed of grounded Pokémon that aren't of the terrain's types.
+bool32 TerrainHalvesSpeed(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
+{
+    enum BattleTerrain terrain = gFieldTimers.terrain;
+    const struct TerrainInfo *info;
+
+    if (terrain == B_TERRAIN_NONE || terrain >= B_TERRAIN_COUNT || TerrainSuppressed())
+        return FALSE;
+    info = &gBattleTerrainInfo[terrain];
+    if (!info->halvesSpeed)
+        return FALSE;
+    for (u32 i = 0; i < ARRAY_COUNT(info->speedKeepTypes); i++)
+    {
+        if (info->speedKeepTypes[i] != TYPE_NONE && IS_BATTLER_OF_TYPE(battler, info->speedKeepTypes[i]))
+            return FALSE;
+    }
+    return IsGroundedForTerrain(battler, ability, holdEffect, terrain);
+}
+
+// Underwater Terrain can't be replaced or removed.
+bool32 CanTerrainBeChanged(void)
+{
+    return !gBattleTerrainInfo[gFieldTimers.terrain].permanent;
+}
+
+static bool32 IsPlayerOnMap(u32 map)
+{
+    return gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(map) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(map);
+}
+
+// Terrain that some places always have: Underwater Terrain when battling underwater, and Icy Terrain in
+// Regice's cave (Island Cave) and Shoal Cave.
+enum BattleTerrain GetMapTerrain(void)
+{
+    static const u16 sIcyMaps[] =
+    {
+        MAP_ISLAND_CAVE,
+        MAP_SHOAL_CAVE_LOW_TIDE_ENTRANCE_ROOM,
+        MAP_SHOAL_CAVE_LOW_TIDE_INNER_ROOM,
+        MAP_SHOAL_CAVE_LOW_TIDE_STAIRS_ROOM,
+        MAP_SHOAL_CAVE_LOW_TIDE_LOWER_ROOM,
+        MAP_SHOAL_CAVE_LOW_TIDE_ICE_ROOM,
+        MAP_SHOAL_CAVE_HIGH_TIDE_ENTRANCE_ROOM,
+        MAP_SHOAL_CAVE_HIGH_TIDE_INNER_ROOM,
+    };
+
+    if (gBattleEnvironment == BATTLE_ENVIRONMENT_UNDERWATER)
+        return B_TERRAIN_UNDERWATER;
+    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED_LINK))
+        return B_TERRAIN_NONE;
+    for (u32 i = 0; i < ARRAY_COUNT(sIcyMaps); i++)
+    {
+        if (IsPlayerOnMap(sIcyMaps[i]))
+            return B_TERRAIN_ICY;
+    }
+    return B_TERRAIN_NONE;
+}
+
+// The tracker's Grassy and Electric Terrain only power up moves: no Grassy healing, no sleep immunity in
+// Electric Terrain, and so on. Misty and Psychic Terrain aren't part of the hack.
+bool32 TerrainHasGen7Effects(void)
+{
+    return FALSE;
+}
+
+// Mud Sport removes Electric Terrain and Water Sport removes Fiery Terrain, instead of their usual effect.
+bool32 TrySportRemovesTerrain(enum Move move)
+{
+    enum BattleTerrain terrain = gFieldTimers.terrain;
+
+    if (!((move == MOVE_MUD_SPORT && terrain == B_TERRAIN_ELECTRIC)
+       || (move == MOVE_WATER_SPORT && terrain == B_TERRAIN_FIERY)))
+        return FALSE;
+    gBattleCommunication[MULTISTRING_CHOOSER] = gBattleTerrainInfo[terrain].endMessage;
+    gFieldTimers.terrain = B_TERRAIN_NONE;
+    gFieldTimers.terrainTimer = 0;
+    return TRUE;
+}
+
+// Whether the terrain is up and its effects aren't suppressed (Down to Earth). For abilities that work in a terrain.
+bool32 IsTerrainUp(enum BattleTerrain terrain)
+{
+    return gFieldTimers.terrain == terrain && !TerrainSuppressed();
+}
+
+// Watery or Underwater Terrain.
+bool32 IsWaterTerrainUp(void)
+{
+    return IsTerrainUp(B_TERRAIN_WATERY) || IsTerrainUp(B_TERRAIN_UNDERWATER);
+}
+
+enum BattleTerrain GetSurgeTerrain(enum Ability ability)
+{
+    switch (ability)
+    {
+    case ABILITY_GRASSY_SURGE:   return B_TERRAIN_GRASSY;
+    case ABILITY_ELECTRIC_SURGE: return B_TERRAIN_ELECTRIC;
+    case ABILITY_FIERY_SURGE:    return B_TERRAIN_FIERY;
+    case ABILITY_SANDY_SURGE:    return B_TERRAIN_SANDY;
+    case ABILITY_WATERY_SURGE:   return B_TERRAIN_WATERY;
+    case ABILITY_ICY_SURGE:      return B_TERRAIN_ICY;
+    default:                     return B_TERRAIN_NONE;
+    }
+}
+
+static bool32 HasDifferentSurge(enum BattlerId battler, enum BattleTerrain terrain)
+{
+    for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+    {
+        enum BattleTerrain other = GetSurgeTerrain(GetAbilityForSlot(battler, GetBattlerAbility(battler), slot));
+        if (other != B_TERRAIN_NONE && other != terrain)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// A Surge starts its terrain on entry, and the terrain lasts until 5 turns after the Pokémon leaves battle.
+// If another Pokémon in battle has a different Surge, both are negated and the terrain is removed.
+enum SurgeResult TryActivateTerrainSurge(enum BattlerId battler, enum Ability ability)
+{
+    enum BattleTerrain terrain = GetSurgeTerrain(ability);
+
+    if (terrain == B_TERRAIN_NONE || !CanTerrainBeChanged())
+        return SURGE_NONE;
+
+    for (enum BattlerId other = 0; other < gBattlersCount; other++)
+    {
+        if (other == battler || !IsBattlerAlive(other) || !HasDifferentSurge(other, terrain))
+            continue;
+        gFieldTimers.terrainSurge = ABILITY_NONE;
+        if (gFieldTimers.terrain != B_TERRAIN_NONE)
+        {
+            gFieldTimers.terrain = B_TERRAIN_NONE;
+            gFieldTimers.terrainTimer = 0;
+            TryToRevertMimicryAndFlags();
+        }
+        return SURGE_CLASH;
+    }
+
+    if (gFieldTimers.terrain == terrain)
+    {
+        // Already up (e.g. from a Pokémon with the same Surge): just keep it going.
+        gFieldTimers.terrainTimer = 0;
+        gFieldTimers.terrainSurge = ability;
+        return SURGE_NONE;
+    }
+    if (!TryChangeBattleTerrain(battler, terrain))
+        return SURGE_NONE;
+    gFieldTimers.terrainTimer = 0;
+    gFieldTimers.terrainSurge = ability;
+    gBattleCommunication[MULTISTRING_CHOOSER] = gBattleTerrainInfo[terrain].startMessage;
+    return SURGE_SET;
+}
+
+// At the end of each turn: once no Pokémon with the Surge is in battle, its terrain has 5 turns left.
+void UpdateSurgeTerrain(void)
+{
+    enum Ability surge = gFieldTimers.terrainSurge;
+
+    if (surge == ABILITY_NONE)
+        return;
+    if (gFieldTimers.terrain != GetSurgeTerrain(surge))
+    {
+        gFieldTimers.terrainSurge = ABILITY_NONE;
+        return;
+    }
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (IsBattlerAlive(battler) && BattlerHasAbility(battler, surge))
+            return;
+    }
+    gFieldTimers.terrainSurge = ABILITY_NONE;
+    if (gFieldTimers.terrainTimer == 0)
+        gFieldTimers.terrainTimer = 5;
+}
+
+// Ferry: in Watery Terrain, slower allies use the Pokémon's Speed.
+u32 ApplyFerrySpeed(enum BattlerId battler, u32 speed)
+{
+    static bool8 sCalculating = FALSE;
+    enum BattlerId partner;
+    u32 ferrySpeed;
+
+    if (sCalculating || !IsDoubleBattle() || !IsTerrainUp(B_TERRAIN_WATERY))
+        return speed;
+    partner = GetPartnerBattler(battler);
+    if (!IsBattlerAlive(partner) || !BattlerHasAbility(partner, ABILITY_FERRY))
+        return speed;
+    sCalculating = TRUE;
+    ferrySpeed = GetBattlerTotalSpeedStat(partner, GetBattlerAbility(partner), GetBattlerHoldEffect(partner));
+    sCalculating = FALSE;
+    return max(speed, ferrySpeed);
+}
+
+// Arena Trap: in Sandy Terrain, traps grounded foes in a Sand Tomb.
+bool32 TryArenaTrapSandTomb(enum BattlerId battler)
+{
+    bool32 trapped = FALSE;
+
+    if (!IsTerrainUp(B_TERRAIN_SANDY))
+        return FALSE;
+    for (enum BattlerId foe = 0; foe < gBattlersCount; foe++)
+    {
+        if (IsBattlerAlly(battler, foe) || !IsBattlerAlive(foe) || gBattleMons[foe].volatiles.wrapped
+         || !IsBattlerGrounded(foe, GetBattlerAbility(foe), GetBattlerHoldEffect(foe)))
+            continue;
+        SetWrapTurns(foe, GetBattlerHoldEffect(battler));
+        gBattleMons[foe].volatiles.wrapped = TRUE;
+        gBattleMons[foe].volatiles.wrappedMove = MOVE_SAND_TOMB;
+        gBattleMons[foe].volatiles.wrappedBy = battler;
+        trapped = TRUE;
+    }
+    return trapped;
+}

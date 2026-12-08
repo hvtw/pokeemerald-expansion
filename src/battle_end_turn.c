@@ -1,4 +1,5 @@
 #include "global.h"
+#include "terrain.h"
 #include "ability_slots.h"
 #include "mp.h"
 #include "battle.h"
@@ -423,6 +424,7 @@ static bool32 HandleEndTurnFirstEventBlock(enum BattlerId battler)
         break;
     case FIRST_EVENT_BLOCK_GRASSY_TERRAIN_HEAL:
         if (gFieldTimers.terrain == B_TERRAIN_GRASSY
+         && TerrainHasGen7Effects() // Hack: terrains. No Grassy Terrain healing.
          && !IsBattlerAtMaxHp(battler)
          && !gBattleMons[battler].volatiles.healBlockTimer
          && !IsSemiInvulnerable(battler, CHECK_ALL)
@@ -1293,6 +1295,7 @@ static bool32 HandleEndTurnMagicRoom(enum BattlerId battler)
 static bool32 HandleEndTurnTerrain(enum BattlerId battler)
 {
     gBattleStruct->eventState.endTurn++;
+    UpdateSurgeTerrain(); // Hack: terrains. A Surge's terrain has 5 turns left once its Pokémon leaves.
 
     if (gFieldTimers.terrainTimer > 0 && --gFieldTimers.terrainTimer == 0)
     {

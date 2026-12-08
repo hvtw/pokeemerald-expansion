@@ -1,4 +1,5 @@
 #include "global.h"
+#include "terrain.h"
 #include "ability_slots.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -4386,14 +4387,17 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
 
     u32 weather = GetWeather();
     // weather abilities
-    if (HAS_ABILITY(battler, ability, ABILITY_SWIFT_SWIM)       && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA && weather  & B_WEATHER_RAIN)
-        speed *= 2;
+    // Hack: terrains. Swift Swim, Sand Rush and Slush Rush raise Speed by 50% in their terrains instead of weathers.
+    if (HAS_ABILITY(battler, ability, ABILITY_SWIFT_SWIM)       && IsWaterTerrainUp())
+        speed = (speed * 150) / 100;
     else if (HAS_ABILITY(battler, ability, ABILITY_CHLOROPHYLL) && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA && weather  & B_WEATHER_SUN)
         speed *= 2;
-    else if (HAS_ABILITY(battler, ability, ABILITY_SAND_RUSH)   && weather & B_WEATHER_SANDSTORM)
-        speed *= 2;
-    else if (HAS_ABILITY(battler, ability, ABILITY_SLUSH_RUSH)  && weather & B_WEATHER_ICY_ANY)
-        speed *= 2;
+    else if (HAS_ABILITY(battler, ability, ABILITY_SAND_RUSH)   && IsTerrainUp(B_TERRAIN_SANDY))
+        speed = (speed * 150) / 100;
+    else if (HAS_ABILITY(battler, ability, ABILITY_SLUSH_RUSH)  && IsTerrainUp(B_TERRAIN_ICY))
+        speed = (speed * 150) / 100;
+    if (HAS_ABILITY(battler, ability, ABILITY_FERRY)            && IsTerrainUp(B_TERRAIN_WATERY)) // Hack: terrains.
+        speed = (speed * 150) / 100;
 
     // other abilities
     if (HAS_ABILITY(battler, ability, ABILITY_QUICK_FEET) && gBattleMons[battler].status1 & STATUS1_ANY)
@@ -4430,6 +4434,8 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
     // various effects
     if (gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_TAILWIND)
         speed *= 2;
+    if (TerrainHalvesSpeed(battler, ability, holdEffect)) // Hack: terrains (Sandy and Watery Terrain).
+        speed /= 2;
 
     // paralysis drop
     if (gBattleMons[battler].status1 & STATUS1_PARALYSIS && !HAS_ABILITY(battler, ability, ABILITY_QUICK_FEET))
@@ -4437,6 +4443,8 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
 
     if (gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_SWAMP)
         speed /= 4;
+
+    speed = ApplyFerrySpeed(battler, speed); // Hack: terrains. Ferry lends its Speed to slower allies.
 
     return speed;
 }

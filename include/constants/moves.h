@@ -929,6 +929,9 @@ enum __attribute__((packed)) Move
     MOVE_RAPID_PUNCH,
     MOVE_BURNING_RAGE,
     MOVE_WILDFIRE,
+    MOVE_FIERY_TERRAIN, // Hack: tracker terrains.
+    MOVE_SANDY_TERRAIN,
+    MOVE_WATERY_TERRAIN,
     MOVES_COUNT_CUSTOM,
 
     MOVES_COUNT = MOVES_COUNT_CUSTOM,
