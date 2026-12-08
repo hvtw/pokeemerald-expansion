@@ -187,45 +187,6 @@ void SpendBattlerMP(enum BattlerId battler, u32 moveIndex)
     MarkBattlerForControllerExec(battler);
 }
 
-// Every MP_STEP_REGEN_STEPS steps the player takes restore MP_STEP_REGEN MP to every Pokémon
-// in the party, and MP_STEP_REGEN_LEAD to the lead (the first party Pokémon that isn't an
-// egg or fainted), but only up to MP_STEP_REGEN_CAP_PERCENT of max MP.
-void RestorePartyMPOnStep(void)
-{
-    bool32 leadFound = FALSE;
-    u16 *steps = GetVarPointer(VAR_MP_STEP_COUNTER);
-
-    if (++(*steps) < MP_STEP_REGEN_STEPS)
-        return;
-    *steps = 0;
-
-    for (u32 i = 0; i < PARTY_SIZE; i++)
-    {
-        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
-        u32 mp, maxMP, regen;
-
-        if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG))
-            continue;
-
-        regen = MP_STEP_REGEN;
-        if (!leadFound && GetMonData(mon, MON_DATA_HP) != 0)
-        {
-            leadFound = TRUE;
-            regen = MP_STEP_REGEN_LEAD;
-        }
-
-        // Walking only refills MP up to half of max MP; the rest needs items or a Pokémon Center.
-        mp = GetMonData(mon, MON_DATA_MP);
-        maxMP = GetMonMaxMP(mon) * MP_STEP_REGEN_CAP_PERCENT / 100;
-        if (mp >= maxMP)
-            continue;
-        mp += regen;
-        if (mp > maxMP)
-            mp = maxMP;
-        SetMonData(mon, MON_DATA_MP, &mp);
-    }
-}
-
 // PP Downs. The old PP Up count (2 bits per move in MON_DATA_PP_BONUSES) only goes to 3, so the
 // 3rd bit of each move's count is kept in MON_DATA_PP_DOWNS_HIGH (bit N = move slot N).
 u32 GetPPDowns(u32 ppBonuses, u32 ppDownsHigh, u32 moveIndex)

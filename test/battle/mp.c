@@ -335,22 +335,3 @@ TEST("MP: Evolving raises max MP and current MP by the same amount")
     EXPECT_EQ(GetMonMaxMP(&mon), 300);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MP), 150);
 }
-
-TEST("MP: Walking only restores MP up to half of max MP")
-{
-    // Below half: regains MP up to half. At half: no more. Above half (after a Pokémon Center): stays.
-    const u32 starts[] = {98, 100, 150};
-    for (u32 j = 0; j < ARRAY_COUNT(starts); j++)
-    {
-        u32 mp = starts[j];
-        ZeroPlayerPartyMons();
-        CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_BULBASAUR, 20, 0, OTID_STRUCT_PLAYER_ID);
-        ASSUME(GetMonMaxMP(&gParties[B_TRAINER_PLAYER][0]) == 200);
-        SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_MP, &mp);
-        VarSet(VAR_MP_STEP_COUNTER, 0);
-        for (u32 k = 0; k < MP_STEP_REGEN_STEPS * 5; k++)
-            RestorePartyMPOnStep();
-        mp = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_MP);
-        EXPECT_EQ(mp, starts[j] < 100 ? 100 : starts[j]);
-    }
-}
