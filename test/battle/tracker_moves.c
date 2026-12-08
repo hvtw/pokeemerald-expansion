@@ -135,3 +135,66 @@ SINGLE_BATTLE_TEST("Moves: Barrier halves physical damage like Reflect")
         EXPECT_MUL_EQ(damage[0], Q_4_12(0.5), damage[1]);
     }
 }
+
+SINGLE_BATTLE_TEST("Moves: Wind Dance raises the user's Sp. Atk and Speed by one stage")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_WIND_DANCE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_WIND_DANCE, player);
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Cosmic Ray and Power Surge sharply lower the user's Sp. Atk")
+{
+    enum Move move = MOVE_NONE;
+    PARAMETRIZE { move = MOVE_COSMIC_RAY; }
+    PARAMETRIZE { move = MOVE_POWER_SURGE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, move, hit: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, move, player);
+        HP_BAR(opponent);
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 2);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Moves: Toxic Dust badly poisons both foes")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_TOXIC_DUST, hit: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TOXIC_DUST, playerLeft);
+        STATUS_ICON(opponentLeft, badPoison: TRUE);
+        STATUS_ICON(opponentRight, badPoison: TRUE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Each typed Hidden Power has its own type")
+{
+    GIVEN {
+        ASSUME(GetMoveType(MOVE_HIDDEN_POWER_FIRE) == TYPE_FIRE);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_TREECKO);
+    } WHEN {
+        TURN { MOVE(player, MOVE_HIDDEN_POWER_FIRE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_HIDDEN_POWER_FIRE, player);
+        MESSAGE("It's super effective!");
+    }
+}

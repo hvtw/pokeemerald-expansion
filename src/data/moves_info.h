@@ -22168,6 +22168,745 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .battleAnimScript = gBattleAnimMove_MalignantChain,
     },
 
+
+    // Pokémon Tracker moves (Gen I-III).
+    [MOVE_BUBBLE_BLAST] =
+    {
+        .name = COMPOUND_STRING("Bubble Blast"),
+        .description = COMPOUND_STRING(
+            "A spray of bubbles that\n"
+            "may lower Speed."),
+        .effect = EFFECT_HIT,
+        .power = 90,
+        .type = TYPE_WATER,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 80,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .ballisticMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .speed = 1,
+            .chance = 10,
+        }),
+        .battleAnimScript = gBattleAnimMove_BubbleBeam,
+    },
+
+    [MOVE_COSMIC_RAY] =
+    {
+        .name = COMPOUND_STRING("Cosmic Ray"),
+        .description = COMPOUND_STRING(
+            "A cosmic beam. Sharply\n"
+            "lowers the user's Sp. Atk."),
+        .effect = EFFECT_HIT,
+        .power = 140,
+        .type = TYPE_PSYCHIC,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 150,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .spAtk = 2,
+            .self = TRUE,
+        }),
+        .battleAnimScript = gBattleAnimMove_PsychoBoost,
+    },
+
+    [MOVE_POWER_SURGE] =
+    {
+        .name = COMPOUND_STRING("Power Surge"),
+        .description = COMPOUND_STRING(
+            "A huge jolt. Sharply\n"
+            "lowers the user's Sp. Atk."),
+        .effect = EFFECT_HIT,
+        .power = 130,
+        .type = TYPE_ELECTRIC,
+        .accuracy = 90,
+        .pp = 10,
+        .mpCost = 150,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .spAtk = 2,
+            .self = TRUE,
+        }),
+        .battleAnimScript = gBattleAnimMove_ZapCannon,
+    },
+
+    [MOVE_IRON_JAWS] =
+    {
+        .name = COMPOUND_STRING("Iron Jaws"),
+        .description = COMPOUND_STRING(
+            "Bites with steel fangs.\n"
+            "May lower Defense."),
+        .effect = EFFECT_HIT,
+        .power = 85,
+        .type = TYPE_STEEL,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 60,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .makesContact = TRUE,
+        .bitingMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .defense = 1,
+            .chance = 30,
+        }),
+        .battleAnimScript = gBattleAnimMove_PsychicFangs,
+    },
+
+    [MOVE_STONE_JAWS] =
+    {
+        .name = COMPOUND_STRING("Stone Jaws"),
+        .description = COMPOUND_STRING(
+            "Bites with stone fangs.\n"
+            "May lower Defense."),
+        .effect = EFFECT_HIT,
+        .power = 85,
+        .type = TYPE_ROCK,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 60,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .makesContact = TRUE,
+        .bitingMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .defense = 1,
+            .chance = 30,
+        }),
+        .battleAnimScript = gBattleAnimMove_Crunch,
+    },
+
+    [MOVE_ICE_TUSKS] =
+    {
+        .name = COMPOUND_STRING("Ice Tusks"),
+        .description = COMPOUND_STRING(
+            "Bites with icy tusks. May\n"
+            "lower Def. or frostbite."),
+        .effect = EFFECT_HIT,
+        .power = 85,
+        .type = TYPE_ICE,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 60,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .makesContact = TRUE,
+        .bitingMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .defense = 1,
+            .chance = 20,
+        },
+        {
+            .moveEffect = MOVE_EFFECT_FROSTBITE,
+            .chance = 10,
+        }),
+        .battleAnimScript = gBattleAnimMove_IceFang,
+    },
+
+    [MOVE_JAB] =
+    {
+        .name = COMPOUND_STRING("Jab"),
+        .description = COMPOUND_STRING(
+            "A quick, straight\n"
+            "jab at the foe."),
+        .effect = EFFECT_HIT,
+        .power = 40,
+        .type = TYPE_FIGHTING,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 5,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .makesContact = TRUE,
+        .battleAnimScript = gBattleAnimMove_ArmThrust,
+    },
+
+    [MOVE_SPRING_KICK] =
+    {
+        .name = COMPOUND_STRING("Spring Kick"),
+        .description = COMPOUND_STRING(
+            "A springing kick that\n"
+            "may cause flinching."),
+        .effect = EFFECT_HIT,
+        .power = 90,
+        .type = TYPE_FIGHTING,
+        .accuracy = 95,
+        .pp = 10,
+        .mpCost = 75,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .makesContact = TRUE,
+        .kickingMove = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_FLINCH,
+            .chance = 30,
+        }),
+        .battleAnimScript = gBattleAnimMove_HighJumpKick,
+    },
+
+    [MOVE_LEVEL_HEAD] =
+    {
+        .name = COMPOUND_STRING("Nasty Plot"),
+        .description = COMPOUND_STRING(
+            "Clears the mind to\n"
+            "sharply raise Sp. Atk."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
+        .type = TYPE_DARK,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 50,
+        .target = TARGET_USER,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .snatchAffected = TRUE,
+        .ignoresProtect = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .spAtk = 2,
+        }),
+        .battleAnimScript = gBattleAnimMove_NastyPlot,
+    },
+
+    [MOVE_MIND_FOG] =
+    {
+        .name = COMPOUND_STRING("Mind Fog"),
+        .description = COMPOUND_STRING(
+            "Clouds the foe's mind to\n"
+            "sharply lower Sp. Atk."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
+        .type = TYPE_GHOST,
+        .accuracy = 90,
+        .pp = 10,
+        .mpCost = 40,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .magicCoatAffected = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .spAtk = 2,
+        }),
+        .battleAnimScript = gBattleAnimMove_ConfuseRay,
+    },
+
+    [MOVE_SAP_SPRAY] =
+    {
+        .name = COMPOUND_STRING("Sap Spray"),
+        .description = COMPOUND_STRING(
+            "Sprays sticky sap to\n"
+            "sharply lower Speed."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
+        .type = TYPE_GRASS,
+        .accuracy = 90,
+        .pp = 10,
+        .mpCost = 40,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .magicCoatAffected = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .speed = 2,
+        }),
+        .battleAnimScript = gBattleAnimMove_CottonSpore,
+    },
+
+    [MOVE_STRETCHING] =
+    {
+        .name = COMPOUND_STRING("Stretching"),
+        .description = COMPOUND_STRING(
+            "Stretches the body to\n"
+            "raise Attack."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
+        .type = TYPE_NORMAL,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_USER,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .snatchAffected = TRUE,
+        .ignoresProtect = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .attack = 1,
+        }),
+        .battleAnimScript = gBattleAnimMove_BulkUp,
+    },
+
+    [MOVE_WIND_DANCE] =
+    {
+        .name = COMPOUND_STRING("Wind Dance"),
+        .description = COMPOUND_STRING(
+            "A breezy dance that ups\n"
+            "Sp. Atk and Speed."),
+        .effect = EFFECT_STAT_CHANGE,
+        .power = 0,
+        .type = TYPE_FLYING,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 50,
+        .target = TARGET_USER,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .danceMove = TRUE,
+        .snatchAffected = TRUE,
+        .ignoresProtect = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+            .spAtk = 1,
+            .speed = 1,
+        }),
+        .battleAnimScript = gBattleAnimMove_QuiverDance,
+    },
+
+    [MOVE_TOXIC_DUST] =
+    {
+        .name = COMPOUND_STRING("Toxic Dust"),
+        .description = COMPOUND_STRING(
+            "Scatters toxic dust that\n"
+            "badly poisons foes."),
+        .effect = EFFECT_NON_VOLATILE_STATUS,
+        .power = 0,
+        .type = TYPE_POISON,
+        .accuracy = 80,
+        .pp = 10,
+        .mpCost = 60,
+        .target = TARGET_BOTH,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .argument = { .nonVolatileStatus = MOVE_EFFECT_TOXIC },
+        .magicCoatAffected = TRUE,
+        .battleAnimScript = gBattleAnimMove_Toxic,
+    },
+
+    [MOVE_TREMOR] =
+    {
+        .name = COMPOUND_STRING("Tremor"),
+        .description = COMPOUND_STRING(
+            "Shakes the ground. Hits\n"
+            "harder against Dig."),
+        .effect = EFFECT_EARTHQUAKE,
+        .power = 60,
+        .type = TYPE_GROUND,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 25,
+        .target = TARGET_FOES_AND_ALLY,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .damagesUnderground = TRUE,
+        .skyBattleBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_Bulldoze,
+    },
+
+    [MOVE_SKY_POUNCE] =
+    {
+        .name = COMPOUND_STRING("Sky Pounce"),
+        .description = COMPOUND_STRING(
+            "Pounces from the sky.\n"
+            "Strong on fleeing foes."),
+        .effect = EFFECT_PURSUIT,
+        .power = 40,
+        .type = TYPE_FLYING,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .makesContact = TRUE,
+        .battleAnimScript = gBattleAnimMove_Pluck,
+    },
+
+    [MOVE_PARROT_SONG] =
+    {
+        .name = COMPOUND_STRING("Parrot Song"),
+        .description = COMPOUND_STRING(
+            "Sings back the last move\n"
+            "the foe used."),
+        .effect = EFFECT_MIRROR_MOVE,
+        .power = 0,
+        .type = TYPE_FLYING,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_DEPENDS,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .soundMove = TRUE,
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .mimicBanned = TRUE,
+        .copycatBanned = TRUE,
+        .sleepTalkBanned = TRUE,
+        .instructBanned = TRUE,
+        .encoreBanned = TRUE,
+        .assistBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_Chatter,
+    },
+
+    [MOVE_HEADLOCK] =
+    {
+        .name = COMPOUND_STRING("Headlock"),
+        .description = COMPOUND_STRING(
+            "Locks the foe in a hold\n"
+            "for 3 to 5 turns."),
+        .effect = EFFECT_HIT,
+        .power = 30,
+        .type = TYPE_FIGHTING,
+        .accuracy = 90,
+        .pp = 10,
+        .mpCost = 20,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .makesContact = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_WRAP,
+            .argument.wrapped = B_MSG_WRAPPED_BIND,
+        }),
+        .battleAnimScript = gBattleAnimMove_Bind,
+    },
+
+    [MOVE_RETALIATION] =
+    {
+        .name = COMPOUND_STRING("Retaliation"),
+        .description = COMPOUND_STRING(
+            "Strikes back at a physical\n"
+            "hit with double power."),
+        .effect = EFFECT_REFLECT_DAMAGE,
+        .power = 0,
+        .type = TYPE_NORMAL,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 80,
+        .target = TARGET_DEPENDS,
+        .priority = -5,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .makesContact = TRUE,
+        .argument = {
+            .reflectDamage.damagePercent = 200,
+            .reflectDamage.damageCategories = 1u << DAMAGE_CATEGORY_PHYSICAL,
+        },
+        .ignoresKingsRock = TRUE,
+        .meFirstBanned = TRUE,
+        .metronomeBanned = TRUE,
+        .copycatBanned = TRUE,
+        .assistBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_Counter,
+    },
+
+    [MOVE_HIDDEN_POWER_BUG] =
+    {
+        .name = COMPOUND_STRING("H.Power Bug"),
+        .description = COMPOUND_STRING(
+            "A Bug-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_BUG,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_DARK] =
+    {
+        .name = COMPOUND_STRING("H.Power Dark"),
+        .description = COMPOUND_STRING(
+            "A Dark-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_DARK,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_DRAGON] =
+    {
+        .name = COMPOUND_STRING("H.Power Dragon"),
+        .description = COMPOUND_STRING(
+            "A Dragon-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_DRAGON,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_ELECTRIC] =
+    {
+        .name = COMPOUND_STRING("H.Power Electric"),
+        .description = COMPOUND_STRING(
+            "A Electric-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_ELECTRIC,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_FIGHTING] =
+    {
+        .name = COMPOUND_STRING("H.Power Fighting"),
+        .description = COMPOUND_STRING(
+            "A Fighting-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_FIGHTING,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_FIRE] =
+    {
+        .name = COMPOUND_STRING("H.Power Fire"),
+        .description = COMPOUND_STRING(
+            "A Fire-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_FIRE,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_FLYING] =
+    {
+        .name = COMPOUND_STRING("H.Power Flying"),
+        .description = COMPOUND_STRING(
+            "A Flying-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_FLYING,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_GHOST] =
+    {
+        .name = COMPOUND_STRING("H.Power Ghost"),
+        .description = COMPOUND_STRING(
+            "A Ghost-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_GHOST,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_GRASS] =
+    {
+        .name = COMPOUND_STRING("H.Power Grass"),
+        .description = COMPOUND_STRING(
+            "A Grass-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_GRASS,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_GROUND] =
+    {
+        .name = COMPOUND_STRING("H.Power Ground"),
+        .description = COMPOUND_STRING(
+            "A Ground-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_GROUND,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_ICE] =
+    {
+        .name = COMPOUND_STRING("H.Power Ice"),
+        .description = COMPOUND_STRING(
+            "A Ice-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_ICE,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_POISON] =
+    {
+        .name = COMPOUND_STRING("H.Power Poison"),
+        .description = COMPOUND_STRING(
+            "A Poison-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_POISON,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_PSYCHIC] =
+    {
+        .name = COMPOUND_STRING("H.Power Psychic"),
+        .description = COMPOUND_STRING(
+            "A Psychic-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_PSYCHIC,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_ROCK] =
+    {
+        .name = COMPOUND_STRING("H.Power Rock"),
+        .description = COMPOUND_STRING(
+            "A Rock-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_ROCK,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_STEEL] =
+    {
+        .name = COMPOUND_STRING("H.Power Steel"),
+        .description = COMPOUND_STRING(
+            "A Steel-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_STEEL,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
+    [MOVE_HIDDEN_POWER_WATER] =
+    {
+        .name = COMPOUND_STRING("H.Power Water"),
+        .description = COMPOUND_STRING(
+            "A Water-type version\n"
+            "of Hidden Power."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_WATER,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .battleAnimScript = gBattleAnimMove_HiddenPower,
+    },
+
     // Z-Moves
     [MOVE_BREAKNECK_BLITZ] =
     {
