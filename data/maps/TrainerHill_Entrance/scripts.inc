@@ -252,6 +252,7 @@ TrainerHill_Entrance_EventScript_Clerk::
 	.align 2
 TrainerHill_Entrance_Pokemart_Basic:
 	.2byte ITEM_SUPER_POTION
+	.2byte ITEM_SUPER_ETHER
 	.2byte ITEM_ANTIDOTE
 	.2byte ITEM_PARALYZE_HEAL
 	.2byte ITEM_AWAKENING
@@ -274,6 +275,8 @@ TrainerHill_Entrance_EventScript_ExpandedPokemart::
 TrainerHill_Entrance_Pokemart_Expanded:
 	.2byte ITEM_HYPER_POTION
 	.2byte ITEM_MAX_POTION
+	.2byte ITEM_HYPER_ETHER
+	.2byte ITEM_MAX_ETHER
 	.2byte ITEM_FULL_RESTORE
 	.2byte ITEM_FULL_HEAL
 	.2byte ITEM_REVIVE

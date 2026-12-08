@@ -21,6 +21,8 @@ RustboroCity_Mart_Pokemart_Basic:
 	.2byte ITEM_POKE_BALL
 	.2byte ITEM_POTION
 	.2byte ITEM_SUPER_POTION
+	.2byte ITEM_ETHER
+	.2byte ITEM_SUPER_ETHER
 	.2byte ITEM_ANTIDOTE
 	.2byte ITEM_PARALYZE_HEAL
 	.2byte ITEM_ESCAPE_ROPE
@@ -43,6 +45,8 @@ RustboroCity_Mart_Pokemart_Expanded:
 	.2byte ITEM_REPEAT_BALL
 	.2byte ITEM_POTION
 	.2byte ITEM_SUPER_POTION
+	.2byte ITEM_ETHER
+	.2byte ITEM_SUPER_ETHER
 	.2byte ITEM_ANTIDOTE
 	.2byte ITEM_PARALYZE_HEAL
 	.2byte ITEM_ESCAPE_ROPE
