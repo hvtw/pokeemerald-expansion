@@ -231,7 +231,7 @@ struct ChooseMoveStruct
     enum Move moves[MAX_MON_MOVES];
     u8 currentPP[MAX_MON_MOVES];
     u8 maxPP[MAX_MON_MOVES];
-    u8 mpCost[MAX_MON_MOVES]; // MP system: what each move costs to use.
+    u16 mpCost[MAX_MON_MOVES]; // MP system: what each move costs to use (can be over 255).
     enum Species species;
     enum Type monTypes[3];
     struct ZMoveData zmove;
