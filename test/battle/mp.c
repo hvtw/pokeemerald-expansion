@@ -91,11 +91,11 @@ TEST("MP: PP Down counts up to 5 are stored per move and follow their move")
     EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 3), 0);
 }
 
-TEST("MP: Ether, Super Ether and Hyper Ether restore 25/50/75% of max MP and Max Ether all of it")
+TEST("MP: Ether, Super Ether and Hyper Ether restore 100/300/700 MP and Max Ether all of it")
 {
     struct Pokemon mon;
     const enum Item items[] = {ITEM_ETHER, ITEM_SUPER_ETHER, ITEM_HYPER_ETHER, ITEM_MAX_ETHER};
-    const u32 expected[] = {100 + 125, 100 + 250, 100 + 375, 500};
+    const u32 expected[] = {100 + 100, 100 + 300, 500, 500}; // Max MP is 500.
     for (u32 j = 0; j < ARRAY_COUNT(items); j++)
     {
         u32 mp = 100;
@@ -192,7 +192,7 @@ SINGLE_BATTLE_TEST("MP: Ether can be used in battle and restores MP")
     } SCENE {
         MESSAGE("Wobbuffet's MP was restored!");
     } THEN {
-        EXPECT_EQ(player->mp, 100 + 250); // 25% of 1000 (level 50, fully evolved).
+        EXPECT_EQ(player->mp, 100 + 100);
     }
 }
 

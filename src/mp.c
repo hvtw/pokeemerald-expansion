@@ -305,11 +305,11 @@ bool32 UseMPItem(struct Pokemon *mon, enum Item item, u32 moveIndex)
         if (item == ITEM_MAX_ETHER)
             mp = maxMP;
         else if (item == ITEM_HYPER_ETHER)
-            mp += max(1, maxMP * HYPER_ETHER_MP_RESTORE_PERCENT / 100);
+            mp += HYPER_ETHER_MP_RESTORE;
         else if (item == ITEM_SUPER_ETHER)
-            mp += max(1, maxMP * SUPER_ETHER_MP_RESTORE_PERCENT / 100);
+            mp += SUPER_ETHER_MP_RESTORE;
         else
-            mp += max(1, maxMP * ETHER_MP_RESTORE_PERCENT / 100);
+            mp += ETHER_MP_RESTORE;
         if (mp > maxMP)
             mp = maxMP;
         SetMonData(mon, MON_DATA_MP, &mp);

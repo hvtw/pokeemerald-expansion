@@ -12,9 +12,9 @@
 #define MP_UP_PERCENT                10 // Each MP Up raises max MP by this % of the base max MP.
 #define MAX_PP_DOWNS                  5 // PP Down (the old PP Up) can be used this many times per move.
 #define PP_UP_COST_REDUCTION_PERCENT 10 // Each PP Down on a move cuts its MP cost by this % (PP Min = all 5).
-#define ETHER_MP_RESTORE_PERCENT        25 // Ether restores this % of max MP,
-#define SUPER_ETHER_MP_RESTORE_PERCENT  50 // Super Ether this %,
-#define HYPER_ETHER_MP_RESTORE_PERCENT  75 // and Hyper Ether this %; Max Ether restores all of it.
+#define ETHER_MP_RESTORE              100 // Ether restores this much MP (a fixed amount, like potions),
+#define SUPER_ETHER_MP_RESTORE        300 // Super Ether this much,
+#define HYPER_ETHER_MP_RESTORE        700 // and Hyper Ether this much; Max Ether restores all of it.
 #define MP_COST_FROM_PP_BASE         35 // MP cost = MP_COST_FROM_PP_BASE - the move's original PP (minimum 1).
 #define STAB_MP_COST_PERCENT        50 // Moves that share a type with the user cost this % of their MP (rounded down).
 #define TEST_DEFAULT_MP   MP_MAX_STORED // Tests: MP given to Pokémon whose MP isn't set with MP(n). The most MP can store.

@@ -953,11 +953,10 @@ const struct ItemInfo gItemsInfo[] =
         .name = ITEM_NAME("Ether"),
         .price = 300, // MP system: a bit more than a Potion.
         .holdEffectParam = 10,
-        // MP system: restores ETHER_MP_RESTORE_PERCENT of the Pokémon's max MP.
+        // MP system: restores ETHER_MP_RESTORE MP.
         .description = COMPOUND_STRING(
-            "Restores 25% of\n"
-            "a Pokémon's max\n"
-            "MP."),
+            "Restores 100 MP\n"
+            "to a Pokémon."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_PP_RECOVERY,
         .type = ITEM_USE_PARTY_MENU,
@@ -994,11 +993,10 @@ const struct ItemInfo gItemsInfo[] =
         .name = ITEM_NAME("Super Ether"),
         .price = 1000, // MP system: a bit more than a Super Potion.
         .holdEffectParam = 10,
-        // MP system: restores SUPER_ETHER_MP_RESTORE_PERCENT of the Pokémon's max MP.
+        // MP system: restores SUPER_ETHER_MP_RESTORE MP.
         .description = COMPOUND_STRING(
-            "Restores 50% of\n"
-            "a Pokémon's max\n"
-            "MP."),
+            "Restores 300 MP\n"
+            "to a Pokémon."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_PP_RECOVERY,
         .type = ITEM_USE_PARTY_MENU,
@@ -1015,11 +1013,10 @@ const struct ItemInfo gItemsInfo[] =
         .name = ITEM_NAME("Hyper Ether"),
         .price = 2000, // MP system: a bit more than a Hyper Potion.
         .holdEffectParam = 10,
-        // MP system: restores HYPER_ETHER_MP_RESTORE_PERCENT of the Pokémon's max MP.
+        // MP system: restores HYPER_ETHER_MP_RESTORE MP.
         .description = COMPOUND_STRING(
-            "Restores 75% of\n"
-            "a Pokémon's max\n"
-            "MP."),
+            "Restores 700 MP\n"
+            "to a Pokémon."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_PP_RECOVERY,
         .type = ITEM_USE_PARTY_MENU,
