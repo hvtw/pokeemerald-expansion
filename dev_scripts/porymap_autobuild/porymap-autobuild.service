@@ -1,0 +1,10 @@
+[Unit]
+Description=Rebuild pokeemerald-expansion when Porymap saves
+
+[Service]
+ExecStart=/usr/bin/python3 -u %h/decomps/pokeemerald-expansion/dev_scripts/porymap_autobuild/porymap_autobuild.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
