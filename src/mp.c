@@ -189,7 +189,7 @@ void SpendBattlerMP(enum BattlerId battler, u32 moveIndex)
 
 // Every MP_STEP_REGEN_STEPS steps the player takes restore MP_STEP_REGEN MP to every Pokémon
 // in the party, and MP_STEP_REGEN_LEAD to the lead (the first party Pokémon that isn't an
-// egg or fainted).
+// egg or fainted), but only up to MP_STEP_REGEN_CAP_PERCENT of max MP.
 void RestorePartyMPOnStep(void)
 {
     bool32 leadFound = FALSE;
@@ -214,8 +214,9 @@ void RestorePartyMPOnStep(void)
             regen = MP_STEP_REGEN_LEAD;
         }
 
+        // Walking only refills MP up to half of max MP; the rest needs items or a Pokémon Center.
         mp = GetMonData(mon, MON_DATA_MP);
-        maxMP = GetMonMaxMP(mon);
+        maxMP = GetMonMaxMP(mon) * MP_STEP_REGEN_CAP_PERCENT / 100;
         if (mp >= maxMP)
             continue;
         mp += regen;

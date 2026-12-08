@@ -17,6 +17,7 @@
 #define MP_STEP_REGEN_STEPS          10 // Party MP is restored once every this many steps.
 #define MP_STEP_REGEN                 1 // MP each party Pokémon regains each time.
 #define MP_STEP_REGEN_LEAD            2 // MP the lead Pokémon regains instead.
+#define MP_STEP_REGEN_CAP_PERCENT    50 // Walking only restores MP up to this % of max MP.
 #define STAB_MP_COST_PERCENT        50 // Moves that share a type with the user cost this % of their MP (rounded down).
 #define TEST_DEFAULT_MP   MP_MAX_STORED // Tests: MP given to Pokémon whose MP isn't set with MP(n). The most MP can store.
 
