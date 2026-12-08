@@ -916,6 +916,9 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_TERRAINBECOMESUNDERWATER] = COMPOUND_STRING("The battle moved underwater!"),
     [STRINGID_UNDERWATERTERRAINENDS] = COMPOUND_STRING("The battle is no longer underwater."),
     [STRINGID_TERRAINSURGESCLASH] = COMPOUND_STRING("The terrain-summoning abilities canceled each other out!"),
+    [STRINGID_TERRAINWOKEUP] = COMPOUND_STRING("The Electric Terrain woke {B_SCR_NAME_WITH_PREFIX2} up!"),
+    [STRINGID_TERRAINTHAWED] = COMPOUND_STRING("The Fiery Terrain thawed {B_SCR_NAME_WITH_PREFIX2} out!"),
+    [STRINGID_TERRAINPROTECTSSTATUS] = COMPOUND_STRING("{B_DEF_NAME_WITH_PREFIX} is protected by the terrain!"),
     [STRINGID_ARENATRAPSANDTOMB] = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX} trapped its foes in a Sand Tomb!"),
     [STRINGID_BATTLEFIELDISUNDERWATER] = COMPOUND_STRING("The battle is taking place underwater!"),
     [STRINGID_PKMNATKNOTLOWERED]                    = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX}'s Attack was not lowered!"),
@@ -1009,6 +1012,13 @@ const u16 gTerrainStringIds[B_MSG_TERRAIN_COUNT] =
     [B_MSG_TERRAIN_END_WATERY] = STRINGID_WATERYTERRAINENDS,
     [B_MSG_TERRAIN_END_ICY] = STRINGID_ICYTERRAINENDS,
     [B_MSG_TERRAIN_END_UNDERWATER] = STRINGID_UNDERWATERTERRAINENDS,
+};
+
+// Hack: terrains (TryTerrainCureStatus).
+const u16 gTerrainCuredStatusStringIds[] =
+{
+    STRINGID_TERRAINWOKEUP,
+    STRINGID_TERRAINTHAWED,
 };
 
 const u16 gTerrainPreventsStringIds[] =

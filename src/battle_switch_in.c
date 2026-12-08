@@ -1,4 +1,5 @@
 #include "global.h"
+#include "terrain.h"
 #include "ability_slots.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
@@ -421,6 +422,11 @@ static bool32 SecondEventBlockEvents(struct BattleCalcValues *calcValues)
     switch (gBattleStruct->eventState.battlerSwitchIn)
     {
     case SECOND_EVENT_ABILITIES:
+        if (TryTerrainCureStatus(battler)) // Hack: terrains. A Pokémon entering Electric/Fiery Terrain wakes up/thaws out.
+        {
+            BattleScriptCall(BattleScript_TerrainCuredStatus);
+            return TRUE;
+        }
         // Ability slots: stay in this step until each of the battler's abilities has had its turn.
         if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_WEATHER, battler, MOVE_NONE, TRUE, NULL)
          || AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_TERRAIN, battler, MOVE_NONE, TRUE, NULL)

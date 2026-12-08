@@ -5,11 +5,13 @@
 // by 50% against grounded targets; Sandy and Watery Terrain also halve the Speed of grounded Pokémon
 // that aren't of their types. Engine code calls into these with small "Hack: terrains" hooks.
 
-#define TERRAIN_BOOST_MODIFIER  UQ_4_12(1.5)
+#define TERRAIN_BOOST_PERCENT   50 // Default power-up of a terrain's types' moves.
 #define TERRAIN_NO_SEED         0xF // gBattleTerrainInfo[].seedHoldEffect for terrains without a Seed item.
 
 uq4_12_t GetTerrainTypeBoost(enum BattlerId battlerDef, enum Ability abilityDef, enum HoldEffect holdEffectDef, enum Type moveType, enum BattleTerrain terrain);
-bool32 TerrainHalvesSpeed(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect);
+u32 GetTerrainSpeedPercent(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect);
+bool32 IsTerrainProtected(enum BattlerId battler, enum BattleTerrain terrain);
+bool32 TryTerrainCureStatus(enum BattlerId battler);
 bool32 CanTerrainBeChanged(void);
 enum BattleTerrain GetMapTerrain(void);
 bool32 TerrainHasGen7Effects(void);

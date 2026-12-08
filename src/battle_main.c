@@ -4434,8 +4434,7 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
     // various effects
     if (gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_TAILWIND)
         speed *= 2;
-    if (TerrainHalvesSpeed(battler, ability, holdEffect)) // Hack: terrains (Sandy and Watery Terrain).
-        speed /= 2;
+    speed = speed * GetTerrainSpeedPercent(battler, ability, holdEffect) / 100; // Hack: terrains (Sandy and Watery Terrain).
 
     // paralysis drop
     if (gBattleMons[battler].status1 & STATUS1_PARALYSIS && !HAS_ABILITY(battler, ability, ABILITY_QUICK_FEET))

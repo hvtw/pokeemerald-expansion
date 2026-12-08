@@ -3,6 +3,7 @@
 #include "battle_util.h"
 #include "ability_slots.h"
 #include "random.h"
+#include "battle_controllers.h"
 #include "terrain.h"
 #include "constants/abilities.h"
 #include "constants/battle.h"
@@ -39,26 +40,29 @@ uq4_12_t GetTerrainTypeBoost(enum BattlerId battlerDef, enum Ability abilityDef,
         return UQ_4_12(1.0);
     if (!IsGroundedForTerrain(battlerDef, abilityDef, holdEffectDef, terrain))
         return UQ_4_12(1.0);
-    return TERRAIN_BOOST_MODIFIER;
+    return ((100 + (info->boostPercent ? info->boostPercent : TERRAIN_BOOST_PERCENT)) * 4096) / 100; // As a UQ 4.12 multiplier.
 }
 
-// Sandy and Watery Terrain halve the Speed of grounded Pokémon that aren't of the terrain's types.
-bool32 TerrainHalvesSpeed(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
+// Sandy Terrain lowers the Speed of grounded non-Ground/Rock Pokémon by 25% and Watery Terrain that of grounded
+// non-Water Pokémon by 50%; Electric Terrain raises the Speed of every grounded Pokémon by 25%. Returns the Speed in %.
+u32 GetTerrainSpeedPercent(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
 {
     enum BattleTerrain terrain = gFieldTimers.terrain;
     const struct TerrainInfo *info;
 
     if (terrain == B_TERRAIN_NONE || terrain >= B_TERRAIN_COUNT || TerrainSuppressed())
-        return FALSE;
+        return 100;
     info = &gBattleTerrainInfo[terrain];
-    if (!info->halvesSpeed)
-        return FALSE;
+    if (info->speedPercent == 0)
+        return 100;
     for (u32 i = 0; i < ARRAY_COUNT(info->speedKeepTypes); i++)
     {
         if (info->speedKeepTypes[i] != TYPE_NONE && IS_BATTLER_OF_TYPE(battler, info->speedKeepTypes[i]))
-            return FALSE;
+            return 100;
     }
-    return IsGroundedForTerrain(battler, ability, holdEffect, terrain);
+    if (!IsGroundedForTerrain(battler, ability, holdEffect, terrain))
+        return 100;
+    return info->speedPercent;
 }
 
 // Underwater Terrain can't be replaced or removed.
@@ -255,4 +259,44 @@ bool32 TryArenaTrapSandTomb(enum BattlerId battler)
         trapped = TRUE;
     }
     return trapped;
+}
+
+// Whether a grounded Pokémon is protected by the terrain: Electric Terrain from sleep and drowsiness, Fiery
+// Terrain from freezing and frostbite, Watery and Underwater Terrain from burns.
+bool32 IsTerrainProtected(enum BattlerId battler, enum BattleTerrain terrain)
+{
+    if (!IsTerrainUp(terrain))
+        return FALSE;
+    return IsGroundedForTerrain(battler, GetBattlerAbility(battler), GetBattlerHoldEffect(battler), terrain);
+}
+
+// Electric Terrain wakes grounded Pokémon up (sleep and drowsiness) and Fiery Terrain thaws them out (freeze and
+// frostbite), when the terrain starts or the Pokémon enters it. Sets the message for BattleScript_TerrainCuredStatus.
+bool32 TryTerrainCureStatus(enum BattlerId battler)
+{
+    u32 status = gBattleMons[battler].status1;
+
+    if (!IsBattlerAlive(battler))
+        return FALSE;
+    if (status & (STATUS1_SLEEP | STATUS1_DROWSY) && IsTerrainProtected(battler, B_TERRAIN_ELECTRIC))
+    {
+        if (status & STATUS1_SLEEP)
+            TryDeactivateSleepClause(battler, gBattlerPartyIndexes[battler]);
+        gBattleMons[battler].status1 &= ~(STATUS1_SLEEP | STATUS1_DROWSY);
+        gBattleMons[battler].volatiles.nightmare = FALSE;
+        gBattleCommunication[MULTISTRING_CHOOSER] = 0;
+    }
+    else if (status & STATUS1_ICY_ANY && IsTerrainProtected(battler, B_TERRAIN_FIERY))
+    {
+        gBattleMons[battler].status1 &= ~STATUS1_ICY_ANY;
+        gBattleCommunication[MULTISTRING_CHOOSER] = 1;
+    }
+    else
+    {
+        return FALSE;
+    }
+    gBattleScripting.battler = battler;
+    BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_STATUS_BATTLE, 0, sizeof(gBattleMons[battler].status1), &gBattleMons[battler].status1);
+    MarkBattlerForControllerExec(battler);
+    return TRUE;
 }

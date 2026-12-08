@@ -779,8 +779,9 @@ struct TerrainInfo
     u8 endMessage:5;
     // Hack: tracker terrains (src/terrain.c).
     enum Type boostTypes[2];     // Moves of these types deal 50% more damage to grounded targets.
-    enum Type speedKeepTypes[2]; // With halvesSpeed: grounded Pokémon not of these types have half Speed.
-    u8 halvesSpeed:1;
+    enum Type speedKeepTypes[2]; // With speedPercent: grounded Pokémon not of these types have their Speed changed.
+    u8 speedPercent;             // If nonzero, the Speed (in %) of grounded Pokémon not of speedKeepTypes.
+    u8 boostPercent;             // How much the boostTypes' moves are powered up, in % (0 means 50%).
     u8 permanent:1;              // Can't be replaced or removed.
     u8 keepBattleBackground:1;   // Doesn't change the battle background.
     u8 useEnvironmentBackground:1;

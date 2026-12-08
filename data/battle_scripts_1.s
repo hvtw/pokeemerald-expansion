@@ -4889,6 +4889,19 @@ BattleScript_ActivateTerrainAbility:
 	return
 
 @ Hack: terrains (src/terrain.c).
+BattleScript_TerrainCuredStatus::
+	printfromtable gTerrainCuredStatusStringIds
+	waitmessage B_WAIT_TIME_LONG
+	updatestatusicon BS_SCRIPTING
+	return
+
+BattleScript_TerrainProtectsStatus::
+	pause B_WAIT_TIME_SHORT
+	printstring STRINGID_TERRAINPROTECTSSTATUS
+	waitmessage B_WAIT_TIME_LONG
+	setmoveresultflags MOVE_RESULT_FAILED
+	goto BattleScript_MoveEnd
+
 BattleScript_TerrainSurgeActivates::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp

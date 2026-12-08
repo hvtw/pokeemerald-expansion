@@ -316,6 +316,8 @@ extern const u8 BattleScript_GrassySurgeActivates[];
 extern const u8 BattleScript_MistySurgeActivates[];
 extern const u8 BattleScript_ElectricSurgeActivates[];
 extern const u8 BattleScript_TerrainSurgeActivates[];
+extern const u8 BattleScript_TerrainCuredStatus[];
+extern const u8 BattleScript_TerrainProtectsStatus[];
 extern const u8 BattleScript_TerrainSurgeClash[];
 extern const u8 BattleScript_ArenaTrapSandTomb[];
 extern const u8 BattleScript_HadronEngineActivates[];

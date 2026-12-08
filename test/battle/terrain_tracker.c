@@ -68,12 +68,12 @@ SINGLE_BATTLE_TEST("Terrain: Sandy Terrain powers up both Ground and Rock moves"
     }
 }
 
-SINGLE_BATTLE_TEST("Terrain: Sandy Terrain halves the Speed of Pokémon that aren't Ground or Rock type")
+SINGLE_BATTLE_TEST("Terrain: Sandy Terrain lowers the Speed of Pokémon that aren't Ground or Rock type by 25%")
 {
     GIVEN {
         ASSUME(IsSpeciesOfType(SPECIES_GEODUDE, TYPE_ROCK));
         PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
-        OPPONENT(SPECIES_GEODUDE) { Speed(60); }
+        OPPONENT(SPECIES_GEODUDE) { Speed(80); }
     } WHEN {
         TURN { MOVE(player, MOVE_SANDY_TERRAIN); }
         TURN { MOVE(player, MOVE_SCRATCH); MOVE(opponent, MOVE_TACKLE); }
@@ -213,15 +213,133 @@ SINGLE_BATTLE_TEST("Terrain: Grassy Terrain doesn't heal")
     }
 }
 
-SINGLE_BATTLE_TEST("Terrain: Electric Terrain doesn't prevent sleep")
+SINGLE_BATTLE_TEST("Terrain: Sandy Terrain doesn't lower Speed by more than 25%")
 {
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_GEODUDE) { Speed(70); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SANDY_TERRAIN); }
+        TURN { MOVE(player, MOVE_SCRATCH); MOVE(opponent, MOVE_TACKLE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain: Electric Terrain powers up Electric moves by 50%", s16 damage)
+{
+    enum Move terrainMove = MOVE_NONE;
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE; }
+    PARAMETRIZE { terrainMove = MOVE_ELECTRIC_TERRAIN; }
+    GIVEN {
+        ASSUME(GetMoveType(MOVE_THUNDER_SHOCK) == TYPE_ELECTRIC);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, terrainMove); }
+        TURN { MOVE(player, MOVE_THUNDER_SHOCK, WITH_RNG(RNG_SECONDARY_EFFECT, FALSE)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THUNDER_SHOCK, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.5), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain: Electric Terrain raises the Speed of grounded Pokémon by 25%")
+{
+    u32 speed;
+    PARAMETRIZE { speed = 85; }
+    PARAMETRIZE { speed = 75; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(speed); }
+        OPPONENT(SPECIES_PIDGEY) { Speed(100); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_ELECTRIC_TERRAIN); }
+        TURN { MOVE(player, MOVE_SPLASH); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        if (speed == 85)
+        {
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_SPLASH, player);
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, opponent);
+        }
+        else
+        {
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, opponent);
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_SPLASH, player);
+        }
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain: Electric Terrain prevents sleep and drowsiness")
+{
+    enum Move move = MOVE_NONE;
+    PARAMETRIZE { move = MOVE_SPORE; }
+    PARAMETRIZE { move = MOVE_HYPNOSIS; }
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
         OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
     } WHEN {
-        TURN { MOVE(player, MOVE_ELECTRIC_TERRAIN); MOVE(opponent, MOVE_SPORE); }
+        TURN { MOVE(player, MOVE_ELECTRIC_TERRAIN); MOVE(opponent, move, hit: TRUE); }
     } THEN {
-        EXPECT(player->status1 & STATUS1_SLEEP);
+        EXPECT_EQ(player->status1 & (STATUS1_SLEEP | STATUS1_DROWSY), 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain: Electric Terrain wakes up sleeping and drowsy Pokémon")
+{
+    u32 status;
+    PARAMETRIZE { status = STATUS1_SLEEP_TURN(3); }
+    PARAMETRIZE { status = STATUS1_DROWSY; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Status1(status); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_ELECTRIC_TERRAIN); }
+    } SCENE {
+        MESSAGE("The Electric Terrain woke Wobbuffet up!");
+    } THEN {
+        EXPECT_EQ(player->status1, 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain: Fiery Terrain prevents frostbite and thaws out frozen Pokémon")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Status1(STATUS1_FREEZE); Speed(1); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_FIERY_TERRAIN); }
+        TURN { MOVE(opponent, MOVE_ICE_BEAM, WITH_RNG(RNG_SECONDARY_EFFECT, TRUE)); }
+    } SCENE {
+        MESSAGE("The Fiery Terrain thawed Wobbuffet out!");
+    } THEN {
+        EXPECT_EQ(player->status1, 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain: Watery and Underwater Terrain prevent burns but don't cure them")
+{
+    u32 environment, status;
+    PARAMETRIZE { environment = BATTLE_ENVIRONMENT_PLAIN;      status = 0; }
+    PARAMETRIZE { environment = BATTLE_ENVIRONMENT_UNDERWATER; status = 0; }
+    PARAMETRIZE { environment = BATTLE_ENVIRONMENT_PLAIN;      status = STATUS1_BURN; }
+    GIVEN {
+        Environment(environment);
+        PLAYER(SPECIES_WOBBUFFET) { Status1(status); Speed(1); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); }
+    } WHEN {
+        if (environment == BATTLE_ENVIRONMENT_PLAIN)
+            TURN { MOVE(opponent, MOVE_WATERY_TERRAIN); }
+        else
+            TURN { }
+        TURN { MOVE(opponent, MOVE_WILL_O_WISP, hit: TRUE); }
+    } SCENE {
+        if (status == 0)
+            MESSAGE("Wobbuffet is protected by the terrain!");
+    } THEN {
+        EXPECT_EQ(player->status1 & STATUS1_BURN, status);
     }
 }
 

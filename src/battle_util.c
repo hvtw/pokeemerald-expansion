@@ -346,6 +346,7 @@ const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT] = {
         .startMessage = B_MSG_TERRAIN_SET_ELECTRIC,
         .endMessage = B_MSG_TERRAIN_END_ELECTRIC,
         .boostTypes = { TYPE_ELECTRIC, TYPE_NONE },
+        .speedPercent = 125, // Every grounded Pokémon is 25% faster.
     },
 
     [B_TERRAIN_PSYCHIC] = {
@@ -382,7 +383,7 @@ const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT] = {
         .startMessage = B_MSG_TERRAIN_SET_SANDY,
         .endMessage = B_MSG_TERRAIN_END_SANDY,
         .boostTypes = { TYPE_GROUND, TYPE_ROCK },
-        .halvesSpeed = TRUE,
+        .speedPercent = 75,
         .speedKeepTypes = { TYPE_GROUND, TYPE_ROCK },
         .useEnvironmentBackground = TRUE,
         .environmentBackground = BATTLE_ENVIRONMENT_SAND,
@@ -397,7 +398,7 @@ const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT] = {
         .startMessage = B_MSG_TERRAIN_SET_WATERY,
         .endMessage = B_MSG_TERRAIN_END_WATERY,
         .boostTypes = { TYPE_WATER, TYPE_NONE },
-        .halvesSpeed = TRUE,
+        .speedPercent = 50,
         .speedKeepTypes = { TYPE_WATER, TYPE_NONE },
         .useEnvironmentBackground = TRUE,
         .environmentBackground = BATTLE_ENVIRONMENT_WATER,
@@ -5332,9 +5333,7 @@ bool32 IsGrassyTerrainAffected(enum BattlerId battler, enum Ability ability, enu
 
 bool32 IsElectricTerrainAffected(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum BattleTerrain currTerrain)
 {
-    // Hack: terrains. This checks for Gen VII terrain side effects, which the tracker's terrains don't have.
-    if (!TerrainHasGen7Effects())
-        return FALSE;
+    // Hack: terrains. Electric Terrain keeps grounded Pokémon from falling asleep or becoming drowsy (all uses are sleep checks).
     return IsBattlerTerrainAffected(battler, ability, holdEffect, B_TERRAIN_ELECTRIC, currTerrain);
 }
 
@@ -5646,6 +5645,10 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
         {
             battleScript = BattleScript_NotAffected;
         }
+        else if (IsTerrainProtected(battlerDef, B_TERRAIN_WATERY) || IsTerrainProtected(battlerDef, B_TERRAIN_UNDERWATER)) // Hack: terrains.
+        {
+            battleScript = BattleScript_TerrainProtectsStatus;
+        }
         else if (abilityDef == ABILITY_WATER_BUBBLE) // Hack: terrains. Water Veil no longer prevents burns.
         {
             abilityAffected = TRUE;
@@ -5718,6 +5721,10 @@ bool32 CanSetNonVolatileStatus(enum BattlerId battlerAtk, enum BattlerId battler
         else if (IS_BATTLER_OF_TYPE(battlerDef, TYPE_ICE) || IsBattlerWeatherAffected(GetBattlerHoldEffect(battlerDef), GetWeather(), B_WEATHER_SUN))
         {
             battleScript = BattleScript_NotAffected;
+        }
+        else if (IsTerrainProtected(battlerDef, B_TERRAIN_FIERY)) // Hack: terrains. Fiery Terrain prevents freezing and frostbite.
+        {
+            battleScript = BattleScript_TerrainProtectsStatus;
         }
         // Hack: Magma Armor no longer prevents freezing.
         break;

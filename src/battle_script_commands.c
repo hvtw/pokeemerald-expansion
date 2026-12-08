@@ -9933,6 +9933,12 @@ void BS_ActivateTerrainChangeAbilities(void)
     NATIVE_ARGS(u8 battler);
 
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
+    // Hack: terrains. Electric Terrain wakes Pokémon up and Fiery Terrain thaws them out; this command runs again after.
+    if (TryTerrainCureStatus(battler))
+    {
+        BattleScriptCall(BattleScript_TerrainCuredStatus);
+        return;
+    }
     // Ability slots: run this command again after each slot that activates, until every slot is done.
     if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ON_TERRAIN, battler, MOVE_NONE, TRUE, NULL))
         return;
