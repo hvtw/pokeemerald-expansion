@@ -1917,6 +1917,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .healingMove = B_HEAL_BLOCKING >= GEN_6,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_ABSORB,
+            .argument.absorbPercentage = 50,
         }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_HIGHLY_APPEALING : CONTEST_EFFECT_STARTLE_PREV_MON,
         .contestCategory = CONTEST_CATEGORY_SMART,
@@ -1945,6 +1946,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .healingMove = B_HEAL_BLOCKING >= GEN_6,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_ABSORB,
+            .argument.absorbPercentage = 50,
         }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_STARTLE_PREV_MON : CONTEST_EFFECT_BADLY_STARTLE_FRONT_MON,
         .contestCategory = CONTEST_CATEGORY_SMART,
@@ -3758,6 +3760,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .healingMove = B_HEAL_BLOCKING >= GEN_6,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_ABSORB,
+            .argument.absorbPercentage = 50,
         }),
         .contestEffect = CONTEST_EFFECT_STARTLE_PREV_MONS,
         .contestCategory = CONTEST_CATEGORY_SMART,
@@ -3836,6 +3839,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .healingMove = B_HEAL_BLOCKING >= GEN_6,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_ABSORB,
+            .argument.absorbPercentage = 50,
         }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_APPEAL_AS_GOOD_AS_PREV_ONE : CONTEST_EFFECT_STARTLE_PREV_MON,
         .contestCategory = CONTEST_CATEGORY_SMART,
@@ -5551,6 +5555,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .healingMove = B_HEAL_BLOCKING >= GEN_6,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_ABSORB,
+            .argument.absorbPercentage = 50,
         }),
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_BADLY_STARTLE_FRONT_MON : CONTEST_EFFECT_STARTLE_MON_WITH_JUDGES_ATTENTION,
         .contestCategory = CONTEST_CATEGORY_SMART,
