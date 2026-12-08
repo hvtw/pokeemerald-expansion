@@ -43,41 +43,16 @@ void BoxMonRestoreMP(struct BoxPokemon *boxMon)
     SetBoxMonData(boxMon, MON_DATA_MP, &maxMP);
 }
 
-// Moves whose cost is set by hand instead of worked out from their PP.
-static u32 GetMPCostOverride(enum Move move)
-{
-    switch (move)
-    {
-    case MOVE_HYPER_BEAM:
-    case MOVE_BLAST_BURN:
-    case MOVE_HYDRO_CANNON:
-    case MOVE_FRENZY_PLANT:
-    case MOVE_EXPLOSION:
-    case MOVE_SELF_DESTRUCT:
-    case MOVE_ERUPTION:
-    case MOVE_WATER_SPOUT:
-    case MOVE_FOCUS_PUNCH:
-        return 100;
-    case MOVE_SKY_ATTACK:
-    case MOVE_PSYCHO_BOOST:
-    case MOVE_OVERHEAT:
-        return 60;
-    default:
-        return 0;
-    }
-}
-
+// Gen I-III moves have their MP cost set in gMovesInfo (.mpCost, from the Pokémon Tracker).
+// Moves without one cost MP_COST_FROM_PP_BASE minus their original PP (minimum 1).
 u32 GetMoveBaseMPCost(enum Move move)
 {
-    u32 cost, pp;
+    u32 pp;
 
     if (move == MOVE_NONE || move == MOVE_STRUGGLE)
         return 0;
-
-    cost = GetMPCostOverride(move);
-    if (cost != 0)
-        return cost;
-
+    if (gMovesInfo[SanitizeMoveId(move)].mpCost != 0)
+        return gMovesInfo[SanitizeMoveId(move)].mpCost;
     pp = GetMovePP(move);
     if (pp >= MP_COST_FROM_PP_BASE)
         return 1;

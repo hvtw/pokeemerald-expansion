@@ -12,23 +12,24 @@ TEST("MP: Max MP is level x 10, plus 10% per MP Up")
     EXPECT_EQ(GetMaxMP(100, MAX_MP_UPS), 1500);
 }
 
-TEST("MP: Move costs are 35 minus the move's original PP, minimum 1")
+TEST("MP: Gen I-III moves cost what the Pokémon Tracker sets")
 {
-    ASSUME(GetMovePP(MOVE_TACKLE) == 35);
-    ASSUME(GetMovePP(MOVE_FLAMETHROWER) == 15);
-    ASSUME(GetMovePP(MOVE_FIRE_BLAST) == 5);
-    ASSUME(GetMovePP(MOVE_SCRATCH) == 35);
     EXPECT_EQ(GetMoveBaseMPCost(MOVE_TACKLE), 1);
-    EXPECT_EQ(GetMoveBaseMPCost(MOVE_FLAMETHROWER), 20);
-    EXPECT_EQ(GetMoveBaseMPCost(MOVE_FIRE_BLAST), 30);
     EXPECT_EQ(GetMoveBaseMPCost(MOVE_SCRATCH), 1);
+    EXPECT_EQ(GetMoveBaseMPCost(MOVE_FLAMETHROWER), 80);
+    EXPECT_EQ(GetMoveBaseMPCost(MOVE_FIRE_BLAST), 100);
+    EXPECT_EQ(GetMoveBaseMPCost(MOVE_HYPER_BEAM), 150);
+    EXPECT_EQ(GetMoveBaseMPCost(MOVE_EXPLOSION), 200);
 }
 
-TEST("MP: Very powerful moves have hand-set costs")
+TEST("MP: Moves without a set cost cost 35 minus their original PP, minimum 1")
 {
-    EXPECT_EQ(GetMoveBaseMPCost(MOVE_HYPER_BEAM), 100);
-    EXPECT_EQ(GetMoveBaseMPCost(MOVE_EXPLOSION), 100);
-    EXPECT_EQ(GetMoveBaseMPCost(MOVE_SKY_ATTACK), 60);
+    ASSUME(gMovesInfo[MOVE_FLARE_BLITZ].mpCost == 0);
+    ASSUME(GetMovePP(MOVE_FLARE_BLITZ) == 15);
+    ASSUME(gMovesInfo[MOVE_BULLET_PUNCH].mpCost == 0);
+    ASSUME(GetMovePP(MOVE_BULLET_PUNCH) == 30);
+    EXPECT_EQ(GetMoveBaseMPCost(MOVE_FLARE_BLITZ), 20);
+    EXPECT_EQ(GetMoveBaseMPCost(MOVE_BULLET_PUNCH), 5);
 }
 
 TEST("MP: Struggle costs no MP")
@@ -38,12 +39,12 @@ TEST("MP: Struggle costs no MP")
 
 TEST("MP: Each PP Down on a move cuts its MP cost by 10%, up to 50%")
 {
-    ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 0), 20);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 1), 18);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 3), 14);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, MAX_PP_DOWNS), 10);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, MAX_PP_DOWNS + 2), 10);
+    ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 80);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 0), 80);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 1), 72);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, 3), 56);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, MAX_PP_DOWNS), 40);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, MAX_PP_DOWNS + 2), 40);
     // Never cheaper than 1 MP.
     EXPECT_EQ(GetMoveMPCost(MOVE_TACKLE, MAX_PP_DOWNS), 1);
 }
@@ -132,7 +133,7 @@ TEST("MP: PP Down lowers one move's cost by 10% up to 5 times; PP Min goes strai
 {
     struct Pokemon mon;
     enum Move moves[MAX_MON_MOVES] = {MOVE_FLAMETHROWER, MOVE_FIRE_BLAST, MOVE_TACKLE, MOVE_NONE};
-    ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
+    ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 80);
     ASSUME(GetMoveBaseMPCost(MOVE_TACKLE) == 1);
     CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
     for (u32 i = 0; i < MAX_MON_MOVES; i++)
@@ -141,7 +142,7 @@ TEST("MP: PP Down lowers one move's cost by 10% up to 5 times; PP Min goes strai
     for (u32 i = 0; i < MAX_PP_DOWNS; i++)
         EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_PP_UP, 0, 0), FALSE);
     EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 0), MAX_PP_DOWNS);
-    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, GetBoxMonMovePPDowns(&mon.box, 0)), 10);
+    EXPECT_EQ(GetMoveMPCost(MOVE_FLAMETHROWER, GetBoxMonMovePPDowns(&mon.box, 0)), 40);
     EXPECT_EQ(ExecuteTableBasedItemEffect(&mon, ITEM_PP_UP, 0, 0), TRUE);
     EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 1), 0);
 
@@ -156,9 +157,9 @@ TEST("MP: PP Down lowers one move's cost by 10% up to 5 times; PP Min goes strai
 
 TEST("MP: PP Downs stack with the STAB discount")
 {
-    ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
-    EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, MAX_PP_DOWNS), 5);
-    EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, MAX_PP_DOWNS), 10);
+    ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 80);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, MAX_PP_DOWNS), 20);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, MAX_PP_DOWNS), 40);
 }
 
 SINGLE_BATTLE_TEST("MP: Ether can be used in battle and restores MP")
@@ -178,7 +179,7 @@ SINGLE_BATTLE_TEST("MP: Ether can be used in battle and restores MP")
 SINGLE_BATTLE_TEST("MP: Using a move spends its MP cost")
 {
     GIVEN {
-        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
+        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 80);
         PLAYER(SPECIES_WOBBUFFET) { Level(50); MP(100); Moves(MOVE_FLAMETHROWER); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -186,28 +187,28 @@ SINGLE_BATTLE_TEST("MP: Using a move spends its MP cost")
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_FLAMETHROWER, player);
     } THEN {
-        EXPECT_EQ(player->mp, 80);
+        EXPECT_EQ(player->mp, 20);
     }
 }
 
 SINGLE_BATTLE_TEST("MP: Spent MP stays spent after the battle")
 {
     GIVEN {
-        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
+        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 80);
         PLAYER(SPECIES_WOBBUFFET) { Level(50); MP(100); Moves(MOVE_FLAMETHROWER); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_FLAMETHROWER); }
     } THEN {
-        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_MP), 80);
+        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_MP), 20);
     }
 }
 
 SINGLE_BATTLE_TEST("MP: A Pokémon without enough MP for any of its moves uses Struggle")
 {
     GIVEN {
-        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
-        PLAYER(SPECIES_WOBBUFFET) { Level(50); MP(19); Moves(MOVE_FLAMETHROWER); }
+        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 80);
+        PLAYER(SPECIES_WOBBUFFET) { Level(50); MP(79); Moves(MOVE_FLAMETHROWER); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_FLAMETHROWER); }
@@ -215,14 +216,14 @@ SINGLE_BATTLE_TEST("MP: A Pokémon without enough MP for any of its moves uses S
         MESSAGE("Wobbuffet has no moves left that it can use!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_STRUGGLE, player);
     } THEN {
-        EXPECT_EQ(player->mp, 19);
+        EXPECT_EQ(player->mp, 79);
     }
 }
 
 SINGLE_BATTLE_TEST("MP: A Pokémon can still use the moves it can afford")
 {
     GIVEN {
-        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
+        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 80);
         ASSUME(GetMoveBaseMPCost(MOVE_TACKLE) == 1);
         PLAYER(SPECIES_WOBBUFFET) { Level(50); MP(5); Moves(MOVE_FLAMETHROWER, MOVE_TACKLE); }
         OPPONENT(SPECIES_WOBBUFFET);
@@ -272,14 +273,14 @@ SINGLE_BATTLE_TEST("MP: Moves that share a type with the user cost half MP, roun
     enum Species species = SPECIES_NONE;
     enum Move move = MOVE_NONE;
     u32 cost = 0;
-    PARAMETRIZE { species = SPECIES_WOBBUFFET; move = MOVE_FLAMETHROWER; cost = 20; } // Not STAB.
-    PARAMETRIZE { species = SPECIES_CHARMANDER; move = MOVE_FLAMETHROWER; cost = 10; }
-    PARAMETRIZE { species = SPECIES_WOBBUFFET; move = MOVE_PSYCHIC; cost = 12; }     // 25 / 2.
+    PARAMETRIZE { species = SPECIES_WOBBUFFET; move = MOVE_FLAMETHROWER; cost = 80; } // Not STAB.
+    PARAMETRIZE { species = SPECIES_CHARMANDER; move = MOVE_FLAMETHROWER; cost = 40; }
+    PARAMETRIZE { species = SPECIES_WOBBUFFET; move = MOVE_PSYCHIC; cost = 40; }
     PARAMETRIZE { species = SPECIES_WOBBUFFET; move = MOVE_TACKLE; cost = 1; }
     PARAMETRIZE { species = SPECIES_ZIGZAGOON; move = MOVE_TACKLE; cost = 0; }      // 1 / 2.
     GIVEN {
-        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 20);
-        ASSUME(GetMoveBaseMPCost(MOVE_PSYCHIC) == 25);
+        ASSUME(GetMoveBaseMPCost(MOVE_FLAMETHROWER) == 80);
+        ASSUME(GetMoveBaseMPCost(MOVE_PSYCHIC) == 80);
         ASSUME(GetMoveBaseMPCost(MOVE_TACKLE) == 1);
         ASSUME(GetSpeciesType(SPECIES_WOBBUFFET, 0) == TYPE_PSYCHIC && GetSpeciesType(SPECIES_WOBBUFFET, 1) == TYPE_PSYCHIC);
         ASSUME(GetSpeciesType(SPECIES_CHARMANDER, 0) == TYPE_FIRE);
@@ -295,6 +296,6 @@ SINGLE_BATTLE_TEST("MP: Moves that share a type with the user cost half MP, roun
 
 TEST("MP: GetMonMoveMPCost includes the STAB discount")
 {
-    EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, 0), 10);
-    EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, 0), 20);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_CHARMANDER, MOVE_FLAMETHROWER, 0), 40);
+    EXPECT_EQ(GetMonMoveMPCost(SPECIES_WOBBUFFET, MOVE_FLAMETHROWER, 0), 80);
 }

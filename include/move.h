@@ -156,7 +156,8 @@ struct MoveInfo
     bool32 accDecreaseIfUserNotSameType:1; // Accuracy is increased by 10% if user is of same type as move
     bool32 kickingMove:1; // Iron Legs.
     bool32 mentalMove:1;  // Oblivious and Titan Body block these.
-    bool32 padding1:13;
+    u32 mpCost:8;         // MP system: MP the move costs (0 = work it out from PP, see src/mp.c).
+    bool32 padding1:5;
     // end of word
 
     // Ban flags
