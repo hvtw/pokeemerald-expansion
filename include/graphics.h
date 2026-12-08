@@ -454,6 +454,8 @@ extern const u16 gItemIconPalette_FullHeal[];
 extern const u32 gItemIcon_Ether[];
 extern const u16 gItemIconPalette_Ether[];
 extern const u16 gItemIconPalette_MaxEther[];
+extern const u16 gItemIconPalette_SuperEther[];
+extern const u16 gItemIconPalette_HyperEther[];
 extern const u16 gItemIconPalette_Elixir[];
 extern const u16 gItemIconPalette_MaxElixir[];
 extern const u32 gItemIcon_BerryJuice[];

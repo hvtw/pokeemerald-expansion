@@ -91,11 +91,11 @@ TEST("MP: PP Down counts up to 5 are stored per move and follow their move")
     EXPECT_EQ(GetBoxMonMovePPDowns(&mon.box, 3), 0);
 }
 
-TEST("MP: Ether restores 25% of max MP and Max Ether restores all of it")
+TEST("MP: Ether, Super Ether and Hyper Ether restore 25/50/75% of max MP and Max Ether all of it")
 {
     struct Pokemon mon;
-    const enum Item items[] = {ITEM_ETHER, ITEM_MAX_ETHER};
-    const u32 expected[] = {100 + 125, 500};
+    const enum Item items[] = {ITEM_ETHER, ITEM_SUPER_ETHER, ITEM_HYPER_ETHER, ITEM_MAX_ETHER};
+    const u32 expected[] = {100 + 125, 100 + 250, 100 + 375, 500};
     for (u32 j = 0; j < ARRAY_COUNT(items); j++)
     {
         u32 mp = 100;

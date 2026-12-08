@@ -1052,6 +1052,10 @@ enum __attribute__((packed)) Item
     ITEM_TATSUGIRINITE = 872,
     ITEM_GLIMMORANITE = 873,
 
+    // MP system: Ethers between Ether and Max Ether, like Super/Hyper Potion.
+    ITEM_SUPER_ETHER = 874,
+    ITEM_HYPER_ETHER = 875,
+
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,
 };

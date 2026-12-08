@@ -951,7 +951,7 @@ const struct ItemInfo gItemsInfo[] =
     [ITEM_ETHER] =
     {
         .name = ITEM_NAME("Ether"),
-        .price = (I_PRICE >= GEN_2) ? 1200 : 1,
+        .price = 300, // MP system: a bit more than a Potion.
         .holdEffectParam = 10,
         // MP system: restores ETHER_MP_RESTORE_PERCENT of the Pokémon's max MP.
         .description = COMPOUND_STRING(
@@ -972,7 +972,7 @@ const struct ItemInfo gItemsInfo[] =
     [ITEM_MAX_ETHER] =
     {
         .name = ITEM_NAME("Max Ether"),
-        .price = (I_PRICE >= GEN_2) ? 2000 : 1,
+        .price = 3000, // MP system: a bit more than a Max Potion.
         .holdEffectParam = 255,
         // MP system: fully restores the Pokémon's MP.
         .description = COMPOUND_STRING(
@@ -987,6 +987,48 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Ether,
         .iconPalette = gItemIconPalette_MaxEther,
+    },
+
+    [ITEM_SUPER_ETHER] =
+    {
+        .name = ITEM_NAME("Super Ether"),
+        .price = 1000, // MP system: a bit more than a Super Potion.
+        .holdEffectParam = 10,
+        // MP system: restores SUPER_ETHER_MP_RESTORE_PERCENT of the Pokémon's max MP.
+        .description = COMPOUND_STRING(
+            "Restores 50% of\n"
+            "a Pokémon's max\n"
+            "MP."),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_PP_RECOVERY,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_PPRecovery,
+        .battleUsage = EFFECT_ITEM_RESTORE_PP,
+        .effect = gItemEffect_Ether,
+        .flingPower = 30,
+        .iconPic = gItemIcon_Ether,
+        .iconPalette = gItemIconPalette_SuperEther,
+    },
+
+    [ITEM_HYPER_ETHER] =
+    {
+        .name = ITEM_NAME("Hyper Ether"),
+        .price = 2000, // MP system: a bit more than a Hyper Potion.
+        .holdEffectParam = 10,
+        // MP system: restores HYPER_ETHER_MP_RESTORE_PERCENT of the Pokémon's max MP.
+        .description = COMPOUND_STRING(
+            "Restores 75% of\n"
+            "a Pokémon's max\n"
+            "MP."),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_PP_RECOVERY,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_PPRecovery,
+        .battleUsage = EFFECT_ITEM_RESTORE_PP,
+        .effect = gItemEffect_Ether,
+        .flingPower = 30,
+        .iconPic = gItemIcon_Ether,
+        .iconPalette = gItemIconPalette_HyperEther,
     },
 
     [ITEM_ELIXIR] =

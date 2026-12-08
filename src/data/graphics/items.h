@@ -149,6 +149,8 @@ const u32 gItemIcon_Ether[] = INCGFX_U32("graphics/items/icons/ether.png", ".4bp
 const u16 gItemIconPalette_Ether[] = INCGFX_U16("graphics/items/icon_palettes/ether.pal", ".gbapal");
 
 const u16 gItemIconPalette_MaxEther[] = INCGFX_U16("graphics/items/icon_palettes/max_ether.pal", ".gbapal");
+const u16 gItemIconPalette_SuperEther[] = INCGFX_U16("graphics/items/icon_palettes/super_ether.pal", ".gbapal");
+const u16 gItemIconPalette_HyperEther[] = INCGFX_U16("graphics/items/icon_palettes/hyper_ether.pal", ".gbapal");
 
 const u16 gItemIconPalette_Elixir[] = INCGFX_U16("graphics/items/icon_palettes/elixir.pal", ".gbapal");
 
