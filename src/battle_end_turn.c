@@ -70,6 +70,13 @@ static bool32 HandleEndTurnVarious(enum BattlerId battler)
 
         // Hack: tracker moves. Lock-On and Mind Reader last until either Pokémon leaves the field.
 
+        // Hack: tracker moves. Block only lasts until the end of the turn.
+        if (gBattleMons[i].volatiles.blockedThisTurn)
+        {
+            gBattleMons[i].volatiles.blockedThisTurn = FALSE;
+            gBattleMons[i].volatiles.escapePrevention = FALSE;
+        }
+
         if (B_CHARGE < GEN_9 && gBattleMons[i].volatiles.chargeTimer > 0)
             gBattleMons[i].volatiles.chargeTimer--;
 
@@ -641,7 +648,7 @@ static bool32 HandleEndTurnNightmare(enum BattlerId battler)
     {
         if (IsAsleepOrComatose(battler, GetBattlerAbility(battler)))
         {
-            SetPassiveDamageAmount(battler, GetNonDynamaxMaxHP(battler) / 4);
+            SetPassiveDamageAmount(battler, GetNonDynamaxMaxHP(battler) / 8); // Hack: tracker moves.
             BattleScriptCall(BattleScript_NightmareTurnDmg);
             effect = TRUE;
         }
@@ -771,6 +778,32 @@ static bool32 HandleEndTurnSyrupBomb(enum BattlerId battler)
     }
 
     return effect;
+}
+
+// Hack: tracker moves. Smelling Salts' Speed boost wears off after 5 turns.
+static bool32 HandleEndTurnSmellingSalts(enum BattlerId battler)
+{
+    gBattleStruct->eventState.endTurnBattler++;
+
+    if (!TrackerSmellingSaltsEndTurn(battler))
+        return FALSE;
+    gBattleScripting.battler = battler;
+    BattleScriptCall(BattleScript_BufferEndTurn);
+    PREPARE_MOVE_BUFFER(gBattleTextBuff1, MOVE_SMELLING_SALTS);
+    return TRUE;
+}
+
+// Hack: tracker moves. Muddy Water's weakening of Electric moves wears off after 5 turns.
+static bool32 HandleEndTurnMuddyWater(enum BattlerId battler)
+{
+    gBattleStruct->eventState.endTurnBattler++;
+
+    if (!TrackerMuddyWaterEndTurn(battler))
+        return FALSE;
+    gBattleScripting.battler = battler;
+    BattleScriptCall(BattleScript_BufferEndTurn);
+    PREPARE_MOVE_BUFFER(gBattleTextBuff1, MOVE_MUDDY_WATER);
+    return TRUE;
 }
 
 static bool32 HandleEndTurnTaunt(enum BattlerId battler)
@@ -1328,6 +1361,16 @@ static bool32 HandleEndTurnThirdEventBlock(enum BattlerId battler)
                 {
                     gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_UPROAR_ENDS;
                     CancelMultiTurnMoves(battler);
+                    // Hack: tracker moves. The user becomes confused when the uproar ends.
+                    if (CanBeConfused(battler, battler))
+                    {
+                        gBattleMons[battler].volatiles.confusionTimer = RandomUniform(RNG_CONFUSION_TURNS, 2, B_CONFUSION_TURNS);
+                        gBattleScripting.battler = battler;
+                        BattleScriptCall(BattleScript_UproarEndsConfused);
+                        effect = TRUE;
+                        gBattleStruct->eventState.endTurnBlock++;
+                        break;
+                    }
                 }
                 BattleScriptCall(BattleScript_PrintUproarOverTurns);
                 effect = TRUE;
@@ -1588,6 +1631,8 @@ static bool32 (*const sEndTurnEffectHandlers[])(enum BattlerId battler) =
     [ENDTURN_YAWN] = HandleEndTurnYawn,
     [ENDTURN_PERISH_SONG] = HandleEndTurnPerishSong,
     [ENDTURN_ROOST] = HandleEndTurnRoost,
+    [ENDTURN_SMELLING_SALTS] = HandleEndTurnSmellingSalts,
+    [ENDTURN_MUDDY_WATER] = HandleEndTurnMuddyWater,
     [ENDTURN_SEND_OUT_REPLACEMENTS_3] = HandleEndTurnSendOutReplacements,
     [ENDTURN_SECOND_EVENT_BLOCK] = HandleEndTurnSecondEventBlock,
     [ENDTURN_TRICK_ROOM] = HandleEndTurnTrickRoom,

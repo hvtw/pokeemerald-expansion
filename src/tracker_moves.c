@@ -1,9 +1,16 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_util.h"
+#include "battle_scripts.h"
+#include "battle_controllers.h"
+#include "battle_stat_change.h"
+#include "ability_slots.h"
+#include "random.h"
+#include "pokemon.h"
 #include "tracker_moves.h"
 #include "constants/battle.h"
 #include "constants/hold_effects.h"
+#include "constants/abilities.h"
 #include "constants/moves.h"
 
 // Hack: move mechanics from the Pokémon Tracker's Gen III move effects.
@@ -28,6 +35,23 @@ static u32 FriendshipTierPower(u32 friendship)
     return 10 + 10 * (friendship * 11 / (MAX_FRIENDSHIP + 1));
 }
 
+// Waterfall's power by the target's height (in decimeters).
+static u32 WaterfallPower(enum Species species)
+{
+    u32 height = GetSpeciesHeight(species);
+    if (height <= 5)
+        return 40;
+    if (height <= 10)
+        return 60;
+    if (height <= 15)
+        return 80;
+    if (height <= 20)
+        return 100;
+    if (height <= 30)
+        return 120;
+    return 140;
+}
+
 u32 TrackerMoveBasePower(struct DamageContext *ctx, u32 basePower)
 {
     enum BattlerId battlerAtk = ctx->battlerAtk;
@@ -45,6 +69,12 @@ u32 TrackerMoveBasePower(struct DamageContext *ctx, u32 basePower)
         if (ctx->holdEffects[battlerAtk] == HOLD_EFFECT_DOUBLE_PRIZE)
             basePower *= 2;
         return basePower;
+    case MOVE_HEX: // 50% more power against a target with a major status condition.
+        if (gBattleMons[ctx->battlerDef].status1 & STATUS1_ANY)
+            basePower = basePower * 3 / 2;
+        return basePower;
+    case MOVE_WATERFALL: // The taller the target, the stronger the hit.
+        return WaterfallPower(gBattleMons[ctx->battlerDef].species);
     default:
         break;
     }
@@ -114,4 +144,276 @@ void TrackerOnHitByAttack(enum BattlerId battlerDef)
 {
     if (gBattleMons[battlerDef].statStages[STAT_EVASION] > DEFAULT_STAT_STAGE)
         gBattleMons[battlerDef].statStages[STAT_EVASION] = DEFAULT_STAT_STAGE;
+    // Withdraw only softens one hit.
+    gBattleMons[battlerDef].volatiles.withdrawn = FALSE;
+}
+
+static enum BattleSide GetOpposingSide(enum BattlerId battler)
+{
+    return GetBattlerSide(battler) == B_SIDE_PLAYER ? B_SIDE_OPPONENT : B_SIDE_PLAYER;
+}
+
+// Withdraw, Sharpen, Amnesia and Charge. Returns FALSE if the move fails; otherwise the script prints
+// gTrackerStatusStringIds (or jumps to *jumpTo if it's set).
+bool32 TrackerStatusMove(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, const u8 **jumpTo)
+{
+    struct BattlePokemon *mon = &gBattleMons[battlerAtk];
+
+    *jumpTo = NULL;
+    switch (move)
+    {
+    case MOVE_WITHDRAW: // The next hit the user takes is halved.
+        if (mon->volatiles.withdrawn)
+            return FALSE;
+        mon->volatiles.withdrawn = TRUE;
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_WITHDREW;
+        return TRUE;
+    case MOVE_SHARPEN: // Each use makes contact hurt the attacker more (see TrackerSharpenDamage).
+        if (mon->volatiles.sharpenLevel >= TRACKER_SHARPEN_MAX)
+            return FALSE;
+        mon->volatiles.sharpenLevel++;
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_SHARPENED;
+        return TRUE;
+    case MOVE_AMNESIA: // Resets the user's stat changes, good and bad.
+    {
+        bool32 changed = FALSE;
+        for (enum Stat stat = STAT_ATK; stat < NUM_BATTLE_STATS; stat++)
+        {
+            if (mon->statStages[stat] != DEFAULT_STAT_STAGE)
+            {
+                mon->statStages[stat] = DEFAULT_STAT_STAGE;
+                changed = TRUE;
+            }
+        }
+        if (!changed)
+            return FALSE;
+        gEffectBattler = battlerAtk;
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_STATS_RESET;
+        return TRUE;
+    }
+    case MOVE_CHARGE: // Doubles next turn's Electric moves for the user and its ally.
+        mon->volatiles.chargeTimer = 2;
+        if (IsDoubleBattle() && IsBattlerAlive(GetPartnerBattler(battlerAtk)))
+            gBattleMons[GetPartnerBattler(battlerAtk)].volatiles.chargeTimer = 2;
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_CHARGING;
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+// Smelling Salts: +2 Speed for 5 turns. Fails while it's still active on the target.
+bool32 TrackerSmellingSalts(enum BattlerId battlerDef)
+{
+    if (gBattleMons[battlerDef].volatiles.smellingSaltsTurns != 0)
+        return FALSE;
+    gBattleMons[battlerDef].volatiles.smellingSaltsTurns = TRACKER_SMELLING_SALTS_TURNS;
+    return TRUE;
+}
+
+bool32 TrackerCureParalysis(enum BattlerId battler)
+{
+    if (!(gBattleMons[battler].status1 & STATUS1_PARALYSIS))
+        return FALSE;
+    gBattleMons[battler].status1 &= ~STATUS1_PARALYSIS;
+    BtlController_EmitSetMonData(battler, 0, REQUEST_STATUS_BATTLE, 0, 4, &gBattleMons[battler].status1);
+    MarkBattlerForControllerExec(battler);
+    gBattleScripting.battler = battler;
+    return TRUE;
+}
+
+// When Smelling Salts runs out, the 2 Speed stages it gave are taken away again.
+bool32 TrackerSmellingSaltsEndTurn(enum BattlerId battler)
+{
+    struct BattlePokemon *mon = &gBattleMons[battler];
+    if (mon->volatiles.smellingSaltsTurns == 0 || --mon->volatiles.smellingSaltsTurns != 0)
+        return FALSE;
+    mon->statStages[STAT_SPEED] = max(MIN_STAT_STAGE, mon->statStages[STAT_SPEED] - 2);
+    return TRUE;
+}
+
+// Haze also removes confusion, Focus Energy, Mist, Reflect and Light Screen.
+void TrackerHazeExtras(void)
+{
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        gBattleMons[battler].volatiles.confusionTimer = 0;
+        gBattleMons[battler].volatiles.focusEnergy = FALSE;
+    }
+    for (enum BattleSide side = 0; side < NUM_BATTLE_SIDES; side++)
+    {
+        gSideStatuses[side] &= ~(SIDE_STATUS_REFLECT | SIDE_STATUS_LIGHTSCREEN | SIDE_STATUS_MIST);
+        gSideTimers[side].reflectTimer = 0;
+        gSideTimers[side].lightscreenTimer = 0;
+        gSideTimers[side].mistTimer = 0;
+    }
+}
+
+// Charm and Captivate lower the target's higher attacking stat (Attack on a tie).
+enum Stat TrackerRedirectAttackingStatDrop(enum Move move, enum BattlerId battlerDef, enum Stat stat)
+{
+    if (move != MOVE_CHARM && move != MOVE_CAPTIVATE)
+        return stat;
+    if (stat != STAT_ATK && stat != STAT_SPATK)
+        return stat;
+    return gBattleMons[battlerDef].spAttack > gBattleMons[battlerDef].attack ? STAT_SPATK : STAT_ATK;
+}
+
+// Growth raises Sp. Atk by 2 instead of 1 in harsh sunlight or while the user's Overgrow is active.
+bool32 TrackerGrowthBoosted(enum BattlerId battler, bool32 sunny)
+{
+    if (sunny)
+        return TRUE;
+    return BattlerHasAbility(battler, ABILITY_OVERGROW) && gBattleMons[battler].hp <= gBattleMons[battler].maxHP / 3;
+}
+
+// Withdraw halves the next hit.
+uq4_12_t TrackerDefenderDamageModifier(enum BattlerId battlerDef)
+{
+    if (gBattleMons[battlerDef].volatiles.withdrawn)
+        return UQ_4_12(0.5);
+    return UQ_4_12(1.0);
+}
+
+// Sharpen: a Pokémon that makes contact with the user takes 1/16, 1/8 or 1/4 of its max HP (1-3 uses).
+u32 TrackerSharpenDamage(enum BattlerId battlerDef, enum BattlerId battlerAtk)
+{
+    static const u8 sDivisors[TRACKER_SHARPEN_MAX + 1] = {0, 16, 8, 4};
+    u32 level = gBattleMons[battlerDef].volatiles.sharpenLevel;
+    if (level == 0)
+        return 0;
+    return max(1, gBattleMons[battlerAtk].maxHP / sDivisors[min(level, TRACKER_SHARPEN_MAX)]);
+}
+
+// Block only stops the target from fleeing or switching for the rest of the turn.
+void TrackerOnEscapePrevented(enum BattlerId battler, enum Move move)
+{
+    if (move == MOVE_BLOCK)
+        gBattleMons[battler].volatiles.blockedThisTurn = TRUE;
+}
+
+// Bide lasts 2 or 3 turns.
+u32 TrackerBideTurns(void)
+{
+    return RandomUniform(RNG_BIDE_TURNS, 2, 3);
+}
+
+// Celebrate: if an opponent was knocked out this turn or last turn, the user's ally (or the user, if it has
+// none) raises its highest stat by one stage. Returns the battler to boost, or MAX_BATTLERS_COUNT.
+enum BattlerId TrackerCelebrateBoost(enum BattlerId battlerAtk)
+{
+    enum BattlerId battler = battlerAtk;
+    enum Stat stat;
+
+    if (gSideTimers[GetOpposingSide(battlerAtk)].retaliateTimer == 0)
+        return MAX_BATTLERS_COUNT;
+    if (IsDoubleBattle() && IsBattlerAlive(GetPartnerBattler(battlerAtk)))
+        battler = GetPartnerBattler(battlerAtk);
+    stat = GetHighestStatId(battler);
+    if (CompareStat(battler, stat, MAX_STAT_STAGE, CMP_EQUAL, ABILITY_NONE))
+        return MAX_BATTLERS_COUNT;
+    SetStatChange(battler, stat, 1);
+    return battler;
+}
+
+// Beat Up's second hit uses an ally's Attack: the partner on the field, or else the first other healthy
+// party member. Returns FALSE (the user's own Attack is used) if there's no one to help.
+bool32 TrackerBeatUpAttack(enum BattlerId battlerAtk, u32 *atkStat, u8 *atkStage)
+{
+    struct Pokemon *party;
+
+    if (gMultiHitCounter != 1)
+        return FALSE;
+
+    if (IsDoubleBattle() && IsBattlerAlive(GetPartnerBattler(battlerAtk)))
+    {
+        enum BattlerId partner = GetPartnerBattler(battlerAtk);
+        *atkStat = gBattleMons[partner].attack;
+        *atkStage = gBattleMons[partner].statStages[STAT_ATK];
+        return TRUE;
+    }
+
+    party = GetBattlerParty(battlerAtk);
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+    {
+        if (i == gBattlerPartyIndexes[battlerAtk]
+         || GetMonData(&party[i], MON_DATA_SPECIES) == SPECIES_NONE
+         || GetMonData(&party[i], MON_DATA_IS_EGG)
+         || GetMonData(&party[i], MON_DATA_HP) == 0)
+            continue;
+        *atkStat = GetMonData(&party[i], MON_DATA_ATK);
+        *atkStage = DEFAULT_STAT_STAGE;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// Present: half the time it deals a fixed 50, 100 or 150 HP of damage, otherwise it heals the target
+// by 25%, 50% or 75% of its max HP.
+static u8 sPresentHealPercent;
+
+void TrackerRollPresent(void)
+{
+    u32 tier = RandomUniform(RNG_PRESENT, 1, 6);
+    if (tier <= 3)
+    {
+        gBattleStruct->presentBasePower = 50 * tier;
+        sPresentHealPercent = 0;
+    }
+    else
+    {
+        gBattleStruct->presentBasePower = 0;
+        sPresentHealPercent = 25 * (tier - 3);
+        gBattleStruct->dynamicMoveCategory = DAMAGE_CATEGORY_STATUS;
+    }
+}
+
+u32 TrackerPresentHealAmount(enum BattlerId battlerDef)
+{
+    u32 percent = sPresentHealPercent ? sPresentHealPercent : 25;
+    return max(1, gBattleMons[battlerDef].maxHP * percent / 100);
+}
+
+// Uproar lasts 2 or 3 turns.
+u32 TrackerUproarTurns(void)
+{
+    return RandomUniform(RNG_UPROAR_TURNS, 2, 3);
+}
+
+// Nightmare only works on a sleeping target.
+bool32 TrackerMoveFailsOnTarget(enum BattlerId battlerDef, enum Move move)
+{
+    if (move == MOVE_NIGHTMARE)
+        return !(gBattleMons[battlerDef].status1 & STATUS1_SLEEP);
+    return FALSE;
+}
+
+// Muddy Water halves the power of the target's Electric moves for 5 turns.
+uq4_12_t TrackerAttackerPowerModifier(enum BattlerId battlerAtk, enum Type moveType)
+{
+    if (moveType == TYPE_ELECTRIC && gBattleMons[battlerAtk].volatiles.muddyWaterTurns)
+        return UQ_4_12(0.5);
+    return UQ_4_12(1.0);
+}
+
+bool32 TrackerMuddyWaterEndTurn(enum BattlerId battler)
+{
+    struct BattlePokemon *mon = &gBattleMons[battler];
+    return mon->volatiles.muddyWaterTurns != 0 && --mon->volatiles.muddyWaterTurns == 0;
+}
+
+// Sky Attack completes in one turn while the user's side has a Tailwind.
+bool32 TrackerTwoTurnMoveSkipsCharge(enum BattlerId battlerAtk, enum Move move)
+{
+    return move == MOVE_SKY_ATTACK && (gSideStatuses[GetBattlerSide(battlerAtk)] & SIDE_STATUS_TAILWIND);
+}
+
+// When Rollout ends, the user loses the Speed it gained from it.
+void TrackerRolloutEnded(enum BattlerId battler)
+{
+    struct BattlePokemon *mon = &gBattleMons[battler];
+    if (mon->volatiles.rolloutSpeedGained == 0)
+        return;
+    mon->statStages[STAT_SPEED] = max(MIN_STAT_STAGE, (s32)mon->statStages[STAT_SPEED] - (s32)mon->volatiles.rolloutSpeedGained);
+    mon->volatiles.rolloutSpeedGained = 0;
 }

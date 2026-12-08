@@ -1189,6 +1189,7 @@ void CancelMultiTurnMoves(enum BattlerId battler)
     gBattleMons[battler].volatiles.uproarTurns = 0;
     gBattleMons[battler].volatiles.bideTurns = 0;
     gBattleMons[battler].volatiles.rolloutTimer = 0;
+    TrackerRolloutEnded(battler); // Hack: tracker moves.
     gBattleMons[battler].volatiles.furyCutterCounter = 0;
 
     if (B_RAMPAGE_CONFUSION < GEN_5
@@ -5188,6 +5189,8 @@ bool32 CanBattlerEscape(enum BattlerId battler) // no ability check
         return TRUE;
     else if (gBattleMons[battler].volatiles.escapePrevention)
         return FALSE;
+    else if (gBattleMons[battler].volatiles.uproarTurns) // Hack: tracker moves. Can't switch out mid-uproar.
+        return FALSE;
     else if (gBattleMons[battler].volatiles.wrapped)
         return FALSE;
     else if (gBattleMons[battler].volatiles.root)
@@ -6756,6 +6759,7 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));
     if (IsFieldMudSportAffected(ctx->moveType))
         modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_SPORT_DMG_REDUCTION) >= GEN_5 ? 0.33 : 0.5));
+    modifier = uq4_12_multiply(modifier, TrackerAttackerPowerModifier(battlerAtk, ctx->moveType)); // Hack: tracker moves (Muddy Water).
     if (IsFieldWaterSportAffected(ctx->moveType))
         modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_SPORT_DMG_REDUCTION) >= GEN_5 ? 0.33 : 0.5));
 
@@ -7146,6 +7150,10 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
             atkStage = gBattleMons[battlerAtk].statStages[STAT_SPATK];
         }
     }
+
+    // Hack: tracker moves. Beat Up's second hit uses an ally's Attack.
+    if (move == MOVE_BEAT_UP && !ctx->aiCalc)
+        TrackerBeatUpAttack(battlerAtk, &atkStat, &atkStage);
 
     // critical hits ignore attack stat's stage drops
     if (ctx->isCrit && atkStage < DEFAULT_STAT_STAGE)
@@ -8008,6 +8016,7 @@ static inline uq4_12_t GetOtherModifiers(struct DamageContext *ctx)
     DAMAGE_MULTIPLY_MODIFIER(GetAirborneModifier(ctx->move, ctx->battlerDef));
     DAMAGE_MULTIPLY_MODIFIER(GetScreensModifier(ctx));
     DAMAGE_MULTIPLY_MODIFIER(GetCollisionCourseElectroDriftModifier(ctx->move, ctx->typeEffectivenessModifier));
+    DAMAGE_MULTIPLY_MODIFIER(TrackerDefenderDamageModifier(ctx->battlerDef)); // Hack: tracker moves (Withdraw).
 
     if (unmodifiedAttackerSpeed >= unmodifiedDefenderSpeed)
     {
@@ -8116,6 +8125,10 @@ s32 DoFixedDamageMoveCalc(struct DamageContext *ctx)
 
     switch (GetMoveEffect(ctx->move))
     {
+    case EFFECT_PRESENT: // Hack: tracker moves. Present deals a set amount of damage.
+        if (gBattleStruct->presentBasePower > 0)
+            dmg = gBattleStruct->presentBasePower;
+        break;
     case EFFECT_LEVEL_DAMAGE:
         dmg = gBattleMons[ctx->battlerAtk].level;
         break;
@@ -9500,20 +9513,14 @@ void SetDynamicMoveCategory(enum BattlerId battlerAtk, enum BattlerId battlerDef
                 gBattleStruct->dynamicMoveCategory = DAMAGE_CATEGORY_SPECIAL;
         }
         break;
-    case EFFECT_PRESENT:
-    {
-        gBattleStruct->presentBasePower = 0;
-        u32 rand = RandomUniform(RNG_PRESENT, 0, 0xFF);
-        if (rand < 102)
-            gBattleStruct->presentBasePower = 40;
-        else if (rand < 178)
-            gBattleStruct->presentBasePower = 80;
-        else if (rand < 204)
-            gBattleStruct->presentBasePower = 120;
-        else
-            gBattleStruct->dynamicMoveCategory = DAMAGE_CATEGORY_STATUS;
+    case EFFECT_BIDE:
+        // Hack: tracker moves. Bide is a status move, but the attack it unleashes hits like a physical move.
+        if (gBattleMons[battlerAtk].volatiles.bideTurns)
+            gBattleStruct->dynamicMoveCategory = DAMAGE_CATEGORY_PHYSICAL;
         break;
-    }
+    case EFFECT_PRESENT:
+        TrackerRollPresent(); // Hack: tracker moves.
+        break;
     default:
         switch (GetActiveGimmick(battlerAtk))
         {

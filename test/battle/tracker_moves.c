@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
+#include "ability_slots.h"
 
 // Moves whose effects follow the Pokémon Tracker's Gen III data.
 
@@ -373,3 +374,511 @@ DOUBLE_BATTLE_TEST("Moves: Explosion hits every other Pokémon in double battles
         EXPECT_LT(playerRight->hp, playerRight->maxHP);
     }
 }
+
+SINGLE_BATTLE_TEST("Moves: Withdraw halves the damage of the next hit only")
+{
+    s16 damage[2];
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_WITHDRAW) == EFFECT_TRACKER_STATUS);
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_WITHDRAW); MOVE(opponent, MOVE_SCRATCH); }
+        TURN { MOVE(opponent, MOVE_SCRATCH); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_WITHDRAW, player);
+        MESSAGE("Wobbuffet withdrew to soften the next hit!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
+        HP_BAR(player, captureDamage: &damage[0]);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
+        HP_BAR(player, captureDamage: &damage[1]);
+    } THEN {
+        EXPECT_MUL_EQ(damage[0], Q_4_12(2.0), damage[1]);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Sharpen hurts attackers that make contact by 1/16, 1/8 then 1/4 of their max HP")
+{
+    u32 uses;
+    s16 damage;
+    PARAMETRIZE { uses = 1; }
+    PARAMETRIZE { uses = 2; }
+    PARAMETRIZE { uses = 3; }
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_SHARPEN) == EFFECT_TRACKER_STATUS);
+        ASSUME(MoveMakesContact(MOVE_SCRATCH));
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); HP(160); MaxHP(160); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SHARPEN); }
+        if (uses >= 2)
+            TURN { MOVE(player, MOVE_SHARPEN); }
+        if (uses >= 3)
+            TURN { MOVE(player, MOVE_SHARPEN); }
+        TURN { MOVE(opponent, MOVE_SCRATCH); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
+        HP_BAR(player);
+        HP_BAR(opponent, captureDamage: &damage);
+        MESSAGE("The opposing Wobbuffet was hurt!");
+    } THEN {
+        EXPECT_EQ(damage, uses == 1 ? 10 : uses == 2 ? 20 : 40);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Sharpen fails after three uses")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_SHARPEN); }
+        TURN { MOVE(player, MOVE_SHARPEN); }
+        TURN { MOVE(player, MOVE_SHARPEN); }
+        TURN { MOVE(player, MOVE_SHARPEN); }
+    } SCENE {
+        MESSAGE("Wobbuffet's body became sharper!");
+        MESSAGE("Wobbuffet's body became sharper!");
+        MESSAGE("Wobbuffet's body became sharper!");
+        MESSAGE("Wobbuffet used Sharpen!");
+        MESSAGE("But it failed!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Amnesia resets the user's stat changes")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_AMNESIA) == EFFECT_TRACKER_STATUS);
+        ASSUME(GetMoveEffect(MOVE_STRING_SHOT) == EFFECT_STAT_CHANGE);
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SWORDS_DANCE); MOVE(opponent, MOVE_STRING_SHOT); }
+        TURN { MOVE(player, MOVE_AMNESIA); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_AMNESIA, player);
+        MESSAGE("Wobbuffet's stat changes were removed!");
+    } THEN {
+        for (enum Stat stat = STAT_ATK; stat < NUM_BATTLE_STATS; stat++)
+            EXPECT_EQ(player->statStages[stat], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Amnesia fails if the user has no stat changes")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_AMNESIA); }
+    } SCENE {
+        MESSAGE("Wobbuffet used Amnesia!");
+        MESSAGE("But it failed!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Charm lowers the target's higher attacking stat by one stage")
+{
+    bool32 physical = FALSE;
+    PARAMETRIZE { physical = TRUE; }
+    PARAMETRIZE { physical = FALSE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { Attack(physical ? 150 : 50); SpAttack(physical ? 50 : 150); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CHARM); }
+    } THEN {
+        if (physical)
+        {
+            EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 1);
+            EXPECT_EQ(opponent->statStages[STAT_SPATK], DEFAULT_STAT_STAGE);
+        }
+        else
+        {
+            EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+            EXPECT_EQ(opponent->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
+        }
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Captivate sharply lowers the higher attacking stat of a Pokémon of the other gender")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Gender(MON_MALE); }
+        OPPONENT(SPECIES_WOBBUFFET) { Gender(MON_FEMALE); Attack(150); SpAttack(50); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CAPTIVATE); }
+    } THEN {
+        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 2);
+        EXPECT_EQ(opponent->statStages[STAT_SPATK], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Growth raises Sp. Atk by two instead of one in sun or with Overgrow active")
+{
+    u32 setup;
+    PARAMETRIZE { setup = 0; } // Nothing.
+    PARAMETRIZE { setup = 1; } // Sunny Day.
+    PARAMETRIZE { setup = 2; } // Overgrow at low HP.
+    GIVEN {
+        ASSUME(SpeciesHasAbility(SPECIES_TREECKO, ABILITY_OVERGROW));
+        PLAYER(SPECIES_TREECKO) { Speed(100); HP(setup == 2 ? 1 : 100); MaxHP(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    } WHEN {
+        if (setup == 1)
+            TURN { MOVE(player, MOVE_SUNNY_DAY); }
+        TURN { MOVE(player, MOVE_GROWTH); }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + (setup == 0 ? 1 : 2));
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Haze also removes Focus Energy, Reflect, Light Screen and Mist")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_REFLECT); MOVE(opponent, MOVE_FOCUS_ENERGY); }
+        TURN { MOVE(player, MOVE_LIGHT_SCREEN); MOVE(opponent, MOVE_MIST); }
+        TURN { MOVE(player, MOVE_HAZE); }
+    } THEN {
+        EXPECT_EQ(gSideStatuses[B_SIDE_PLAYER] & (SIDE_STATUS_REFLECT | SIDE_STATUS_LIGHTSCREEN), 0);
+        EXPECT_EQ(gSideStatuses[B_SIDE_OPPONENT] & SIDE_STATUS_MIST, 0);
+        EXPECT_EQ((u32)opponent->volatiles.focusEnergy, 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Haze also cures confusion")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CONFUSE_RAY); }
+        TURN { MOVE(player, MOVE_HAZE); }
+    } THEN {
+        EXPECT_EQ((u32)opponent->volatiles.confusionTimer, 0);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Moves: Smelling Salts raises an ally's Speed by two for five turns and cures its paralysis")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_SMELLING_SALTS) == EFFECT_TRACKER_SMELLING_SALTS);
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_ZIGZAGOON) { Status1(STATUS1_PARALYSIS); }
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_SMELLING_SALTS, target: playerRight); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SMELLING_SALTS, playerLeft);
+        MESSAGE("Zigzagoon was cured of paralysis!");
+    } THEN {
+        EXPECT_EQ(playerRight->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(playerRight->status1 & STATUS1_PARALYSIS, 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Smelling Salts can't be used while active and wears off after five turns")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_SMELLING_SALTS, target: player); }
+        TURN { MOVE(player, MOVE_SMELLING_SALTS, target: player); }
+        TURN { }
+        TURN { }
+        TURN { }
+    } SCENE {
+        MESSAGE("Wobbuffet used Smelling Salts!");
+        MESSAGE("Wobbuffet used Smelling Salts!");
+        MESSAGE("But it failed!");
+        MESSAGE("Wobbuffet's Smelling Salts wore off!");
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Charge doubles the power of Electric moves on the next turn only", s16 damage)
+{
+    u32 turnsAfter;
+    PARAMETRIZE { turnsAfter = 0; } // No Charge.
+    PARAMETRIZE { turnsAfter = 1; } // Next turn.
+    PARAMETRIZE { turnsAfter = 2; } // Two turns later.
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_CHARGE) == EFFECT_TRACKER_STATUS);
+        ASSUME(GetMoveType(MOVE_THUNDER_SHOCK) == TYPE_ELECTRIC);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        if (turnsAfter > 0)
+            TURN { MOVE(player, MOVE_CHARGE); }
+        if (turnsAfter > 1)
+            TURN { }
+        TURN { MOVE(player, MOVE_THUNDER_SHOCK); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THUNDER_SHOCK, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.0), results[1].damage);
+        EXPECT_EQ(results[0].damage, results[2].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Celebrate raises no stat unless an opponent was knocked out this turn or last turn")
+{
+    GIVEN {
+        PLAYER(SPECIES_ALAKAZAM);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Celebrate raises the user's highest stat after a knockout")
+{
+    GIVEN {
+        ASSUME(GetSpeciesBaseSpAttack(SPECIES_ALAKAZAM) > GetSpeciesBaseSpeed(SPECIES_ALAKAZAM));
+        PLAYER(SPECIES_ALAKAZAM);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(1); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_SCRATCH); SEND_OUT(opponent, 1); }
+        TURN { MOVE(player, MOVE_CELEBRATE); }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Block only stops the target from escaping until the end of the turn")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_BLOCK); }
+    } SCENE {
+        MESSAGE("The opposing Wobbuffet can no longer escape!");
+    } THEN {
+        EXPECT_EQ((u32)opponent->volatiles.escapePrevention, 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Bide can store energy for three turns")
+{
+    GIVEN {
+        ASSUME(GetMoveCategory(MOVE_BIDE) == DAMAGE_CATEGORY_STATUS);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_BIDE, WITH_RNG(RNG_BIDE_TURNS, 3)); MOVE(opponent, MOVE_SCRATCH); }
+        TURN { SKIP_TURN(player); MOVE(opponent, MOVE_SCRATCH); }
+        TURN { SKIP_TURN(player); MOVE(opponent, MOVE_SCRATCH); }
+        TURN { SKIP_TURN(player); }
+    } SCENE {
+        MESSAGE("Wobbuffet is storing energy!");
+        MESSAGE("Wobbuffet is storing energy!");
+        MESSAGE("Wobbuffet unleashed its energy!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BIDE, player);
+        HP_BAR(opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Beat Up hits twice and the second hit uses an ally's Attack")
+{
+    s16 damage[2];
+    GIVEN {
+        ASSUME(GetMoveStrikeCount(MOVE_BEAT_UP) == 2);
+        PLAYER(SPECIES_WOBBUFFET) { Attack(50); }
+        PLAYER(SPECIES_WOBBUFFET) { Attack(200); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_BEAT_UP, hit: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BEAT_UP, player);
+        HP_BAR(opponent, captureDamage: &damage[0]);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BEAT_UP, player);
+        HP_BAR(opponent, captureDamage: &damage[1]);
+    } THEN {
+        EXPECT_GT(damage[1], damage[0] * 3);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Present deals a set 50, 100 or 150 HP of damage")
+{
+    u32 roll;
+    PARAMETRIZE { roll = 1; }
+    PARAMETRIZE { roll = 2; }
+    PARAMETRIZE { roll = 3; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(400); MaxHP(400); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_PRESENT, WITH_RNG(RNG_PRESENT, roll)); }
+    } SCENE {
+        HP_BAR(opponent, damage: 50 * roll);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Present can heal the target by 25%, 50% or 75% of its max HP")
+{
+    u32 roll;
+    PARAMETRIZE { roll = 4; }
+    PARAMETRIZE { roll = 5; }
+    PARAMETRIZE { roll = 6; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(1); MaxHP(400); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_PRESENT, WITH_RNG(RNG_PRESENT, roll)); }
+    } SCENE {
+        HP_BAR(opponent, damage: -100 * (roll - 3));
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Hex deals 50% more damage to a target with a status condition", s16 damage)
+{
+    u32 status;
+    PARAMETRIZE { status = STATUS1_NONE; }
+    PARAMETRIZE { status = STATUS1_POISON; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { Status1(status); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_HEX); }
+    } SCENE {
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.5), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Nightmare doesn't affect a target that is awake")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_NIGHTMARE); }
+    } SCENE {
+        MESSAGE("Wobbuffet used Nightmare!");
+        MESSAGE("It doesn't affect the opposing Wobbuffet…");
+        NOT HP_BAR(opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Nightmare damages a sleeping target and makes it lose 1/8 of its max HP each turn")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { Status1(STATUS1_SLEEP_TURN(3)); HP(400); MaxHP(400); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_NIGHTMARE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_NIGHTMARE, player);
+        HP_BAR(opponent);
+        HP_BAR(opponent, damage: 50);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Uproar lasts 2-3 turns and confuses the user when it ends")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_UPROAR, WITH_RNG(RNG_UPROAR_TURNS, 2)); }
+        TURN { SKIP_TURN(player); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_UPROAR, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_UPROAR, player);
+        MESSAGE("Wobbuffet calmed down.");
+        MESSAGE("Wobbuffet became confused due to fatigue!");
+    } THEN {
+        EXPECT_NE((u32)player->volatiles.confusionTimer, 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Muddy Water halves the power of the target's Electric moves", s16 damage)
+{
+    enum Move move = MOVE_NONE;
+    PARAMETRIZE { move = MOVE_SURF; }
+    PARAMETRIZE { move = MOVE_MUDDY_WATER; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, move, hit: TRUE); MOVE(opponent, MOVE_THUNDER_SHOCK); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THUNDER_SHOCK, opponent);
+        HP_BAR(player, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(0.5), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Rollout raises the user's Speed after each hit")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_ROLLOUT, hit: TRUE); }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Rollout's Speed boosts are lost when it ends")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(1); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_ROLLOUT, hit: TRUE); }
+        TURN { SKIP_TURN(player); MOVE(opponent, MOVE_PROTECT); }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Sky Attack strikes in one turn when the user's side has a Tailwind")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_TAILWIND); }
+        TURN { MOVE(player, MOVE_SKY_ATTACK); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TAILWIND, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SKY_ATTACK, player);
+        HP_BAR(opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Waterfall hits taller targets harder", s16 damage)
+{
+    enum Species species = SPECIES_NONE;
+    PARAMETRIZE { species = SPECIES_WHISMUR; } // 0.6 m: 60 power.
+    PARAMETRIZE { species = SPECIES_SNORLAX; } // 2.1 m: 120 power.
+    GIVEN {
+        ASSUME(GetSpeciesHeight(SPECIES_WHISMUR) == 6);
+        ASSUME(GetSpeciesHeight(SPECIES_SNORLAX) == 21);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(species) { HP(999); MaxHP(999); SpDefense(100); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_WATERFALL); }
+    } SCENE {
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.0), results[1].damage);
+    }
+}
+

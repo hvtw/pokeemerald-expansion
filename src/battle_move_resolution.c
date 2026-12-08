@@ -1181,7 +1181,7 @@ static enum CancelerResult CancelerBide(struct BattleCalcValues *cv)
         gBattleMons[gBattlerAttacker].volatiles.multipleTurns = TRUE;
         gLockedMoves[gBattlerAttacker] = gCurrentMove;
         gBideDmg[gBattlerAttacker] = 0;
-        gBattleMons[gBattlerAttacker].volatiles.bideTurns = 2;
+        gBattleMons[gBattlerAttacker].volatiles.bideTurns = TrackerBideTurns(); // Hack: tracker moves.
         gBattlescriptCurrInstr = BattleScript_SetUpBide;
         return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT; // Jump to moveend
     }
@@ -1504,7 +1504,7 @@ static enum CancelerResult CancelerMoveEffectFailureTarget(struct BattleCalcValu
             }
             else
             {
-                SetHealAmount(cv->battlerDef, GetNonDynamaxMaxHP(cv->battlerDef) / 4);
+                SetHealAmount(cv->battlerDef, TrackerPresentHealAmount(cv->battlerDef)); // Hack: tracker moves.
                 gBattlescriptCurrInstr = BattleScript_PresentHeal;
                 numAffectedTargets++;
                 continue;
@@ -1732,6 +1732,9 @@ static bool32 CanTwoTurnMoveFireThisTurn(struct BattleCalcValues *cv, bool32 *sh
 {
     if (cv->moveEffect == EFFECT_GEOMANCY || gBattleMoveEffects[cv->moveEffect].semiInvulnerableEffect)
         return FALSE;
+
+    if (TrackerTwoTurnMoveSkipsCharge(cv->battlerAtk, cv->move)) // Hack: tracker moves.
+        return TRUE;
 
     u32 weather = GetWeather();
     u32 attackerWeather = GetAttackerWeather(cv->holdEffects[cv->battlerAtk], cv->abilities[cv->battlerAtk], weather);
@@ -2060,6 +2063,15 @@ static bool32 IsTargetUnaffectedByMoveEffect(struct BattleCalcValues *cv)
     {
     case EFFECT_ENDEAVOR:
         if (GetNonDynamaxHP(cv->battlerDef) <= gBattleMons[cv->battlerAtk].hp)
+        {
+            gBattleStruct->moveResultFlags[cv->battlerDef] = MOVE_RESULT_NO_EFFECT;
+            BattleScriptCall(BattleScript_ItDoesntAffectScrTarget);
+            return TRUE;
+        }
+        break;
+    case EFFECT_HIT:
+        // Hack: tracker moves. Nightmare only works on a sleeping target.
+        if (TrackerMoveFailsOnTarget(cv->battlerDef, cv->move))
         {
             gBattleStruct->moveResultFlags[cv->battlerDef] = MOVE_RESULT_NO_EFFECT;
             BattleScriptCall(BattleScript_ItDoesntAffectScrTarget);
@@ -3470,6 +3482,52 @@ static enum MoveEndResult MoveEndRage(struct BattleCalcValues *cv)
         SetStatChange(gBattlerTarget, STAT_ATK, 1);
         BattleScriptCall(BattleScript_RageIsBuilding);
         result = MOVEEND_RESULT_RUN_SCRIPT;
+    }
+
+    gBattleScripting.moveendState++;
+    return result;
+}
+
+// Hack: tracker moves. Effects that trigger when a Pokémon is hit.
+static enum MoveEndResult MoveEndTrackerOnHit(struct BattleCalcValues *cv)
+{
+    enum MoveEndResult result = MOVEEND_RESULT_CONTINUE;
+
+    // Sharpen hurts attackers that make contact.
+    if (gBattleMons[cv->battlerDef].volatiles.sharpenLevel
+     && cv->battlerAtk != cv->battlerDef
+     && IsBattlerAlive(cv->battlerAtk)
+     && IsBattlerTurnDamaged(cv->battlerDef, EXCLUDING_SUBSTITUTES)
+     && !CanBattlerAvoidContactEffects(cv->battlerAtk, cv->battlerDef, cv->abilities[cv->battlerAtk], cv->holdEffects[cv->battlerAtk], cv->move)
+     && !IsAbilityAndRecord(cv->battlerAtk, cv->abilities[cv->battlerAtk], ABILITY_MAGIC_GUARD))
+    {
+        SetPassiveDamageAmount(cv->battlerAtk, TrackerSharpenDamage(cv->battlerDef, cv->battlerAtk));
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_HURT;
+        BattleScriptCall(BattleScript_TrackerSharpenHurt);
+        result = MOVEEND_RESULT_RUN_SCRIPT;
+    }
+    // Muddy Water weakens the target's Electric moves.
+    else if (cv->move == MOVE_MUDDY_WATER
+          && IsBattlerAlive(cv->battlerDef)
+          && IsBattlerTurnDamaged(cv->battlerDef, EXCLUDING_SUBSTITUTES)
+          && gBattleMons[cv->battlerDef].volatiles.muddyWaterTurns == 0)
+    {
+        gBattleMons[cv->battlerDef].volatiles.muddyWaterTurns = TRACKER_MUDDY_WATER_TURNS;
+        gBattleScripting.battler = cv->battlerDef;
+        BattleScriptCall(BattleScript_TrackerMuddied);
+        result = MOVEEND_RESULT_RUN_SCRIPT;
+    }
+    // Rollout raises the user's Speed after each hit (the boosts are lost when it ends, see SetSameMoveTurnValues).
+    else if (cv->moveEffect == EFFECT_ROLLOUT && IsBattlerAlive(cv->battlerAtk))
+    {
+        if (IsBattlerTurnDamaged(cv->battlerDef, EXCLUDING_SUBSTITUTES)
+         && gBattleMons[cv->battlerAtk].statStages[STAT_SPEED] < MAX_STAT_STAGE)
+        {
+            gBattleMons[cv->battlerAtk].volatiles.rolloutSpeedGained++;
+            SetStatChange(cv->battlerAtk, STAT_SPEED, 1);
+            BattleScriptCall(BattleScript_TrackerAttackerStatChange);
+            result = MOVEEND_RESULT_RUN_SCRIPT;
+        }
     }
 
     gBattleScripting.moveendState++;
@@ -5426,6 +5484,7 @@ static enum MoveEndResult (*const sMoveEndHandlers[])(struct BattleCalcValues *c
     [MOVEEND_PROTECT_LIKE_EFFECT] = MoveEndProtectLikeEffect,
     [MOVEEND_ABSORB] = MoveEndAbsorb,
     [MOVEEND_RAGE] = MoveEndRage,
+    [MOVEEND_TRACKER_ON_HIT] = MoveEndTrackerOnHit,
     [MOVEEND_BEAK_BLAST] = MoveEndBeakBlast,
     [MOVEEND_ABILITIES] = MoveEndAbilities,
     [MOVEEND_RESIST_BERRY_MESSAGE] = MoveEndResistBerryMessage,
@@ -6007,6 +6066,10 @@ static void SetSameMoveTurnValues(enum BattleMoveEffects moveEffect)
         gBattleMons[gBattlerAttacker].volatiles.furyCutterCounter = 0;
         break;
     }
+
+    // Hack: tracker moves. When Rollout ends, the user loses the Speed it gained from it.
+    if (gBattleMons[gBattlerAttacker].volatiles.rolloutTimer == 0)
+        TrackerRolloutEnded(gBattlerAttacker);
 
     if (increment)
         gBattleMons[gBattlerAttacker].volatiles.metronomeItemCounter++;

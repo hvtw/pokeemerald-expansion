@@ -1,4 +1,5 @@
 #include "global.h"
+#include "tracker_moves.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_ai_record.h"
@@ -896,6 +897,9 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_PHOENIXDOWNREVIVED]                   = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX} rose from the ashes!"),
     [STRINGID_VENGEANCECURSED]                      = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} was cursed by {B_DEF_NAME_WITH_PREFIX2}!"),
     [STRINGID_HEADACHEATTACK]                       = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX}'s headache lashed out at {B_DEF_NAME_WITH_PREFIX2}!"),
+    [STRINGID_TRACKER_WITHDREW]                     = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} withdrew to soften the next hit!"),
+    [STRINGID_TRACKER_SHARPENED]                    = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX}'s body became sharper!"),
+    [STRINGID_TRACKER_MUDDIED]                      = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX}'s Electric moves were weakened!"),
     [STRINGID_PKMNATKNOTLOWERED]                    = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX}'s Attack was not lowered!"),
     [STRINGID_VICTORYCATCH]                         = COMPOUND_STRING("{B_DEF_NAME} is weak!\nThrow a Poké Ball now!"),
     [STRINGID_CANTUSEMOVE]                          = COMPOUND_STRING("This move can't be used!\p"),
@@ -1119,6 +1123,15 @@ const u16 gRestUsedStringIds[] =
 {
     [B_MSG_REST]          = STRINGID_PKMNWENTTOSLEEP,
     [B_MSG_REST_STATUSED] = STRINGID_PKMNSLEPTHEALTHY
+};
+
+// Hack: tracker moves.
+const u16 gTrackerStatusStringIds[B_MSG_TRACKER_STATUS_COUNT] =
+{
+    [B_MSG_TRACKER_WITHDREW] = STRINGID_TRACKER_WITHDREW,
+    [B_MSG_TRACKER_SHARPENED] = STRINGID_TRACKER_SHARPENED,
+    [B_MSG_TRACKER_STATS_RESET] = STRINGID_RESETSTARGETSSTATLEVELS,
+    [B_MSG_TRACKER_CHARGING] = STRINGID_PKMNCHARGINGPOWER,
 };
 
 const u16 gUproarOverTurnStringIds[] =

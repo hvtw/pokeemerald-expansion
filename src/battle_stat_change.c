@@ -1,4 +1,5 @@
 #include "global.h"
+#include "tracker_moves.h"
 #include "ability_slots.h"
 #include "battle.h"
 #include "battle_scripts.h"
@@ -206,6 +207,7 @@ bool32 CanAnyStatChange(struct BattleCalcValues *cv, struct StatChange *st)
                 st->stage = -1 * st->stage;
 
             AdjustStatStage(cv, st);
+            st->stat = TrackerRedirectAttackingStatDrop(cv->move, cv->battlerDef, st->stat); // Hack: tracker moves.
             SetStatChange(cv->battlerDef, st->stat, st->stage);
 
             if (statChangeBlockedOnBattler) // Still need to collect stats for proper failure
@@ -814,7 +816,9 @@ static bool32 IsMirrorArmorReflected(struct BattleCalcValues *cv, struct StatCha
 // There is a similar function AI_GetAdjustedStatStage that needs to be updated if things are changed here
 void AdjustStatStage(struct BattleCalcValues *cv, struct StatChange *st)
 {
-    if (cv->moveEffect == EFFECT_GROWTH && GetAttackerWeather(cv->holdEffects[cv->battlerDef], cv->abilities[cv->battlerDef], GetWeather()) & B_WEATHER_SUN)
+    // Hack: tracker moves. Growth's Sp. Atk boost is +2 in sun or while Overgrow is active; Attack stays +1.
+    if (cv->moveEffect == EFFECT_GROWTH && st->stat == STAT_SPATK
+     && TrackerGrowthBoosted(cv->battlerDef, GetAttackerWeather(cv->holdEffects[cv->battlerDef], cv->abilities[cv->battlerDef], GetWeather()) & B_WEATHER_SUN))
         st->stage = 2;
 
     if (st->stage == STAT_CHANGE_FORCE_MAX)

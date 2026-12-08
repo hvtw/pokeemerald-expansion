@@ -1,4 +1,5 @@
 #include "global.h"
+#include "tracker_moves.h"
 #include "ability_slots.h"
 #include "battle.h"
 #include "battle_set_effect.h"
@@ -166,9 +167,8 @@ static void HandleSetEffectUproar(struct BattleCalcValues *cv, struct SetEffect 
     {
         gBattleMons[se->effectBattler].volatiles.multipleTurns = TRUE;
         gLockedMoves[se->effectBattler] = cv->move;
-        gBattleMons[se->effectBattler].volatiles.uproarTurns = B_UPROAR_TURNS >= GEN_5
-                                                             ? B_UPROAR_TURN_COUNT - 2
-                                                             : RandomUniform(RNG_CONFUSION_TURNS, 2, B_UPROAR_TURN_COUNT);
+        // Hack: tracker moves. Uproar lasts 2-3 turns.
+        gBattleMons[se->effectBattler].volatiles.uproarTurns = TrackerUproarTurns();
 
         BattleScriptPush(se->script);
         gBattlescriptCurrInstr = BattleScript_MoveEffectUproar;
@@ -292,6 +292,7 @@ static void HandleSetEffectPreventEscape(struct BattleCalcValues *cv, struct Set
         gBattleMons[se->effectBattler].volatiles.battlerPreventingEscape = cv->battlerAtk;
         // Hack: tracker moves. While Anchor Shot's trap lasts, neither Pokémon's moves miss the other.
         gBattleMons[se->effectBattler].volatiles.anchorShotTrapped = (cv->move == MOVE_ANCHOR_SHOT);
+        TrackerOnEscapePrevented(se->effectBattler, cv->move);
     }
     gBattlescriptCurrInstr = se->script;
 }

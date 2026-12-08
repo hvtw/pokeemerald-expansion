@@ -1608,6 +1608,54 @@ BattleScript_StatDown::
 	waitmessage B_WAIT_TIME_LONG
 	return
 
+@ Hack: tracker moves (src/tracker_moves.c).
+BattleScript_EffectTrackerStatus::
+	attackcanceler
+	trackerstatusmove BattleScript_ButItFailed
+	attackanimation
+	waitanimation
+	printfromtable gTrackerStatusStringIds
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_MoveEnd
+
+BattleScript_EffectTrackerSmellingSalts::
+	attackcanceler
+	trackersmellingsalts BattleScript_ButItFailed
+	trymovestatchanges
+	trackercureparalysis
+	goto BattleScript_MoveEnd
+
+BattleScript_TrackerCelebrate::
+	trybattlerstatchange BS_SCRIPTING, STAT_CHANGE_NO_FLAGS
+	return
+
+BattleScript_TrackerCuredParalysis::
+	updatestatusicon BS_SCRIPTING
+	printstring STRINGID_SCRCUREDPARALYSIS
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_TrackerSharpenHurt::
+	call BattleScript_HurtAttacker
+	return
+
+BattleScript_TrackerMuddied::
+	printstring STRINGID_TRACKER_MUDDIED
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_TrackerAttackerStatChange::
+	trybattlerstatchange BS_ATTACKER, STAT_CHANGE_NO_FLAGS
+	return
+
+BattleScript_UproarEndsConfused::
+	printfromtable gUproarOverTurnStringIds
+	waitmessage B_WAIT_TIME_LONG
+	volatileanimation BS_SCRIPTING, VOLATILE_CONFUSION
+	printstring STRINGID_PKMNFATIGUECONFUSION
+	waitmessage B_WAIT_TIME_LONG
+	return
+
 BattleScript_EffectHaze::
 	attackcanceler
 	attackanimation
@@ -1930,6 +1978,7 @@ BattleScript_EffectCelebrate::
 	waitanimation
 	printstring STRINGID_CELEBRATEMESSAGE
 	waitmessage B_WAIT_TIME_LONG
+	trackercelebrate
 	goto BattleScript_MoveEnd
 
 BattleScript_EffectHappyHour::

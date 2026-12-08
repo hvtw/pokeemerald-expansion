@@ -323,7 +323,13 @@ enum VolatileFlags
     F(VOLATILE_ACTIVATE_DANCER,             activateDancer,                (u32, 1)) \
     F(VOLATILE_TRACE_ACTIVATED,             traceActivated,                (u32, 1)) \
     F(VOLATILE_SPEED_SWAP,                  speedSwapped,                  (u32, 1)) \
-    F(VOLATILE_ANCHOR_SHOT_TRAPPED,         anchorShotTrapped,             (u32, 1)) /* Hack: tracker moves. */
+    F(VOLATILE_ANCHOR_SHOT_TRAPPED,         anchorShotTrapped,             (u32, 1)) /* Hack: tracker moves. */ \
+    F(VOLATILE_WITHDRAWN,                   withdrawn,                     (u32, 1)) /* Hack: Withdraw halves the next hit. */ \
+    F(VOLATILE_SHARPEN_LEVEL,               sharpenLevel,                  (u32, 3)) /* Hack: Sharpen uses (contact damage). */ \
+    F(VOLATILE_SMELLING_SALTS_TURNS,        smellingSaltsTurns,            (u32, 5)) /* Hack: Smelling Salts' +2 Speed. */ \
+    F(VOLATILE_MUDDY_WATER_TURNS,           muddyWaterTurns,               (u32, 5)) /* Hack: Muddy Water weakens Electric moves. */ \
+    F(VOLATILE_BLOCKED_THIS_TURN,           blockedThisTurn,               (u32, 1)) /* Hack: Block only lasts the turn. */ \
+    F(VOLATILE_ROLLOUT_SPEED_GAINED,        rolloutSpeedGained,            (u32, 6)) /* Hack: Rollout's Speed boosts. */
 
 
 /* Use within a macro to get the maximum allowed value for a volatile. Requires _typeMaxValue as input. */

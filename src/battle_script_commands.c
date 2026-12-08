@@ -5451,6 +5451,7 @@ static void Cmd_normalisebuffs(void)
         if (GetConfig(B_HAZE_FOCUS_ENERGY) == GEN_1 || GetConfig(B_HAZE_FOCUS_ENERGY) == GEN_4)
             gBattleMons[i].volatiles.focusEnergy = FALSE;
     }
+    TrackerHazeExtras(); // Hack: tracker moves.
 
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
@@ -10441,6 +10442,55 @@ void BS_TryActivateAbilityShield(void)
         RecordItemEffectBattle(battler, GetItemHoldEffect(gLastUsedItem));
         BattleScriptCall(BattleScript_AbilityShieldProtects);
     }
+}
+
+// Hack: tracker moves. Celebrate raises an ally's highest stat after a knockout.
+void BS_TrackerCelebrate(void)
+{
+    NATIVE_ARGS();
+    enum BattlerId battler = TrackerCelebrateBoost(gBattlerAttacker);
+
+    gBattlescriptCurrInstr = cmd->nextInstr;
+    if (battler != MAX_BATTLERS_COUNT)
+    {
+        gBattleScripting.battler = battler;
+        BattleScriptCall(BattleScript_TrackerCelebrate);
+    }
+}
+
+// Hack: tracker moves. Withdraw, Sharpen, Amnesia and Charge.
+void BS_TrackerStatusMove(void)
+{
+    NATIVE_ARGS(const u8 *failInstr);
+    const u8 *jumpTo;
+
+    if (!TrackerStatusMove(gBattlerAttacker, gBattlerTarget, gCurrentMove, &jumpTo))
+        gBattlescriptCurrInstr = cmd->failInstr;
+    else if (jumpTo != NULL)
+        gBattlescriptCurrInstr = jumpTo;
+    else
+        gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// Hack: tracker moves. Smelling Salts fails while it's still active on the target.
+void BS_TrackerSmellingSalts(void)
+{
+    NATIVE_ARGS(const u8 *failInstr);
+
+    if (TrackerSmellingSalts(gBattlerTarget))
+        gBattlescriptCurrInstr = cmd->nextInstr;
+    else
+        gBattlescriptCurrInstr = cmd->failInstr;
+}
+
+// Hack: tracker moves. Smelling Salts cures paralysis.
+void BS_TrackerCureParalysis(void)
+{
+    NATIVE_ARGS();
+
+    gBattlescriptCurrInstr = cmd->nextInstr;
+    if (TrackerCureParalysis(gBattlerTarget))
+        BattleScriptCall(BattleScript_TrackerCuredParalysis);
 }
 
 void BS_JumpIfRoarFails(void)

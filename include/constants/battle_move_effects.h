@@ -284,6 +284,8 @@ enum  BattleMoveEffects
     EFFECT_SPECIES_POWER_OVERRIDE, // Uses argument field to for the species, power and (number of hits, used only for multi hit moves)
     EFFECT_SCALE_SHOT,
     EFFECT_SECRET_POWER,
+    EFFECT_TRACKER_STATUS,          // Hack: Withdraw, Sharpen and Amnesia (src/tracker_moves.c).
+    EFFECT_TRACKER_SMELLING_SALTS,  // Hack: +2 Speed for 5 turns and cures paralysis.
     NUM_BATTLE_MOVE_EFFECTS,
 };
 

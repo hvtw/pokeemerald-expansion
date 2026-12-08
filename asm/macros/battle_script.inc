@@ -2125,3 +2125,22 @@
 	.macro trydomoveeffectsbeforemoves
 	callnative BS_TryDoMoveEffectsBeforeMoves
 	.endm
+
+	@ Hack: tracker moves (src/tracker_moves.c).
+	.macro trackerstatusmove failInstr:req
+	callnative BS_TrackerStatusMove
+	.4byte \failInstr
+	.endm
+
+	.macro trackersmellingsalts failInstr:req
+	callnative BS_TrackerSmellingSalts
+	.4byte \failInstr
+	.endm
+
+	.macro trackercureparalysis
+	callnative BS_TrackerCureParalysis
+	.endm
+
+	.macro trackercelebrate
+	callnative BS_TrackerCelebrate
+	.endm
