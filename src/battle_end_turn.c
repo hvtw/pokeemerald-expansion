@@ -2,6 +2,7 @@
 #include "ability_slots.h"
 #include "mp.h"
 #include "battle.h"
+#include "tracker_moves.h"
 #include "battle_hold_effects.h"
 #include "battle_setup.h"
 #include "battle_util.h"
@@ -67,8 +68,7 @@ static bool32 HandleEndTurnVarious(enum BattlerId battler)
                 gBattleMons[i].volatiles.uproarTurns = 1; // end the move this turn
         }
 
-        if (gBattleMons[i].volatiles.lockOn > 0 && --gBattleMons[i].volatiles.lockOn == 0)
-            gBattleMons[i].volatiles.battlerWithSureHit = 0;
+        // Hack: tracker moves. Lock-On and Mind Reader last until either Pokémon leaves the field.
 
         if (B_CHARGE < GEN_9 && gBattleMons[i].volatiles.chargeTimer > 0)
             gBattleMons[i].volatiles.chargeTimer--;
@@ -691,11 +691,9 @@ static bool32 HandleEndTurnWrap(enum BattlerId battler)
             gBattleScripting.animArg2 = gBattleMons[battler].volatiles.wrappedMove >> 8;
             PREPARE_MOVE_BUFFER(gBattleTextBuff1, gBattleMons[battler].volatiles.wrappedMove);
             BattleScriptCall(BattleScript_WrapTurnDmg);
-            s32 bindDamage = 0;
-            if (gBattleMons[battler].volatiles.wrappedBindingBand)
-                bindDamage = GetNonDynamaxMaxHP(battler) / (GetConfig(B_BINDING_DAMAGE) >= GEN_6 ? 6 : 8);
-            else
-                bindDamage = GetNonDynamaxMaxHP(battler) / (GetConfig(B_BINDING_DAMAGE) >= GEN_6 ? 8 : 16);
+            // Hack: tracker moves. Wrap and Clamp drain 1/6 of max HP, other binding moves 1/8.
+            s32 bindDamage = GetNonDynamaxMaxHP(battler) / GetBindingDamageDivisor(gBattleMons[battler].volatiles.wrappedMove,
+                                                                                   gBattleMons[battler].volatiles.wrappedBindingBand);
             SetPassiveDamageAmount(battler, bindDamage);
         }
         else  // broke free

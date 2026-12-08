@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ability_slots.h"
 #include "battle.h"
+#include "tracker_moves.h"
 #include "battle_arena.h"
 #include "battle_environment.h"
 #include "battle_hold_effects.h"
@@ -2362,14 +2363,15 @@ static void SetPossibleNewSmartTarget(u32 move)
         gBattlerTarget = partner;
 }
 
-static void SetRandomMultiHitCounter(enum HoldEffect holdEffect)
+static void SetRandomMultiHitCounter(enum Move move, enum HoldEffect holdEffect)
 {
+    // Hack: tracker moves. Multi-hit moves hit 3-5 times (Rapid Punches 6-10), each count equally likely.
+    u32 minHits, maxHits;
+    GetMultiHitRange(move, &minHits, &maxHits);
     if (holdEffect == HOLD_EFFECT_LOADED_DICE)
-        gMultiHitCounter = RandomUniform(RNG_LOADED_DICE, 4, 5);
-    else if (GetConfig(B_MULTI_HIT_CHANCE) >= GEN_5)
-        gMultiHitCounter = RandomWeighted(RNG_HITS, 0, 0, 7, 7, 3, 3); // 35%: 2 hits, 35%: 3 hits, 15% 4 hits, 15% 5 hits.
+        gMultiHitCounter = RandomUniform(RNG_LOADED_DICE, maxHits - 1, maxHits);
     else
-        gMultiHitCounter = RandomWeighted(RNG_HITS, 0, 0, 3, 3, 1, 1); // 37.5%: 2 hits, 37.5%: 3 hits, 12.5% 4 hits, 12.5% 5 hits.
+        gMultiHitCounter = RandomUniform(RNG_HITS, minHits, maxHits);
 }
 
 static enum CancelerResult CancelerMultihitMoves(struct BattleCalcValues *cv)
@@ -2389,14 +2391,16 @@ static enum CancelerResult CancelerMultihitMoves(struct BattleCalcValues *cv)
         }
         else if (HAS_ABILITY(cv->battlerAtk, cv->abilities[cv->battlerAtk], ABILITY_SKILL_LINK))
         {
-            gMultiHitCounter = 5;
+            u32 minHits, maxHits;
+            GetMultiHitRange(cv->move, &minHits, &maxHits); // Hack: tracker moves.
+            gMultiHitCounter = maxHits;
         }
         else
         {
-            SetRandomMultiHitCounter(cv->holdEffects[cv->battlerAtk]);
+            SetRandomMultiHitCounter(cv->move, cv->holdEffects[cv->battlerAtk]);
         }
 
-        PREPARE_BYTE_NUMBER_BUFFER(gBattleScripting.multihitString, 1, 0)
+        PREPARE_BYTE_NUMBER_BUFFER(gBattleScripting.multihitString, 2, 0) // Hack: tracker moves. Room for 10 hits.
     }
     else if (GetMoveStrikeCount(cv->move) > 1)
     {
@@ -3127,6 +3131,7 @@ static bool32 TryMoveDamageUpdate(struct BattleCalcValues *cv)
 
     GetBattlerPartyState(cv->battlerDef)->timesGotHit++;
     gSpecialStatuses[cv->battlerDef].damagedByAttack = TRUE;
+    TrackerOnHitByAttack(cv->battlerDef); // Hack: tracker moves. Evasion boosts are lost when hit.
     return FALSE;
 }
 

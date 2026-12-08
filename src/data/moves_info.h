@@ -2663,8 +2663,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Rage"),
         .description = COMPOUND_STRING(
-            "Raises the user's Attack\n"
-            "every time it is hit."),
+            "Gains power each time\n"
+            "the user is hit."),
         .effect = EFFECT_HIT,
         .power = 20,
         .type = TYPE_NORMAL,
@@ -2674,10 +2674,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .target = TARGET_SELECTED,
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
-        .additionalEffects = ADDITIONAL_EFFECTS({
-            .moveEffect = MOVE_EFFECT_RAGE,
-            .self = TRUE,
-        }),
+        // Hack: tracker moves. Power grows each time the user is hit (TrackerMoveBasePower).
         .makesContact = TRUE,
         .contestEffect = C_UPDATED_MOVE_EFFECTS >= GEN_6 ? CONTEST_EFFECT_BADLY_STARTLE_PREV_MONS : CONTEST_EFFECT_REPETITION_NOT_BORING,
         .contestCategory = C_UPDATED_MOVE_CATEGORIES >= GEN_6 ? CONTEST_CATEGORY_TOUGH : CONTEST_CATEGORY_COOL,
@@ -22622,6 +22619,67 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .copycatBanned = TRUE,
         .assistBanned = TRUE,
         .battleAnimScript = gBattleAnimMove_Counter,
+    },
+
+    [MOVE_RAPID_PUNCH] =
+    {
+        .name = COMPOUND_STRING("Rapid Punches"),
+        .description = COMPOUND_STRING(
+            "A flurry of punches that\n"
+            "strikes 6 to 10 times."),
+        .effect = EFFECT_HIT,
+        .power = 15,
+        .type = TYPE_NORMAL,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .makesContact = TRUE,
+        .punchingMove = TRUE,
+        .multiHit = TRUE,
+        .battleAnimScript = gBattleAnimMove_CometPunch,
+    },
+
+    [MOVE_BURNING_RAGE] =
+    {
+        .name = COMPOUND_STRING("Burning Rage"),
+        .description = COMPOUND_STRING(
+            "Gains power each time\n"
+            "the user is hit."),
+        .effect = EFFECT_HIT,
+        .power = 30,
+        .type = TYPE_FIRE,
+        .accuracy = 100,
+        .pp = 10,
+        .mpCost = 50,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .battleAnimScript = gBattleAnimMove_Ember,
+    },
+
+    [MOVE_WILDFIRE] =
+    {
+        .name = COMPOUND_STRING("Wildfire"),
+        .description = COMPOUND_STRING(
+            "May burn. Never misses\n"
+            "in harsh sunlight."),
+        .effect = EFFECT_HIT,
+        .power = 120,
+        .type = TYPE_FIRE,
+        .accuracy = 70,
+        .pp = 5,
+        .mpCost = 125,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_BURN,
+            .chance = 10,
+        }),
+        .battleAnimScript = gBattleAnimMove_FireBlast,
     },
 
     [MOVE_HIDDEN_POWER_BUG] =

@@ -2,6 +2,7 @@
 #include "battle_z_move.h"
 #include "malloc.h"
 #include "battle.h"
+#include "tracker_moves.h"
 #include "battle_anim.h"
 #include "battle_ai_field_statuses.h"
 #include "battle_ai_util.h"
@@ -765,27 +766,19 @@ static inline void CalcDynamicMoveDamage(struct DamageContext *ctx, struct Simul
             maximum *= basePowerOverride;
             random *= basePowerOverride;
         }
-        else if (ctx->abilities[ctx->battlerAtk] == ABILITY_SKILL_LINK)
-        {
-            median *= 5;
-            minimum *= 5;
-            maximum *= 5;
-            random *= 5;
-        }
-        else if (ctx->holdEffects[ctx->battlerAtk] == HOLD_EFFECT_LOADED_DICE)
-        {
-            median *= 9;
-            median /= 2;
-            minimum *= 4;
-            maximum *= 5;
-            random *= RandomUniform(RNG_AI_DMG_ROLL_RANDOM, 4, 5);
-        }
         else
         {
-            median *= 3;
-            minimum *= 2;
-            maximum *= 5;
-            random *= RandomUniform(RNG_AI_DMG_ROLL_RANDOM, 2, 5);
+            // Hack: tracker moves. Multi-hit moves hit 3-5 times (Rapid Punches 6-10).
+            u32 minHits, maxHits;
+            GetMultiHitRange(ctx->move, &minHits, &maxHits);
+            if (ctx->abilities[ctx->battlerAtk] == ABILITY_SKILL_LINK)
+                minHits = maxHits;
+            else if (ctx->holdEffects[ctx->battlerAtk] == HOLD_EFFECT_LOADED_DICE)
+                minHits = maxHits - 1;
+            median = median * (minHits + maxHits) / 2;
+            minimum *= minHits;
+            maximum *= maxHits;
+            random *= RandomUniform(RNG_AI_DMG_ROLL_RANDOM, minHits, maxHits);
         }
     }
     else if (ctx->abilities[ctx->battlerAtk] == ABILITY_PARENTAL_BOND

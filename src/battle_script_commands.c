@@ -2,6 +2,7 @@
 #include "ability_slots.h"
 #include "mp.h"
 #include "battle.h"
+#include "tracker_moves.h"
 #include "battle_hold_effects.h"
 #include "battle_message.h"
 #include "battle_anim.h"
@@ -10456,6 +10457,8 @@ void BS_JumpIfRoarFails(void)
              && !IsOnPlayerSide(gBattlerTarget))
         gBattlescriptCurrInstr = cmd->jumpInstr;
     else if (FlagGet(WE_FLAG_NO_RUNNING))
+        gBattlescriptCurrInstr = cmd->jumpInstr;
+    else if (TrackerRoarFails(gBattlerAttacker, gBattlerTarget)) // Hack: tracker moves.
         gBattlescriptCurrInstr = cmd->jumpInstr;
     else
         gBattlescriptCurrInstr = cmd->nextInstr;

@@ -198,3 +198,142 @@ SINGLE_BATTLE_TEST("Moves: Each typed Hidden Power has its own type")
         MESSAGE("It's super effective!");
     }
 }
+
+SINGLE_BATTLE_TEST("Moves: Multi-hit moves hit 3 to 5 times")
+{
+    u32 hits = 0;
+    PARAMETRIZE { hits = 3; }
+    PARAMETRIZE { hits = 4; }
+    PARAMETRIZE { hits = 5; }
+    PASSES_RANDOMLY(1, 3, RNG_HITS);
+    GIVEN {
+        ASSUME(IsMultiHitMove(MOVE_FURY_ATTACK));
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_FURY_ATTACK); }
+    } SCENE {
+        if (hits == 3)
+            MESSAGE("The Pokémon was hit 3 times!");
+        else if (hits == 4)
+            MESSAGE("The Pokémon was hit 4 times!");
+        else
+            MESSAGE("The Pokémon was hit 5 times!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Rapid Punches hits 10 times with Skill Link")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_SKILL_LINK); }
+        OPPONENT(SPECIES_WOBBUFFET) { HP(9999); MaxHP(9999); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_RAPID_PUNCH); }
+    } SCENE {
+        MESSAGE("The Pokémon was hit 10 times!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Rage gains 20 power for each time the user was hit")
+{
+    s16 damage[2];
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(1); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_RAGE); }
+        TURN { MOVE(opponent, MOVE_SCRATCH); }
+        TURN { MOVE(opponent, MOVE_SCRATCH); MOVE(player, MOVE_RAGE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_RAGE, player);
+        HP_BAR(opponent, captureDamage: &damage[0]);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_RAGE, player);
+        HP_BAR(opponent, captureDamage: &damage[1]);
+    } THEN {
+        // 20 power, then 60 power after two hits.
+        EXPECT_GT(damage[1], damage[0] * 5 / 2);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Evasion boosts are lost when the Pokémon is hit")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_DOUBLE_TEAM); MOVE(opponent, MOVE_SCRATCH, hit: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_DOUBLE_TEAM, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_EVASION], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Roar fails if the user is a lower level than the target")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Level(10); }
+        OPPONENT(SPECIES_WOBBUFFET) { Level(20); }
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN { MOVE(player, MOVE_ROAR); }
+    } SCENE {
+        MESSAGE("Wobbuffet used Roar!");
+        MESSAGE("But it failed!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Lock-On lasts until a Pokémon leaves the field")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_LOCK_ON); }
+        TURN { }
+        TURN { }
+    } THEN {
+        EXPECT_EQ((u32)player->volatiles.battlerWithSureHit, (u32)(opponent - gBattleMons) + 1);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Wrap drains 1/6 of max HP each turn and Bind 1/8")
+{
+    s16 damage;
+    enum Move move = MOVE_NONE;
+    PARAMETRIZE { move = MOVE_WRAP; }
+    PARAMETRIZE { move = MOVE_BIND; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(480); MaxHP(480); }
+    } WHEN {
+        TURN { MOVE(player, move, hit: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, move, player);
+        HP_BAR(opponent);
+        HP_BAR(opponent, captureDamage: &damage);
+    } THEN {
+        EXPECT_EQ(damage, move == MOVE_WRAP ? 80 : 60);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Pay Day deals double damage when the user holds an Amulet Coin", s16 damage)
+{
+    enum Item item = ITEM_NONE;
+    PARAMETRIZE { item = ITEM_NONE; }
+    PARAMETRIZE { item = ITEM_AMULET_COIN; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Item(item); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_PAY_DAY); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_PAY_DAY, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.0), results[1].damage);
+    }
+}

@@ -290,6 +290,8 @@ static void HandleSetEffectPreventEscape(struct BattleCalcValues *cv, struct Set
     {
         gBattleMons[se->effectBattler].volatiles.escapePrevention = TRUE;
         gBattleMons[se->effectBattler].volatiles.battlerPreventingEscape = cv->battlerAtk;
+        // Hack: tracker moves. While Anchor Shot's trap lasts, neither Pokémon's moves miss the other.
+        gBattleMons[se->effectBattler].volatiles.anchorShotTrapped = (cv->move == MOVE_ANCHOR_SHOT);
     }
     gBattlescriptCurrInstr = se->script;
 }

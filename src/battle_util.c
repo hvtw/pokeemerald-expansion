@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ability_slots.h"
 #include "battle.h"
+#include "tracker_moves.h"
 #include "battle_anim.h"
 #include "battle_anim_scripts.h"
 #include "battle_arena.h"
@@ -6651,6 +6652,8 @@ static inline u32 CalcMoveBasePower(struct DamageContext *ctx)
         break;
     }
 
+    basePower = TrackerMoveBasePower(ctx, basePower); // Hack: tracker moves.
+
     if (basePower == 0)
     {
         if ((moveEffect != EFFECT_RETURN && moveEffect != EFFECT_FRUSTRATION)
@@ -10753,7 +10756,8 @@ bool32 CanMoveSkipAccuracyCalc(struct BattleCalcValues *cv, u32 weather, enum Re
 
     if (gBattleMons[battlerAtk].volatiles.battlerWithSureHit == battlerDef + 1
      || CanMoveSkipAccuracyCheck(battlerAtk, cv->move)
-     || gBattleMons[battlerDef].volatiles.glaiveRush)
+     || gBattleMons[battlerDef].volatiles.glaiveRush
+     || TrackerMoveAlwaysHits(battlerAtk, battlerDef, cv->move, weather)) // Hack: tracker moves.
     {
         effect = TRUE;
     }
@@ -11347,7 +11351,8 @@ void SetWrapTurns(enum BattlerId battler, enum HoldEffect holdEffect)
     }
     else
     {
-        gBattleMons[battler].volatiles.wrapTurns = GetConfig(B_BINDING_TURNS) >= GEN_5 ? RandomUniform(RNG_WRAP, 4, normalWrapTurns) : RandomUniform(RNG_WRAP, 2, normalWrapTurns);
+        // Hack: tracker moves. Binding moves last 3-5 turns.
+        gBattleMons[battler].volatiles.wrapTurns = RandomUniform(RNG_WRAP, TRACKER_WRAP_TURNS_MIN, normalWrapTurns);
         gBattleMons[battler].volatiles.wrappedBindingBand = holdEffect == HOLD_EFFECT_BINDING_BAND;
     }
 }
