@@ -5,6 +5,7 @@
 #include "contest_effect.h"
 #include "data.h"
 #include "decompress.h"
+#include "mp.h"
 #include "event_data.h"
 #include "gpu_regs.h"
 #include "graphics.h"
@@ -782,7 +783,8 @@ static void MoveRelearnerLoadBattleMoveDescription(u32 chosenMove)
     AddTextPrinterParameterized(RELEARNERWIN_DESC_BATTLE, FONT_NORMAL, str, 4, 25, TEXT_SKIP_DRAW, NULL);
 
     x = 4 + GetStringWidth(FONT_NORMAL, gText_MoveRelearnerPP, 0);
-    ConvertIntToDecimalStringN(buffer, GetMovePP(chosenMove), STR_CONV_MODE_LEFT_ALIGN, 2);
+    // MP system: show the move's MP cost (without PP Downs or the hidden STAB discount).
+    ConvertIntToDecimalStringN(buffer, GetMoveMPCost(chosenMove, 0), STR_CONV_MODE_LEFT_ALIGN, 3);
     AddTextPrinterParameterized(RELEARNERWIN_DESC_BATTLE, FONT_NORMAL, buffer, x, 41, TEXT_SKIP_DRAW, NULL);
 
     if (GetMovePower(chosenMove) < 2)
