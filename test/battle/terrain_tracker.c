@@ -651,9 +651,11 @@ DOUBLE_BATTLE_TEST("Terrain moves: Flash Fire doesn't draw in Fire Spin when it 
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_FIRE_SPIN, playerLeft);
         HP_BAR(opponentLeft);
-        ABILITY_POPUP(opponentRight, ABILITY_FLASH_FIRE);
     } THEN {
+        // Fire Spin still hits and traps the other foe; the Flash Fire Pokémon absorbs its share.
         EXPECT(opponentLeft->volatiles.wrapped);
+        EXPECT_EQ(opponentRight->hp, opponentRight->maxHP);
+        EXPECT(opponentRight->volatiles.flashFireBoosted);
     }
 }
 
