@@ -4361,7 +4361,10 @@ static void PrintMoveDetails(enum Move move)
 // names and the Pokémon's current/max MP. That space is used by the new move / CANCEL
 // while choosing moves, so it's hidden then. The bar has its own window (over the bottom
 // of the move names window) so it can sit half a tile down, centred in the gap.
-#define MP_TEXT_Y        67 // In the MP cost window.
+// The gap is 16 px and the text (with its shadow) is drawn 3-12 px below its y, so these
+// leave 3 px between it and each box and line its middle up with the bar's.
+#define MP_TEXT_Y        64 // In the MP cost window.
+#define MP_LABEL_Y       0
 #define MP_LABEL_ICON_X  5  // The type icons' left edge and width in the label window.
 #define MP_LABEL_ICON_W  32
 #define MP_BAR_X         4  // Left end cap; the bar is 8 px narrower than the move names.
@@ -4447,9 +4450,8 @@ static void PrintMPBar(bool32 putTilemaps)
             mp = maxMP;
 
         // White text, like the page's headers, since it sits on the page background.
-        // y = 1 lines it up with a type icon in that spot, as the move names are.
         x = MP_LABEL_ICON_X + GetStringCenterAlignXOffset(FONT_NORMAL, COMPOUND_STRING("MP"), MP_LABEL_ICON_W);
-        PrintTextOnWindow(labelWindowId, COMPOUND_STRING("MP"), x, 1, 0, 1);
+        PrintTextOnWindow(labelWindowId, COMPOUND_STRING("MP"), x, MP_LABEL_Y, 0, 1);
         DrawMPBar(barWindowId, mp, maxMP);
 
         ConvertIntToDecimalStringN(gStringVar1, mp, STR_CONV_MODE_LEFT_ALIGN, 4);
