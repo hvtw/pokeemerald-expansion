@@ -4218,6 +4218,7 @@ static void HandleTurnActionSelectionState(void)
                     break;
                 case B_ACTION_DEBUG:
                     gBattleCommunication[battler] = STATE_BEFORE_ACTION_CHOSEN;
+                    RecordedBattle_ClearBattlerAction(battler, 1); // Hack: battle info screen. Opening a screen isn't a recorded action.
                     break;
                 }
             }

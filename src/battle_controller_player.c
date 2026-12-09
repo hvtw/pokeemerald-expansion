@@ -4,6 +4,7 @@
 #include "battle_anim.h"
 #include "battle_arena.h"
 #include "battle_controllers.h"
+#include "battle_info_screen.h"
 #include "battle_dome.h"
 #include "battle_interface.h"
 #include "battle_message.h"
@@ -253,7 +254,7 @@ static void HandleInputChooseAction(enum BattlerId battler)
         {
             gBattleStruct->ackBallUseBtn = FALSE;
         }
-        else if (JOY_NEW(B_LAST_USED_BALL_BUTTON))
+        else if (JOY_NEW(B_LAST_USED_BALL_BUTTON) && !(DEBUG_BATTLE_MENU == TRUE && JOY_HELD(L_BUTTON))) // Hack: L+Select is the debug menu.
         {
             gBattleStruct->ackBallUseBtn = TRUE;
             gBattleStruct->ballSwapped = FALSE;
@@ -398,8 +399,17 @@ static void HandleInputChooseAction(enum BattlerId battler)
     {
         SwapHpBarsWithHpText();
     }
-    else if (DEBUG_BATTLE_MENU == TRUE && JOY_NEW(SELECT_BUTTON))
+    else if (DEBUG_BATTLE_MENU == TRUE && JOY_HELD(L_BUTTON) && JOY_NEW(SELECT_BUTTON)) // Hack: Select alone throws the last used Ball.
     {
+        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_DEBUG, 0);
+        BtlController_Complete(battler);
+    }
+    else if (B_BATTLE_INFO_SCREEN && JOY_NEW(R_BUTTON) && CanOpenBattleInfoScreen())
+    {
+        // Hack: battle info screen. It opens through the same engine round trip as the debug menu, so the
+        // battle asks for this Pokémon's action again afterwards.
+        PlaySE(SE_SELECT);
+        gBattleInfoScreenRequested = TRUE;
         BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_DEBUG, 0);
         BtlController_Complete(battler);
     }
@@ -2361,7 +2371,15 @@ static void Controller_WaitForDebug(enum BattlerId battler)
 static void PlayerHandleBattleDebug(enum BattlerId battler)
 {
     BeginNormalPaletteFade(-1, 0, 0, 0x10, 0);
-    SetMainCallback2(CB2_BattleDebugMenu);
+    if (gBattleInfoScreenRequested) // Hack: battle info screen.
+    {
+        gBattleInfoScreenRequested = FALSE;
+        SetMainCallback2(CB2_BattleInfoScreen);
+    }
+    else
+    {
+        SetMainCallback2(CB2_BattleDebugMenu);
+    }
     gBattlerControllerFuncs[battler] = Controller_WaitForDebug;
 }
 
