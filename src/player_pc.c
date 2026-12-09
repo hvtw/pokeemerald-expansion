@@ -10,6 +10,7 @@
 #include "item.h"
 #include "item_icon.h"
 #include "item_menu.h"
+#include "item_storage_move.h"
 #include "constants/items.h"
 #include "list_menu.h"
 #include "mail.h"
@@ -43,6 +44,7 @@ enum {
 enum {
     MENU_WITHDRAW,
     MENU_DEPOSIT,
+    MENU_MOVE, // Hack: move items between the PC and the Bag (src/item_storage_move.c).
     MENU_TOSS,
     MENU_EXIT
 };
@@ -123,6 +125,8 @@ static void Mailbox_UpdateMailListAfterDeposit(void);
 
 static void ItemStorage_Withdraw(u8);
 static void ItemStorage_Deposit(u8);
+static void ItemStorage_Move(u8);
+static void ItemStorage_ReturnFromMove(u8);
 static void ItemStorage_Toss(u8);
 static void ItemStorage_Exit(u8);
 static void ItemStorage_TossItemYes(u8);
@@ -182,6 +186,7 @@ static const u8 *const sItemStorage_OptionDescriptions[] =
 {
     [MENU_WITHDRAW] = COMPOUND_STRING("Take out items from the PC."),
     [MENU_DEPOSIT]  = COMPOUND_STRING("Store items in the PC."),
+    [MENU_MOVE]     = COMPOUND_STRING("Move items between the PC and BAG."),
     [MENU_TOSS]     = COMPOUND_STRING("Throw away items stored in the PC."),
     [MENU_EXIT]     = gText_GoBackPrevMenu,
 };
@@ -215,6 +220,7 @@ static const struct MenuAction sItemStorage_MenuActions[] =
 {
     [MENU_WITHDRAW] = { sText_WithdrawItem, {ItemStorage_Withdraw} },
     [MENU_DEPOSIT]  = { sText_DepositItem,  {ItemStorage_Deposit} },
+    [MENU_MOVE]     = { COMPOUND_STRING("MOVE ITEMS"), {ItemStorage_Move} },
     [MENU_TOSS]     = { sText_TossItem,     {ItemStorage_Toss} },
     [MENU_EXIT]     = { gText_Cancel,       {ItemStorage_Exit} }
 };
@@ -258,7 +264,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenus[] =
         .tilemapLeft = 1,
         .tilemapTop = 1,
         .width = 10,
-        .height = 8,
+        .height = 10, // Hack: room for MOVE ITEMS.
         .paletteNum = 15,
         .baseBlock = 1
     }
@@ -604,6 +610,20 @@ static void ItemStorage_Withdraw(u8 taskId)
         DisplayItemMessageOnField(taskId, gText_NoItems, PlayerPC_ItemStorage);
     }
 
+}
+
+// Hack: MOVE ITEMS screen; returns to this menu with MOVE ITEMS selected.
+static void ItemStorage_Move(u8 taskId)
+{
+    ItemStorage_EraseMainMenu(taskId);
+    StartItemStorageMoveItems(taskId, ItemStorage_ReturnFromMove);
+}
+
+static void ItemStorage_ReturnFromMove(u8 taskId)
+{
+    DrawDialogueFrame(0, FALSE);
+    InitItemStorageMenu(taskId, MENU_MOVE);
+    gTasks[taskId].func = ItemStorageMenuProcessInput;
 }
 
 static void ItemStorage_Toss(u8 taskId)
