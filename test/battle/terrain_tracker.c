@@ -726,3 +726,56 @@ DOUBLE_BATTLE_TEST("Flash Fire still draws in the other side's single-target Fir
         NOT HP_BAR(opponentLeft);
     }
 }
+
+SINGLE_BATTLE_TEST("Terrain moves: Nature Power becomes a 100-power move of the terrain's type", s16 damage)
+{
+    enum Move terrainMove = MOVE_NONE;
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE; }
+    PARAMETRIZE { terrainMove = MOVE_SANDY_TERRAIN; }
+    GIVEN {
+        ASSUME(GetMoveType(MOVE_NATURE_POWER) == TYPE_NORMAL);
+        ASSUME(GetMovePower(MOVE_NATURE_POWER) == 50);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, terrainMove); }
+        TURN { MOVE(player, MOVE_NATURE_POWER); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_NATURE_POWER, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        // Double power, and Sandy Terrain's 50% boost now that it's a Ground move.
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(3.0), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Nature Power is Fire-type in Fiery Terrain")
+{
+    GIVEN {
+        ASSUME(IsSpeciesOfType(SPECIES_ODDISH, TYPE_GRASS));
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_FIERY_SURGE); }
+        OPPONENT(SPECIES_ODDISH);
+    } WHEN {
+        TURN { MOVE(player, MOVE_NATURE_POWER); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_NATURE_POWER, player);
+        MESSAGE("It's super effective!");
+    }
+}
+
+AI_SINGLE_BATTLE_TEST("Terrain moves: AI sees Nature Power's terrain type and power")
+{
+    enum Ability surge;
+    enum Move expectedMove;
+    PARAMETRIZE { surge = ABILITY_NONE; expectedMove = MOVE_HEADBUTT; }
+    PARAMETRIZE { surge = ABILITY_WATERY_SURGE; expectedMove = MOVE_NATURE_POWER; }
+    GIVEN {
+        ASSUME(GetMovePower(MOVE_HEADBUTT) == 70);
+        ASSUME(GetMoveType(MOVE_HEADBUTT) == TYPE_NORMAL);
+        AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT);
+        PLAYER(SPECIES_WOBBUFFET) { Ability(surge); }
+        OPPONENT(SPECIES_KECLEON) { Moves(MOVE_NATURE_POWER, MOVE_HEADBUTT); }
+    } WHEN {
+        TURN { EXPECT_MOVE(opponent, expectedMove); }
+    }
+}

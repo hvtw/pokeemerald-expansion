@@ -326,9 +326,33 @@ bool32 DoesTerrainTrapMoveHitBothFoes(enum Move move)
     return move != MOVE_HEAT_WAVE && IsMoveBoostedByTerrain(move);
 }
 
+// Nature Power is a 50-power Normal move with no terrain. In Grassy, Electric, Fiery, Sandy, Watery, Icy or
+// Underwater Terrain it takes the terrain's type and has 100 power. Returns TYPE_NONE when it stays Normal.
+enum Type GetNaturePowerTerrainType(void)
+{
+    if (TerrainSuppressed())
+        return TYPE_NONE;
+    switch (gFieldTimers.terrain)
+    {
+    case B_TERRAIN_GRASSY:
+    case B_TERRAIN_ELECTRIC:
+    case B_TERRAIN_FIERY:
+    case B_TERRAIN_SANDY:
+    case B_TERRAIN_WATERY:
+    case B_TERRAIN_ICY:
+    case B_TERRAIN_UNDERWATER:
+        return gBattleTerrainInfo[gFieldTimers.terrain].type;
+    default:
+        return TYPE_NONE;
+    }
+}
+
 // In their terrain, the trapping moves have double power and Heat Wave 50% more (on top of the terrain's own boost).
+// Nature Power has double power in any terrain that changes its type.
 u32 TerrainMoveBasePower(enum Move move, u32 basePower)
 {
+    if (move == MOVE_NATURE_POWER)
+        return GetNaturePowerTerrainType() != TYPE_NONE ? basePower * 2 : basePower;
     if (!IsMoveBoostedByTerrain(move))
         return basePower;
     if (move == MOVE_HEAT_WAVE)

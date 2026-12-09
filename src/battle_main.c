@@ -5557,6 +5557,10 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
         heldItem = gBattleMons[battler].item;
         GetBattlerTypes(battler, FALSE, types);
         gimmick = GetActiveGimmick(battler);
+
+        // Hack: terrains. Nature Power takes the terrain's type (the AI's damage estimate uses this too).
+        if (move == MOVE_NATURE_POWER && GetNaturePowerTerrainType() != TYPE_NONE)
+            return GetNaturePowerTerrainType();
     }
     else
     {
