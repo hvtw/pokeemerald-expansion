@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
+#include "ability_slots.h"
 
 // Hack: terrains follow the Pokémon Tracker (src/terrain.c).
 
@@ -467,6 +468,42 @@ SINGLE_BATTLE_TEST("Terrain abilities: Camouflage changes the Pokémon's type wi
         ABILITY_POPUP(player, ABILITY_CAMOUFLAGE);
     } THEN {
         EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].types[0], TYPE_GROUND);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain abilities: Kecleon's Camouflage changes its type with the terrain and back when it ends")
+{
+    GIVEN {
+        ASSUME(SpeciesHasAbility(SPECIES_KECLEON, ABILITY_CAMOUFLAGE));
+        PLAYER(SPECIES_KECLEON);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_WATERY_TERRAIN); }
+        TURN {}
+        TURN {}
+        TURN {}
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_CAMOUFLAGE);
+    } THEN {
+        EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].types[0], TYPE_NORMAL);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain abilities: Kecleon's Camouflage activates on switch-in when a terrain is already up")
+{
+    GIVEN {
+        ASSUME(SpeciesHasAbility(SPECIES_KECLEON, ABILITY_CAMOUFLAGE));
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_KECLEON);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_FIERY_TERRAIN); }
+        TURN { SWITCH(player, 1); }
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_CAMOUFLAGE);
+    } THEN {
+        EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].types[0], TYPE_FIRE);
     }
 }
 
