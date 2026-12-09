@@ -371,7 +371,7 @@ const struct TerrainInfo gBattleTerrainInfo[B_TERRAIN_COUNT] = {
         .endMessage = B_MSG_TERRAIN_END_FIERY,
         .boostTypes = { TYPE_FIRE, TYPE_NONE },
         .useEnvironmentBackground = TRUE,
-        .environmentBackground = BATTLE_ENVIRONMENT_CAVE,
+        .environmentBackground = BATTLE_ENVIRONMENT_GROUDON, // The cave battlefield with Groudon's lava colors.
     },
 
     [B_TERRAIN_SANDY] = {
@@ -6778,6 +6778,7 @@ static inline u32 CalcMoveBasePower(struct DamageContext *ctx)
     }
 
     basePower = TrackerMoveBasePower(ctx, basePower); // Hack: tracker moves.
+    basePower = TerrainMoveBasePower(ctx->move, basePower); // Hack: terrains.
 
     if (basePower == 0)
     {
@@ -10019,6 +10020,8 @@ enum MoveTarget GetBattlerMoveSelectionTargetType(enum BattlerId battler, enum M
 
 enum MoveTarget GetBattlerMoveTargetType(enum BattlerId battler, enum Move move)
 {
+    if (DoesTerrainTrapMoveHitBothFoes(move)) // Hack: terrains. Fire Spin, Sand Tomb and Whirlpool in their terrain.
+        return TARGET_BOTH;
     if (CanBattlerHitBothFoesInTerrain(battler, move, GetMoveEffect(move)))
         return TARGET_BOTH;
 

@@ -17,6 +17,9 @@ enum BattleTerrain GetMapTerrain(void);
 bool32 TerrainHasGen7Effects(void);
 bool32 TrySportRemovesTerrain(enum Move move);
 bool32 IsTerrainUp(enum BattleTerrain terrain);
+bool32 IsMoveBoostedByTerrain(enum Move move);
+bool32 DoesTerrainTrapMoveHitBothFoes(enum Move move);
+u32 TerrainMoveBasePower(enum Move move, u32 basePower);
 bool32 IsWaterTerrainUp(void);
 
 enum SurgeResult

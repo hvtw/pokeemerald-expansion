@@ -702,7 +702,8 @@ static bool32 HandleEndTurnWrap(enum BattlerId battler)
             BattleScriptCall(BattleScript_WrapTurnDmg);
             // Hack: tracker moves. Wrap and Clamp drain 1/6 of max HP, other binding moves 1/8.
             s32 bindDamage = GetNonDynamaxMaxHP(battler) / GetBindingDamageDivisor(gBattleMons[battler].volatiles.wrappedMove,
-                                                                                   gBattleMons[battler].volatiles.wrappedBindingBand);
+                                                                                   gBattleMons[battler].volatiles.wrappedBindingBand,
+                                                                                   gBattleMons[battler].volatiles.wrappedInTerrain);
             SetPassiveDamageAmount(battler, bindDamage);
         }
         else  // broke free

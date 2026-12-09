@@ -256,6 +256,7 @@ bool32 TryArenaTrapSandTomb(enum BattlerId battler)
         gBattleMons[foe].volatiles.wrapped = TRUE;
         gBattleMons[foe].volatiles.wrappedMove = MOVE_SAND_TOMB;
         gBattleMons[foe].volatiles.wrappedBy = battler;
+        gBattleMons[foe].volatiles.wrappedInTerrain = FALSE;
         trapped = TRUE;
     }
     return trapped;
@@ -299,4 +300,38 @@ bool32 TryTerrainCureStatus(enum BattlerId battler)
     BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_STATUS_BATTLE, 0, sizeof(gBattleMons[battler].status1), &gBattleMons[battler].status1);
     MarkBattlerForControllerExec(battler);
     return TRUE;
+}
+
+// Moves the tracker powers up in a terrain: Heat Wave in Fiery Terrain, and the trapping moves Fire Spin (Fiery),
+// Sand Tomb (Sandy) and Whirlpool (Watery and Underwater). These can't miss in their terrain.
+bool32 IsMoveBoostedByTerrain(enum Move move)
+{
+    switch (move)
+    {
+    case MOVE_HEAT_WAVE:
+    case MOVE_FIRE_SPIN:
+        return IsTerrainUp(B_TERRAIN_FIERY);
+    case MOVE_SAND_TOMB:
+        return IsTerrainUp(B_TERRAIN_SANDY);
+    case MOVE_WHIRLPOOL:
+        return IsWaterTerrainUp();
+    default:
+        return FALSE;
+    }
+}
+
+// In their terrain, Fire Spin, Sand Tomb and Whirlpool hit both foes, and their trap deals 1/6 of max HP per turn.
+bool32 DoesTerrainTrapMoveHitBothFoes(enum Move move)
+{
+    return move != MOVE_HEAT_WAVE && IsMoveBoostedByTerrain(move);
+}
+
+// In their terrain, the trapping moves have double power and Heat Wave 50% more (on top of the terrain's own boost).
+u32 TerrainMoveBasePower(enum Move move, u32 basePower)
+{
+    if (!IsMoveBoostedByTerrain(move))
+        return basePower;
+    if (move == MOVE_HEAT_WAVE)
+        return basePower * 3 / 2;
+    return basePower * 2;
 }

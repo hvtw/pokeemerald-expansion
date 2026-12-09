@@ -1,4 +1,5 @@
 #include "global.h"
+#include "terrain.h"
 #include "tracker_moves.h"
 #include "ability_slots.h"
 #include "battle.h"
@@ -219,6 +220,7 @@ static void HandleSetEffectWrap(struct BattleCalcValues *cv, struct SetEffect *s
         gBattleMons[se->effectBattler].volatiles.wrapped = TRUE;
         gBattleMons[se->effectBattler].volatiles.wrappedMove = cv->move;
         gBattleMons[se->effectBattler].volatiles.wrappedBy = cv->battlerAtk;
+        gBattleMons[se->effectBattler].volatiles.wrappedInTerrain = DoesTerrainTrapMoveHitBothFoes(cv->move); // Hack: terrains.
         gBattleCommunication[MULTISTRING_CHOOSER] = se->additionalEffect->argument.wrapped;
         BattleScriptPush(se->script);
         gBattlescriptCurrInstr = BattleScript_MoveEffectWrap;

@@ -529,3 +529,161 @@ SINGLE_BATTLE_TEST("Terrain abilities: a Surge switching in against a different 
         EXPECT_EQ(gFieldTimers.terrain, B_TERRAIN_NONE);
     }
 }
+
+SINGLE_BATTLE_TEST("Terrain moves: Heat Wave is 50% stronger and can't miss in Fiery Terrain", s16 damage)
+{
+    enum Move terrainMove = MOVE_NONE;
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE; }
+    PARAMETRIZE { terrainMove = MOVE_FIERY_TERRAIN; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, terrainMove); }
+        TURN { MOVE(player, MOVE_HEAT_WAVE, hit: TRUE, WITH_RNG(RNG_SECONDARY_EFFECT, FALSE)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_HEAT_WAVE, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        // 1.5x from the terrain's Fire boost and 1.5x from Heat Wave's own power-up.
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.25), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Heat Wave can't miss in Fiery Terrain")
+{
+    GIVEN {
+        ASSUME(GetMoveAccuracy(MOVE_HEAT_WAVE) < 100);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_FIERY_TERRAIN); }
+        TURN { MOVE(player, MOVE_HEAT_WAVE, hit: FALSE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_HEAT_WAVE, player);
+        HP_BAR(opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Fire Spin has double power in Fiery Terrain", s16 damage)
+{
+    enum Move terrainMove = MOVE_NONE;
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE; }
+    PARAMETRIZE { terrainMove = MOVE_FIERY_TERRAIN; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, terrainMove); }
+        TURN { MOVE(player, MOVE_FIRE_SPIN, hit: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_FIRE_SPIN, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        // 1.5x from the terrain's Fire boost and 2x from Fire Spin's own power-up.
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(3.0), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Fire Spin's trap deals 1/6 of max HP per turn in Fiery Terrain")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(600); MaxHP(600); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_FIERY_TERRAIN); }
+        TURN { MOVE(player, MOVE_FIRE_SPIN, hit: FALSE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_FIRE_SPIN, player);
+        HP_BAR(opponent);
+        MESSAGE("The opposing Wobbuffet is hurt by Fire Spin!");
+        HP_BAR(opponent, damage: 100);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Terrain moves: Fire Spin hits both foes in Fiery Terrain")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_FIERY_TERRAIN); }
+        TURN { MOVE(playerLeft, MOVE_FIRE_SPIN, target: opponentLeft); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_FIRE_SPIN, playerLeft);
+        HP_BAR(opponentLeft);
+        HP_BAR(opponentRight);
+    } THEN {
+        EXPECT(opponentLeft->volatiles.wrapped);
+        EXPECT(opponentRight->volatiles.wrapped);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Terrain moves: Whirlpool hits both foes in Underwater Terrain")
+{
+    GIVEN {
+        Environment(BATTLE_ENVIRONMENT_UNDERWATER);
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_WHIRLPOOL, target: opponentLeft); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_WHIRLPOOL, playerLeft);
+        HP_BAR(opponentLeft);
+        HP_BAR(opponentRight);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Terrain moves: Flash Fire doesn't draw in Fire Spin when it hits both foes in Fiery Terrain")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT) { Ability(ABILITY_FLASH_FIRE); }
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_FIERY_TERRAIN); }
+        TURN { MOVE(playerLeft, MOVE_FIRE_SPIN, target: opponentLeft); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_FIRE_SPIN, playerLeft);
+        HP_BAR(opponentLeft);
+        ABILITY_POPUP(opponentRight, ABILITY_FLASH_FIRE);
+    } THEN {
+        EXPECT(opponentLeft->volatiles.wrapped);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Flash Fire doesn't draw in its partner's Fire moves")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT) { Ability(ABILITY_FLASH_FIRE); }
+    } WHEN {
+        TURN { MOVE(opponentLeft, MOVE_EMBER, target: playerLeft, WITH_RNG(RNG_SECONDARY_EFFECT, FALSE)); }
+    } SCENE {
+        NOT ABILITY_POPUP(opponentRight, ABILITY_FLASH_FIRE);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EMBER, opponentLeft);
+        HP_BAR(playerLeft);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Flash Fire still draws in the other side's single-target Fire moves")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT) { Ability(ABILITY_FLASH_FIRE); }
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_EMBER, target: opponentLeft); }
+    } SCENE {
+        ABILITY_POPUP(opponentRight, ABILITY_FLASH_FIRE);
+        NOT HP_BAR(opponentLeft);
+    }
+}

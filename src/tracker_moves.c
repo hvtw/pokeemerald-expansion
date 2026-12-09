@@ -8,6 +8,7 @@
 #include "random.h"
 #include "pokemon.h"
 #include "tracker_moves.h"
+#include "terrain.h"
 #include "constants/battle.h"
 #include "constants/hold_effects.h"
 #include "constants/abilities.h"
@@ -118,16 +119,20 @@ bool32 TrackerMoveAlwaysHits(enum BattlerId battlerAtk, enum BattlerId battlerDe
     // Dream Eater and Nightmare never miss a sleeping target.
     if ((move == MOVE_DREAM_EATER || move == MOVE_NIGHTMARE) && (gBattleMons[battlerDef].status1 & STATUS1_SLEEP))
         return TRUE;
+    // Hack: terrains. Heat Wave, Fire Spin, Sand Tomb and Whirlpool never miss in their terrain.
+    if (IsMoveBoostedByTerrain(move))
+        return TRUE;
     // Wildfire never misses in harsh sunlight.
     if (move == MOVE_WILDFIRE && (weather & B_WEATHER_SUN))
         return TRUE;
     return FALSE;
 }
 
-// Wrap and Clamp drain 1/6 of max HP per turn; other binding moves 1/8. A Binding Band makes it 1/4 or 1/6.
-u32 GetBindingDamageDivisor(enum Move wrappedMove, bool32 bindingBand)
+// Wrap and Clamp drain 1/6 of max HP per turn; other binding moves 1/8 (1/6 for Fire Spin, Sand Tomb and Whirlpool
+// used in their terrain). A Binding Band makes it 1/4 or 1/6.
+u32 GetBindingDamageDivisor(enum Move wrappedMove, bool32 bindingBand, bool32 inTerrain)
 {
-    u32 divisor = (wrappedMove == MOVE_WRAP || wrappedMove == MOVE_CLAMP) ? 6 : 8;
+    u32 divisor = (wrappedMove == MOVE_WRAP || wrappedMove == MOVE_CLAMP || inTerrain) ? 6 : 8;
     if (bindingBand)
         divisor = divisor * 3 / 4;
     return divisor;

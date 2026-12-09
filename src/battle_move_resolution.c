@@ -913,6 +913,8 @@ static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum Move
      && moveTarget != TARGET_USER
      && moveTarget != TARGET_ALL_BATTLERS
      && moveTarget != TARGET_FIELD
+     && moveTarget != TARGET_BOTH          // Hack: only single-target moves are drawn in (e.g. not Heat Wave,
+     && moveTarget != TARGET_FOES_AND_ALLY //       or Fire Spin while it hits both foes in Fiery Terrain).
      && cv->moveEffect != EFFECT_TEATIME
      && cv->moveEffect != EFFECT_SNIPE_SHOT
      && cv->moveEffect != EFFECT_PLEDGE)
@@ -924,6 +926,7 @@ static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum Move
         {
             ability = cv->abilities[battler];
             if ((B_REDIRECT_ABILITY_ALLIES >= GEN_4 || !IsBattlerAlly(cv->battlerAtk, battler))
+                && !(moveType == TYPE_FIRE && IsBattlerAlly(cv->battlerAtk, battler)) // Hack: Flash Fire doesn't draw in its partner's moves.
                 && battler != cv->battlerAtk
                 && battler != cv->battlerDef
                 && CanAbilityRedirectMoveType(battler, ability, moveType)

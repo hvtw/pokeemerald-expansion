@@ -15,7 +15,7 @@ struct DamageContext;
 void GetMultiHitRange(enum Move move, u32 *minHits, u32 *maxHits);
 u32 TrackerMoveBasePower(struct DamageContext *ctx, u32 basePower);
 bool32 TrackerMoveAlwaysHits(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, u32 weather);
-u32 GetBindingDamageDivisor(enum Move wrappedMove, bool32 bindingBand);
+u32 GetBindingDamageDivisor(enum Move wrappedMove, bool32 bindingBand, bool32 inTerrain);
 bool32 TrackerRoarFails(enum BattlerId battlerAtk, enum BattlerId battlerDef);
 void TrackerOnHitByAttack(enum BattlerId battlerDef);
 
