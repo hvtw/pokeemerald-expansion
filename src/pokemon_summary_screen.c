@@ -105,6 +105,8 @@
 #define PSS_DATA_WINDOW_MOVE_NAMES 0
 #define PSS_DATA_WINDOW_MOVE_PP 1
 #define PSS_DATA_WINDOW_MOVE_DESCRIPTION 2
+#define PSS_DATA_WINDOW_MOVE_MP_LABEL 3 // MP system: "MP" under the type icons.
+#define PSS_DATA_WINDOW_MOVE_MP_BAR 4 // MP system: drawn over the bottom of the move names window.
 
 #define MOVE_SELECTOR_SPRITES_COUNT 10
 #define TYPE_ICON_SPRITE_COUNT (MAX_MON_MOVES + 1)
@@ -294,7 +296,7 @@ static void Task_PrintContestMoves(u8);
 static void PrintContestMoveDescription(u8);
 static void PrintMoveDetails(enum Move move);
 static void PrintNewMoveDetailsOrCancelText(void);
-static void PrintMPBar(void);
+static void PrintMPBar(bool32 putTilemaps);
 static void ClearMPBarRow(void);
 static void AddAndFillMoveNamesWindow(void);
 static void SwapMovesNamesPP(u8, u8);
@@ -735,6 +737,24 @@ static const struct WindowTemplate sPageMovesTemplate[] = // This is used for bo
         .height = 4,
         .paletteNum = 6,
         .baseBlock = 617,
+    },
+    [PSS_DATA_WINDOW_MOVE_MP_LABEL] = {
+        .bg = 0,
+        .tilemapLeft = 10,
+        .tilemapTop = 12,
+        .width = 5,
+        .height = 2,
+        .paletteNum = 6,
+        .baseBlock = 697,
+    },
+    [PSS_DATA_WINDOW_MOVE_MP_BAR] = {
+        .bg = 0,
+        .tilemapLeft = 15,
+        .tilemapTop = 12,
+        .width = 9,
+        .height = 2,
+        .paletteNum = 3, // The moves page's palette, which the EXP bar style uses here.
+        .baseBlock = 707,
     },
 };
 static const u8 sTextColors[][3] =
@@ -2462,7 +2482,7 @@ static void CloseMoveSelectMode(u8 taskId)
     TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], 1, TRUE);
     AddAndFillMoveNamesWindow(); // This function seems to have no effect.
     if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
-        PrintMPBar(); // MP system: the MP bar comes back once move selection closes.
+        PrintMPBar(TRUE); // MP system: the MP bar comes back once move selection closes.
     if (sMonSummaryScreen->firstMoveIndex != MAX_MON_MOVES)
     {
         ClearWindowTilemap(PSS_LABEL_WINDOW_MOVES_POWER_ACC);
@@ -4110,7 +4130,7 @@ static void PrintBattleMoves(void)
     PrintMoveNameAndPP(2);
     PrintMoveNameAndPP(3);
     if (sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE)
-        PrintMPBar(); // MP system.
+        PrintMPBar(TRUE); // MP system.
     if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
     {
         PrintNewMoveDetailsOrCancelText();
@@ -4148,7 +4168,7 @@ static void Task_PrintBattleMoves(u8 taskId)
         if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
             PrintNewMoveDetailsOrCancelText();
         else
-            PrintMPBar(); // MP system.
+            PrintMPBar(FALSE); // MP system.
         break;
     case 6:
         if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
@@ -4336,53 +4356,57 @@ static void PrintMoveDetails(enum Move move)
     ScheduleBgCopyTilemapToVram(0);
 }
 
-// MP system: under the move list, shows "MP", an MP bar drawn with the EXP bar's tiles
-// (in the moves page's colours) and the Pokémon's current/max MP. The row is used by
-// the new move / CANCEL while choosing moves, so it's hidden then.
-#define MP_BAR_ROW          13
-#define MP_BAR_FIRST_COL    17 // Left end cap; fill tiles follow, then the right end cap.
-#define MP_BAR_FILL_TILES   5
-#define MP_BAR_TILE_END_CAP 0x6B
-#define MP_BAR_TILE_FILL    0x62 // + 0..8 filled pixels.
-#define MP_BAR_PALETTE      (3 << 12)
-#define MP_TEXT_Y           67
+// MP system: between the move list and the description box, shows "MP" under the type
+// icons, an MP bar in the EXP bar's style (in the moves page's colours) under the move
+// names and the Pokémon's current/max MP. That space is used by the new move / CANCEL
+// while choosing moves, so it's hidden then. The bar has its own window (over the bottom
+// of the move names window) so it can sit half a tile down, centred in the gap.
+#define MP_TEXT_Y        67 // In the MP cost window.
+#define MP_LABEL_ICON_X  5  // The type icons' left edge and width in the label window.
+#define MP_LABEL_ICON_W  32
+#define MP_BAR_X         4  // Left end cap; the bar is 8 px narrower than the move names.
+#define MP_BAR_Y         4
+#define MP_BAR_FILL_W    60
+#define MP_BAR_COLOR_BORDER   2 // Palette 3 colours, as in the EXP bar tiles.
+#define MP_BAR_COLOR_SHADOW   11
+#define MP_BAR_COLOR_EMPTY_1  6
+#define MP_BAR_COLOR_EMPTY_2  1
+#define MP_BAR_COLOR_FILLED_1 12
+#define MP_BAR_COLOR_FILLED_2 13
 
-static void DrawMPBarTiles(u32 mp, u32 maxMP, bool32 show)
+static void DrawMPBar(u8 windowId, u32 mp, u32 maxMP)
 {
-    u16 *dst = &sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][1][MP_BAR_ROW * 32 + MP_BAR_FIRST_COL];
-    u16 blank = dst[-1];
-    s32 ticks = 0;
-    u32 i;
+    u32 fillX = MP_BAR_X + 2;
+    u32 filled = 0;
+    u32 i, color;
 
-    if (show && maxMP != 0)
+    if (maxMP != 0)
     {
-        ticks = (mp * MP_BAR_FILL_TILES * 8) / maxMP;
-        if (ticks == 0 && mp != 0)
-            ticks = 1;
+        filled = (mp * MP_BAR_FILL_W) / maxMP;
+        if (filled == 0 && mp != 0)
+            filled = 1;
     }
 
-    for (i = 0; i < MP_BAR_FILL_TILES + 2; i++)
+    // Rounded end caps.
+    FillWindowPixelRect(windowId, PIXEL_FILL(MP_BAR_COLOR_BORDER), MP_BAR_X, MP_BAR_Y + 2, 1, 3);
+    FillWindowPixelRect(windowId, PIXEL_FILL(MP_BAR_COLOR_BORDER), MP_BAR_X + 1, MP_BAR_Y + 1, 1, 5);
+    FillWindowPixelRect(windowId, PIXEL_FILL(MP_BAR_COLOR_BORDER), fillX + MP_BAR_FILL_W, MP_BAR_Y + 1, 1, 5);
+    FillWindowPixelRect(windowId, PIXEL_FILL(MP_BAR_COLOR_BORDER), fillX + MP_BAR_FILL_W + 1, MP_BAR_Y + 2, 1, 3);
+
+    // Border and shadow.
+    FillWindowPixelRect(windowId, PIXEL_FILL(MP_BAR_COLOR_BORDER), fillX, MP_BAR_Y + 1, MP_BAR_FILL_W, 1);
+    FillWindowPixelRect(windowId, PIXEL_FILL(MP_BAR_COLOR_BORDER), fillX, MP_BAR_Y + 5, MP_BAR_FILL_W, 1);
+    FillWindowPixelRect(windowId, PIXEL_FILL(MP_BAR_COLOR_SHADOW), fillX, MP_BAR_Y + 6, MP_BAR_FILL_W, 1);
+
+    // Dithered fill, one column at a time like the EXP bar tiles.
+    for (i = 0; i < MP_BAR_FILL_W; i++)
     {
-        if (!show)
-        {
-            dst[i] = blank;
-        }
-        else if (i == 0)
-        {
-            dst[i] = MP_BAR_PALETTE | 0x400 | MP_BAR_TILE_END_CAP; // Flipped right cap.
-        }
-        else if (i == MP_BAR_FILL_TILES + 1)
-        {
-            dst[i] = MP_BAR_PALETTE | MP_BAR_TILE_END_CAP;
-        }
+        if (i < filled)
+            color = (i % 2 == 0) ? MP_BAR_COLOR_FILLED_1 : MP_BAR_COLOR_FILLED_2;
         else
-        {
-            dst[i] = MP_BAR_PALETTE | (MP_BAR_TILE_FILL + min(ticks, 8));
-            ticks = max(ticks - 8, 0);
-        }
+            color = (i % 2 == 0) ? MP_BAR_COLOR_EMPTY_1 : MP_BAR_COLOR_EMPTY_2;
+        FillWindowPixelRect(windowId, PIXEL_FILL(color), fillX + i, MP_BAR_Y + 2, 1, 3);
     }
-    ScheduleBgCopyTilemapToVram(1);
-    ScheduleBgCopyTilemapToVram(2);
 }
 
 static void ClearMPBarRow(void)
@@ -4392,27 +4416,41 @@ static void ClearMPBarRow(void)
 
     FillWindowPixelRect(namesWindowId, PIXEL_FILL(0), 0, 64, WindowWidthPx(namesWindowId), 16);
     FillWindowPixelRect(costWindowId, PIXEL_FILL(0), 0, 64, WindowWidthPx(costWindowId), 16);
+
+    // The bar window covers the bottom of the move names window, so show that again.
+    if (sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_MOVE_MP_BAR] != WINDOW_NONE)
+    {
+        RemoveWindowByIndex(PSS_DATA_WINDOW_MOVE_MP_LABEL);
+        RemoveWindowByIndex(PSS_DATA_WINDOW_MOVE_MP_BAR);
+        PutWindowTilemap(namesWindowId);
+        ScheduleBgCopyTilemapToVram(0);
+    }
 }
 
-static void PrintMPBar(void)
+// putTilemaps is FALSE while the page slides in, since PutPageWindowTilemaps shows the windows after.
+static void PrintMPBar(bool32 putTilemaps)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
-    u8 namesWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
     u8 costWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
+    u8 labelWindowId, barWindowId;
     u32 mp, maxMP;
     s32 x;
 
     ClearMPBarRow();
     if (!sMonSummaryScreen->summary.isEgg)
     {
+        labelWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_MP_LABEL);
+        barWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_MP_BAR);
         mp = GetMonData(mon, MON_DATA_MP);
         maxMP = GetMonMaxMP(mon);
         if (mp > maxMP)
             mp = maxMP;
 
         // White text, like the page's headers, since it sits on the page background.
-        PrintTextOnWindow(namesWindowId, COMPOUND_STRING("MP"), 0, MP_TEXT_Y, 0, 1);
-        DrawMPBarTiles(mp, maxMP, TRUE);
+        // y = 1 lines it up with a type icon in that spot, as the move names are.
+        x = MP_LABEL_ICON_X + GetStringCenterAlignXOffset(FONT_NORMAL, COMPOUND_STRING("MP"), MP_LABEL_ICON_W);
+        PrintTextOnWindow(labelWindowId, COMPOUND_STRING("MP"), x, 1, 0, 1);
+        DrawMPBar(barWindowId, mp, maxMP);
 
         ConvertIntToDecimalStringN(gStringVar1, mp, STR_CONV_MODE_LEFT_ALIGN, 4);
         ConvertIntToDecimalStringN(gStringVar2, maxMP, STR_CONV_MODE_LEFT_ALIGN, 4);
@@ -4421,12 +4459,16 @@ static void PrintMPBar(void)
         StringAppend(gStringVar4, gStringVar2);
         x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 46);
         PrintTextOnWindowToFitPx(costWindowId, gStringVar4, max(x, 0), MP_TEXT_Y, 0, 1, 46);
+
+        CopyWindowToVram(labelWindowId, COPYWIN_GFX);
+        CopyWindowToVram(barWindowId, COPYWIN_GFX);
+        if (putTilemaps)
+        {
+            PutWindowTilemap(labelWindowId);
+            PutWindowTilemap(barWindowId);
+            ScheduleBgCopyTilemapToVram(0);
+        }
     }
-    else
-    {
-        DrawMPBarTiles(0, 0, FALSE);
-    }
-    CopyWindowToVram(namesWindowId, COPYWIN_GFX);
     CopyWindowToVram(costWindowId, COPYWIN_GFX);
 }
 
