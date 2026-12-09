@@ -541,6 +541,7 @@ struct PokemonStorageSystemData
 static u32 sItemIconGfxBuffer[98];
 
 EWRAM_DATA static u8 sPreviousBoxOption = 0;
+EWRAM_DATA static void (*sPlayerPCReturnCallback)(void) = NULL; // Hack: player PC's MOVE ITEMS.
 EWRAM_DATA static struct ChooseBoxMenu *sChooseBoxMenu = NULL;
 EWRAM_DATA static struct PokemonStorageSystemData *sStorage = NULL;
 EWRAM_DATA static bool8 sInPartyMenu = 0;
@@ -1621,6 +1622,13 @@ static void Task_PCMainMenu(u8 taskId)
     }
 }
 
+// Hack: the player's PC opens the box system straight in Move Items mode.
+void EnterPokeStorageMoveItemsFromPlayerPC(void (*returnCallback)(void))
+{
+    sPlayerPCReturnCallback = returnCallback;
+    EnterPokeStorage(OPTION_MOVE_ITEMS);
+}
+
 void ShowPokemonStorageSystemPC(void)
 {
     u8 taskId = CreateTask(Task_PCMainMenu, 80);
@@ -1666,6 +1674,12 @@ static void CB2_ExitPokeStorage(void)
 {
     sPreviousBoxOption = GetCurrentBoxOption();
     gFieldCallback = FieldTask_ReturnToPcMenu;
+    // Hack: opened from the player's PC, so go back to that menu instead.
+    if (sPlayerPCReturnCallback != NULL)
+    {
+        gFieldCallback = sPlayerPCReturnCallback;
+        sPlayerPCReturnCallback = NULL;
+    }
     SetMainCallback2(CB2_ReturnToField);
 }
 

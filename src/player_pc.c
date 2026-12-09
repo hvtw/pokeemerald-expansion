@@ -21,6 +21,7 @@
 #include "palette.h"
 #include "party_menu.h"
 #include "player_pc.h"
+#include "pokemon_storage_system.h"
 #include "script.h"
 #include "sound.h"
 #include "sprite.h"
@@ -34,6 +35,7 @@
 // Top level PC menu options
 enum {
     MENU_ITEMSTORAGE,
+    MENU_MOVE_ITEMS, // Hack: shortcut to the box system's Move Items mode.
     MENU_MAILBOX,
     MENU_DECORATION,
     MENU_TURNOFF
@@ -99,6 +101,9 @@ static void Mailbox_PrintMailOptions(u8);
 static void Mailbox_MailOptionsProcessInput(u8);
 
 static void PlayerPC_ItemStorage(u8);
+static void PlayerPC_MoveItems(u8);
+static void Task_PlayerPC_MoveItems(u8);
+static void PlayerPC_ReshowAfterMoveItems(void);
 static void PlayerPC_Mailbox(u8);
 static void PlayerPC_Decoration(u8);
 static void PlayerPC_TurnOff(u8);
@@ -189,6 +194,7 @@ static const u8 *const sItemStorage_OptionDescriptions[] =
 static const struct MenuAction sPlayerPCMenuActions[] =
 {
     [MENU_ITEMSTORAGE] = { COMPOUND_STRING("ITEM STORAGE"), {PlayerPC_ItemStorage} },
+    [MENU_MOVE_ITEMS]  = { COMPOUND_STRING("MOVE ITEMS"),   {PlayerPC_MoveItems} },
     [MENU_MAILBOX]     = { sText_Mailbox,                   {PlayerPC_Mailbox} },
     [MENU_DECORATION]  = { COMPOUND_STRING("DECORATION"),   {PlayerPC_Decoration} },
     [MENU_TURNOFF]     = { COMPOUND_STRING("TURN OFF"),     {PlayerPC_TurnOff} }
@@ -197,6 +203,7 @@ static const struct MenuAction sPlayerPCMenuActions[] =
 static const u8 sBedroomPC_OptionOrder[] =
 {
     MENU_ITEMSTORAGE,
+    MENU_MOVE_ITEMS,
     MENU_MAILBOX,
     MENU_DECORATION,
     MENU_TURNOFF
@@ -206,6 +213,7 @@ static const u8 sBedroomPC_OptionOrder[] =
 static const u8 sPlayerPC_OptionOrder[] =
 {
     MENU_ITEMSTORAGE,
+    MENU_MOVE_ITEMS,
     MENU_MAILBOX,
     MENU_TURNOFF
 };
@@ -240,7 +248,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenus[] =
         .tilemapLeft = 1,
         .tilemapTop = 1,
         .width = 9,
-        .height = 6,
+        .height = 8, // Hack: room for MOVE ITEMS.
         .paletteNum = 15,
         .baseBlock = 1
     },
@@ -249,7 +257,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenus[] =
         .tilemapLeft = 1,
         .tilemapTop = 1,
         .width = 9,
-        .height = 8,
+        .height = 10, // Hack: room for MOVE ITEMS.
         .paletteNum = 15,
         .baseBlock = 1
     },
@@ -450,6 +458,32 @@ static void PlayerPC_ItemStorage(u8 taskId)
 {
     InitItemStorageMenu(taskId, MENU_WITHDRAW);
     gTasks[taskId].func = ItemStorageMenuProcessInput;
+}
+
+// Hack: MOVE ITEMS opens the box system in its Move Items mode, so held items can be
+// rearranged from the player's own PC; closing it returns to this menu.
+static void PlayerPC_MoveItems(u8 taskId)
+{
+    gTasks[taskId].func = Task_PlayerPC_MoveItems;
+    FadeScreen(FADE_TO_BLACK, 0);
+}
+
+static void Task_PlayerPC_MoveItems(u8 taskId)
+{
+    if (!gPaletteFade.active)
+    {
+        CleanupOverworldWindowsAndTilemaps();
+        EnterPokeStorageMoveItemsFromPlayerPC(PlayerPC_ReshowAfterMoveItems);
+        DestroyTask(taskId);
+    }
+}
+
+static void PlayerPC_ReshowAfterMoveItems(void)
+{
+    LoadMessageBoxAndBorderGfx();
+    DrawDialogueFrame(0, TRUE);
+    ReshowPlayerPC(CreateTask(TaskDummy, 0));
+    FadeInFromBlack();
 }
 
 static void PlayerPC_Mailbox(u8 taskId)
