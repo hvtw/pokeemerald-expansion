@@ -43,6 +43,7 @@ enum {
 enum {
     MENU_WITHDRAW,
     MENU_DEPOSIT,
+    MENU_MOVE, // Hack: reorder stored items without going through Withdraw.
     MENU_TOSS,
     MENU_EXIT
 };
@@ -123,6 +124,7 @@ static void Mailbox_UpdateMailListAfterDeposit(void);
 
 static void ItemStorage_Withdraw(u8);
 static void ItemStorage_Deposit(u8);
+static void ItemStorage_Move(u8);
 static void ItemStorage_Toss(u8);
 static void ItemStorage_Exit(u8);
 static void ItemStorage_TossItemYes(u8);
@@ -171,6 +173,7 @@ static EWRAM_DATA struct ItemStorageMenu *sItemStorageMenu = NULL;
 static const u8 sText_WithdrawItem[] = _("WITHDRAW ITEM");
 static const u8 sText_DepositItem[] = _("DEPOSIT ITEM");
 static const u8 sText_TossItem[] = _("TOSS ITEM");
+static const u8 sText_MoveItem[] = _("MOVE ITEM");
 static const u8 sText_Mailbox[] = _("MAILBOX");
 
 static const u8 sText_WithdrawHowManyItems[] = _("Withdraw how many\n{STR_VAR_1}?");
@@ -182,6 +185,7 @@ static const u8 *const sItemStorage_OptionDescriptions[] =
 {
     [MENU_WITHDRAW] = COMPOUND_STRING("Take out items from the PC."),
     [MENU_DEPOSIT]  = COMPOUND_STRING("Store items in the PC."),
+    [MENU_MOVE]     = COMPOUND_STRING("Rearrange items stored in the PC."),
     [MENU_TOSS]     = COMPOUND_STRING("Throw away items stored in the PC."),
     [MENU_EXIT]     = gText_GoBackPrevMenu,
 };
@@ -215,6 +219,7 @@ static const struct MenuAction sItemStorage_MenuActions[] =
 {
     [MENU_WITHDRAW] = { sText_WithdrawItem, {ItemStorage_Withdraw} },
     [MENU_DEPOSIT]  = { sText_DepositItem,  {ItemStorage_Deposit} },
+    [MENU_MOVE]     = { sText_MoveItem,     {ItemStorage_Move} },
     [MENU_TOSS]     = { sText_TossItem,     {ItemStorage_Toss} },
     [MENU_EXIT]     = { gText_Cancel,       {ItemStorage_Exit} }
 };
@@ -258,7 +263,7 @@ static const struct WindowTemplate sWindowTemplates_MainMenus[] =
         .tilemapLeft = 1,
         .tilemapTop = 1,
         .width = 10,
-        .height = 8,
+        .height = 10, // Hack: room for MOVE ITEM.
         .paletteNum = 15,
         .baseBlock = 1
     }
@@ -387,6 +392,7 @@ void PlayerPC(void)
 #define tInTossMenu data[3]
 #define tWindowId   data[4]
 #define tListTaskId data[5]
+#define tInMoveMenu data[6] // Hack: MOVE ITEM list; A picks up an item to move.
 
 static void InitPlayerPCMenu(u8 taskId)
 {
@@ -606,6 +612,25 @@ static void ItemStorage_Withdraw(u8 taskId)
 
 }
 
+// Hack: MOVE ITEM opens the stored item list where A picks an item up and A again
+// drops it in its new place (SELECT still works in the other lists).
+static void ItemStorage_Move(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    tUsedSlots = CountUsedPCItemSlots();
+    if (tUsedSlots != 0)
+    {
+        ItemStorage_Enter(taskId, FALSE);
+        tInMoveMenu = TRUE;
+    }
+    else
+    {
+        ItemStorage_EraseMainMenu(taskId);
+        DisplayItemMessageOnField(taskId, gText_NoItems, PlayerPC_ItemStorage);
+    }
+}
+
 static void ItemStorage_Toss(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -628,6 +653,7 @@ static void ItemStorage_Enter(u8 taskId, bool8 toss)
     s16 *data = gTasks[taskId].data;
 
     tInTossMenu = toss;
+    tInMoveMenu = FALSE;
     ItemStorage_EraseMainMenu(taskId);
     gPlayerPCItemPageInfo.cursorPos = 0;
     gPlayerPCItemPageInfo.itemsAbove = 0;
@@ -1149,6 +1175,8 @@ static void ItemStorage_CreateListMenu(u8 taskId)
     text = sText_TossItem;
     if (!toss)
         text = sText_WithdrawItem;
+    if (tInMoveMenu)
+        text = sText_MoveItem;
     x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 104);
     AddTextPrinterParameterized(sItemStorageMenu->windowIds[ITEMPC_WIN_TITLE], FONT_NORMAL, text, x, 1, 0, NULL);
     CopyWindowToVram(sItemStorageMenu->windowIds[ITEMPC_WIN_ICON], COPYWIN_GFX);
@@ -1197,7 +1225,10 @@ static void ItemStorage_ProcessInput(u8 taskId)
             break;
         default:
             PlaySE(SE_SELECT);
-            ItemStorage_DoItemAction(taskId);
+            if (tInMoveMenu)
+                ItemStorage_StartItemSwap(taskId);
+            else
+                ItemStorage_DoItemAction(taskId);
             break;
         }
     }
@@ -1211,7 +1242,9 @@ static void ItemStorage_ReturnToMenuSelect(u8 taskId)
         DrawDialogueFrame(0, FALSE);
 
         // Select Withdraw/Toss by default depending on which was just exited
-        if (!tInTossMenu)
+        if (tInMoveMenu)
+            InitItemStorageMenu(taskId, MENU_MOVE);
+        else if (!tInTossMenu)
             InitItemStorageMenu(taskId, MENU_WITHDRAW);
         else
             InitItemStorageMenu(taskId, MENU_TOSS);
