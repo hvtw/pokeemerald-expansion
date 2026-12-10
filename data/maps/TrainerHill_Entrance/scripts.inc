@@ -55,48 +55,203 @@ TrainerHill_Entrance_Pokemart_Training:
 	.2byte ITEM_TAMATO_BERRY
 	pokemartlistend
 
-@ Hack: the middle clerk sells held items for battle.
+@ Hack: the middle clerk sells held items for battle. Like the TMs, the stock
+@ grows with the badge count (each list includes the earlier tiers): type
+@ boosters early, Leftovers at 6 badges, Choice Band at 8.
 TrainerHill_Entrance_EventScript_HeldItemClerk::
 	lock
 	faceplayer
 	message gText_HowMayIServeYou
 	waitmessage
-	pokemart TrainerHill_Entrance_Pokemart_HeldItems
+	goto_if_set FLAG_BADGE08_GET, TrainerHill_Entrance_EventScript_HeldItems8
+	goto_if_set FLAG_BADGE06_GET, TrainerHill_Entrance_EventScript_HeldItems6
+	goto_if_set FLAG_BADGE05_GET, TrainerHill_Entrance_EventScript_HeldItems5
+	goto_if_set FLAG_BADGE04_GET, TrainerHill_Entrance_EventScript_HeldItems4
+	goto_if_set FLAG_BADGE03_GET, TrainerHill_Entrance_EventScript_HeldItems3
+	pokemart TrainerHill_Entrance_Pokemart_HeldItems0
+	goto TrainerHill_Entrance_EventScript_HeldItemClerkEnd
+
+TrainerHill_Entrance_EventScript_HeldItems3::
+	pokemart TrainerHill_Entrance_Pokemart_HeldItems3
+	goto TrainerHill_Entrance_EventScript_HeldItemClerkEnd
+
+TrainerHill_Entrance_EventScript_HeldItems4::
+	pokemart TrainerHill_Entrance_Pokemart_HeldItems4
+	goto TrainerHill_Entrance_EventScript_HeldItemClerkEnd
+
+TrainerHill_Entrance_EventScript_HeldItems5::
+	pokemart TrainerHill_Entrance_Pokemart_HeldItems5
+	goto TrainerHill_Entrance_EventScript_HeldItemClerkEnd
+
+TrainerHill_Entrance_EventScript_HeldItems6::
+	pokemart TrainerHill_Entrance_Pokemart_HeldItems6
+	goto TrainerHill_Entrance_EventScript_HeldItemClerkEnd
+
+TrainerHill_Entrance_EventScript_HeldItems8::
+	pokemart TrainerHill_Entrance_Pokemart_HeldItems8
+TrainerHill_Entrance_EventScript_HeldItemClerkEnd::
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
 	release
 	end
 
 	.align 2
-TrainerHill_Entrance_Pokemart_HeldItems:
-	.2byte ITEM_LEFTOVERS
-	.2byte ITEM_SHELL_BELL
-	.2byte ITEM_QUICK_CLAW
-	.2byte ITEM_KINGS_ROCK
-	.2byte ITEM_SCOPE_LENS
-	.2byte ITEM_BRIGHT_POWDER
-	.2byte ITEM_FOCUS_BAND
-	.2byte ITEM_CHOICE_BAND
-	.2byte ITEM_WHITE_HERB
-	.2byte ITEM_MENTAL_HERB
-	.2byte ITEM_LAX_INCENSE
-	.2byte ITEM_SEA_INCENSE
+TrainerHill_Entrance_Pokemart_HeldItems0:
 	.2byte ITEM_SILK_SCARF
 	.2byte ITEM_CHARCOAL
 	.2byte ITEM_MYSTIC_WATER
 	.2byte ITEM_MIRACLE_SEED
 	.2byte ITEM_MAGNET
+	.2byte ITEM_SILVER_POWDER
+	.2byte ITEM_SHARP_BEAK
+	.2byte ITEM_SEA_INCENSE
+	pokemartlistend
+
+	.align 2
+TrainerHill_Entrance_Pokemart_HeldItems3:
+	.2byte ITEM_SILK_SCARF
+	.2byte ITEM_CHARCOAL
+	.2byte ITEM_MYSTIC_WATER
+	.2byte ITEM_MIRACLE_SEED
+	.2byte ITEM_MAGNET
+	.2byte ITEM_SILVER_POWDER
+	.2byte ITEM_SHARP_BEAK
+	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_NEVER_MELT_ICE
 	.2byte ITEM_BLACK_BELT
 	.2byte ITEM_POISON_BARB
 	.2byte ITEM_SOFT_SAND
-	.2byte ITEM_SHARP_BEAK
 	.2byte ITEM_TWISTED_SPOON
-	.2byte ITEM_SILVER_POWDER
 	.2byte ITEM_HARD_STONE
 	.2byte ITEM_SPELL_TAG
 	.2byte ITEM_DRAGON_FANG
 	.2byte ITEM_BLACK_GLASSES
 	.2byte ITEM_METAL_COAT
+	.2byte ITEM_WHITE_HERB
+	.2byte ITEM_MENTAL_HERB
+	pokemartlistend
+
+	.align 2
+TrainerHill_Entrance_Pokemart_HeldItems4:
+	.2byte ITEM_SILK_SCARF
+	.2byte ITEM_CHARCOAL
+	.2byte ITEM_MYSTIC_WATER
+	.2byte ITEM_MIRACLE_SEED
+	.2byte ITEM_MAGNET
+	.2byte ITEM_SILVER_POWDER
+	.2byte ITEM_SHARP_BEAK
+	.2byte ITEM_SEA_INCENSE
+	.2byte ITEM_NEVER_MELT_ICE
+	.2byte ITEM_BLACK_BELT
+	.2byte ITEM_POISON_BARB
+	.2byte ITEM_SOFT_SAND
+	.2byte ITEM_TWISTED_SPOON
+	.2byte ITEM_HARD_STONE
+	.2byte ITEM_SPELL_TAG
+	.2byte ITEM_DRAGON_FANG
+	.2byte ITEM_BLACK_GLASSES
+	.2byte ITEM_METAL_COAT
+	.2byte ITEM_WHITE_HERB
+	.2byte ITEM_MENTAL_HERB
+	.2byte ITEM_QUICK_CLAW
+	.2byte ITEM_KINGS_ROCK
+	.2byte ITEM_FOCUS_BAND
+	.2byte ITEM_LAX_INCENSE
+	pokemartlistend
+
+	.align 2
+TrainerHill_Entrance_Pokemart_HeldItems5:
+	.2byte ITEM_SILK_SCARF
+	.2byte ITEM_CHARCOAL
+	.2byte ITEM_MYSTIC_WATER
+	.2byte ITEM_MIRACLE_SEED
+	.2byte ITEM_MAGNET
+	.2byte ITEM_SILVER_POWDER
+	.2byte ITEM_SHARP_BEAK
+	.2byte ITEM_SEA_INCENSE
+	.2byte ITEM_NEVER_MELT_ICE
+	.2byte ITEM_BLACK_BELT
+	.2byte ITEM_POISON_BARB
+	.2byte ITEM_SOFT_SAND
+	.2byte ITEM_TWISTED_SPOON
+	.2byte ITEM_HARD_STONE
+	.2byte ITEM_SPELL_TAG
+	.2byte ITEM_DRAGON_FANG
+	.2byte ITEM_BLACK_GLASSES
+	.2byte ITEM_METAL_COAT
+	.2byte ITEM_WHITE_HERB
+	.2byte ITEM_MENTAL_HERB
+	.2byte ITEM_QUICK_CLAW
+	.2byte ITEM_KINGS_ROCK
+	.2byte ITEM_FOCUS_BAND
+	.2byte ITEM_LAX_INCENSE
+	.2byte ITEM_BRIGHT_POWDER
+	.2byte ITEM_SCOPE_LENS
+	.2byte ITEM_SHELL_BELL
+	pokemartlistend
+
+	.align 2
+TrainerHill_Entrance_Pokemart_HeldItems6:
+	.2byte ITEM_SILK_SCARF
+	.2byte ITEM_CHARCOAL
+	.2byte ITEM_MYSTIC_WATER
+	.2byte ITEM_MIRACLE_SEED
+	.2byte ITEM_MAGNET
+	.2byte ITEM_SILVER_POWDER
+	.2byte ITEM_SHARP_BEAK
+	.2byte ITEM_SEA_INCENSE
+	.2byte ITEM_NEVER_MELT_ICE
+	.2byte ITEM_BLACK_BELT
+	.2byte ITEM_POISON_BARB
+	.2byte ITEM_SOFT_SAND
+	.2byte ITEM_TWISTED_SPOON
+	.2byte ITEM_HARD_STONE
+	.2byte ITEM_SPELL_TAG
+	.2byte ITEM_DRAGON_FANG
+	.2byte ITEM_BLACK_GLASSES
+	.2byte ITEM_METAL_COAT
+	.2byte ITEM_WHITE_HERB
+	.2byte ITEM_MENTAL_HERB
+	.2byte ITEM_QUICK_CLAW
+	.2byte ITEM_KINGS_ROCK
+	.2byte ITEM_FOCUS_BAND
+	.2byte ITEM_LAX_INCENSE
+	.2byte ITEM_BRIGHT_POWDER
+	.2byte ITEM_SCOPE_LENS
+	.2byte ITEM_SHELL_BELL
+	.2byte ITEM_LEFTOVERS
+	pokemartlistend
+
+	.align 2
+TrainerHill_Entrance_Pokemart_HeldItems8:
+	.2byte ITEM_SILK_SCARF
+	.2byte ITEM_CHARCOAL
+	.2byte ITEM_MYSTIC_WATER
+	.2byte ITEM_MIRACLE_SEED
+	.2byte ITEM_MAGNET
+	.2byte ITEM_SILVER_POWDER
+	.2byte ITEM_SHARP_BEAK
+	.2byte ITEM_SEA_INCENSE
+	.2byte ITEM_NEVER_MELT_ICE
+	.2byte ITEM_BLACK_BELT
+	.2byte ITEM_POISON_BARB
+	.2byte ITEM_SOFT_SAND
+	.2byte ITEM_TWISTED_SPOON
+	.2byte ITEM_HARD_STONE
+	.2byte ITEM_SPELL_TAG
+	.2byte ITEM_DRAGON_FANG
+	.2byte ITEM_BLACK_GLASSES
+	.2byte ITEM_METAL_COAT
+	.2byte ITEM_WHITE_HERB
+	.2byte ITEM_MENTAL_HERB
+	.2byte ITEM_QUICK_CLAW
+	.2byte ITEM_KINGS_ROCK
+	.2byte ITEM_FOCUS_BAND
+	.2byte ITEM_LAX_INCENSE
+	.2byte ITEM_BRIGHT_POWDER
+	.2byte ITEM_SCOPE_LENS
+	.2byte ITEM_SHELL_BELL
+	.2byte ITEM_LEFTOVERS
+	.2byte ITEM_CHOICE_BAND
 	pokemartlistend
 
 @ The TMs on sale grow with the player's badge count; each list includes the
@@ -415,7 +570,9 @@ TrainerHill_Entrance_Text_TrainingShopWelcome:
 	.string "Welcome to the TRAINER HILL, the\n"
 	.string "place to train and battle!\p"
 	.string "The clerk in the middle sells items\n"
-	.string "for POKéMON to hold in battle.\p"
+	.string "for POKéMON to hold in battle. Better\l"
+	.string "ones go on sale as you earn more\l"
+	.string "GYM BADGES.\p"
 	.string "The clerk on the right sells POWER\n"
 	.string "items, vitamins and EV-lowering\l"
 	.string "BERRIES.\p"
