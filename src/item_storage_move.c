@@ -212,19 +212,6 @@ static enum Pocket NextPocket(enum Pocket pocket, s32 delta)
     return pocket;
 }
 
-static u32 GetFreeSpaceForItemInPC(enum Item itemId)
-{
-    u32 i, space = 0;
-    for (i = 0; i < PC_ITEMS_COUNT; i++)
-    {
-        if (gSaveBlock1Ptr->pcItems[i].itemId == ITEM_NONE || gSaveBlock1Ptr->pcItems[i].quantity == 0)
-            space += MAX_PC_ITEM_CAPACITY;
-        else if (gSaveBlock1Ptr->pcItems[i].itemId == itemId)
-            space += MAX_PC_ITEM_CAPACITY - gSaveBlock1Ptr->pcItems[i].quantity;
-    }
-    return space;
-}
-
 static void ShowError(u8 taskId, const u8 *text)
 {
     PlaySE(SE_FAILURE);

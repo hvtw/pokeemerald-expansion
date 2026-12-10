@@ -653,3 +653,4 @@ gSpecials::
 	def_special Tournament_GivePrize
 	def_special Tournament_End
 	def_special Tournament_GiveStoredEgg
+	def_special WasItemSentToPC

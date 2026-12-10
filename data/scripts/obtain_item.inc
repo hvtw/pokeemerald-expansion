@@ -62,9 +62,20 @@ EventScript_ContinueObtainedItem:
 	delay 10
 	showitemdescription
 	waitfanfare
-	msgbox gText_PutItemInPocket, MSGBOX_DEFAULT
+	call EventScript_PutItemInPocketOrPC
 	hideitemdescription
 	setvar VAR_RESULT, TRUE
+	return
+
+@ Hack: PC Link sends items that don't fit in the Bag to the PC.
+EventScript_PutItemInPocketOrPC::
+	specialvar VAR_RESULT, WasItemSentToPC
+	goto_if_eq VAR_RESULT, TRUE, EventScript_ItemSentToPC
+	msgbox gText_PutItemInPocket, MSGBOX_DEFAULT
+	return
+
+EventScript_ItemSentToPC:
+	msgbox gText_ItemSentToPC, MSGBOX_DEFAULT
 	return
 
 EventScript_NoRoomForItem::
@@ -135,7 +146,7 @@ EventScript_PickUpItem::
 	bufferitemnameplural STR_VAR_2, VAR_0x8004, VAR_0x8005
 	pyramid_getlocation
 	goto_if_eq VAR_RESULT, PYRAMID_LOCATION_FLOOR, EventScript_PutBattlePyramidItemInBag
-	msgbox gText_PutItemInPocket, MSGBOX_DEFAULT
+	call EventScript_PutItemInPocketOrPC
 	hideitemdescription
 	return
 
@@ -223,7 +234,7 @@ EventScript_PutHiddenItemInPocket::
 	waitfanfare
 	bufferitemnameplural STR_VAR_2, VAR_0x8004, 1
 	copyvar VAR_0x8004, VAR_0x8008
-	msgbox gText_PutItemInPocket, MSGBOX_DEFAULT
+	call EventScript_PutItemInPocketOrPC
 	hideitemdescription
 	special TryPutTreasureInvestigatorsOnAir
 	special SetHiddenItemFlag

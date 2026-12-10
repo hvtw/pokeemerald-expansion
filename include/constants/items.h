@@ -1056,6 +1056,9 @@ enum __attribute__((packed)) Item
     ITEM_SUPER_ETHER = 874,
     ITEM_HYPER_ETHER = 875,
 
+    // Hack: key item that sends items to the PC when the Bag is full (src/pc_link.c).
+    ITEM_PC_LINK = 876,
+
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,
 };

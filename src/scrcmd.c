@@ -31,6 +31,7 @@
 #include "follower_npc.h"
 #include "gpu_regs.h"
 #include "item.h"
+#include "pc_link.h"
 #include "lilycove_lady.h"
 #include "main.h"
 #include "map_preview_screen.h"
@@ -622,7 +623,8 @@ bool8 ScrCmd_additem(struct ScriptContext *ctx)
 
     Script_RequestEffects(SCREFF_V1 | SCREFF_SAVE);
 
-    gSpecialVar_Result = AddBagItem(itemId, quantity);
+    // Hack: PC Link sends the item to the PC if the Bag is full.
+    gSpecialVar_Result = AddItemWithPCLink(itemId, quantity);
     return FALSE;
 }
 
@@ -644,7 +646,8 @@ bool8 ScrCmd_checkitemspace(struct ScriptContext *ctx)
 
     Script_RequestEffects(SCREFF_V1);
 
-    gSpecialVar_Result = CheckBagHasSpace(itemId, quantity);
+    // Hack: PC Link counts room in the PC when the Bag is full.
+    gSpecialVar_Result = CheckItemSpaceWithPCLink(itemId, quantity);
     return FALSE;
 }
 

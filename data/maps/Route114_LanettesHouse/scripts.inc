@@ -9,12 +9,23 @@ Route114_LanettesHouse_OnTransition:
 Route114_LanettesHouse_EventScript_Lanette::
 	lock
 	faceplayer
-	goto_if_set FLAG_RECEIVED_DOLL_LANETTE, Route114_LanettesHouse_EventScript_OfferAdvice
+	goto_if_set FLAG_RECEIVED_DOLL_LANETTE, Route114_LanettesHouse_EventScript_TryGivePCLink
 	setflag FLAG_SYS_PC_LANETTE
 	msgbox Route114_LanettesHouse_Text_EverythingClutteredKeepThis, MSGBOX_DEFAULT
 	givedecoration DECOR_LOTAD_DOLL
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowNoRoomForDecor
 	setflag FLAG_RECEIVED_DOLL_LANETTE
+	goto Route114_LanettesHouse_EventScript_TryGivePCLink
+	end
+
+@ Hack: Lanette also gives the PC Link (src/pc_link.c), after the doll.
+Route114_LanettesHouse_EventScript_TryGivePCLink::
+	goto_if_set FLAG_RECEIVED_PC_LINK, Route114_LanettesHouse_EventScript_OfferAdvice
+	msgbox Route114_LanettesHouse_Text_TakePCLink, MSGBOX_DEFAULT
+	giveitem ITEM_PC_LINK
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_PC_LINK
+	msgbox Route114_LanettesHouse_Text_ExplainPCLink, MSGBOX_DEFAULT
 	release
 	end
 
@@ -52,6 +63,19 @@ Route114_LanettesHouse_Text_EverythingClutteredKeepThis:
 	.string "things end up this way…\p"
 	.string "This is embarrassing… Please keep\n"
 	.string "this a secret in exchange for this.$"
+
+Route114_LanettesHouse_Text_TakePCLink:
+	.string "LANETTE: Oh, and you can try out\n"
+	.string "my newest invention, too!\p"
+	.string "It's a PC LINK. It connects your BAG\n"
+	.string "to your item storage on the PC.$"
+
+Route114_LanettesHouse_Text_ExplainPCLink:
+	.string "If you get an item while your BAG is\n"
+	.string "full, the PC LINK sends it straight\l"
+	.string "to your PC.\p"
+	.string "You can take it out of any PC\n"
+	.string "whenever you like.$"
 
 Route114_LanettesHouse_Text_OrganizeYourBoxes:
 	.string "May I offer advice about my POKéMON\n"

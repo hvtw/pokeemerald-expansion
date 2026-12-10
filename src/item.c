@@ -461,6 +461,13 @@ bool32 CheckPCHasItem(enum Item itemId, u16 count)
     return BagPocket_CheckPocketForItemCount(&dummyPocket, itemId, count);
 }
 
+// Hack: PC Link (src/pc_link.c) checks the PC for room before sending an item there.
+u32 GetFreeSpaceForItemInPC(enum Item itemId)
+{
+    struct BagPocket dummyPocket = DUMMY_PC_BAG_POCKET;
+    return BagPocket_GetFreeSpaceForItem(&dummyPocket, itemId);
+}
+
 bool32 AddPCItem(enum Item itemId, u16 count)
 {
     struct BagPocket dummyPocket = DUMMY_PC_BAG_POCKET;

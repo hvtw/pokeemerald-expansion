@@ -14516,6 +14516,23 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_DevonScope,
     },
 
+    // Hack: sends picked-up items to the PC when the Bag is full (src/pc_link.c).
+    [ITEM_PC_LINK] =
+    {
+        .name = ITEM_NAME("PC Link"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Lanette's device\n"
+            "sends items to the\n"
+            "PC if Bag is full."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_PokeRadar,
+        .iconPalette = gItemIconPalette_PokeRadar,
+    },
+
     [ITEM_BASEMENT_KEY] =
     {
         .name = ITEM_NAME("Basement Key"),
