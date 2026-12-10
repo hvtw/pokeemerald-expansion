@@ -180,20 +180,10 @@
       "x": 9,
       "y": 1,
       "elevation": 3,
-      "dest_map": "MAP_TRAINER_HILL_1F",
+      "dest_map": "MAP_TRAINER_HILL_TRAINING_FLOOR",
       "dest_warp_id": "0"
     }
   ],
-  "coord_events": [
-    {
-      "type": "trigger",
-      "x": 9,
-      "y": 6,
-      "elevation": 3,
-      "var": "VAR_TRAINER_HILL_IS_ACTIVE",
-      "var_value": "0",
-      "script": "TrainerHill_Entrance_EventScript_UpperFloorsClosed"
-    }
-  ],
+  "coord_events": [],
   "bg_events": []
 }

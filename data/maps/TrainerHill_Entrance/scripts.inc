@@ -23,26 +23,6 @@ TrainerHill_Entrance_EventScript_Attendant::
 	release
 	end
 
-@ The upper floors are closed until they are rebuilt.
-TrainerHill_Entrance_EventScript_UpperFloorsClosed::
-	lockall
-	applymovement LOCALID_PLAYER, TrainerHill_Entrance_Movement_PlayerFaceAttendant
-	waitmovement 0
-	msgbox TrainerHill_Entrance_Text_UpperFloorsClosed, MSGBOX_DEFAULT
-	closemessage
-	applymovement LOCALID_PLAYER, TrainerHill_Entrance_Movement_PushPlayerBackFromCounter
-	waitmovement 0
-	releaseall
-	end
-
-TrainerHill_Entrance_Movement_PlayerFaceAttendant:
-	face_right
-	step_end
-
-TrainerHill_Entrance_Movement_PushPlayerBackFromCounter:
-	walk_down
-	step_end
-
 TrainerHill_Entrance_EventScript_Clerk::
 	lock
 	faceplayer
@@ -489,10 +469,6 @@ TrainerHill_Entrance_EventScript_EVTrainerDecline::
 	msgbox TrainerHill_Entrance_Text_EVTrainerDecline, MSGBOX_DEFAULT
 	release
 	end
-
-TrainerHill_Entrance_Text_UpperFloorsClosed:
-	.string "Sorry, the upper floors are closed\n"
-	.string "while we rebuild them.$"
 
 TrainerHill_Roof_Text_YouFinallyCameBravo:
 	.string "Hm! Hm!\p"
