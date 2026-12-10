@@ -1,6 +1,23 @@
 TrainerHill_Entrance_MapScripts::
 	map_script MAP_SCRIPT_ON_TRANSITION, TrainerHill_Entrance_OnTransition
+	map_script MAP_SCRIPT_ON_FRAME_TABLE, TrainerHill_Entrance_OnFrame
 	.byte 0
+
+@ Hack: Trainer Hill is closed for now, until the crash after its battles is
+@ found ("Jumped to invalid address"). Entering the lobby sends the player
+@ back out to Route 111. Remove this ON_FRAME map script to reopen it.
+TrainerHill_Entrance_OnFrame:
+	map_script_2 VAR_TEMP_1, 0, TrainerHill_Entrance_EventScript_Closed
+	.2byte 0
+
+TrainerHill_Entrance_EventScript_Closed::
+	lockall
+	setvar VAR_TEMP_1, 1
+	msgbox TrainerHill_Entrance_Text_Closed, MSGBOX_DEFAULT
+	warp MAP_ROUTE111, 31, 114
+	waitstate
+	releaseall
+	end
 
 @ Hack: the Hill challenge (time trial, e-Reader floors, records, elevator) is
 @ removed. Trainer Hill is a single-player training and battle hub.
@@ -717,3 +734,8 @@ TrainerHill_Entrance_Text_AttendantEggNoRoom:
 	.string "tournament.\p"
 	.string "Make room in your party, and I'll\n"
 	.string "hand it over.$"
+
+TrainerHill_Entrance_Text_Closed:
+	.string "Sorry, the TRAINER HILL is closed\n"
+	.string "for repairs right now.\p"
+	.string "Please come back another time!$"
