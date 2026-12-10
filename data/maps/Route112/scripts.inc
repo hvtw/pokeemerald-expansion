@@ -56,8 +56,23 @@ Route112_EventScript_RouteSignLavaridge::
 	msgbox Route112_Text_RouteSignLavaridge, MSGBOX_SIGN
 	end
 
+@ Hack: the Hiker gives the Climbing Shoes (src/climbing_shoes.c).
 Route112_EventScript_Hiker::
-	msgbox Route112_Text_NotEasyToGetBackToLavaridge, MSGBOX_NPC
+	lock
+	faceplayer
+	goto_if_set FLAG_RECEIVED_CLIMBING_SHOES, Route112_EventScript_HikerGaveShoes
+	msgbox Route112_Text_NotEasyToGetBackToLavaridge, MSGBOX_DEFAULT
+	msgbox Route112_Text_TakeClimbingShoes, MSGBOX_DEFAULT
+	giveitem ITEM_CLIMBING_SHOES
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_CLIMBING_SHOES
+	msgbox Route112_Text_ExplainClimbingShoes, MSGBOX_DEFAULT
+	release
+	end
+
+Route112_EventScript_HikerGaveShoes::
+	msgbox Route112_Text_HikerAfterShoes, MSGBOX_DEFAULT
+	release
 	end
 
 Route112_EventScript_Brice::
@@ -126,6 +141,25 @@ Route112_Text_NotEasyToGetBackToLavaridge:
 	.string "Eh, I'd like to get to MAUVILLE, but if\n"
 	.string "I went down these ledges, it'd be no\l"
 	.string "easy matter to get back to LAVARIDGE.$"
+
+Route112_Text_TakeClimbingShoes:
+	.string "My knees aren't what they used to be.\n"
+	.string "I can't climb back up those ledges\l"
+	.string "anymore.\p"
+	.string "You look young and spry, though.\n"
+	.string "Here, take my CLIMBING SHOES!$"
+
+Route112_Text_ExplainClimbingShoes:
+	.string "With those on, walk at a ledge from\n"
+	.string "below and you'll jump right up it.\p"
+	.string "No more long detours just because\n"
+	.string "you hopped down the wrong ledge!$"
+
+Route112_Text_HikerAfterShoes:
+	.string "How are my old CLIMBING SHOES\n"
+	.string "treating you?\p"
+	.string "Me, I'll just take the long way\n"
+	.string "around to MAUVILLE.$"
 
 Route112_Text_MtChimneyCableCarSign:
 	.string "MT. CHIMNEY CABLE CAR\n"

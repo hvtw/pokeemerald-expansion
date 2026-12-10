@@ -1058,6 +1058,8 @@ enum __attribute__((packed)) Item
 
     // Hack: key item that sends items to the PC when the Bag is full (src/pc_link.c).
     ITEM_PC_LINK = 876,
+    // Hack: key item that lets the player jump up ledges (src/climbing_shoes.c).
+    ITEM_CLIMBING_SHOES = 877,
 
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,

@@ -52,7 +52,7 @@
 #else
 
 #define FLAG_RECEIVED_PC_LINK    0x20 // Hack: Lanette gave the player the PC Link.
-#define FLAG_UNUSED_0x021    0x21 // Unused Flag
+#define FLAG_RECEIVED_CLIMBING_SHOES    0x21 // Hack: the Route 112 Hiker gave the player the Climbing Shoes.
 #define FLAG_UNUSED_0x022    0x22 // Unused Flag
 #define FLAG_UNUSED_0x023    0x23 // Unused Flag
 #define FLAG_UNUSED_0x024    0x24 // Unused Flag

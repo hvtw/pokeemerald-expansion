@@ -14533,6 +14533,23 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_PokeRadar,
     },
 
+    // Hack: lets the player jump up ledges (src/climbing_shoes.c).
+    [ITEM_CLIMBING_SHOES] =
+    {
+        .name = ITEM_NAME("Climbing Shoes"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Sturdy shoes that\n"
+            "let you jump up\n"
+            "ledges."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_HeavyDutyBoots,
+        .iconPalette = gItemIconPalette_HeavyDutyBoots,
+    },
+
     [ITEM_BASEMENT_KEY] =
     {
         .name = ITEM_NAME("Basement Key"),

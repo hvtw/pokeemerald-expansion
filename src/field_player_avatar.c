@@ -1,4 +1,5 @@
 #include "global.h"
+#include "climbing_shoes.h"
 #include "main.h"
 #include "bike.h"
 #include "event_data.h"
@@ -846,7 +847,13 @@ static void PlayerNotOnBikeTurningInPlace(enum Direction direction, u16 heldKeys
 
 static void PlayerNotOnBikeMoving(enum Direction direction, u16 heldKeys)
 {
-    enum Collision collision = CheckForPlayerAvatarCollision(direction);
+    enum Collision collision;
+
+    // Hack: Climbing Shoes jump up ledges from below.
+    if (TryClimbLedge(direction))
+        return;
+
+    collision = CheckForPlayerAvatarCollision(direction);
 
     if (collision)
     {
