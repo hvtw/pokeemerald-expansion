@@ -101,13 +101,6 @@
       "elevation": 3,
       "dest_map": "MAP_TRAINER_HILL_TRAINING_FLOOR",
       "dest_warp_id": "1"
-    },
-    {
-      "x": 16,
-      "y": 1,
-      "elevation": 3,
-      "dest_map": "MAP_TRAINER_HILL_BATTLE_FLOOR",
-      "dest_warp_id": "0"
     }
   ],
   "coord_events": [],

@@ -4548,7 +4548,7 @@
       "id": "LAYOUT_TRAINER_HILL_ENTRANCE",
       "name": "TrainerHill_Entrance_Layout",
       "width": 19,
-      "height": 17,
+      "height": 20,
       "primary_tileset": "gTileset_Building",
       "secondary_tileset": "gTileset_TrainerHill",
       "border_filepath": "data/layouts/TrainerHill_Entrance/border.bin",
@@ -9344,17 +9344,6 @@
       "secondary_tileset": "gTileset_TrainerHill",
       "border_filepath": "data/layouts/TrainerHill_SparringFloor/border.bin",
       "blockdata_filepath": "data/layouts/TrainerHill_SparringFloor/map.bin",
-      "layout_version": "emerald"
-    },
-    {
-      "id": "LAYOUT_TRAINER_HILL_BATTLE_FLOOR",
-      "name": "TrainerHill_BattleFloor_Layout",
-      "width": 21,
-      "height": 15,
-      "primary_tileset": "gTileset_Building",
-      "secondary_tileset": "gTileset_TrainerHill",
-      "border_filepath": "data/layouts/TrainerHill_BattleFloor/border.bin",
-      "blockdata_filepath": "data/layouts/TrainerHill_BattleFloor/map.bin",
       "layout_version": "emerald"
     }
   ]
