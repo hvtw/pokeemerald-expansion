@@ -1013,9 +1013,7 @@ LittlerootTown_ProfessorBirchsLab_Text_ScottAboardSSTidalCall:
 
 LittlerootTown_ProfessorBirchsLab_Text_TakeTypeChart:
 	.string "PROF. BIRCH: Oh, and take this, too.\n"
-	.string "It's a TYPE CHART I put together.\p"
-	.string "Type matchups here in HOENN aren't\n"
-	.string "always what other regions teach.$"
+	.string "It's a TYPE CHART I put together.$"
 
 LittlerootTown_ProfessorBirchsLab_Text_ExplainTypeChart:
 	.string "While it's switched on, it marks how\n"
