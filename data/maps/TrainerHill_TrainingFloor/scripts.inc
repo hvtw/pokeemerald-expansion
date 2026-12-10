@@ -78,10 +78,13 @@ TrainerHill_TrainingFloor_EventScript_Coach::
 	case EV_TRAINING_TOTAL_FULL, TrainerHill_TrainingFloor_EventScript_CoachFull
 	case EV_TRAINING_NO_MONEY, TrainerHill_TrainingFloor_EventScript_CoachNoMoney
 	showmoneybox 0, 0
+	@ The money box writes its amount into STR_VAR_1, so buffer the name again.
+	bufferpartymonnick STR_VAR_1, VAR_0x8004
 	msgbox TrainerHill_TrainingFloor_Text_TrainingRoomConfirm, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, TrainerHill_TrainingFloor_EventScript_CoachCancel
 	special EVTraining_Apply
 	updatemoneybox
+	bufferpartymonnick STR_VAR_1, VAR_0x8004
 	playse SE_SHOP
 	waitse
 	hidemoneybox
