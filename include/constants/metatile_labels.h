@@ -966,6 +966,10 @@
 #define METATILE_TrainerHill_Door_Elevator_Lobby  0x32C
 #define METATILE_TrainerHill_Door_Elevator_Roof   0x383
 #define METATILE_TrainerHill_GreenFloorTile       0x307
+#define METATILE_TrainerHill_CoverBlack           0x3E6
+#define METATILE_TrainerHill_ArchLintelCover      0x3E7
+#define METATILE_TrainerHill_FlipArchLintelCover  0x3EE
+#define METATILE_TrainerHill_FlipArchInteriorCover 0x3EF
 
 // gTileset_TrainerTower
 #define METATILE_TrainerTower_CounterBarrier         0x2B4

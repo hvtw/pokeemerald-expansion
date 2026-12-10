@@ -9327,7 +9327,7 @@
     {
       "id": "LAYOUT_TRAINER_HILL_TRAINING_FLOOR",
       "name": "TrainerHill_TrainingFloor_Layout",
-      "width": 31,
+      "width": 23,
       "height": 12,
       "primary_tileset": "gTileset_Building",
       "secondary_tileset": "gTileset_TrainerHill",
