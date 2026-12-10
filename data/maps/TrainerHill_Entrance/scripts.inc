@@ -55,6 +55,50 @@ TrainerHill_Entrance_Pokemart_Training:
 	.2byte ITEM_TAMATO_BERRY
 	pokemartlistend
 
+@ Hack: the middle clerk sells held items for battle.
+TrainerHill_Entrance_EventScript_HeldItemClerk::
+	lock
+	faceplayer
+	message gText_HowMayIServeYou
+	waitmessage
+	pokemart TrainerHill_Entrance_Pokemart_HeldItems
+	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
+	release
+	end
+
+	.align 2
+TrainerHill_Entrance_Pokemart_HeldItems:
+	.2byte ITEM_LEFTOVERS
+	.2byte ITEM_SHELL_BELL
+	.2byte ITEM_QUICK_CLAW
+	.2byte ITEM_KINGS_ROCK
+	.2byte ITEM_SCOPE_LENS
+	.2byte ITEM_BRIGHT_POWDER
+	.2byte ITEM_FOCUS_BAND
+	.2byte ITEM_CHOICE_BAND
+	.2byte ITEM_WHITE_HERB
+	.2byte ITEM_MENTAL_HERB
+	.2byte ITEM_LAX_INCENSE
+	.2byte ITEM_SEA_INCENSE
+	.2byte ITEM_SILK_SCARF
+	.2byte ITEM_CHARCOAL
+	.2byte ITEM_MYSTIC_WATER
+	.2byte ITEM_MIRACLE_SEED
+	.2byte ITEM_MAGNET
+	.2byte ITEM_NEVER_MELT_ICE
+	.2byte ITEM_BLACK_BELT
+	.2byte ITEM_POISON_BARB
+	.2byte ITEM_SOFT_SAND
+	.2byte ITEM_SHARP_BEAK
+	.2byte ITEM_TWISTED_SPOON
+	.2byte ITEM_SILVER_POWDER
+	.2byte ITEM_HARD_STONE
+	.2byte ITEM_SPELL_TAG
+	.2byte ITEM_DRAGON_FANG
+	.2byte ITEM_BLACK_GLASSES
+	.2byte ITEM_METAL_COAT
+	pokemartlistend
+
 @ The TMs on sale grow with the player's badge count; each list includes the
 @ earlier tiers so stronger TMs (Thunderbolt, Ice Beam...) wait for 6 badges.
 TrainerHill_Entrance_EventScript_TMClerk::
@@ -370,150 +414,17 @@ TrainerHill_Elevator_Text_ReturnToReception:
 TrainerHill_Entrance_Text_TrainingShopWelcome:
 	.string "Welcome to the TRAINER HILL, the\n"
 	.string "place to train and battle!\p"
+	.string "The clerk in the middle sells items\n"
+	.string "for POKéMON to hold in battle.\p"
 	.string "The clerk on the right sells POWER\n"
 	.string "items, vitamins and EV-lowering\l"
 	.string "BERRIES.\p"
 	.string "The clerk on the left sells TMs.\n"
 	.string "Stronger TMs go on sale as you\l"
 	.string "earn more GYM BADGES.\p"
-	.string "Upstairs, our coaches train one stat\n"
-	.string "each for a fee. Above them, sparring\l"
-	.string "partners battle you as often as you\l"
-	.string "like, and the top floor is for\l"
-	.string "battles.$"
-
-@ Hack: a match is always in progress on the battlefield in the lobby's battle
-@ hall, with spectators around it. Tournaments will be run from here.
-
-TrainerHill_Entrance_EventScript_Guide::
-	msgbox TrainerHill_Entrance_Text_Guide, MSGBOX_NPC
-	end
-
-TrainerHill_Entrance_EventScript_TrainerLeft::
-	lock
-	msgbox TrainerHill_Entrance_Text_TrainerLeft, MSGBOX_DEFAULT
-	release
-	end
-
-TrainerHill_Entrance_EventScript_TrainerRight::
-	lock
-	msgbox TrainerHill_Entrance_Text_TrainerRight, MSGBOX_DEFAULT
-	release
-	end
-
-TrainerHill_Entrance_EventScript_Referee::
-	lock
-	msgbox TrainerHill_Entrance_Text_Referee, MSGBOX_DEFAULT
-	release
-	end
-
-TrainerHill_Entrance_EventScript_FanNorth1::
-	lock
-	msgbox TrainerHill_Entrance_Text_FanNorth1, MSGBOX_DEFAULT
-	release
-	end
-
-TrainerHill_Entrance_EventScript_FanNorth2::
-	msgbox TrainerHill_Entrance_Text_FanNorth2, MSGBOX_NPC
-	end
-
-TrainerHill_Entrance_EventScript_FanNorth3::
-	msgbox TrainerHill_Entrance_Text_FanNorth3, MSGBOX_NPC
-	end
-
-TrainerHill_Entrance_EventScript_FanSouth1::
-	lock
-	msgbox TrainerHill_Entrance_Text_FanSouth1, MSGBOX_DEFAULT
-	release
-	end
-
-TrainerHill_Entrance_EventScript_FanSouth2::
-	msgbox TrainerHill_Entrance_Text_FanSouth2, MSGBOX_NPC
-	end
-
-TrainerHill_Entrance_EventScript_FanWest::
-	lock
-	msgbox TrainerHill_Entrance_Text_FanWest, MSGBOX_DEFAULT
-	release
-	end
-
-TrainerHill_Entrance_EventScript_FanEast::
-	msgbox TrainerHill_Entrance_Text_FanEast, MSGBOX_NPC
-	end
-
-TrainerHill_Entrance_EventScript_Machoke::
-	lock
-	playmoncry SPECIES_MACHOKE, CRY_MODE_NORMAL
-	msgbox TrainerHill_Entrance_Text_Machoke, MSGBOX_DEFAULT
-	waitmoncry
-	release
-	end
-
-TrainerHill_Entrance_EventScript_Breloom::
-	lock
-	playmoncry SPECIES_BRELOOM, CRY_MODE_NORMAL
-	msgbox TrainerHill_Entrance_Text_Breloom, MSGBOX_DEFAULT
-	waitmoncry
-	release
-	end
-
-TrainerHill_Entrance_EventScript_Scoreboard::
-	msgbox TrainerHill_Entrance_Text_Scoreboard, MSGBOX_SIGN
-	end
-
-TrainerHill_Entrance_Text_Guide:
-	.string "This is the BATTLE HALL!\n"
-	.string "TRAINERS come here to test their\l"
-	.string "skills against each other.\p"
-	.string "Tournaments will be held here\n"
-	.string "soon. Please look forward to it!$"
-
-TrainerHill_Entrance_Text_TrainerLeft:
-	.string "Hang in there, MACHOKE!\n"
-	.string "Use KARATE CHOP!$"
-
-TrainerHill_Entrance_Text_TrainerRight:
-	.string "Don't let up, BRELOOM!\n"
-	.string "MACH PUNCH, now!$"
-
-TrainerHill_Entrance_Text_Referee:
-	.string "Quiet, please! A match is\n"
-	.string "in progress!$"
-
-TrainerHill_Entrance_Text_FanNorth1:
-	.string "Whoa! Did you see that hit?$"
-
-TrainerHill_Entrance_Text_FanNorth2:
-	.string "I'm cheering for BRELOOM!\n"
-	.string "Go, go, go!$"
-
-TrainerHill_Entrance_Text_FanNorth3:
-	.string "I come here every day just to\n"
-	.string "watch the matches. Such passion!$"
-
-TrainerHill_Entrance_Text_FanSouth1:
-	.string "MACHOKE is tougher than it\n"
-	.string "looks!$"
-
-TrainerHill_Entrance_Text_FanSouth2:
-	.string "Someday I'll battle down there too!$"
-
-TrainerHill_Entrance_Text_FanWest:
-	.string "It's anyone's match now…$"
-
-TrainerHill_Entrance_Text_FanEast:
-	.string "I brought snacks! Matches here\n"
-	.string "can last a while.$"
-
-TrainerHill_Entrance_Text_Machoke:
-	.string "MACHOKE: Machooo!\p"
-	.string "It's focused on the battle.$"
-
-TrainerHill_Entrance_Text_Breloom:
-	.string "BRELOOM: Breee!\p"
-	.string "It's focused on the battle.$"
-
-TrainerHill_Entrance_Text_Scoreboard:
-	.string "SCOREBOARD\p"
-	.string "MACHOKE vs. BRELOOM\n"
-	.string "Match in progress!$"
+	.string "Through the door behind me is the\n"
+	.string "BATTLE HALL. Its stairs lead up to\l"
+	.string "our coaches, who train one stat\l"
+	.string "each for a fee, and above them to\l"
+	.string "sparring partners who battle you as\l"
+	.string "often as you like.$"

@@ -626,7 +626,8 @@
     "NavelRock_Bottom",
     "TrainerHill_Elevator",
     "TrainerHill_TrainingFloor",
-    "TrainerHill_SparringFloor"
+    "TrainerHill_SparringFloor",
+    "TrainerHill_BattleHall"
   ],
   "gMapGroup_IndoorRoute104Prototype": [
     "Route104_Prototype",

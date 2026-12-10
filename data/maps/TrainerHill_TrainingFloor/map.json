@@ -105,7 +105,7 @@
       "x": 14,
       "y": 2,
       "elevation": 3,
-      "dest_map": "MAP_TRAINER_HILL_ENTRANCE",
+      "dest_map": "MAP_TRAINER_HILL_BATTLE_HALL",
       "dest_warp_id": "2"
     },
     {
