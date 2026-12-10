@@ -461,6 +461,12 @@ bool32 CheckPCHasItem(enum Item itemId, u16 count)
     return BagPocket_CheckPocketForItemCount(&dummyPocket, itemId, count);
 }
 
+// Hack: whether the Type Chart key item's battle effectiveness indicators are on.
+bool32 IsTypeChartOn(void)
+{
+    return FlagGet(FLAG_TYPE_CHART_ON) && CheckBagHasItem(ITEM_TYPE_CHART, 1);
+}
+
 // Hack: PC Link (src/pc_link.c) checks the PC for room before sending an item there.
 u32 GetFreeSpaceForItemInPC(enum Item itemId)
 {

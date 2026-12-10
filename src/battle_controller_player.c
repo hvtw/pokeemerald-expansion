@@ -2400,13 +2400,8 @@ static bool32 ShouldShowTypeEffectiveness(u32 targetId)
     if (IsGhostBattleWithoutScope())
         return FALSE;
 
-    if (B_SHOW_EFFECTIVENESS == SHOW_EFFECTIVENESS_CAUGHT)
-        return GetSetPokedexFlag(SpeciesToNationalPokedexNum(gBattleMons[targetId].species), FLAG_GET_CAUGHT);
-
-    if (B_SHOW_EFFECTIVENESS == SHOW_EFFECTIVENESS_SEEN)
-        return GetSetPokedexFlag(SpeciesToNationalPokedexNum(gBattleMons[targetId].species), FLAG_GET_SEEN);
-
-    return TRUE;
+    // Hack: the Type Chart key item shows the indicators against every Pokémon while it's on.
+    return IsTypeChartOn();
 }
 
 static u32 CheckTypeEffectiveness(enum BattlerId battlerAtk, enum BattlerId battlerDef)

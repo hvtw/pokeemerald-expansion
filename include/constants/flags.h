@@ -53,8 +53,8 @@
 
 #define FLAG_RECEIVED_PC_LINK    0x20 // Hack: Lanette gave the player the PC Link.
 #define FLAG_RECEIVED_CLIMBING_SHOES    0x21 // Hack: the Route 112 Hiker gave the player the Climbing Shoes.
-#define FLAG_UNUSED_0x022    0x22 // Unused Flag
-#define FLAG_UNUSED_0x023    0x23 // Unused Flag
+#define FLAG_TYPE_CHART_ON    0x22 // Hack: the Type Chart key item is switched on.
+#define FLAG_RECEIVED_TYPE_CHART    0x23 // Hack: Prof. Birch gave the player the Type Chart.
 #define FLAG_UNUSED_0x024    0x24 // Unused Flag
 #define FLAG_UNUSED_0x025    0x25 // Unused Flag
 #define FLAG_UNUSED_0x026    0x26 // Unused Flag

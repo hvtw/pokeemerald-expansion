@@ -1060,6 +1060,8 @@ enum __attribute__((packed)) Item
     ITEM_PC_LINK = 876,
     // Hack: key item that lets the player jump up ledges (src/climbing_shoes.c).
     ITEM_CLIMBING_SHOES = 877,
+    // Hack: key item that turns the battle type effectiveness indicators on and off.
+    ITEM_TYPE_CHART = 878,
 
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,

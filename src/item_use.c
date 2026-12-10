@@ -273,6 +273,28 @@ void ItemUseOutOfBattle_ExpShare(u8 taskId)
 #endif
 }
 
+// Hack: the Type Chart turns the move menu's effectiveness indicators on and off.
+void ItemUseOutOfBattle_TypeChart(u8 taskId)
+{
+    const u8 *text;
+
+    FlagToggle(FLAG_TYPE_CHART_ON);
+    if (FlagGet(FLAG_TYPE_CHART_ON))
+    {
+        PlaySE(SE_PC_LOGIN);
+        text = gText_TypeChartOn;
+    }
+    else
+    {
+        PlaySE(SE_PC_OFF);
+        text = gText_TypeChartOff;
+    }
+    if (!gTasks[taskId].data[2]) // To account for pressing Select in the overworld.
+        DisplayItemMessageOnField(taskId, text, Task_CloseCantUseKeyItemMessage);
+    else
+        DisplayItemMessage(taskId, FONT_NORMAL, text, CloseItemMessage);
+}
+
 void ItemUseOutOfBattle_Bike(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;

@@ -14550,6 +14550,23 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_HeavyDutyBoots,
     },
 
+    // Hack: turns the move menu's type effectiveness indicators on and off.
+    [ITEM_TYPE_CHART] =
+    {
+        .name = ITEM_NAME("Type Chart"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Shows how well\n"
+            "moves work in\n"
+            "battle. Toggles."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_TypeChart,
+        .iconPic = gItemIcon_Scanner,
+        .iconPalette = gItemIconPalette_Scanner,
+    },
+
     [ITEM_BASEMENT_KEY] =
     {
         .name = ITEM_NAME("Basement Key"),

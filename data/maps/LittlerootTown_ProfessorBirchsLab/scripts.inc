@@ -123,9 +123,26 @@ LittlerootTown_ProfessorBirchsLab_EventScript_NicknameStarter::
 	end
 
 LittlerootTown_ProfessorBirchsLab_EventScript_GoSeeRival::
+	call LittlerootTown_ProfessorBirchsLab_EventScript_GiveTypeChart
 	msgbox LittlerootTown_ProfessorBirchsLab_Text_MightBeGoodIdeaToGoSeeRival, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, YES, LittlerootTown_ProfessorBirchsLab_EventScript_AgreeToSeeRival
 	goto_if_eq VAR_RESULT, NO, LittlerootTown_ProfessorBirchsLab_EventScript_DeclineSeeingRival
+	end
+
+@ Hack: Birch gives the Type Chart with the starter; it starts switched on.
+LittlerootTown_ProfessorBirchsLab_EventScript_GiveTypeChart::
+	goto_if_set FLAG_RECEIVED_TYPE_CHART, Common_EventScript_NopReturn
+	msgbox LittlerootTown_ProfessorBirchsLab_Text_TakeTypeChart, MSGBOX_DEFAULT
+	giveitem ITEM_TYPE_CHART
+	setflag FLAG_RECEIVED_TYPE_CHART
+	setflag FLAG_TYPE_CHART_ON
+	msgbox LittlerootTown_ProfessorBirchsLab_Text_ExplainTypeChart, MSGBOX_DEFAULT
+	return
+
+@ Hack: for saves past the starter scene, talking to Birch gives the Type Chart.
+LittlerootTown_ProfessorBirchsLab_EventScript_BirchGiveTypeChartLate::
+	call LittlerootTown_ProfessorBirchsLab_EventScript_GiveTypeChart
+	release
 	end
 
 LittlerootTown_ProfessorBirchsLab_EventScript_AgreeToSeeRival::
@@ -463,6 +480,7 @@ LittlerootTown_ProfessorBirchsLab_EventScript_ReceivedJohtoStarter::
 LittlerootTown_ProfessorBirchsLab_EventScript_Birch::
 	lock
 	faceplayer
+	goto_if_unset FLAG_RECEIVED_TYPE_CHART, LittlerootTown_ProfessorBirchsLab_EventScript_BirchGiveTypeChartLate
 	goto_if_eq VAR_DEX_UPGRADE_JOHTO_STARTER_STATE, 5, LittlerootTown_ProfessorBirchsLab_EventScript_CanHaveAnyOneOfRarePokemon
 	goto_if_eq VAR_DEX_UPGRADE_JOHTO_STARTER_STATE, 2, LittlerootTown_ProfessorBirchsLab_EventScript_GrassyPatchWaiting
 	goto_if_unset FLAG_HAS_MATCH_CALL, LittlerootTown_ProfessorBirchsLab_EventScript_TryRatePokedexOrRegister
@@ -992,3 +1010,19 @@ LittlerootTown_ProfessorBirchsLab_Text_ScottAboardSSTidalCall:
 	.string "we meet. I'll be waiting!\p"
 	.string "… … … … … …\n"
 	.string "… … … … … Click!$"
+
+LittlerootTown_ProfessorBirchsLab_Text_TakeTypeChart:
+	.string "PROF. BIRCH: Oh, and take this, too.\n"
+	.string "It's a TYPE CHART I put together.\p"
+	.string "Type matchups here in HOENN aren't\n"
+	.string "always what other regions teach.$"
+
+LittlerootTown_ProfessorBirchsLab_Text_ExplainTypeChart:
+	.string "While it's switched on, it marks how\n"
+	.string "well each move works when you pick\l"
+	.string "it in battle.\p"
+	.string "{CIRCLE_DOT} means super effective,\n"
+	.string "{TRIANGLE} not very effective, and\l"
+	.string "{BIG_MULT_X} no effect at all.\p"
+	.string "Use it from your BAG to switch it\n"
+	.string "on or off.$"
