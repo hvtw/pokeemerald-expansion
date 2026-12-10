@@ -19,7 +19,25 @@ TrainerHill_Entrance_EventScript_Nurse::
 TrainerHill_Entrance_EventScript_Attendant::
 	lock
 	faceplayer
+	@ Hack: she holds a tournament prize Egg won while the party was full.
+	goto_if_ne VAR_TOURNAMENT_EGG, SPECIES_NONE, TrainerHill_Entrance_EventScript_AttendantEgg
 	msgbox TrainerHill_Entrance_Text_TrainingShopWelcome, MSGBOX_DEFAULT
+	release
+	end
+
+TrainerHill_Entrance_EventScript_AttendantEgg::
+	special Tournament_GiveStoredEgg
+	goto_if_eq VAR_RESULT, 2, TrainerHill_Entrance_EventScript_AttendantEggNoRoom
+	playfanfare MUS_OBTAIN_ITEM
+	message TrainerHill_Entrance_Text_AttendantEggGiven
+	waitfanfare
+	waitmessage
+	waitbuttonpress
+	release
+	end
+
+TrainerHill_Entrance_EventScript_AttendantEggNoRoom::
+	msgbox TrainerHill_Entrance_Text_AttendantEggNoRoom, MSGBOX_DEFAULT
 	release
 	end
 
@@ -688,3 +706,14 @@ TrainerHill_Entrance_Text_RandomBattleNoMoney:
 
 TrainerHill_Entrance_Text_RandomBattleDecline:
 	.string "Come back when you feel lucky!$"
+
+TrainerHill_Entrance_Text_AttendantEggGiven:
+	.string "Here's the EGG you won in the\n"
+	.string "tournament. Take good care of it!\p"
+	.string "{PLAYER} received the EGG!$"
+
+TrainerHill_Entrance_Text_AttendantEggNoRoom:
+	.string "I'm holding the EGG you won in the\n"
+	.string "tournament.\p"
+	.string "Make room in your party, and I'll\n"
+	.string "hand it over.$"

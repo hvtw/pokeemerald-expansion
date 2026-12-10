@@ -87,7 +87,8 @@ u32 GetRandomBattlePrize(void)
     return 2 * GetRandomBattleWager(GetRandomBattleTier(VarGet(VAR_RANDOM_BATTLE_OPPONENT)));
 }
 
-static u32 CountBadges(void)
+// Also used by the tournaments (src/tournament.c).
+u32 GetPlayerBadgeCount(void)
 {
     u32 count = 0;
 
@@ -101,7 +102,7 @@ static u32 CountBadges(void)
 
 static u32 GetStakeTier(u32 stakes)
 {
-    u32 tier = GetRandomBattleBadgeTier(CountBadges());
+    u32 tier = GetRandomBattleBadgeTier(GetPlayerBadgeCount());
 
     if (stakes == RANDOM_BATTLE_HIGH_STAKES)
         tier++;

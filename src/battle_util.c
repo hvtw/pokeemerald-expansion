@@ -9,6 +9,7 @@
 #include "battle_environment.h"
 #include "battle_pyramid.h"
 #include "battle_util.h"
+#include "tournament.h"
 #include "mp.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
@@ -11421,6 +11422,9 @@ bool32 IsBattlerInvalidForSpreadMove(enum BattlerId battlerAtk, enum BattlerId b
 
 bool32 IsAllowedToUseBag(void)
 {
+    // Hack: no items in Trainer Hill tournament matches.
+    if (IsTournamentTrainer(TRAINER_BATTLE_PARAM.opponentA))
+        return FALSE;
     switch (VarGet(B_VAR_NO_BAG_USE))
     {
     case NO_BAG_RESTRICTION:

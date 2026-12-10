@@ -8,6 +8,7 @@
 #include "difficulty.h"
 #include "debug.h"
 #include "random_battle.h"
+#include "tournament.h"
 
 #define MAX_TRAINER_ITEMS 4
 
@@ -288,6 +289,9 @@ static inline const struct Trainer *GetTrainerStructFromId(u16 trainerId)
     // Hack: Trainer Hill random battles fight the pool trainer picked at the desk.
     if (trainerId == TRAINER_RANDOM_BATTLE)
         return GetRandomBattleTrainer();
+    // Hack: Trainer Hill tournaments fight the pool trainer picked for the round.
+    if (trainerId == TRAINER_TOURNAMENT)
+        return GetTournamentTrainer();
 
     if (IsPartnerTrainerId(trainerId))
     {

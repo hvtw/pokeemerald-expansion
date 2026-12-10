@@ -22,6 +22,7 @@
 #include "berry.h"
 #include "bg.h"
 #include "data.h"
+#include "tournament.h"
 #include "debug.h"
 #include "decompress.h"
 #include "dexnav.h"
@@ -2748,6 +2749,9 @@ static void ClearSetBScriptingStruct(void)
 
     gBattleScripting.windowsType = temp;
     gBattleScripting.battleStyle = gSaveBlock2Ptr->optionsBattleStyle;
+    // Hack: Trainer Hill tournament matches are always played in SET mode.
+    if (IsTournamentTrainer(TRAINER_BATTLE_PARAM.opponentA))
+        gBattleScripting.battleStyle = OPTIONS_BATTLE_STYLE_SET;
     #if TESTING
     gBattleScripting.battleStyle = OPTIONS_BATTLE_STYLE_SET;
     #endif

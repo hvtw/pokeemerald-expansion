@@ -9,6 +9,7 @@ u32 GetRandomBattleTier(u32 opponent);
 u32 PickRandomBattleOpponent(u32 tier, u32 lastOpponent);
 bool32 IsRandomBattleTrainer(u32 trainerId);
 u32 GetRandomBattlePrize(void);
+u32 GetPlayerBadgeCount(void);
 void RandomBattle_BufferWagers(void);
 void RandomBattle_Start(void);
 void RandomBattle_BufferOpponent(void);

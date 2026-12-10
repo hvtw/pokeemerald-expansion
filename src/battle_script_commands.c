@@ -74,6 +74,7 @@
 #include "constants/trainers.h"
 #include "ev_training.h"
 #include "random_battle.h"
+#include "tournament.h"
 #include "test/battle.h"
 #include "battle_util.h"
 #include "constants/pokemon.h"
@@ -4063,6 +4064,9 @@ static u32 GetTrainerMoneyToGive(u16 trainerId)
     // Hack: Trainer Hill random battles pay back twice the wager.
     if (IsRandomBattleTrainer(trainerId))
         return GetRandomBattlePrize();
+    // Hack: Trainer Hill tournaments pay their prize at the desk.
+    if (IsTournamentTrainer(trainerId))
+        return 0;
 
     if (trainerId == TRAINER_SECRET_BASE)
     {
@@ -10385,8 +10389,9 @@ void BS_JumpIfNoWhiteOut(void)
 {
     NATIVE_ARGS(const u8 *jumpInstr);
 
-    // Hack: losing a Trainer Hill random battle only costs the wager.
-    if (FlagGet(B_FLAG_NO_WHITEOUT) || IsRandomBattleTrainer(TRAINER_BATTLE_PARAM.opponentA))
+    // Hack: losing a Trainer Hill random battle or tournament match doesn't white out.
+    if (FlagGet(B_FLAG_NO_WHITEOUT) || IsRandomBattleTrainer(TRAINER_BATTLE_PARAM.opponentA)
+     || IsTournamentTrainer(TRAINER_BATTLE_PARAM.opponentA))
         gBattlescriptCurrInstr = cmd->jumpInstr;
     else
         gBattlescriptCurrInstr = cmd->nextInstr;

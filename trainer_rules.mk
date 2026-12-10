@@ -8,6 +8,7 @@ AUTO_GEN_TARGETS += test/battle/trainer_control.h
 AUTO_GEN_TARGETS += test/battle/partner_control.h
 AUTO_GEN_TARGETS += src/data/debug_trainers.h
 AUTO_GEN_TARGETS += src/data/random_battle_trainers.h
+AUTO_GEN_TARGETS += src/data/tournament_trainers.h
 
 %.h: %.party $(TRAINERPROC)
 	$(CPP) $(CPPFLAGS) -traditional-cpp - < $< | $(TRAINERPROC) -o $@ -i $< -

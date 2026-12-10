@@ -644,3 +644,12 @@ gSpecials::
 	def_special RandomBattle_BufferWagers
 	def_special RandomBattle_Start
 	def_special RandomBattle_BufferOpponent
+	def_special Tournament_IsCupOpen
+	def_special Tournament_BufferCupInfo
+	def_special Tournament_CheckParty
+	def_special Tournament_Begin
+	def_special Tournament_PickOpponent
+	def_special Tournament_AdvanceRound
+	def_special Tournament_GivePrize
+	def_special Tournament_End
+	def_special Tournament_GiveStoredEgg
