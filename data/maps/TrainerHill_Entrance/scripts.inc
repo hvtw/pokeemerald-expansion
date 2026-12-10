@@ -57,7 +57,7 @@ TrainerHill_Entrance_Pokemart_Training:
 
 @ Hack: the middle clerk sells held items for battle. Like the TMs, the stock
 @ grows with the badge count (each list includes the earlier tiers): type
-@ boosters early, Leftovers at 6 badges, Choice Band at 8.
+@ boosters early, Leftovers at 6 badges, Choice Band and Choice Specs at 8.
 TrainerHill_Entrance_EventScript_HeldItemClerk::
 	lock
 	faceplayer
@@ -101,9 +101,6 @@ TrainerHill_Entrance_Pokemart_HeldItems0:
 	.2byte ITEM_MYSTIC_WATER
 	.2byte ITEM_MIRACLE_SEED
 	.2byte ITEM_MAGNET
-	.2byte ITEM_SILVER_POWDER
-	.2byte ITEM_SHARP_BEAK
-	.2byte ITEM_SEA_INCENSE
 	pokemartlistend
 
 	.align 2
@@ -115,7 +112,6 @@ TrainerHill_Entrance_Pokemart_HeldItems3:
 	.2byte ITEM_MAGNET
 	.2byte ITEM_SILVER_POWDER
 	.2byte ITEM_SHARP_BEAK
-	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_NEVER_MELT_ICE
 	.2byte ITEM_BLACK_BELT
 	.2byte ITEM_POISON_BARB
@@ -126,6 +122,7 @@ TrainerHill_Entrance_Pokemart_HeldItems3:
 	.2byte ITEM_DRAGON_FANG
 	.2byte ITEM_BLACK_GLASSES
 	.2byte ITEM_METAL_COAT
+	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_WHITE_HERB
 	.2byte ITEM_MENTAL_HERB
 	pokemartlistend
@@ -139,7 +136,6 @@ TrainerHill_Entrance_Pokemart_HeldItems4:
 	.2byte ITEM_MAGNET
 	.2byte ITEM_SILVER_POWDER
 	.2byte ITEM_SHARP_BEAK
-	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_NEVER_MELT_ICE
 	.2byte ITEM_BLACK_BELT
 	.2byte ITEM_POISON_BARB
@@ -150,6 +146,7 @@ TrainerHill_Entrance_Pokemart_HeldItems4:
 	.2byte ITEM_DRAGON_FANG
 	.2byte ITEM_BLACK_GLASSES
 	.2byte ITEM_METAL_COAT
+	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_WHITE_HERB
 	.2byte ITEM_MENTAL_HERB
 	.2byte ITEM_QUICK_CLAW
@@ -167,7 +164,6 @@ TrainerHill_Entrance_Pokemart_HeldItems5:
 	.2byte ITEM_MAGNET
 	.2byte ITEM_SILVER_POWDER
 	.2byte ITEM_SHARP_BEAK
-	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_NEVER_MELT_ICE
 	.2byte ITEM_BLACK_BELT
 	.2byte ITEM_POISON_BARB
@@ -178,6 +174,7 @@ TrainerHill_Entrance_Pokemart_HeldItems5:
 	.2byte ITEM_DRAGON_FANG
 	.2byte ITEM_BLACK_GLASSES
 	.2byte ITEM_METAL_COAT
+	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_WHITE_HERB
 	.2byte ITEM_MENTAL_HERB
 	.2byte ITEM_QUICK_CLAW
@@ -198,7 +195,6 @@ TrainerHill_Entrance_Pokemart_HeldItems6:
 	.2byte ITEM_MAGNET
 	.2byte ITEM_SILVER_POWDER
 	.2byte ITEM_SHARP_BEAK
-	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_NEVER_MELT_ICE
 	.2byte ITEM_BLACK_BELT
 	.2byte ITEM_POISON_BARB
@@ -209,6 +205,7 @@ TrainerHill_Entrance_Pokemart_HeldItems6:
 	.2byte ITEM_DRAGON_FANG
 	.2byte ITEM_BLACK_GLASSES
 	.2byte ITEM_METAL_COAT
+	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_WHITE_HERB
 	.2byte ITEM_MENTAL_HERB
 	.2byte ITEM_QUICK_CLAW
@@ -230,7 +227,6 @@ TrainerHill_Entrance_Pokemart_HeldItems8:
 	.2byte ITEM_MAGNET
 	.2byte ITEM_SILVER_POWDER
 	.2byte ITEM_SHARP_BEAK
-	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_NEVER_MELT_ICE
 	.2byte ITEM_BLACK_BELT
 	.2byte ITEM_POISON_BARB
@@ -241,6 +237,7 @@ TrainerHill_Entrance_Pokemart_HeldItems8:
 	.2byte ITEM_DRAGON_FANG
 	.2byte ITEM_BLACK_GLASSES
 	.2byte ITEM_METAL_COAT
+	.2byte ITEM_SEA_INCENSE
 	.2byte ITEM_WHITE_HERB
 	.2byte ITEM_MENTAL_HERB
 	.2byte ITEM_QUICK_CLAW
@@ -252,6 +249,7 @@ TrainerHill_Entrance_Pokemart_HeldItems8:
 	.2byte ITEM_SHELL_BELL
 	.2byte ITEM_LEFTOVERS
 	.2byte ITEM_CHOICE_BAND
+	.2byte ITEM_CHOICE_SPECS
 	pokemartlistend
 
 @ The TMs on sale grow with the player's badge count; each list includes the
