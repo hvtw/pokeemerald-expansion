@@ -72,6 +72,7 @@
 #include "constants/songs.h"
 #include "constants/trainer_slide.h"
 #include "constants/trainers.h"
+#include "ev_training.h"
 #include "test/battle.h"
 #include "battle_util.h"
 #include "constants/pokemon.h"
@@ -4055,6 +4056,10 @@ static u32 GetTrainerMoneyToGive(u16 trainerId)
     u32 moneyReward;
     u8 trainerMoney = 0;
 
+    // Hack: Trainer Hill sparring partners charge an entry fee instead.
+    if (IsEVSparringTrainer(trainerId))
+        return 0;
+
     if (trainerId == TRAINER_SECRET_BASE)
     {
         moneyReward = 20 * gBattleResources->secretBase->party.levels[0] * gBattleStruct->moneyMultiplier;
@@ -4091,6 +4096,12 @@ static void Cmd_getmoneyreward(void)
         if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
             money += GetTrainerMoneyToGive(TRAINER_BATTLE_PARAM.opponentB);
         AddMoney(&gSaveBlock1Ptr->money, money);
+        // Hack: no "You got ¥0 for winning!" when the trainer pays nothing (Trainer Hill sparring).
+        if (money == 0 && gBattlescriptCurrInstr == BattleScript_LocalBattleWonReward)
+        {
+            gBattlescriptCurrInstr = BattleScript_PayDayMoneyAndPickUpItems;
+            return;
+        }
     }
     else
     {

@@ -10,6 +10,9 @@ u32 GetEVTrainingLevelCap(u32 level);
 // total EV cap and money; *result gets an EV_TRAINING_* code explaining a 0.
 u32 GetEVTrainingAmount(struct Pokemon *mon, enum Stat stat, u32 requested, u32 money, u32 *result);
 
+// TRUE for the Trainer Hill sparring partners, who pay no prize money.
+bool32 IsEVSparringTrainer(u32 trainerId);
+
 void EVTraining_Prepare(void);
 void EVTraining_Apply(void);
 

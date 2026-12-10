@@ -4,6 +4,10 @@
 // Hack: Trainer Hill training room (see src/ev_training.c).
 #define EV_TRAINING_COST_PER_EV     1000
 
+// Hack: Trainer Hill sparring partners (TRAINER_EV_*) charge this per match and pay
+// no prize money. A match gives about 3 EVs, so this is about a third of the coach price.
+#define EV_SPARRING_FEE             1000
+
 // Up to this many EVs in a stat at any level; Pokémon need EV_TRAINING_LEVEL_MID to go
 // past it and EV_TRAINING_LEVEL_HIGH to reach EV_TRAINING_HIGH_EVS or more.
 #define EV_TRAINING_LOW_EVS         100

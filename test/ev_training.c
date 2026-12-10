@@ -57,3 +57,11 @@ TEST("EV training: total EVs stop at 1000")
     EXPECT_EQ(GetEVTrainingAmount(&mon, STAT_ATK, EV_TRAINING_AMOUNT_MAX, 999999, &result), 0);
     EXPECT_EQ(result, EV_TRAINING_TOTAL_FULL);
 }
+
+TEST("EV sparring: only the Trainer Hill sparring partners skip prize money")
+{
+    EXPECT(IsEVSparringTrainer(TRAINER_EV_HP));
+    EXPECT(IsEVSparringTrainer(TRAINER_EV_SPEED));
+    EXPECT(!IsEVSparringTrainer(TRAINER_EV_HP - 1));
+    EXPECT(!IsEVSparringTrainer(TRAINER_EV_SPEED + 1));
+}

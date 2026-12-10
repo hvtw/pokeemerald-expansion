@@ -6,6 +6,7 @@
 #include "party_menu.h"
 #include "pokemon.h"
 #include "string_util.h"
+#include "constants/opponents.h"
 #include "constants/pokemon.h"
 
 // Hack: Trainer Hill training room. The player picks a Pokémon (VAR_0x8004), a stat
@@ -92,4 +93,9 @@ void EVTraining_Apply(void)
     RemoveMoney(&gSaveBlock1Ptr->money, gSpecialVar_0x8006 * EV_TRAINING_COST_PER_EV);
     SetMonEV(mon, stat, GetMonData(mon, MON_DATA_HP_EV + stat) + gSpecialVar_0x8006);
     CalculateMonStats(mon);
+}
+
+bool32 IsEVSparringTrainer(u32 trainerId)
+{
+    return trainerId >= TRAINER_EV_HP && trainerId <= TRAINER_EV_SPEED;
 }
