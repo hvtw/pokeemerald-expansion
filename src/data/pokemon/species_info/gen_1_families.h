@@ -7715,14 +7715,17 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
 #endif //P_FAMILY_MEOWTH
 
 #if P_FAMILY_PSYDUCK
-    [SPECIES_PSYDUCK] =
+    // Hack: per the tracker, the yellow duck (first stage) is Golduck and the blue
+    // duck (evolves from it at Lv. 30) is Psyduck. Names, stats and abilities stay with
+    // each constant; sprites, cry, Dex number and text, learnsets and yields follow the stage.
+    [SPECIES_GOLDUCK] =
     {
-        .baseHP        = 80,
-        .baseAttack    = 76,
-        .baseDefense   = 78,
-        .baseSpeed     = 79,
-        .baseSpAttack  = 100,
-        .baseSpDefense = 84,
+        .baseHP        = 50,
+        .baseAttack    = 46,
+        .baseDefense   = 48,
+        .baseSpeed     = 49,
+        .baseSpAttack  = 70,
+        .baseSpDefense = 54,
         .types = MON_TYPES(TYPE_WATER),
         .catchRate = 190,
         .expYield = (P_UPDATED_EXP_YIELDS >= GEN_5) ? 64 : 80,
@@ -7731,15 +7734,15 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .eggCycles = 20,
         .friendship = STANDARD_FRIENDSHIP,
         .growthRate = GROWTH_MEDIUM_SLOW,
-        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_BIRD, EGG_GROUP_HUMAN_LIKE),
-        .abilities = { ABILITY_SWIFT_SWIM, ABILITY_DRIZZLE, ABILITY_NONE },
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_BIRD),
+        .abilities = { ABILITY_HEADACHE, ABILITY_NONE, ABILITY_NONE },
         .bodyColor = BODY_COLOR_YELLOW,
-        .speciesName = _("Psyduck"),
+        .speciesName = _("Golduck"),
         .cryId = CRY_PSYDUCK,
         .natDexNum = NATIONAL_DEX_PSYDUCK,
-        .categoryName = _("Duck"),
-        .height = 17,
-        .weight = 766,
+        .categoryName = _("Headache"),
+        .height = 8,
+        .weight = 196,
         .description = COMPOUND_STRING(
             "When its headache intensifies, it starts\n"
             "using strange powers. However, it has no\n"
@@ -7783,17 +7786,17 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .levelUpLearnset = sPsyduckLevelUpLearnset,
         .teachableLearnset = sPsyduckTeachableLearnset,
         .eggMoveLearnset = sPsyduckEggMoveLearnset,
-        .evolutions = EVOLUTION({EVO_LEVEL, 30, SPECIES_GOLDUCK}),
+        .evolutions = EVOLUTION({EVO_LEVEL, 30, SPECIES_PSYDUCK}),
     },
 
-    [SPECIES_GOLDUCK] =
+    [SPECIES_PSYDUCK] =
     {
-        .baseHP        = 50,
-        .baseAttack    = 46,
-        .baseDefense   = 48,
-        .baseSpeed     = 49,
-        .baseSpAttack  = 70,
-        .baseSpDefense = 54,
+        .baseHP        = 80,
+        .baseAttack    = 76,
+        .baseDefense   = 78,
+        .baseSpeed     = 79,
+        .baseSpAttack  = 100,
+        .baseSpDefense = 84,
         .types = MON_TYPES(TYPE_WATER),
         .catchRate = 75,
         .expYield = (P_UPDATED_EXP_YIELDS >= GEN_5) ? 175 : 174,
@@ -7802,17 +7805,17 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .eggCycles = 20,
         .friendship = STANDARD_FRIENDSHIP,
         .growthRate = GROWTH_MEDIUM_SLOW,
-        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_BIRD),
-        .abilities = { ABILITY_HEADACHE, ABILITY_NONE, ABILITY_NONE },
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_BIRD, EGG_GROUP_HUMAN_LIKE),
+        .abilities = { ABILITY_SWIFT_SWIM, ABILITY_DRIZZLE, ABILITY_NONE },
         .bodyColor = BODY_COLOR_BLUE,
-        .speciesName = _("Golduck"),
+        .speciesName = _("Psyduck"),
         .cryId = CRY_GOLDUCK,
         .natDexNum = NATIONAL_DEX_GOLDUCK,
-        .categoryName = _("Headache"),
-        .height = 8,
-        .weight = 196,
+        .categoryName = _("Duck"),
+        .height = 17,
+        .weight = 766,
         .description = COMPOUND_STRING(
-            "A Golduck is an adept swimmer.\n"
+            "A Psyduck is an adept swimmer.\n"
             "It sometimes joins competitive swimmers\n"
             "in training. It uses psychic powers when\n"
             "its forehead shimmers with light."),

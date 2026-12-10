@@ -350,7 +350,7 @@ const u16 gPokedexOrder_Alphabetical[] =
     NATIONAL_DEX_GOGOAT,
     NATIONAL_DEX_GOLBAT,
     NATIONAL_DEX_GOLDEEN,
-    NATIONAL_DEX_GOLDUCK,
+    NATIONAL_DEX_PSYDUCK, // Hack: the yellow duck (Dex No. 54) is named Golduck.
     NATIONAL_DEX_GOLEM,
     NATIONAL_DEX_GOLETT,
     NATIONAL_DEX_GOLISOPOD,
@@ -703,7 +703,7 @@ const u16 gPokedexOrder_Alphabetical[] =
     NATIONAL_DEX_PRIMEAPE,
     NATIONAL_DEX_PRINPLUP,
     NATIONAL_DEX_PROBOPASS,
-    NATIONAL_DEX_PSYDUCK,
+    NATIONAL_DEX_GOLDUCK, // Hack: the blue duck (Dex No. 55) is named Psyduck.
     NATIONAL_DEX_PUMPKABOO,
     NATIONAL_DEX_PUPITAR,
     NATIONAL_DEX_PURRLOIN,

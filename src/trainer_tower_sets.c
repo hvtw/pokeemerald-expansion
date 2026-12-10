@@ -4255,7 +4255,7 @@ static const struct TrainerTowerFloor sTrainerTowerFloor_Knockout_3 = {
                     .friendship = MAX_FRIENDSHIP
                 },
                 {
-                    .species = SPECIES_GOLDUCK,
+                    .species = SPECIES_PSYDUCK,
                     .heldItem = ITEM_MYSTIC_WATER,
                     .moves = {MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_CALM_MIND, MOVE_LIGHT_SCREEN},
                     .hpEV = 84,
@@ -5034,7 +5034,7 @@ static const struct TrainerTowerFloor sTrainerTowerFloor_Single_1 = {
                     .friendship = MAX_FRIENDSHIP
                 },
                 {
-                    .species = SPECIES_GOLDUCK,
+                    .species = SPECIES_PSYDUCK,
                     .heldItem = ITEM_SCOPE_LENS,
                     .moves = {MOVE_CROSS_CHOP, MOVE_SURF, MOVE_ICE_BEAM, MOVE_DISABLE},
                     .hpEV = 0,
@@ -5869,7 +5869,7 @@ static const struct TrainerTowerFloor sTrainerTowerFloor_Double_Unused1 = {
                     .friendship = MAX_FRIENDSHIP
                 },
                 {
-                    .species = SPECIES_PSYDUCK,
+                    .species = SPECIES_GOLDUCK,
                     .heldItem = ITEM_SCOPE_LENS,
                     .moves = {MOVE_SURF, MOVE_CROSS_CHOP, MOVE_HYPNOSIS, MOVE_DISABLE},
                     .hpEV = 110,
@@ -8070,7 +8070,7 @@ static const struct TrainerTowerFloor sTrainerTowerFloor_Double_Unused3 = {
                     .friendship = MAX_FRIENDSHIP
                 },
                 {
-                    .species = SPECIES_GOLDUCK,
+                    .species = SPECIES_PSYDUCK,
                     .heldItem = ITEM_SCOPE_LENS,
                     .moves = {MOVE_ATTRACT, MOVE_SURF, MOVE_DIG, MOVE_CROSS_CHOP},
                     .hpEV = 0,
@@ -8170,7 +8170,7 @@ static const struct TrainerTowerFloor sTrainerTowerFloor_Double_Unused3 = {
                     .friendship = MAX_FRIENDSHIP
                 },
                 {
-                    .species = SPECIES_PSYDUCK,
+                    .species = SPECIES_GOLDUCK,
                     .heldItem = ITEM_BRIGHT_POWDER,
                     .moves = {MOVE_ATTRACT, MOVE_PROTECT, MOVE_DIG, MOVE_DIVE},
                     .hpEV = 0,

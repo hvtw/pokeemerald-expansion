@@ -4,6 +4,7 @@
 #include "evolution_scene.h"
 #include "ev_rules.h"
 #include "party_menu.h"
+#include "ability_slots.h"
 
 // Hack: evolution methods that follow the Pokémon Tracker.
 
@@ -162,4 +163,27 @@ TEST("Tracker evolutions: Kirlia with equal Sp. Atk and Attack evolves by gender
     SetMonData(mon, MON_DATA_SPATK, &stat);
     EXPECT_EQ(GetMonGender(mon), expected == SPECIES_GALLADE ? MON_MALE : MON_FEMALE);
     EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), expected);
+}
+
+TEST("Tracker evolutions: Golduck (the yellow duck) evolves into Psyduck at Lv. 30")
+{
+    u32 level;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { level = 29; }
+    PARAMETRIZE { level = 30; }
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_GOLDUCK, level, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), level >= 30 ? SPECIES_PSYDUCK : SPECIES_NONE);
+    EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_GOLDUCK), NATIONAL_DEX_PSYDUCK);
+    EXPECT(MonHasAbility(mon, ABILITY_HEADACHE));
+}
+
+TEST("Tracker evolutions: Psyduck (the blue duck) doesn't evolve")
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_PSYDUCK, 100, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), SPECIES_NONE);
+    EXPECT(MonHasAbility(mon, ABILITY_SWIFT_SWIM));
+    EXPECT(MonHasAbility(mon, ABILITY_DRIZZLE));
 }

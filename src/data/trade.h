@@ -1159,7 +1159,7 @@ static const struct InGameTrade sIngameTrades[] =
         .otGender = MALE,
         .sheen = 10,
 #if defined(FIRERED)
-        .requestedSpecies = SPECIES_GOLDUCK
+        .requestedSpecies = SPECIES_PSYDUCK
 #else
         .requestedSpecies = SPECIES_SLOWBRO
 #endif
