@@ -5,7 +5,7 @@
 #include "pokemon.h"
 
 // Hack: Trainer Hill training room. Up to 100 EVs at any level, 101-199 from Lv. 20,
-// 200+ from Lv. 40, and the normal EV rules (Power item past 100, 1000 in total).
+// 200+ from Lv. 40, up to 300 per stat and 1000 in total; no Power item needed.
 
 static void CreateTrainee(struct Pokemon *mon, u32 level, enum Item item, u32 atkEVs)
 {
@@ -23,7 +23,7 @@ TEST("EV training: level caps")
     EXPECT_EQ(GetEVTrainingLevelCap(40), MAX_PER_STAT_EVS);
 }
 
-TEST("EV training: amount is limited by level, Power item, total and money")
+TEST("EV training: amount is limited by level, total and money, not the Power item")
 {
     struct Pokemon mon;
     u32 level = 50, atkEVs = 0, money = 999999, requested = EV_TRAINING_AMOUNT_MAX;
@@ -34,8 +34,8 @@ TEST("EV training: amount is limited by level, Power item, total and money")
     PARAMETRIZE { level = 25; atkEVs = 199;         expectedAmount = 0;   expectedResult = EV_TRAINING_LEVEL_TOO_LOW; }
     PARAMETRIZE { level = 5;  atkEVs = 100;         expectedAmount = 0;   expectedResult = EV_TRAINING_LEVEL_TOO_LOW; }
     PARAMETRIZE {                                   expectedAmount = 300; expectedResult = EV_TRAINING_OK; }
-    PARAMETRIZE { item = ITEM_NONE;                 expectedAmount = 100; expectedResult = EV_TRAINING_OK; }
-    PARAMETRIZE { item = ITEM_NONE; atkEVs = 100;   expectedAmount = 0;   expectedResult = EV_TRAINING_NEEDS_ITEM; }
+    PARAMETRIZE { item = ITEM_NONE;                 expectedAmount = 300; expectedResult = EV_TRAINING_OK; }
+    PARAMETRIZE { item = ITEM_NONE; atkEVs = 100;   expectedAmount = 200; expectedResult = EV_TRAINING_OK; }
     PARAMETRIZE { money = 25500;                    expectedAmount = 25;  expectedResult = EV_TRAINING_OK; }
     PARAMETRIZE { money = 999;                      expectedAmount = 0;   expectedResult = EV_TRAINING_NO_MONEY; }
     PARAMETRIZE { requested = 10;                   expectedAmount = 10;  expectedResult = EV_TRAINING_OK; }

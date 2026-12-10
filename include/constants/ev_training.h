@@ -18,8 +18,7 @@
 #define EV_TRAINING_OK              0
 #define EV_TRAINING_EGG             1
 #define EV_TRAINING_LEVEL_TOO_LOW   2
-#define EV_TRAINING_NEEDS_ITEM      3
-#define EV_TRAINING_TOTAL_FULL      4
-#define EV_TRAINING_NO_MONEY        5
+#define EV_TRAINING_TOTAL_FULL      3
+#define EV_TRAINING_NO_MONEY        4
 
 #endif // GUARD_CONSTANTS_EV_TRAINING_H

@@ -9,9 +9,9 @@
 #include "constants/pokemon.h"
 
 // Hack: Trainer Hill training room. The player picks a Pokémon (VAR_0x8004), a stat
-// (VAR_0x8005) and an amount (VAR_0x8006), and pays per EV. Training follows the EV
-// rules (Power item needed past 100, 1000 in total) and is gated by level: up to 100
-// EVs at any level, 101-199 from Lv. 20 and 200+ from Lv. 40.
+// (VAR_0x8005) and an amount (VAR_0x8006), and pays per EV. Paid training doesn't need
+// the stat's Power item; it goes up to the per-stat and total EV caps (300 / 1000) and
+// is gated by level: up to 100 EVs at any level, 101-199 from Lv. 20 and 200+ from Lv. 40.
 
 u32 GetEVTrainingLevelCap(u32 level)
 {
@@ -34,7 +34,6 @@ u32 GetEVTrainingAmount(struct Pokemon *mon, enum Stat stat, u32 requested, u32 
 {
     u32 current = GetMonData(mon, MON_DATA_HP_EV + stat);
     u32 levelCap = GetEVTrainingLevelCap(GetMonData(mon, MON_DATA_LEVEL));
-    u32 itemCap = GetMonEVCap(mon, stat);
     u32 total = GetMonEVTotal(mon);
     u32 amount = requested;
 
@@ -45,9 +44,7 @@ u32 GetEVTrainingAmount(struct Pokemon *mon, enum Stat stat, u32 requested, u32 
         return 0;
     }
     // Check the blocking reasons in the order the player can fix them.
-    if (current >= itemCap && itemCap < levelCap)
-        *result = EV_TRAINING_NEEDS_ITEM;
-    else if (current >= levelCap)
+    if (current >= levelCap)
         *result = EV_TRAINING_LEVEL_TOO_LOW;
     else if (total >= MAX_TOTAL_EVS)
         *result = EV_TRAINING_TOTAL_FULL;
@@ -56,7 +53,7 @@ u32 GetEVTrainingAmount(struct Pokemon *mon, enum Stat stat, u32 requested, u32 
     if (*result != EV_TRAINING_OK)
         return 0;
 
-    amount = min(amount, min(levelCap, itemCap) - current);
+    amount = min(amount, levelCap - current);
     amount = min(amount, MAX_TOTAL_EVS - total);
     amount = min(amount, money / EV_TRAINING_COST_PER_EV);
     return amount;
