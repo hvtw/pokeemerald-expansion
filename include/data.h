@@ -7,6 +7,7 @@
 #include "constants/pokeball.h"
 #include "difficulty.h"
 #include "debug.h"
+#include "random_battle.h"
 
 #define MAX_TRAINER_ITEMS 4
 
@@ -283,6 +284,10 @@ static inline const struct Trainer *GetTrainerStructFromId(u16 trainerId)
 {
     if (gIsDebugBattle) return GetDebugAiTrainer();
     enum DifficultyLevel difficulty;
+
+    // Hack: Trainer Hill random battles fight the pool trainer picked at the desk.
+    if (trainerId == TRAINER_RANDOM_BATTLE)
+        return GetRandomBattleTrainer();
 
     if (IsPartnerTrainerId(trainerId))
     {

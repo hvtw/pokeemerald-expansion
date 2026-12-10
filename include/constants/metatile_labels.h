@@ -970,6 +970,7 @@
 #define METATILE_TrainerHill_ArchLintelCover      0x3E7
 #define METATILE_TrainerHill_FlipArchLintelCover  0x3EE
 #define METATILE_TrainerHill_FlipArchInteriorCover 0x3EF
+#define METATILE_TrainerHill_FlipCounter         0x3F0
 
 // gTileset_TrainerTower
 #define METATILE_TrainerTower_CounterBarrier         0x2B4

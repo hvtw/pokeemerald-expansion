@@ -641,3 +641,6 @@ gSpecials::
 	def_special BufferNextStatusFadeMessage
 	def_special EVTraining_Prepare
 	def_special EVTraining_Apply
+	def_special RandomBattle_BufferWagers
+	def_special RandomBattle_Start
+	def_special RandomBattle_BufferOpponent

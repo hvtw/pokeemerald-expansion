@@ -583,3 +583,108 @@ TrainerHill_Entrance_Text_TrainingShopWelcome:
 	.string "each for a fee, and above them to\l"
 	.string "sparring partners who battle you as\l"
 	.string "often as you like.$"
+
+@ Hack: random battles (src/random_battle.c). The player wagers money on a match
+@ against a random trainer from the pool; winning pays back twice the wager, losing
+@ only costs the wager. Standard matches follow the player's badges; high stakes
+@ are one tier stronger for a bigger wager.
+TrainerHill_Entrance_EventScript_RandomBattleClerk::
+	lock
+	faceplayer
+	showmoneybox 0, 0
+	special RandomBattle_BufferWagers
+	message TrainerHill_Entrance_Text_RandomBattleWelcome
+	waitmessage
+	dynmultichoice 18, 6, FALSE, 3, 0, DYN_MULTICHOICE_CB_NONE, TrainerHill_Entrance_Text_OptStandard, TrainerHill_Entrance_Text_OptHighStakes, TrainerHill_Entrance_Text_OptCancel
+	switch VAR_RESULT
+	case 0, TrainerHill_Entrance_EventScript_RandomBattleStandard
+	case 1, TrainerHill_Entrance_EventScript_RandomBattleHighStakes
+	goto TrainerHill_Entrance_EventScript_RandomBattleDecline
+
+TrainerHill_Entrance_EventScript_RandomBattleStandard::
+	setvar VAR_0x8004, RANDOM_BATTLE_STANDARD
+	goto TrainerHill_Entrance_EventScript_RandomBattleBegin
+
+TrainerHill_Entrance_EventScript_RandomBattleHighStakes::
+	setvar VAR_0x8004, RANDOM_BATTLE_HIGH_STAKES
+	goto TrainerHill_Entrance_EventScript_RandomBattleBegin
+
+TrainerHill_Entrance_EventScript_RandomBattleBegin::
+	special RandomBattle_Start
+	goto_if_eq VAR_RESULT, FALSE, TrainerHill_Entrance_EventScript_RandomBattleNoMoney
+	updatemoneybox
+	@ After updatemoneybox, which overwrites STR_VAR_1.
+	special RandomBattle_BufferOpponent
+	playse SE_SHOP
+	msgbox TrainerHill_Entrance_Text_RandomBattleOpponent, MSGBOX_DEFAULT
+	hidemoneybox
+	closemessage
+	@ Clear the flag first so the pool can be fought again and again.
+	cleartrainerflag TRAINER_RANDOM_BATTLE
+	trainerbattle_no_intro TRAINER_RANDOM_BATTLE, TrainerHill_Entrance_Text_RandomBattleDefeat
+	specialvar VAR_RESULT, GetBattleOutcome
+	goto_if_eq VAR_RESULT, B_OUTCOME_WON, TrainerHill_Entrance_EventScript_RandomBattleWon
+	@ A loss doesn't white out; the Pokémon are patched up here instead.
+	special HealPlayerParty
+	msgbox TrainerHill_Entrance_Text_RandomBattleLost, MSGBOX_DEFAULT
+	release
+	end
+
+TrainerHill_Entrance_EventScript_RandomBattleWon::
+	msgbox TrainerHill_Entrance_Text_RandomBattleWon, MSGBOX_DEFAULT
+	release
+	end
+
+TrainerHill_Entrance_EventScript_RandomBattleNoMoney::
+	msgbox TrainerHill_Entrance_Text_RandomBattleNoMoney, MSGBOX_DEFAULT
+	goto TrainerHill_Entrance_EventScript_RandomBattleDecline
+
+TrainerHill_Entrance_EventScript_RandomBattleDecline::
+	hidemoneybox
+	msgbox TrainerHill_Entrance_Text_RandomBattleDecline, MSGBOX_DEFAULT
+	release
+	end
+
+TrainerHill_Entrance_Text_RandomBattleWelcome:
+	.string "RANDOM BATTLES! Put down a wager and\n"
+	.string "face a random TRAINER. Win, and you\l"
+	.string "get double your wager back!\p"
+	.string "A standard match is ¥{STR_VAR_1}.\n"
+	.string "High stakes is ¥{STR_VAR_2}, against\l"
+	.string "a tougher TRAINER.$"
+
+TrainerHill_Entrance_Text_OptStandard:
+	.string "STANDARD$"
+
+TrainerHill_Entrance_Text_OptHighStakes:
+	.string "HIGH STAKES$"
+
+TrainerHill_Entrance_Text_OptCancel:
+	.string "CANCEL$"
+
+TrainerHill_Entrance_Text_RandomBattleOpponent:
+	.string "Your opponent is {STR_VAR_1}\n"
+	.string "{STR_VAR_2}!\p"
+	.string "Win, and the ¥{STR_VAR_3} is yours.\n"
+	.string "Good luck!$"
+
+TrainerHill_Entrance_Text_RandomBattleDefeat:
+	.string "Good match!\n"
+	.string "You earned the prize.$"
+
+TrainerHill_Entrance_Text_RandomBattleWon:
+	.string "Congratulations on your win!\n"
+	.string "Come back for another match anytime.$"
+
+TrainerHill_Entrance_Text_RandomBattleLost:
+	.string "That's the way it goes sometimes.\n"
+	.string "The wager stays with the house.\p"
+	.string "We've patched up your POKéMON.\n"
+	.string "Better luck next time!$"
+
+TrainerHill_Entrance_Text_RandomBattleNoMoney:
+	.string "Sorry, you don't have enough money\n"
+	.string "for that wager.$"
+
+TrainerHill_Entrance_Text_RandomBattleDecline:
+	.string "Come back when you feel lucky!$"
