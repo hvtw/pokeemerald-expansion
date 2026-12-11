@@ -3,6 +3,7 @@
 #include "event_scripts.h"
 #include "field_screen_effect.h"
 #include "fieldmap.h"
+#include "malloc.h"
 #include "overworld.h"
 #include "random_dungeon.h"
 #include "rtc.h"
@@ -21,8 +22,9 @@
 // outer ring of cells is wall except for a doorway in the middle of each side.
 // The chunks are linked into a maze, doorways that lead nowhere are walled up,
 // and the walls are then redrawn so their edges match (the theme's autotiler).
-// The player starts in one chunk; the way to the next floor is in the chunk
-// farthest away from it.
+// The way in (a cave in a lump of rock, placed on open ground) is in one chunk;
+// the way to the next floor is in the chunk farthest away from it. The way in
+// leads back up a floor, or out of the dungeon from the first floor.
 
 struct RandomDungeonTheme
 {
@@ -32,6 +34,12 @@ struct RandomDungeonTheme
     bool32 (*isFlippableTile)(u16 metatileId);
     void (*autotile)(const struct RandomDungeonTheme *theme);
     void (*placeStairs)(s32 x, s32 y); // (x, y) is the top-left tile of a wall cell.
+    // The way in: a block of tiles placed on open ground, entered by walking
+    // into its mouth (on its bottom row) from below.
+    const u16 *entranceTiles;
+    u8 entranceWidth;
+    u8 entranceHeight;
+    u8 entranceMouthX;
 };
 
 struct RandomDungeon
@@ -47,6 +55,8 @@ struct RandomDungeon
     u8 maxGridHeight;
     const struct RandomDungeonTheme *theme;
     const u8 *stairsScript;
+    const u8 *entranceScript;
+    bool8 allowDig; // Escape Rope always works; Dig only where it makes sense.
     // Where the dungeon is entered from; leaving puts the player back here.
     u8 entranceMapGroup;
     u8 entranceMapNum;
@@ -58,6 +68,9 @@ struct RandomDungeon
 // Set by GenerateRandomDungeonFloor.
 static EWRAM_DATA s16 sStairsX = 0;
 static EWRAM_DATA s16 sStairsY = 0;
+static EWRAM_DATA s16 sEntranceX = 0; // The mouth of the way in.
+static EWRAM_DATA s16 sEntranceY = 0;
+static EWRAM_DATA bool8 sArriveAtExit = FALSE; // Coming back up from the floor below.
 static EWRAM_DATA u8 sGridWidth = 0;
 static EWRAM_DATA u8 sGridHeight = 0;
 
@@ -254,6 +267,14 @@ static void Forest_PlaceStairs(s32 x, s32 y)
     sStairsY = y + 1;
 }
 
+// The way in is a cave in a lump of rock, like the one outside the woods.
+static const u16 sForestEntranceTiles[] =
+{
+    PACK_COLLISION(1) | 0x068, PACK_COLLISION(1) | 0x069, PACK_COLLISION(1) | 0x06A,
+    PACK_COLLISION(1) | 0x070, PACK_COLLISION(1) | 0x064, PACK_COLLISION(1) | 0x072,
+    PACK_COLLISION(1) | 0x078, METATILE_General_CaveEntrance_Bottom, PACK_COLLISION(1) | 0x07A,
+};
+
 static const struct RandomDungeonTheme sForestTheme =
 {
     .chunkLayouts = sForestChunks,
@@ -262,6 +283,10 @@ static const struct RandomDungeonTheme sForestTheme =
     .isFlippableTile = Forest_IsFlippableTile,
     .autotile = Forest_Autotile,
     .placeStairs = Forest_PlaceStairs,
+    .entranceTiles = sForestEntranceTiles,
+    .entranceWidth = 3,
+    .entranceHeight = 3,
+    .entranceMouthX = 1,
 };
 
 // ---------------------------------------------------------------------------
@@ -283,6 +308,8 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .maxGridHeight = 3,
         .theme = &sForestTheme,
         .stairsScript = RandomDungeon_Forest_EventScript_Hollow,
+        .entranceScript = RandomDungeon_Forest_EventScript_Cave,
+        .allowDig = FALSE, // There's no digging out from under trees.
         // The cave in the rock in the north-east corner of the woods.
         .entranceMapGroup = MAP_GROUP(MAP_PETALBURG_WOODS),
         .entranceMapNum = MAP_NUM(MAP_PETALBURG_WOODS),
@@ -377,16 +404,14 @@ static void PlanFloor(struct FloorPlan *plan)
 {
     u32 numChunks = sGridWidth * sGridHeight;
     u8 stack[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
-    u8 dist[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
-    u8 queue[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
     bool8 visited[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID] = {0};
-    u32 depth = 0, head = 0, tail = 0;
+    u32 depth = 0;
     u32 i, side, neighbor;
 
     memset(plan, 0, sizeof(*plan));
-    plan->start = DungeonRandom() % numChunks;
-    stack[depth++] = plan->start;
-    visited[plan->start] = TRUE;
+    i = DungeonRandom() % numChunks;
+    stack[depth++] = i;
+    visited[i] = TRUE;
     while (depth > 0)
     {
         u32 chunk = stack[depth - 1];
@@ -419,7 +444,15 @@ static void PlanFloor(struct FloorPlan *plan)
         }
     }
 
-    // The way on is in the chunk farthest from the start.
+}
+
+// The way on is in the chunk farthest from the start.
+static void FindExitChunk(struct FloorPlan *plan)
+{
+    u8 dist[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
+    u8 queue[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
+    u32 head = 0, tail = 0, side, neighbor;
+
     memset(dist, 0xFF, sizeof(dist));
     dist[plan->start] = 0;
     queue[tail++] = plan->start;
@@ -549,32 +582,133 @@ static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
     theme->placeStairs((baseX + cx) * RANDOM_DUNGEON_CELL_SIZE, (baseY + cy) * RANDOM_DUNGEON_CELL_SIZE);
 }
 
-// The open tile nearest the middle of the start chunk.
-static void PlacePlayer(u32 chunk)
+static bool32 IsOpenTile(s32 x, s32 y)
 {
-    s32 originX = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE;
-    s32 originY = (chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE;
-    s32 centre = RANDOM_DUNGEON_CHUNK_SIZE / 2;
-    s32 radius, x, y;
+    if (x < 0 || y < 0 || x >= GetFloorWidth() || y >= GetFloorHeight())
+        return FALSE;
+    return UNPACK_COLLISION(*GetTile(x, y)) == 0;
+}
 
-    for (radius = 0; radius < centre; radius++)
+// Whether every open tile can be reached from (startX, startY).
+static bool32 IsFloorConnected(s32 startX, s32 startY)
+{
+    s32 w = GetFloorWidth(), h = GetFloorHeight();
+    u8 *seen = AllocZeroed(w * h);
+    u16 *queue = Alloc(w * h * sizeof(u16));
+    u32 head = 0, tail = 0, open = 0;
+    s32 x, y;
+
+    for (y = 0; y < h; y++)
+        for (x = 0; x < w; x++)
+            if (IsOpenTile(x, y))
+                open++;
+    seen[startY * w + startX] = TRUE;
+    queue[tail++] = startY * w + startX;
+    while (head < tail)
     {
-        for (y = centre - radius; y <= centre + radius; y++)
+        u32 i, pos = queue[head++];
+        for (i = 0; i < SIDE_COUNT; i++)
         {
-            for (x = centre - radius; x <= centre + radius; x++)
+            s32 nx = pos % w + sSideOffsets[i][0], ny = pos / w + sSideOffsets[i][1];
+            if (IsOpenTile(nx, ny) && !seen[ny * w + nx])
             {
-                u16 tile = *GetTile(originX + x, originY + y);
-                if (UNPACK_COLLISION(tile) == 0)
-                {
-                    gSaveBlock1Ptr->pos.x = originX + x;
-                    gSaveBlock1Ptr->pos.y = originY + y;
-                    return;
-                }
+                seen[ny * w + nx] = TRUE;
+                queue[tail++] = ny * w + nx;
             }
         }
     }
-    gSaveBlock1Ptr->pos.x = originX + centre;
-    gSaveBlock1Ptr->pos.y = originY + centre;
+    Free(seen);
+    Free(queue);
+    return tail == open;
+}
+
+// Puts the way in on open ground in the chunk, somewhere it doesn't cut the
+// floor in two. Returns FALSE if the chunk has no such spot.
+static bool32 TryPlaceEntrance(const struct RandomDungeonTheme *theme, u32 chunk)
+{
+    s32 originX = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE;
+    s32 originY = (chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE;
+    s32 w = theme->entranceWidth, h = theme->entranceHeight;
+    s32 span = RANDOM_DUNGEON_CHUNK_SIZE - w + 1;
+    s32 numSpots = span * (RANDOM_DUNGEON_CHUNK_SIZE - h);
+    s32 first = DungeonRandom() % numSpots;
+    s32 n, dx, dy, checks = 0;
+    u16 saved[16];
+
+    for (n = 0; n < numSpots; n++)
+    {
+        s32 x = originX + (first + n) % numSpots % span;
+        s32 y = originY + (first + n) % numSpots / span;
+        bool32 clear = TRUE;
+
+        // The block and the row in front of it must be open ground, so nothing
+        // (like the leafy edge above a tree) is drawn under the rock.
+        for (dy = 0; dy <= h && clear; dy++)
+            for (dx = 0; dx < w && clear; dx++)
+                clear = IsOpenTile(x + dx, y + dy);
+        if (!clear)
+            continue;
+
+        for (dy = 0; dy < h; dy++)
+        {
+            for (dx = 0; dx < w; dx++)
+            {
+                saved[dy * w + dx] = *GetTile(x + dx, y + dy);
+                *GetTile(x + dx, y + dy) = theme->entranceTiles[dy * w + dx];
+            }
+        }
+        // Checking connectivity is the slow part, so only try a few spots per chunk.
+        if (++checks > 8)
+        {
+            clear = FALSE;
+        }
+        else if (IsFloorConnected(x + theme->entranceMouthX, y + h))
+        {
+            sEntranceX = x + theme->entranceMouthX;
+            sEntranceY = y + h - 1;
+            return TRUE;
+        }
+        for (dy = 0; dy < h; dy++)
+            for (dx = 0; dx < w; dx++)
+                *GetTile(x + dx, y + dy) = saved[dy * w + dx];
+        if (!clear)
+            break;
+    }
+    return FALSE;
+}
+
+// The first chunk (from a random one) with room for the way in starts the floor.
+static void PlaceEntrance(const struct RandomDungeonTheme *theme, struct FloorPlan *plan)
+{
+    u32 numChunks = sGridWidth * sGridHeight;
+    u32 first = DungeonRandom() % numChunks;
+    u32 i;
+
+    for (i = 0; i < numChunks; i++)
+    {
+        plan->start = (first + i) % numChunks;
+        if (TryPlaceEntrance(theme, plan->start))
+            return;
+    }
+    // No chunk had room (the chunks are drawn so this can't happen): the
+    // floor just has no way back up.
+    plan->start = first;
+    sEntranceX = sEntranceY = -1;
+}
+
+// In front of the way in, or of the way down when coming back up.
+static void PlacePlayer(void)
+{
+    if (sArriveAtExit)
+    {
+        gSaveBlock1Ptr->pos.x = sStairsX;
+        gSaveBlock1Ptr->pos.y = sStairsY + 1;
+    }
+    else if (sEntranceX >= 0)
+    {
+        gSaveBlock1Ptr->pos.x = sEntranceX;
+        gSaveBlock1Ptr->pos.y = sEntranceY + 1;
+    }
 }
 
 enum RandomDungeonId GetCurrentRandomDungeon(void)
@@ -624,9 +758,11 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
         CopyChunk(theme, chunk);
     CloseUnusedDoors(&plan, wallTile);
     theme->autotile(theme);
+    PlaceEntrance(theme, &plan);
+    FindExitChunk(&plan);
     PlaceStairs(theme, plan.exit);
     if (!fromSave)
-        PlacePlayer(plan.start);
+        PlacePlayer();
     RunOnLoadMapScript();
 }
 
@@ -646,6 +782,72 @@ void RandomDungeon_GetStairsPosition(s16 *x, s16 *y)
 {
     *x = sStairsX;
     *y = sStairsY;
+}
+
+void RandomDungeon_GetEntrancePosition(s16 *x, s16 *y)
+{
+    *x = sEntranceX;
+    *y = sEntranceY;
+}
+
+void RandomDungeon_SetArriveAtExit(bool32 arriveAtExit)
+{
+    sArriveAtExit = arriveAtExit;
+}
+
+// Walking into the mouth of the way in.
+const u8 *RandomDungeon_GetStepScript(struct MapPosition *position)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return NULL;
+    if (position->x - MAP_OFFSET == sEntranceX && position->y - MAP_OFFSET == sEntranceY)
+        return sRandomDungeons[dungeon].entranceScript;
+    return NULL;
+}
+
+bool32 RandomDungeon_CanDig(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    return dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].allowDig;
+}
+
+void RandomDungeon_IsFirstFloor(void)
+{
+    gSpecialVar_Result = (VarGet(VAR_RANDOM_DUNGEON_FLOOR) == 0);
+}
+
+static void LeaveDungeon(const struct RandomDungeon *data)
+{
+    VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
+    SetWarpDestination(data->entranceMapGroup, data->entranceMapNum, WARP_ID_NONE, data->exitX, data->exitY);
+}
+
+// Back up a floor (arriving at its way down), or out of the dungeon from the first.
+void RandomDungeon_GoBack(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+    const struct RandomDungeon *data;
+    u32 floor;
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return;
+    data = &sRandomDungeons[dungeon];
+    floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
+    if (floor == 0)
+    {
+        LeaveDungeon(data);
+    }
+    else
+    {
+        VarSet(VAR_RANDOM_DUNGEON_FLOOR, floor - 1);
+        sArriveAtExit = TRUE;
+        SetWarpDestination(data->mapGroup, data->mapNum, WARP_ID_NONE, 0, 0);
+    }
+    DoWarp();
+    ResetInitialPlayerAvatarState();
 }
 
 void RandomDungeon_IsLastFloor(void)
@@ -669,12 +871,12 @@ void RandomDungeon_AdvanceFloor(void)
     floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR) + 1;
     if (floor >= RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY)))
     {
-        VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
-        SetWarpDestination(data->entranceMapGroup, data->entranceMapNum, WARP_ID_NONE, data->exitX, data->exitY);
+        LeaveDungeon(data);
     }
     else
     {
         VarSet(VAR_RANDOM_DUNGEON_FLOOR, floor);
+        sArriveAtExit = FALSE;
         // The floor generator moves the player to the start of the new floor.
         SetWarpDestination(data->mapGroup, data->mapNum, WARP_ID_NONE, 0, 0);
     }
@@ -698,6 +900,9 @@ void RandomDungeon_Enter(void)
         {
             VarSet(VAR_RANDOM_DUNGEON_DAY, RtcGetLocalDayCount());
             VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
+            sArriveAtExit = FALSE;
+            // An Escape Rope (or Dig) brings the player back out in front of the entrance.
+            SetEscapeWarp(data->entranceMapGroup, data->entranceMapNum, WARP_ID_NONE, data->exitX, data->exitY);
             // The floor generator moves the player to the start of the floor.
             SetWarpDestination(data->mapGroup, data->mapNum, WARP_ID_NONE, 0, 0);
             DoWarp();

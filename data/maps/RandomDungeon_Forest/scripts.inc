@@ -37,3 +37,38 @@ RandomDungeon_Forest_Text_HollowOut:
 	.string "tree. Light shines through from the\l"
 	.string "other side: it leads out of the woods.\p"
 	.string "Go through?$"
+
+@ The cave in the rock is the way back: up a floor, arriving at that floor's
+@ hollow, or out of the woods from the first floor.
+RandomDungeon_Forest_EventScript_Cave::
+	lockall
+	special RandomDungeon_IsFirstFloor
+	goto_if_eq VAR_RESULT, TRUE, RandomDungeon_Forest_EventScript_CaveOut
+	msgbox RandomDungeon_Forest_Text_CaveBack, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, RandomDungeon_Forest_EventScript_CaveCancel
+	goto RandomDungeon_Forest_EventScript_GoThroughCave
+
+RandomDungeon_Forest_EventScript_CaveOut::
+	msgbox RandomDungeon_Forest_Text_CaveOut, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, RandomDungeon_Forest_EventScript_CaveCancel
+RandomDungeon_Forest_EventScript_GoThroughCave::
+	closemessage
+	special RandomDungeon_GoBack
+	waitstate
+	releaseall
+	end
+
+RandomDungeon_Forest_EventScript_CaveCancel::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
+
+RandomDungeon_Forest_Text_CaveBack:
+	.string "This cave leads back the way you came.\p"
+	.string "Go back?$"
+
+RandomDungeon_Forest_Text_CaveOut:
+	.string "This cave leads back out of the woods.\p"
+	.string "Leave the woods?$"

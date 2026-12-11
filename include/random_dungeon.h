@@ -11,10 +11,16 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave);
 const u8 *RandomDungeon_GetInteractionScript(struct MapPosition *position);
 u32 RandomDungeon_GetFloorCount(enum RandomDungeonId dungeon, u32 day);
 void RandomDungeon_GetStairsPosition(s16 *x, s16 *y);
+void RandomDungeon_GetEntrancePosition(s16 *x, s16 *y);
+void RandomDungeon_SetArriveAtExit(bool32 arriveAtExit);
+const u8 *RandomDungeon_GetStepScript(struct MapPosition *position);
+bool32 RandomDungeon_CanDig(void);
 
 // Specials.
 void RandomDungeon_Enter(void);
+void RandomDungeon_IsFirstFloor(void);
 void RandomDungeon_IsLastFloor(void);
+void RandomDungeon_GoBack(void);
 void RandomDungeon_AdvanceFloor(void);
 
 #endif // GUARD_RANDOM_DUNGEON_H

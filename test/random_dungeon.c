@@ -12,6 +12,7 @@
 
 static void LoadDungeonFloor(u16 map, u32 day, u32 floor)
 {
+    RandomDungeon_SetArriveAtExit(FALSE);
     gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(map), MAP_NUM(map));
     VarSet(VAR_RANDOM_DUNGEON_DAY, day);
     VarSet(VAR_RANDOM_DUNGEON_FLOOR, floor);
@@ -93,6 +94,48 @@ TEST("Random dungeon: every open tile and the way down can be reached from the s
             EXPECT(stairsReached);
         }
     }
+}
+
+TEST("Random dungeon: every floor has a way in, and the player starts in front of it")
+{
+    u32 day, floor;
+
+    for (day = 0; day < 8; day++)
+    {
+        for (floor = 0; floor < 5; floor++)
+        {
+            s16 x, y;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 53 + 7, floor);
+            RandomDungeon_GetEntrancePosition(&x, &y);
+            EXPECT_GE(x, 0);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.x, x);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.y, y + 1);
+            EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+        }
+    }
+}
+
+TEST("Random dungeon: coming back up a floor puts the player in front of its way down")
+{
+    s16 x, y;
+
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST), MAP_NUM(MAP_RANDOM_DUNGEON_FOREST));
+    VarSet(VAR_RANDOM_DUNGEON_DAY, 99);
+    VarSet(VAR_RANDOM_DUNGEON_FLOOR, 1);
+    RandomDungeon_SetArriveAtExit(TRUE);
+    InitRandomDungeonMap(FALSE);
+    RandomDungeon_SetArriveAtExit(FALSE);
+    RandomDungeon_GetStairsPosition(&x, &y);
+    EXPECT_EQ(gSaveBlock1Ptr->pos.x, x);
+    EXPECT_EQ(gSaveBlock1Ptr->pos.y, y + 1);
+}
+
+TEST("Random dungeon: Escape Rope works in the woods, Dig doesn't")
+{
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST), MAP_NUM(MAP_RANDOM_DUNGEON_FOREST));
+    EXPECT(gMapHeader.allowEscaping);
+    EXPECT(!RandomDungeon_CanDig());
 }
 
 TEST("Random dungeon: a floor is the same every time it's generated on the same day")

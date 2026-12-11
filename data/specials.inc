@@ -657,3 +657,5 @@ gSpecials::
 	def_special RandomDungeon_Enter
 	def_special RandomDungeon_IsLastFloor
 	def_special RandomDungeon_AdvanceFloor
+	def_special RandomDungeon_IsFirstFloor
+	def_special RandomDungeon_GoBack

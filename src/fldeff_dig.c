@@ -7,6 +7,7 @@
 #include "item_use.h"
 #include "overworld.h"
 #include "party_menu.h"
+#include "random_dungeon.h"
 #include "script.h"
 #include "sprite.h"
 #include "constants/field_effects.h"
@@ -18,7 +19,8 @@ static void StartDigFieldEffect(void);
 // text
 bool32 SetUpFieldMove_Dig(void)
 {
-    if (CanUseDigOrEscapeRopeOnCurMap() == TRUE)
+    // Hack: random dungeons choose whether Dig works (Escape Rope always does).
+    if (CanUseDigOrEscapeRopeOnCurMap() == TRUE && RandomDungeon_CanDig())
     {
         gFieldCallback2 = FieldCallback_PrepareFadeInFromMenu;
         gPostMenuFieldCallback = FieldCallback_Dig;

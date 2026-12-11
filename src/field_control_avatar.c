@@ -692,8 +692,17 @@ static bool32 TrySetupDiveEmergeScript(void)
 
 bool8 TryStartStepBasedScript(struct MapPosition *position, u16 metatileBehavior, enum Direction direction)
 {
+    const u8 *dungeonScript;
+
     if (TryStartCoordEventScript(position) == TRUE)
         return TRUE;
+    // Hack: random dungeons. The way in is part of the generated layout.
+    dungeonScript = RandomDungeon_GetStepScript(position);
+    if (dungeonScript != NULL)
+    {
+        ScriptContext_SetupScript(dungeonScript);
+        return TRUE;
+    }
     if (TryStartWarpEventScript(position, metatileBehavior) == TRUE)
         return TRUE;
     if (TryStartMiscWalkingScripts(metatileBehavior) == TRUE)
