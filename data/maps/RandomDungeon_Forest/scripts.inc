@@ -3,7 +3,7 @@ RandomDungeon_Forest_MapScripts::
 
 @ Hack: random dungeons. The floor layout is generated (src/random_dungeon.c); this
 @ hollow at the foot of a tree is the way down to the next floor, or out of the
-@ woods from the last floor.
+@ woods from the last floor. Walk into it (or press A facing it).
 RandomDungeon_Forest_EventScript_Hollow::
 	lockall
 	special RandomDungeon_IsLastFloor
@@ -24,6 +24,8 @@ RandomDungeon_Forest_EventScript_GoThroughHollow::
 
 RandomDungeon_Forest_EventScript_HollowCancel::
 	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_FaceDown
+	waitmovement 0
 	releaseall
 	end
 

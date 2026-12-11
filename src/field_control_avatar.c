@@ -222,6 +222,16 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
     {
         if (TryDoorWarp(&position, metatileBehavior, playerDirection) == TRUE)
             return TRUE;
+        // Hack: random dungeons. Walking into the way down uses it, like a door.
+        if (playerDirection == DIR_NORTH)
+        {
+            const u8 *dungeonScript = RandomDungeon_GetInteractionScript(&position);
+            if (dungeonScript != NULL)
+            {
+                ScriptContext_SetupScript(dungeonScript);
+                return TRUE;
+            }
+        }
     }
     if (input->pressedAButton && TrySetupDiveDownScript() == TRUE)
         return TRUE;
