@@ -28,6 +28,7 @@
 #include "metatile_behavior.h"
 #include "overworld.h"
 #include "pokemon.h"
+#include "random_dungeon.h"
 #include "safari_zone.h"
 #include "script.h"
 #include "secret_base.h"
@@ -312,6 +313,11 @@ static const u8 *GetInteractionScript(struct MapPosition *position, u8 metatileB
         return script;
 
     script = GetInteractedBackgroundEventScript(position, metatileBehavior, direction);
+    if (script != NULL)
+        return script;
+
+    // Hack: random dungeons. The way to the next floor is part of the generated layout.
+    script = RandomDungeon_GetInteractionScript(position);
     if (script != NULL)
         return script;
 

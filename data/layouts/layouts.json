@@ -9356,6 +9356,149 @@
       "border_filepath": "data/layouts/TrainerHill_BattleHall/border.bin",
       "blockdata_filepath": "data/layouts/TrainerHill_BattleHall/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST",
+      "name": "RandomDungeon_Forest_Layout",
+      "width": 64,
+      "height": 64,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_Forest/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_Forest/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK01",
+      "name": "RandomDungeon_ForestChunk01_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk01/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk01/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK02",
+      "name": "RandomDungeon_ForestChunk02_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk02/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk02/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK03",
+      "name": "RandomDungeon_ForestChunk03_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk03/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk03/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK04",
+      "name": "RandomDungeon_ForestChunk04_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk04/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk04/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK05",
+      "name": "RandomDungeon_ForestChunk05_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk05/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk05/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK06",
+      "name": "RandomDungeon_ForestChunk06_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk06/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk06/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK07",
+      "name": "RandomDungeon_ForestChunk07_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk07/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk07/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK08",
+      "name": "RandomDungeon_ForestChunk08_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk08/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk08/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK09",
+      "name": "RandomDungeon_ForestChunk09_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk09/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk09/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK10",
+      "name": "RandomDungeon_ForestChunk10_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk10/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk10/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK11",
+      "name": "RandomDungeon_ForestChunk11_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk11/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk11/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK12",
+      "name": "RandomDungeon_ForestChunk12_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestChunk12/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk12/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

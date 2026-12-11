@@ -10,6 +10,7 @@
 #include "overworld.h"
 #include "palette.h"
 #include "pokenav.h"
+#include "random_dungeon.h"
 #include "script.h"
 #include "secret_base.h"
 #include "trainer_hill.h"
@@ -153,6 +154,13 @@ void InitBattlePyramidMap(bool8 setPlayerPosition)
 {
     CpuFastFill16(MAPGRID_UNDEFINED, sBackupMapData, sizeof(sBackupMapData));
     GenerateBattlePyramidFloorLayout(sBackupMapData, setPlayerPosition);
+}
+
+// Hack: random dungeons rebuild their floor layout every time it's loaded.
+void InitRandomDungeonMap(bool32 fromSave)
+{
+    CpuFastFill16(MAPGRID_UNDEFINED, sBackupMapData, sizeof(sBackupMapData));
+    GenerateRandomDungeonFloor(sBackupMapData, fromSave);
 }
 
 void InitTrainerHillMap(void)

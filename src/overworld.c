@@ -52,6 +52,7 @@
 #include "palette.h"
 #include "play_time.h"
 #include "random.h"
+#include "random_dungeon.h"
 #include "roamer.h"
 #include "rotating_gate.h"
 #include "rtc.h"
@@ -980,6 +981,8 @@ static void LoadMapFromWarp(bool32 a1)
         InitBattlePyramidMap(FALSE);
     else if (InTrainerHill())
         InitTrainerHillMap();
+    else if (InRandomDungeon()) // Hack: random dungeons.
+        InitRandomDungeonMap(FALSE);
     else
         InitMap();
 
@@ -2143,6 +2146,8 @@ void CB2_ContinueSavedGame(void)
         InitBattlePyramidMap(TRUE);
     else if (trainerHillMapId != 0)
         InitTrainerHillMap();
+    else if (InRandomDungeon()) // Hack: random dungeons.
+        InitRandomDungeonMap(TRUE);
     else
         InitMapFromSavedGame();
 

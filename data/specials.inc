@@ -654,3 +654,5 @@ gSpecials::
 	def_special Tournament_End
 	def_special Tournament_GiveStoredEgg
 	def_special WasItemSentToPC
+	def_special RandomDungeon_IsLastFloor
+	def_special RandomDungeon_AdvanceFloor

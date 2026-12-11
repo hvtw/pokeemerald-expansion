@@ -1,6 +1,7 @@
 #include "global.h"
 #include "gpu_regs.h"
 #include "palette.h"
+#include "random_dungeon.h"
 #include "script.h"
 #include "sound.h"
 #include "task.h"
@@ -536,6 +537,10 @@ bool32 SetUpFieldMove_SecretPower(void)
     CheckPlayerHasSecretBase();
 
     if (gSpecialVar_Result == 1 || GetPlayerFacingDirection() != DIR_NORTH)
+        return FALSE;
+
+    // Hack: random dungeons use the secret base tree hollow as the way down.
+    if (InRandomDungeon())
         return FALSE;
 
     GetXYCoordsOneStepInFrontOfPlayer(&gPlayerFacingPosition.x, &gPlayerFacingPosition.y);
