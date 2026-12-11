@@ -471,3 +471,29 @@ PetalburgWoods_Text_TrainerTipsPP:
 	.string "If a POKéMON runs out of PP, it must be\n"
 	.string "taken to a POKéMON CENTER.$"
 
+
+@ Hack: random dungeons. The cave in the rock in the north-east corner leads to
+@ a randomly generated part of the woods (src/random_dungeon.c).
+PetalburgWoods_EventScript_RandomDungeonEntrance::
+	lockall
+	msgbox PetalburgWoods_Text_RandomDungeonEntrance, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, PetalburgWoods_EventScript_RandomDungeonStayOut
+	closemessage
+	special RandomDungeon_Enter
+	waitstate
+	releaseall
+	end
+
+PetalburgWoods_EventScript_RandomDungeonStayOut::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
+
+PetalburgWoods_Text_RandomDungeonEntrance:
+	.string "A narrow cave runs through the rock.\n"
+	.string "Deep woods lie on the other side…\p"
+	.string "The paths in there change every day.\n"
+	.string "It's a randomly generated area!\p"
+	.string "Go in?$"

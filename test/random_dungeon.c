@@ -5,6 +5,7 @@
 #include "overworld.h"
 #include "random_dungeon.h"
 #include "test/test.h"
+#include "event_scripts.h"
 #include "constants/maps.h"
 
 // Hack: randomly generated dungeons (src/random_dungeon.c).
@@ -143,4 +144,22 @@ TEST("Random dungeon: Petalburg Woods has 3 to 5 floors")
         EXPECT_GE(floors, 3);
         EXPECT_LE(floors, 5);
     }
+}
+
+TEST("Random dungeon: the cave in Petalburg Woods leads in, and the exit tile in front of it is open")
+{
+    u32 i;
+    bool32 found = FALSE;
+
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_PETALBURG_WOODS), MAP_NUM(MAP_PETALBURG_WOODS));
+    InitMap();
+    for (i = 0; i < gMapHeader.events->coordEventCount; i++)
+    {
+        const struct CoordEvent *event = &gMapHeader.events->coordEvents[i];
+        if (event->x == 43 && event->y == 12 && event->script == PetalburgWoods_EventScript_RandomDungeonEntrance)
+            found = TRUE;
+    }
+    EXPECT(found);
+    EXPECT_EQ(MapGridGetCollisionAt(43 + MAP_OFFSET, 12 + MAP_OFFSET), 0);
+    EXPECT_EQ(MapGridGetCollisionAt(43 + MAP_OFFSET, 13 + MAP_OFFSET), 0);
 }

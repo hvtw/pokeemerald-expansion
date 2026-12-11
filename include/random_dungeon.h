@@ -13,6 +13,7 @@ u32 RandomDungeon_GetFloorCount(enum RandomDungeonId dungeon, u32 day);
 void RandomDungeon_GetStairsPosition(s16 *x, s16 *y);
 
 // Specials.
+void RandomDungeon_Enter(void);
 void RandomDungeon_IsLastFloor(void);
 void RandomDungeon_AdvanceFloor(void);
 

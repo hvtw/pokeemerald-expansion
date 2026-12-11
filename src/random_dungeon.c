@@ -5,6 +5,7 @@
 #include "fieldmap.h"
 #include "overworld.h"
 #include "random_dungeon.h"
+#include "rtc.h"
 #include "script.h"
 #include "constants/layouts.h"
 #include "constants/maps.h"
@@ -46,8 +47,9 @@ struct RandomDungeon
     u8 maxGridHeight;
     const struct RandomDungeonTheme *theme;
     const u8 *stairsScript;
-    u8 exitMapGroup;
-    u8 exitMapNum;
+    // Where the dungeon is entered from; leaving puts the player back here.
+    u8 entranceMapGroup;
+    u8 entranceMapNum;
     s8 exitX;
     s8 exitY;
 };
@@ -281,11 +283,11 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .maxGridHeight = 3,
         .theme = &sForestTheme,
         .stairsScript = RandomDungeon_Forest_EventScript_Hollow,
-        // Placeholder until the entrance is built: the north end of Petalburg Woods.
-        .exitMapGroup = MAP_GROUP(MAP_PETALBURG_WOODS),
-        .exitMapNum = MAP_NUM(MAP_PETALBURG_WOODS),
-        .exitX = 15,
-        .exitY = 7,
+        // The cave in the rock in the north-east corner of the woods.
+        .entranceMapGroup = MAP_GROUP(MAP_PETALBURG_WOODS),
+        .entranceMapNum = MAP_NUM(MAP_PETALBURG_WOODS),
+        .exitX = 43,
+        .exitY = 13,
     },
 };
 
@@ -668,7 +670,7 @@ void RandomDungeon_AdvanceFloor(void)
     if (floor >= RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY)))
     {
         VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
-        SetWarpDestination(data->exitMapGroup, data->exitMapNum, WARP_ID_NONE, data->exitX, data->exitY);
+        SetWarpDestination(data->entranceMapGroup, data->entranceMapNum, WARP_ID_NONE, data->exitX, data->exitY);
     }
     else
     {
@@ -678,4 +680,29 @@ void RandomDungeon_AdvanceFloor(void)
     }
     DoWarp();
     ResetInitialPlayerAvatarState();
+}
+
+// Enter the dungeon whose entrance is on the current map. Every run starts on
+// the first floor; the layouts are those of the day the run starts, so a run
+// that goes past midnight keeps its floors.
+void RandomDungeon_Enter(void)
+{
+    u32 i;
+
+    for (i = 0; i < RANDOM_DUNGEON_COUNT; i++)
+    {
+        const struct RandomDungeon *data = &sRandomDungeons[i];
+
+        if (gSaveBlock1Ptr->location.mapGroup == data->entranceMapGroup
+         && gSaveBlock1Ptr->location.mapNum == data->entranceMapNum)
+        {
+            VarSet(VAR_RANDOM_DUNGEON_DAY, RtcGetLocalDayCount());
+            VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
+            // The floor generator moves the player to the start of the floor.
+            SetWarpDestination(data->mapGroup, data->mapNum, WARP_ID_NONE, 0, 0);
+            DoWarp();
+            ResetInitialPlayerAvatarState();
+            return;
+        }
+    }
 }

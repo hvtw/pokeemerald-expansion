@@ -17,7 +17,6 @@ RandomDungeon_Forest_EventScript_HollowOut::
 	goto_if_eq VAR_RESULT, NO, RandomDungeon_Forest_EventScript_HollowCancel
 RandomDungeon_Forest_EventScript_GoThroughHollow::
 	closemessage
-	playse SE_EXIT
 	special RandomDungeon_AdvanceFloor
 	waitstate
 	releaseall
