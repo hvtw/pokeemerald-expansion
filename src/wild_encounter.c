@@ -9,6 +9,7 @@
 #include "follower_npc.h"
 #include "item.h"
 #include "random.h"
+#include "random_dungeon.h"
 #include "field_player_avatar.h"
 #include "link.h"
 #include "mass_outbreak.h"
@@ -694,6 +695,24 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
             BattleSetup_StartBattlePikeWildBattle();
             return TRUE;
         }
+        // Hack: random dungeons have their own wild Pokémon in tall grass.
+        if (InRandomDungeon())
+        {
+            u16 species;
+            u8 level;
+
+            if (!MetatileBehavior_IsLandWildEncounter(curMetatileBehavior) || RandomDungeon_GetEncounterRate() == 0)
+                return FALSE;
+            if (prevMetatileBehavior != curMetatileBehavior && !AllowWildCheckOnNewMetatile())
+                return FALSE;
+            if (WildEncounterCheck(RandomDungeon_GetEncounterRate(), FALSE) != TRUE)
+                return FALSE;
+            if (!RandomDungeon_ChooseWildMon(&species, &level) || !IsWildLevelAllowedByRepel(level))
+                return FALSE;
+            CreateWildMon(species, level);
+            BattleSetup_StartWildBattle();
+            return TRUE;
+        }
         if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
         {
             headerId = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
@@ -873,6 +892,19 @@ bool8 SweetScentWildEncounter(void)
 
             TryGenerateBattlePikeWildMon(FALSE);
             BattleSetup_StartBattlePikeWildBattle();
+            return TRUE;
+        }
+        // Hack: random dungeons.
+        if (InRandomDungeon())
+        {
+            u16 species;
+            u8 level;
+
+            if (!MetatileBehavior_IsLandWildEncounter(MapGridGetMetatileBehaviorAt(x, y))
+             || !RandomDungeon_ChooseWildMon(&species, &level))
+                return FALSE;
+            CreateWildMon(species, level);
+            BattleSetup_StartWildBattle();
             return TRUE;
         }
         if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)

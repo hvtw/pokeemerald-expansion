@@ -18,6 +18,10 @@ enum RandomDungeonId
 #define RANDOM_DUNGEON_DOOR_CELL_START 3
 #define RANDOM_DUNGEON_DOOR_CELLS      2
 
+// Items picked up are remembered in two vars, a bit per (floor, item), so a
+// dungeon can have up to 32 / RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR floors with items.
+#define RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR 4
+
 // Floors are at most this many chunks across and down.
 #define RANDOM_DUNGEON_MAX_GRID        4
 

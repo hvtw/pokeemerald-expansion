@@ -659,3 +659,5 @@ gSpecials::
 	def_special RandomDungeon_AdvanceFloor
 	def_special RandomDungeon_IsFirstFloor
 	def_special RandomDungeon_GoBack
+	def_special RandomDungeon_SetItemFromLastTalked
+	def_special RandomDungeon_MarkItemTaken

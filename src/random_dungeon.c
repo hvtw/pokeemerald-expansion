@@ -4,13 +4,20 @@
 #include "field_screen_effect.h"
 #include "fieldmap.h"
 #include "malloc.h"
+#include "pokemon.h"
+#include "random.h"
 #include "overworld.h"
 #include "random_dungeon.h"
 #include "rtc.h"
 #include "script.h"
+#include "constants/event_object_movement.h"
+#include "constants/event_objects.h"
+#include "constants/items.h"
 #include "constants/layouts.h"
 #include "constants/maps.h"
 #include "constants/metatile_labels.h"
+#include "constants/species.h"
+#include "constants/trainer_types.h"
 
 // Hack: randomly generated dungeons, like the Battle Pyramid's floors. Each
 // dungeon has one floor map; whenever it's entered, its layout is rebuilt from
@@ -42,6 +49,18 @@ struct RandomDungeonTheme
     u8 entranceMouthX;
 };
 
+struct RandomDungeonWildMon
+{
+    u16 species;
+    u8 weight;
+};
+
+struct RandomDungeonItem
+{
+    u16 item;
+    u8 weight;
+};
+
 struct RandomDungeon
 {
     u16 floorLayout;
@@ -57,6 +76,19 @@ struct RandomDungeon
     const u8 *stairsScript;
     const u8 *entranceScript;
     bool8 allowDig; // Escape Rope always works; Dig only where it makes sense.
+    // Wild Pokémon in tall grass. Levels follow the party's strongest Pokémon
+    // (a little below it on the first floor, rising a level per floor), kept
+    // within minLevel..maxLevel.
+    const struct RandomDungeonWildMon *wildMons;
+    u8 numWildMons;
+    u8 encounterRate;
+    u8 minLevel;
+    u8 maxLevel;
+    // Item balls lying around each floor.
+    const struct RandomDungeonItem *items;
+    u8 numItems;
+    u8 minItemsPerFloor;
+    u8 maxItemsPerFloor;
     // Where the dungeon is entered from; leaving puts the player back here.
     u8 entranceMapGroup;
     u8 entranceMapNum;
@@ -71,6 +103,15 @@ static EWRAM_DATA s16 sStairsY = 0;
 static EWRAM_DATA s16 sEntranceX = 0; // The mouth of the way in.
 static EWRAM_DATA s16 sEntranceY = 0;
 static EWRAM_DATA bool8 sArriveAtExit = FALSE; // Coming back up from the floor below.
+static EWRAM_DATA u8 sNumObjects = 0;
+static EWRAM_DATA u16 sObjectItems[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR]; // By local ID - 1.
+static EWRAM_DATA u8 sObjectItemSlots[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR];
+// Every spot given to an object this floor, including items already taken, so
+// the other objects keep their places once one is gone.
+#define MAX_OBJECT_SPOTS 16
+static EWRAM_DATA s16 sSpotX[MAX_OBJECT_SPOTS] = {0};
+static EWRAM_DATA s16 sSpotY[MAX_OBJECT_SPOTS] = {0};
+static EWRAM_DATA u8 sNumSpots = 0;
 static EWRAM_DATA u8 sGridWidth = 0;
 static EWRAM_DATA u8 sGridHeight = 0;
 
@@ -293,6 +334,45 @@ static const struct RandomDungeonTheme sForestTheme =
 // Dungeons
 // ---------------------------------------------------------------------------
 
+static const struct RandomDungeonWildMon sPetalburgWoodsWildMons[] =
+{
+    {SPECIES_WURMPLE,   14},
+    {SPECIES_SHROOMISH, 14},
+    {SPECIES_SLAKOTH,   10},
+    {SPECIES_TAILLOW,   10},
+    {SPECIES_ZIGZAGOON, 10},
+    {SPECIES_SEEDOT,    10},
+    {SPECIES_NINCADA,    8},
+    {SPECIES_ODDISH,     8},
+    {SPECIES_PARAS,      6},
+    {SPECIES_PINECO,     5},
+    {SPECIES_HOOTHOOT,   3},
+    {SPECIES_HERACROSS,  1},
+    {SPECIES_PINSIR,     1},
+};
+
+static const struct RandomDungeonItem sPetalburgWoodsItems[] =
+{
+    {ITEM_POTION,        16},
+    {ITEM_POKE_BALL,     12},
+    {ITEM_ORAN_BERRY,    10},
+    {ITEM_ETHER,         10},
+    {ITEM_ANTIDOTE,       8},
+    {ITEM_TINY_MUSHROOM,  8},
+    {ITEM_PARALYZE_HEAL,  6},
+    {ITEM_AWAKENING,      6},
+    {ITEM_PECHA_BERRY,    5},
+    {ITEM_CHERI_BERRY,    5},
+    {ITEM_CHESTO_BERRY,   5},
+    {ITEM_SUPER_POTION,   5},
+    {ITEM_REPEL,          5},
+    {ITEM_GREAT_BALL,     4},
+    {ITEM_NEST_BALL,      4},
+    {ITEM_ESCAPE_ROPE,    4},
+    {ITEM_BIG_MUSHROOM,   2},
+    {ITEM_REVIVE,         1},
+};
+
 static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
 {
     [RANDOM_DUNGEON_PETALBURG_WOODS] =
@@ -310,6 +390,15 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .stairsScript = RandomDungeon_Forest_EventScript_Hollow,
         .entranceScript = RandomDungeon_Forest_EventScript_Cave,
         .allowDig = FALSE, // There's no digging out from under trees.
+        .wildMons = sPetalburgWoodsWildMons,
+        .numWildMons = ARRAY_COUNT(sPetalburgWoodsWildMons),
+        .encounterRate = 20,
+        .minLevel = 7,
+        .maxLevel = 20,
+        .items = sPetalburgWoodsItems,
+        .numItems = ARRAY_COUNT(sPetalburgWoodsItems),
+        .minItemsPerFloor = 2,
+        .maxItemsPerFloor = 4,
         // The cave in the rock in the north-east corner of the woods.
         .entranceMapGroup = MAP_GROUP(MAP_PETALBURG_WOODS),
         .entranceMapNum = MAP_NUM(MAP_PETALBURG_WOODS),
@@ -696,6 +785,214 @@ static void PlaceEntrance(const struct RandomDungeonTheme *theme, struct FloorPl
     sEntranceX = sEntranceY = -1;
 }
 
+static bool32 IsItemTaken(u32 slot)
+{
+    u32 taken = VarGet(VAR_RANDOM_DUNGEON_ITEMS_LO) | (VarGet(VAR_RANDOM_DUNGEON_ITEMS_HI) << 16);
+    return (taken >> slot) & 1;
+}
+
+static u32 GetItemSlot(u32 floor, u32 index)
+{
+    return floor * RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + index;
+}
+
+static bool32 IsObjectAt(s32 x, s32 y)
+{
+    u32 i;
+
+    for (i = 0; i < sNumSpots; i++)
+    {
+        if (sSpotX[i] == x && sSpotY[i] == y)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static void SetSpotCollision(bool32 blocked)
+{
+    u32 i;
+
+    for (i = 0; i < sNumSpots; i++)
+    {
+        u16 *tile = GetTile(sSpotX[i], sSpotY[i]);
+        if (blocked)
+            *tile |= PACK_COLLISION(1);
+        else
+            *tile &= ~MAPGRID_COLLISION_MASK;
+    }
+}
+
+// Tiles where nothing may be put: the way in, the way down, and in front of them.
+static bool32 IsReservedTile(s32 x, s32 y)
+{
+    if (x == sEntranceX && (y == sEntranceY || y == sEntranceY + 1))
+        return TRUE;
+    if ((x == sStairsX || x == sStairsX + 1) && (y == sStairsY || y == sStairsY + 1))
+        return TRUE;
+    return FALSE;
+}
+
+// Finds an open tile for an object outside the start chunk (where possible)
+// that doesn't cut the floor in two.
+static bool32 FindObjectSpot(const struct FloorPlan *plan, s16 *outX, s16 *outY)
+{
+    u32 numChunks = sGridWidth * sGridHeight;
+    u32 attempt;
+
+    for (attempt = 0; attempt < 24; attempt++)
+    {
+        u32 chunk = DungeonRandom() % numChunks;
+        s32 x, y;
+        u16 *tile;
+        bool32 connected;
+
+        if (chunk == plan->start && numChunks > 1)
+            continue;
+        x = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + DungeonRandom() % RANDOM_DUNGEON_CHUNK_SIZE;
+        y = (chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + DungeonRandom() % RANDOM_DUNGEON_CHUNK_SIZE;
+        if (!IsOpenTile(x, y) || IsReservedTile(x, y) || IsObjectAt(x, y))
+            continue;
+
+        // Objects block the way, so check the floor still holds together with
+        // it (and every object so far) treated as a wall.
+        tile = GetTile(x, y);
+        *tile |= PACK_COLLISION(1);
+        SetSpotCollision(TRUE);
+        connected = IsFloorConnected(sStairsX, sStairsY + 1);
+        SetSpotCollision(FALSE);
+        *tile &= ~MAPGRID_COLLISION_MASK;
+        if (connected && sNumSpots < MAX_OBJECT_SPOTS)
+        {
+            sSpotX[sNumSpots] = *outX = x;
+            sSpotY[sNumSpots] = *outY = y;
+            sNumSpots++;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+static u32 PickWeighted(const u8 *weights, u32 count, u32 stride, u32 roll)
+{
+    u32 i, total = 0;
+
+    for (i = 0; i < count; i++)
+        total += weights[i * stride];
+    roll %= total;
+    for (i = 0; i < count; i++)
+    {
+        if (roll < weights[i * stride])
+            return i;
+        roll -= weights[i * stride];
+    }
+    return 0;
+}
+
+static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan *plan)
+{
+    u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
+    u32 count = DungeonRandomRange(data->minItemsPerFloor, data->maxItemsPerFloor);
+    u32 i;
+
+    CpuFill32(0, gSaveBlock1Ptr->objectEventTemplates, sizeof(gSaveBlock1Ptr->objectEventTemplates));
+    sNumObjects = 0;
+    sNumSpots = 0;
+    if (count > RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR)
+        count = RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR;
+    for (i = 0; i < count; i++)
+    {
+        // Rolled whether or not the item was already taken, so the rest of the
+        // floor stays the same once it's gone.
+        u32 itemIndex = PickWeighted(&data->items[0].weight, data->numItems, sizeof(struct RandomDungeonItem), DungeonRandom());
+        struct ObjectEventTemplate *template;
+        s16 x, y;
+
+        if (!FindObjectSpot(plan, &x, &y) || IsItemTaken(GetItemSlot(floor, i)))
+            continue;
+        template = &gSaveBlock1Ptr->objectEventTemplates[sNumObjects];
+        template->localId = sNumObjects + 1;
+        template->graphicsId = OBJ_EVENT_GFX_ITEM_BALL;
+        template->kind = OBJ_KIND_NORMAL;
+        template->x = x;
+        template->y = y;
+        template->elevation = 3;
+        template->movementType = MOVEMENT_TYPE_FACE_DOWN;
+        template->trainerType = TRAINER_TYPE_NONE;
+        template->script = RandomDungeon_EventScript_ItemBall;
+        sObjectItems[sNumObjects] = data->items[itemIndex].item;
+        sObjectItemSlots[sNumObjects] = GetItemSlot(floor, i);
+        sNumObjects++;
+    }
+}
+
+u32 RandomDungeon_GetObjectEventCount(void)
+{
+    return sNumObjects;
+}
+
+// Sets up STD_FIND_ITEM for the item ball the player just talked to.
+void RandomDungeon_SetItemFromLastTalked(void)
+{
+    u32 index = gSpecialVar_LastTalked - 1;
+
+    gSpecialVar_0x8000 = (index < sNumObjects) ? sObjectItems[index] : ITEM_NONE;
+    gSpecialVar_0x8001 = 1;
+}
+
+// The item stays gone for the rest of the day, even on a new run.
+void RandomDungeon_MarkItemTaken(void)
+{
+    u32 index = gSpecialVar_LastTalked - 1;
+    u32 slot;
+
+    if (index >= sNumObjects)
+        return;
+    slot = sObjectItemSlots[index];
+    if (slot < 16)
+        VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, VarGet(VAR_RANDOM_DUNGEON_ITEMS_LO) | (1 << slot));
+    else if (slot < 32)
+        VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, VarGet(VAR_RANDOM_DUNGEON_ITEMS_HI) | (1 << (slot - 16)));
+}
+
+// The level of a wild Pokémon here: around the party's strongest, higher on
+// deeper floors, within the dungeon's range.
+static u32 GetWildLevel(const struct RandomDungeon *data)
+{
+    u32 i, partyMax = 1;
+    s32 level;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        u32 species = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES_OR_EGG);
+        if (species != SPECIES_NONE && species != SPECIES_EGG)
+            partyMax = max(partyMax, GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_LEVEL));
+    }
+    level = (s32)partyMax - 3 + VarGet(VAR_RANDOM_DUNGEON_FLOOR) + Random() % 3;
+    return min(max(level, (s32)data->minLevel), (s32)data->maxLevel);
+}
+
+u32 RandomDungeon_GetEncounterRate(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].numWildMons == 0)
+        return 0;
+    return sRandomDungeons[dungeon].encounterRate;
+}
+
+bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+    const struct RandomDungeon *data;
+
+    if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].numWildMons == 0)
+        return FALSE;
+    data = &sRandomDungeons[dungeon];
+    *species = data->wildMons[PickWeighted(&data->wildMons[0].weight, data->numWildMons, sizeof(struct RandomDungeonWildMon), Random())].species;
+    *level = GetWildLevel(data);
+    return TRUE;
+}
+
 // In front of the way in, or of the way down when coming back up.
 static void PlacePlayer(void)
 {
@@ -761,6 +1058,7 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
     PlaceEntrance(theme, &plan);
     FindExitChunk(&plan);
     PlaceStairs(theme, plan.exit);
+    PlaceItems(data, &plan);
     if (!fromSave)
         PlacePlayer();
     RunOnLoadMapScript();
@@ -898,6 +1196,13 @@ void RandomDungeon_Enter(void)
         if (gSaveBlock1Ptr->location.mapGroup == data->entranceMapGroup
          && gSaveBlock1Ptr->location.mapNum == data->entranceMapNum)
         {
+            // Items picked up stay gone all day, so leaving and coming back in
+            // can't be used to collect them again.
+            if (VarGet(VAR_RANDOM_DUNGEON_DAY) != (u16)RtcGetLocalDayCount())
+            {
+                VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
+                VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
+            }
             VarSet(VAR_RANDOM_DUNGEON_DAY, RtcGetLocalDayCount());
             VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
             sArriveAtExit = FALSE;

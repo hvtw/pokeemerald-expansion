@@ -32,6 +32,7 @@
 #include "pokemon.h"
 #include "pokeball.h"
 #include "random.h"
+#include "random_dungeon.h"
 #include "region_map.h"
 #include "rtc.h"
 #include "script.h"
@@ -2892,6 +2893,8 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
             objectCount = GetNumBattlePyramidObjectEvents();
         else if (InTrainerHill())
             objectCount = HILL_TRAINERS_PER_FLOOR;
+        else if (InRandomDungeon()) // Hack: random dungeons generate their objects.
+            objectCount = RandomDungeon_GetObjectEventCount();
         else
             objectCount = gMapHeader.events->objectEventCount;
 
@@ -3708,6 +3711,8 @@ const struct ObjectEventTemplate *GetObjectEventTemplateByLocalIdAndMap(u8 local
     {
         templates = gSaveBlock1Ptr->objectEventTemplates;
         count = gMapHeader.events->objectEventCount;
+        if (InRandomDungeon()) // Hack: random dungeons generate their objects.
+            count = RandomDungeon_GetObjectEventCount();
     }
     else
     {

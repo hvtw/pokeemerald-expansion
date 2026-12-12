@@ -74,3 +74,13 @@ RandomDungeon_Forest_Text_CaveBack:
 RandomDungeon_Forest_Text_CaveOut:
 	.string "This cave leads back out of the woods.\p"
 	.string "Leave the woods?$"
+
+@ Item balls are generated with the floor; their items come from the dungeon's
+@ table, and stay gone for the rest of the day once picked up.
+RandomDungeon_EventScript_ItemBall::
+	special RandomDungeon_SetItemFromLastTalked
+	callstd STD_FIND_ITEM
+	goto_if_eq VAR_0x8007, FALSE, RandomDungeon_EventScript_ItemBallEnd
+	special RandomDungeon_MarkItemTaken
+RandomDungeon_EventScript_ItemBallEnd::
+	end

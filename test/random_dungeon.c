@@ -1,11 +1,13 @@
 #include "global.h"
 #include "event_data.h"
+#include "event_scripts.h"
 #include "fieldmap.h"
 #include "malloc.h"
 #include "overworld.h"
+#include "pokemon.h"
 #include "random_dungeon.h"
 #include "test/test.h"
-#include "event_scripts.h"
+#include "constants/event_objects.h"
 #include "constants/maps.h"
 
 // Hack: randomly generated dungeons (src/random_dungeon.c).
@@ -205,4 +207,88 @@ TEST("Random dungeon: the cave in Petalburg Woods leads in, and the exit tile in
     EXPECT(found);
     EXPECT_EQ(MapGridGetCollisionAt(43 + MAP_OFFSET, 12 + MAP_OFFSET), 0);
     EXPECT_EQ(MapGridGetCollisionAt(43 + MAP_OFFSET, 13 + MAP_OFFSET), 0);
+}
+
+TEST("Random dungeon: item balls never block the way")
+{
+    u32 day, floor;
+
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 5; floor++)
+        {
+            bool32 stairsReached;
+            u32 i, openTiles, count = RandomDungeon_GetObjectEventCount();
+
+            VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
+            VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 71 + 3, floor);
+            count = RandomDungeon_GetObjectEventCount();
+            EXPECT_GE(count, 1);
+            EXPECT_LE(count, RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR);
+            for (i = 0; i < count; i++)
+            {
+                const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+                EXPECT_EQ(template->graphicsId, OBJ_EVENT_GFX_ITEM_BALL);
+                EXPECT_EQ(MapGridGetCollisionAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET), 0);
+                MapGridSetMetatileEntryAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET,
+                    MapGridGetMetatileIdAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET) | MAPGRID_COLLISION_MASK);
+            }
+            EXPECT_EQ(CountReachable(&stairsReached, &openTiles), openTiles);
+            EXPECT(stairsReached);
+        }
+    }
+}
+
+TEST("Random dungeon: a picked-up item stays gone and the others stay put")
+{
+    u32 i, count;
+    s16 x[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR], y[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR];
+
+    VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
+    VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 200, 1);
+    count = RandomDungeon_GetObjectEventCount();
+    EXPECT_GE(count, 2);
+    for (i = 0; i < count; i++)
+    {
+        x[i] = gSaveBlock1Ptr->objectEventTemplates[i].x;
+        y[i] = gSaveBlock1Ptr->objectEventTemplates[i].y;
+    }
+    gSpecialVar_LastTalked = 1;
+    RandomDungeon_MarkItemTaken();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 200, 1);
+    EXPECT_EQ(RandomDungeon_GetObjectEventCount(), count - 1);
+    for (i = 1; i < count; i++)
+    {
+        EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].x, x[i]);
+        EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].y, y[i]);
+    }
+    VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
+}
+
+TEST("Random dungeon: wild Pokémon levels follow the party within Lv. 7-20")
+{
+    u32 partyLevel, expectedMin = 0, expectedMax = 0, floor = 0;
+    u32 i;
+
+    PARAMETRIZE { partyLevel = 5;  floor = 0; expectedMin = 7;  expectedMax = 7; }
+    PARAMETRIZE { partyLevel = 12; floor = 0; expectedMin = 9;  expectedMax = 11; }
+    PARAMETRIZE { partyLevel = 12; floor = 3; expectedMin = 12; expectedMax = 14; }
+    PARAMETRIZE { partyLevel = 50; floor = 0; expectedMin = 20; expectedMax = 20; }
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 5, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][1], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 1, floor);
+    for (i = 0; i < 30; i++)
+    {
+        u16 species;
+        u8 level;
+
+        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
+        EXPECT_NE(species, SPECIES_NONE);
+        EXPECT_GE(level, expectedMin);
+        EXPECT_LE(level, expectedMax);
+    }
 }

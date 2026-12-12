@@ -15,12 +15,17 @@ void RandomDungeon_GetEntrancePosition(s16 *x, s16 *y);
 void RandomDungeon_SetArriveAtExit(bool32 arriveAtExit);
 const u8 *RandomDungeon_GetStepScript(struct MapPosition *position);
 bool32 RandomDungeon_CanDig(void);
+u32 RandomDungeon_GetObjectEventCount(void);
+u32 RandomDungeon_GetEncounterRate(void);
+bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level);
 
 // Specials.
 void RandomDungeon_Enter(void);
 void RandomDungeon_IsFirstFloor(void);
 void RandomDungeon_IsLastFloor(void);
 void RandomDungeon_GoBack(void);
+void RandomDungeon_SetItemFromLastTalked(void);
+void RandomDungeon_MarkItemTaken(void);
 void RandomDungeon_AdvanceFloor(void);
 
 #endif // GUARD_RANDOM_DUNGEON_H
