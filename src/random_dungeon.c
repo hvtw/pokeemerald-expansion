@@ -3640,9 +3640,11 @@ static u32 GetRewardMonLevel(const struct RandomDungeon *data, enum RandomDungeo
 {
     u32 rngState = sRngState;
     u32 floors = RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY));
+    s32 level = GetPartyMaxLevel() + 1 + (s32)floors - 1;
 
     sRngState = rngState;
-    return ClampDungeonLevel(data, GetPartyMaxLevel() + 1 + (s32)floors - 1);
+    // It can be a little stronger than anything else in the dungeon.
+    return min(max(level, (s32)data->minLevel), (s32)data->maxLevel + RANDOM_DUNGEON_REWARD_LEVEL_BONUS);
 }
 
 // Picks one of the tier's Pokémon that can appear at this level; if none can,
