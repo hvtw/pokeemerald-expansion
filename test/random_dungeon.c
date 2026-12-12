@@ -8,6 +8,7 @@
 #include "pokemon.h"
 #include "data.h"
 #include "random_dungeon.h"
+#include "region_map.h"
 #include "string_util.h"
 #include "task.h"
 #include "test/test.h"
@@ -17,6 +18,7 @@
 #include "constants/maps.h"
 #include "constants/metatile_labels.h"
 #include "constants/opponents.h"
+#include "constants/region_map_sections.h"
 #include "constants/trainer_types.h"
 
 // Hack: randomly generated dungeons (src/random_dungeon.c).
@@ -1239,4 +1241,28 @@ TEST("Random dungeon puzzles: a side puzzle's prize stays taken")
     for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
         EXPECT(!IsPrizeObject(i) || gSaveBlock1Ptr->objectEventTemplates[i].flagId != FLAG_TEMP_11 + RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + (prize - (count - 1)));
     RandomDungeon_ClearRecords();
+}
+
+TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dungeon's own location")
+{
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_FOREST_REWARD,
+                               MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD};
+    static const u16 mapsecs[] = {MAPSEC_PETALBURG_DEPTHS, MAPSEC_PETALBURG_DEPTHS,
+                                  MAPSEC_GRANITE_DEPTHS, MAPSEC_GRANITE_DEPTHS};
+    struct WarpData savedLocation = gSaveBlock1Ptr->location;
+    u8 name[32];
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(maps); i++)
+    {
+        // Where the game reads a new Pokémon's met location from.
+        gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(maps[i]);
+        gSaveBlock1Ptr->location.mapNum = MAP_NUM(maps[i]);
+        EXPECT_EQ(GetCurrentRegionMapSectionId(), mapsecs[i]);
+    }
+    gSaveBlock1Ptr->location = savedLocation;
+    GetMapName(name, MAPSEC_PETALBURG_DEPTHS, 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("PETALBURG DEPTHS")), 0);
+    GetMapName(name, MAPSEC_GRANITE_DEPTHS, 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("GRANITE DEPTHS")), 0);
 }

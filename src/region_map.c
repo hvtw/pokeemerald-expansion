@@ -159,6 +159,7 @@ static const mapsec_u16_t sRegionMap_SpecialPlaceLocations[][2] =
     {MAPSEC_MAGMA_HIDEOUT,              MAPSEC_ROUTE_112},
     {MAPSEC_UNDERWATER_SEALED_CHAMBER,  MAPSEC_ROUTE_134},
     {MAPSEC_PETALBURG_WOODS,            MAPSEC_ROUTE_104},
+    {MAPSEC_PETALBURG_DEPTHS,           MAPSEC_ROUTE_104}, // Hack: random dungeons.
     {MAPSEC_JAGGED_PASS,                MAPSEC_ROUTE_112},
     {MAPSEC_MT_PYRE,                    MAPSEC_ROUTE_122},
     {MAPSEC_SKY_PILLAR,                 MAPSEC_ROUTE_131},
@@ -1261,6 +1262,9 @@ static void InitMapBasedOnPlayerLocation(void)
             mapHeight = mapHeader->mapLayout->height;
             x = gSaveBlock1Ptr->escapeWarp.x;
             y = gSaveBlock1Ptr->escapeWarp.y;
+            // Hack: random dungeons show their own name (it sits where its entrance's area does).
+            if (gMapHeader.regionMapSectionId == MAPSEC_GRANITE_DEPTHS)
+                sRegionMap->mapSecId = MAPSEC_GRANITE_DEPTHS;
         }
         else
         {
