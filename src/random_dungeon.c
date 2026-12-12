@@ -1472,6 +1472,25 @@ static bool32 OverlapsEntrance(const struct RandomDungeonTheme *theme, s32 x, s3
 }
 
 // A wall cell with open ground below it, inside the exit chunk.
+// Whether a wall cell is in the middle of a straight rock face: rock beside
+// it and above, open ground in front of all three. A one-tile cave mouth is
+// cut in its left tile, so it would hang off the end of a face or a thin ledge
+// otherwise.
+// strict also asks for open ground in front of the rock beside it, so the
+// face runs straight on both sides.
+static bool32 IsMidFace(const struct RandomDungeonTheme *theme, s32 cellX, s32 cellY, bool32 strict)
+{
+    s32 dx;
+
+    for (dx = -1; dx <= 1; dx++)
+    {
+        if (!IsWallCell(theme, cellX + dx, cellY) || !IsWallCell(theme, cellX + dx, cellY - 1)
+         || (strict && IsWallCell(theme, cellX + dx, cellY + 1)))
+            return FALSE;
+    }
+    return TRUE;
+}
+
 static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
 {
     s32 baseX = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
@@ -1479,24 +1498,32 @@ static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
     u8 candidates[RANDOM_DUNGEON_CHUNK_CELLS * RANDOM_DUNGEON_CHUNK_CELLS];
     u32 numCandidates = 0;
     s32 cx, cy;
+    u32 pass;
 
-    for (cy = 0; cy < RANDOM_DUNGEON_CHUNK_CELLS - 1; cy++)
+    // A straight face if the chunk has one, else rock round the spot, else any
+    // wall above open ground.
+    for (pass = 0; pass < 3 && numCandidates == 0; pass++)
     {
-        for (cx = 1; cx < RANDOM_DUNGEON_CHUNK_CELLS - 1; cx++)
+
+        for (cy = 0; cy < RANDOM_DUNGEON_CHUNK_CELLS - 1; cy++)
         {
-            // (The way in is drawn already; its rock isn't somewhere to dig into.)
-            if (OverlapsEntrance(theme, (baseX + cx) * RANDOM_DUNGEON_CELL_SIZE, (baseY + cy) * RANDOM_DUNGEON_CELL_SIZE,
-                                 RANDOM_DUNGEON_CELL_SIZE, RANDOM_DUNGEON_CELL_SIZE * 2))
-                continue;
-            if (theme->stairsOnFloor)
+            for (cx = 1; cx < RANDOM_DUNGEON_CHUNK_CELLS - 1; cx++)
             {
-                // Inside the chunk's ring, on open ground the player can stand below.
-                if (cy > 0 && !IsWallCell(theme, baseX + cx, baseY + cy))
+                // (The way in is drawn already; its rock isn't somewhere to dig into.)
+                if (OverlapsEntrance(theme, (baseX + cx) * RANDOM_DUNGEON_CELL_SIZE, (baseY + cy) * RANDOM_DUNGEON_CELL_SIZE,
+                                     RANDOM_DUNGEON_CELL_SIZE, RANDOM_DUNGEON_CELL_SIZE * 2))
+                    continue;
+                if (theme->stairsOnFloor)
+                {
+                    // Inside the chunk's ring, on open ground the player can stand below.
+                    if (cy > 0 && !IsWallCell(theme, baseX + cx, baseY + cy))
+                        candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
+                }
+                else if (IsWallCell(theme, baseX + cx, baseY + cy) && !IsWallCell(theme, baseX + cx, baseY + cy + 1)
+                      && (pass == 2 || theme->stairsWidth != 1 || IsMidFace(theme, baseX + cx, baseY + cy, pass == 0)))
+                {
                     candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
-            }
-            else if (IsWallCell(theme, baseX + cx, baseY + cy) && !IsWallCell(theme, baseX + cx, baseY + cy + 1))
-            {
-                candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
+                }
             }
         }
     }
@@ -1551,7 +1578,7 @@ static bool32 IsFloorConnected(s32 startX, s32 startY)
 
 // Puts the way in on open ground in the chunk, somewhere it doesn't cut the
 // floor in two. Returns FALSE if the chunk has no such spot.
-static bool32 TryPlaceEntrance(const struct RandomDungeonTheme *theme, u32 chunk)
+static bool32 TryPlaceEntrance(const struct RandomDungeonTheme *theme, u32 chunk, s32 margin)
 {
     s32 originX = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE;
     s32 originY = (chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE;
@@ -1569,9 +1596,11 @@ static bool32 TryPlaceEntrance(const struct RandomDungeonTheme *theme, u32 chunk
         bool32 clear = TRUE;
 
         // The block and the row in front of it must be open ground, so nothing
-        // (like the leafy edge above a tree) is drawn under the rock.
-        for (dy = 0; dy <= h && clear; dy++)
-            for (dx = 0; dx < w && clear; dx++)
+        // (like the leafy edge above a tree) is drawn under the rock; with a
+        // margin, a tile of open ground all round too, so it doesn't run into
+        // a wall or a tree.
+        for (dy = -margin; dy <= h && clear; dy++)
+            for (dx = -margin; dx < w + margin && clear; dx++)
                 clear = IsOpenTile(x + dx, y + dy);
         if (!clear)
             continue;
@@ -1610,12 +1639,17 @@ static void PlaceEntrance(const struct RandomDungeonTheme *theme, struct FloorPl
     u32 numChunks = sGridWidth * sGridHeight;
     u32 first = DungeonRandom() % numChunks;
     u32 i;
+    s32 margin;
 
-    for (i = 0; i < numChunks; i++)
+    // With room to spare round it if any chunk has that, else without.
+    for (margin = 1; margin >= 0; margin--)
     {
-        plan->start = (first + i) % numChunks;
-        if (TryPlaceEntrance(theme, plan->start))
-            return;
+        for (i = 0; i < numChunks; i++)
+        {
+            plan->start = (first + i) % numChunks;
+            if (TryPlaceEntrance(theme, plan->start, margin))
+                return;
+        }
     }
     // No chunk had room (the chunks are drawn so this can't happen): the
     // floor just has no way back up.
@@ -2405,6 +2439,26 @@ static void Gates_FillPockets(const struct RandomDungeonTheme *theme, struct Puz
     }
 }
 
+static bool32 Room_IsWallCell(const struct PuzzleRoom *room, s32 cellX, s32 cellY)
+{
+    if (cellX < 0 || cellY < 0 || cellX >= ROOM_CELLS || cellY >= ROOM_CELLS)
+        return TRUE;
+    return room->cells[cellY][cellX] == CELL_WALL;
+}
+
+// Inside a puzzle room, a wall cell with rock beside it and above: the
+// volcanic cave mouth is cut in its left tile, so it would hang off the end of
+// a face or a thin ledge otherwise. (Laxer than IsMidFace, or few fields fit.)
+static bool32 Room_IsMidFace(const struct PuzzleRoom *room, s32 cellX, s32 cellY)
+{
+    s32 dx;
+
+    for (dx = -1; dx <= 1; dx++)
+        if (!Room_IsWallCell(room, cellX + dx, cellY) || !Room_IsWallCell(room, cellX + dx, cellY - 1))
+            return FALSE;
+    return TRUE;
+}
+
 // Shuts the clearing in: the cells of it that touch the path (but the
 // entrance) become trees, as does anything cut off from the entrance. Then
 // picks the goal, as far in as possible (for the way down, a cell with a tree
@@ -2445,6 +2499,8 @@ static bool32 Gates_ShapeClearing(struct PuzzleRoom *room, u32 *entrance, u32 *g
         if (room->cells[y][i % ROOM_CELLS] != CELL_POCKET || dist[i] < 3)
             continue;
         if (room->index == 0 && (y == 0 || room->cells[y - 1][i % ROOM_CELLS] != CELL_WALL))
+            continue;
+        if (room->index == 0 && room->type == PUZZLE_TYPE_VENTS && !Room_IsMidFace(room, i % ROOM_CELLS, y - 1))
             continue;
         if (dist[i] > best)
         {
@@ -3080,7 +3136,9 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
             Room_OpenDoors(room, plan->links[chunk], anchors);
             for (y = 1; y < ROOM_CELLS - 1; y++)
                 for (x = 1; x < ROOM_CELLS - 1; x++)
-                    room->cells[y][x] = (y == 1 && x >= 2 && x <= 3) ? CELL_WALL : CELL_PATH;
+                    // A stub of wall, the way down in its middle (wide enough
+                    // that a one-tile cave mouth sits in a straight face).
+                    room->cells[y][x] = (y == 1 && x >= 1 && x <= 3) ? CELL_WALL : CELL_PATH;
         }
         room->prizeX = 2 * RANDOM_DUNGEON_CELL_SIZE;
         room->prizeY = (index == 0 && !theme->stairsOnFloor) ? RANDOM_DUNGEON_CELL_SIZE : 2 * RANDOM_DUNGEON_CELL_SIZE;

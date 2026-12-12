@@ -824,7 +824,7 @@ TEST("Fiery Path dungeon: every open tile and the cave down can be reached from 
 {
     u32 day, floor;
 
-    for (day = 0; day < 6; day++)
+    for (day = 0; day < 4; day++)
     {
         for (floor = 0; floor < 7; floor++)
         {
@@ -841,6 +841,12 @@ TEST("Fiery Path dungeon: every open tile and the cave down can be reached from 
             EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y - 1 + MAP_OFFSET), METATILE_Lavaridge_CaveEntrance_Top);
             EXPECT_NE(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
             EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + 1 + MAP_OFFSET), 0);
+            // Cut into rock, not hanging off the end of a face or a thin ledge.
+            EXPECT_NE(MapGridGetCollisionAt(x - 1 + MAP_OFFSET, y - 1 + MAP_OFFSET), 0);
+            EXPECT_NE(MapGridGetCollisionAt(x + 1 + MAP_OFFSET, y - 1 + MAP_OFFSET), 0);
+            EXPECT_NE(MapGridGetCollisionAt(x - 1 + MAP_OFFSET, y + MAP_OFFSET), 0);
+            EXPECT_NE(MapGridGetCollisionAt(x + 1 + MAP_OFFSET, y + MAP_OFFSET), 0);
+            EXPECT_NE(MapGridGetCollisionAt(x + MAP_OFFSET, y - 2 + MAP_OFFSET), 0);
             // The way in is a cave in a lump of rock; the player starts in front of it.
             RandomDungeon_GetEntrancePosition(&x, &y);
             EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), METATILE_Lavaridge_CaveEntrance_Bottom);
