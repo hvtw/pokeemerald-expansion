@@ -26,6 +26,22 @@ enum RandomDungeonId
 // Trainers beaten today are remembered the same way, a bit per (floor, trainer).
 #define RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR 3
 
+// Puzzle rooms: the room with the way down may be a full puzzle room (the way
+// down is behind the puzzle), and other rooms are side puzzles guarding a prize.
+// Puzzles solved and prizes taken are remembered for the day, a bit per
+// (floor, puzzle) and (floor, prize).
+#define RANDOM_DUNGEON_MAX_PUZZLES_PER_FLOOR 3 // The full puzzle, then side puzzles.
+#define RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR  (RANDOM_DUNGEON_MAX_PUZZLES_PER_FLOOR - 1)
+// Half the time the way down is behind a puzzle (percent).
+#define RANDOM_DUNGEON_FULL_PUZZLE_CHANCE    50
+
+enum RandomDungeonPuzzleType
+{
+    PUZZLE_TYPE_NONE,
+    PUZZLE_TYPE_GATES,         // Switches flip which gates are raised.
+    PUZZLE_TYPE_CRACKED_FLOOR, // Step on every cracked tile once to open the way.
+};
+
 // Trainer pools (src/data/random_dungeon_trainers.party).
 #define RANDOM_DUNGEON_WOODS_1         0
 #define RANDOM_DUNGEON_WOODS_2         1

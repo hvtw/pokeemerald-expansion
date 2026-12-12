@@ -31,6 +31,10 @@ void RandomDungeon_LeaveRewardRoom(void);
 void RandomDungeon_ClearRecords(void);
 const u8 *RandomDungeon_GetTrainerScript(void);
 void RandomDungeon_OnMapLoad(void);
+u32 RandomDungeon_GetPuzzleCount(void);
+void RandomDungeon_GetPuzzleBlock(u32 i, s16 *x, s16 *y, bool32 *full);
+bool32 RandomDungeon_IsPuzzleChunkAt(s16 x, s16 y);
+bool32 RandomDungeon_CheckGatePuzzles(u32 *fewestPresses);
 
 // Specials.
 void RandomDungeon_Enter(void);
@@ -40,5 +44,6 @@ void RandomDungeon_GoBack(void);
 void RandomDungeon_SetItemFromLastTalked(void);
 void RandomDungeon_MarkItemTaken(void);
 void RandomDungeon_AdvanceFloor(void);
+void RandomDungeon_FallThroughFloor(void);
 
 #endif // GUARD_RANDOM_DUNGEON_H

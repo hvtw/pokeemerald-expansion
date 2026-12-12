@@ -7,6 +7,8 @@
 #include "battle.h"
 #include "event_data.h"
 #include "event_scripts.h"
+#include "field_camera.h"
+#include "field_player_avatar.h"
 #include "field_screen_effect.h"
 #include "fieldmap.h"
 #include "malloc.h"
@@ -17,6 +19,7 @@
 #include "script_pokemon_util.h"
 #include "rtc.h"
 #include "script.h"
+#include "sound.h"
 #include "constants/event_object_movement.h"
 #include "constants/event_objects.h"
 #include "constants/flags.h"
@@ -25,6 +28,7 @@
 #include "constants/layouts.h"
 #include "constants/maps.h"
 #include "constants/metatile_labels.h"
+#include "constants/songs.h"
 #include "constants/species.h"
 #include "constants/trainer_types.h"
 
@@ -60,6 +64,9 @@ struct RandomDungeonTheme
     u8 entranceWidth;
     u8 entranceHeight;
     u8 entranceMouthX;
+    // Puzzle rooms are generated rather than drawn, on this open ground.
+    u16 floorTile;
+    u8 puzzleType;
 };
 
 // A species also never appears below the level it evolves at (GetSpeciesMinLevel).
@@ -172,8 +179,12 @@ static EWRAM_DATA u8 sObjectTrainerSlots[RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR];
 static EWRAM_DATA struct Trainer sBattleTrainer = {0};
 static EWRAM_DATA struct TrainerMon sBattleTrainerParty[PARTY_SIZE] = {0};
 static EWRAM_DATA u8 sBattleTrainerSlot = 0;
-static EWRAM_DATA u16 sObjectItems[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR]; // By local ID - 1.
-static EWRAM_DATA u8 sObjectItemSlots[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR];
+// Item balls, then side puzzles' prizes. Slots from 32 up are prizes.
+#define MAX_ITEM_OBJECTS (RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR)
+#define PRIZE_SLOT_START 32
+static EWRAM_DATA u16 sObjectItems[MAX_ITEM_OBJECTS]; // By local ID - 1.
+static EWRAM_DATA u8 sObjectItemSlots[MAX_ITEM_OBJECTS];
+static EWRAM_DATA u8 sObjectItemQuantities[MAX_ITEM_OBJECTS];
 // Every spot given to an object this floor, including items already taken, so
 // the other objects keep their places once one is gone.
 #define MAX_OBJECT_SPOTS 16
@@ -414,6 +425,8 @@ static const struct RandomDungeonTheme sForestTheme =
     .entranceWidth = 3,
     .entranceHeight = 3,
     .entranceMouthX = 1,
+    .floorTile = 0x3000 | METATILE_General_Grass, // Elevation 3.
+    .puzzleType = PUZZLE_TYPE_GATES,
 };
 
 // ---------------------------------------------------------------------------
@@ -556,6 +569,8 @@ static const struct RandomDungeonTheme sCaveTheme =
     .entranceWidth = 1,
     .entranceHeight = 1,
     .entranceMouthX = 0,
+    .floorTile = CAVE_FLOOR_RAW,
+    .puzzleType = PUZZLE_TYPE_CRACKED_FLOOR,
 };
 
 // ---------------------------------------------------------------------------
@@ -1273,6 +1288,952 @@ static void PlaceEntrance(const struct RandomDungeonTheme *theme, struct FloorPl
     sEntranceX = sEntranceY = -1;
 }
 
+// ---------------------------------------------------------------------------
+// Puzzle rooms. Every floor has at least one: the room with the way down is
+// sometimes a full puzzle room, with the way down behind the puzzle, and one
+// or two other rooms are side puzzles guarding a prize ball.
+//
+// A puzzle room is generated rather than drawn: the chunk's walls and
+// doorways, a one-tile walkway round the inside of the walls (so its doorways
+// always connect), and in the middle a 10x10 block holding the puzzle, a ring
+// of obstacles around 8x8 tiles with an opening or two. The puzzle's tiles are
+// laid over the floor once the walls are drawn, and redrawn as it changes.
+//
+// Gates (forest): every switch (a flower patch) flips every gate: raised ones
+// (thorn bushes) sink into tufts of grass and sunken ones rise. The prize, or
+// the hollow in a tree that leads down, sits in the block's top corner.
+// Cracked floor (cave): a field of cracked tiles, each breaking into a hole
+// once the player steps off it. Stepping on every one crumbles the boulder in
+// front of the prize or the ladder down; walking into a hole drops the player
+// back outside the field to try again.
+//
+// A solved puzzle stays solved all day (gates stay down, the boulder stays
+// gone); leaving a room unsolved puts it back as it was.
+// ---------------------------------------------------------------------------
+
+#define PUZZLE_BLOCK_SIZE   10
+#define PUZZLE_BLOCK_OFFSET 3 // The block's top-left tile within its chunk.
+#define PUZZLE_INNER_SIZE   8
+#define PUZZLE_NONE         0xFF
+
+#define METATILE_Forest_Bush       0x00F
+#define METATILE_Forest_ThornBush  0x016
+#define METATILE_Forest_Flowers    0x004
+#define METATILE_Cave_Rubble       0x202
+#define METATILE_Cave_Rubble2      0x203
+#define METATILE_Cave_Boulder      0x250
+
+enum
+{
+    PUZZLE_TILE_FLOOR,    // Left as drawn.
+    PUZZLE_TILE_OBSTACLE,
+    PUZZLE_TILE_CRACKED,
+    PUZZLE_TILE_GATE_A,   // Raised at first.
+    PUZZLE_TILE_GATE_B,   // Sunken at first.
+    PUZZLE_TILE_SWITCH,
+    PUZZLE_TILE_BARRIER,  // Gone once the puzzle is solved.
+    PUZZLE_TILE_GOAL,     // Stepping here solves a gate puzzle.
+    PUZZLE_TILE_TREE,     // Holds the way down (forest).
+};
+
+struct PuzzleRoom
+{
+    u8 chunk;
+    u8 index;          // 0: the full puzzle, then side puzzles (the bit in the day record).
+    u8 numCracked;
+    s8 prizeX, prizeY; // In the block: the prize ball, or the way down (a ladder, or a tree's top-left).
+    u8 tiles[PUZZLE_BLOCK_SIZE][PUZZLE_BLOCK_SIZE]; // [y][x]
+};
+
+static EWRAM_DATA struct PuzzleRoom sPuzzleRooms[RANDOM_DUNGEON_MAX_PUZZLES_PER_FLOOR] = {0};
+static EWRAM_DATA u8 sNumPuzzleRooms = 0;
+// Where a fall through cracked floor puts the player.
+static EWRAM_DATA bool8 sPuzzleArrive = FALSE;
+static EWRAM_DATA s16 sPuzzleArriveX = 0;
+static EWRAM_DATA s16 sPuzzleArriveY = 0;
+
+static const s8 sPuzzleDirs[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+
+static u32 GetChunkAt(s32 x, s32 y)
+{
+    if (x < 0 || y < 0 || x >= GetFloorWidth() || y >= GetFloorHeight())
+        return PUZZLE_NONE;
+    return (y / RANDOM_DUNGEON_CHUNK_SIZE) * sGridWidth + x / RANDOM_DUNGEON_CHUNK_SIZE;
+}
+
+static struct PuzzleRoom *GetPuzzleRoom(u32 chunk)
+{
+    u32 i;
+
+    for (i = 0; i < sNumPuzzleRooms; i++)
+    {
+        if (sPuzzleRooms[i].chunk == chunk)
+            return &sPuzzleRooms[i];
+    }
+    return NULL;
+}
+
+static bool32 IsPuzzleChunk(u32 chunk)
+{
+    return GetPuzzleRoom(chunk) != NULL;
+}
+
+// The floor coordinates of the block's top-left tile.
+static void GetBlockOrigin(const struct PuzzleRoom *room, s32 *x, s32 *y)
+{
+    *x = (room->chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + PUZZLE_BLOCK_OFFSET;
+    *y = (room->chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + PUZZLE_BLOCK_OFFSET;
+}
+
+static u32 GetPuzzleBit(const struct PuzzleRoom *room)
+{
+    return VarGet(VAR_RANDOM_DUNGEON_FLOOR) * RANDOM_DUNGEON_MAX_PUZZLES_PER_FLOOR + room->index;
+}
+
+static bool32 IsPuzzleSolved(const struct PuzzleRoom *room)
+{
+    u32 bit = GetPuzzleBit(room);
+    return bit < 32 && ((GetDungeonRecord(GetCurrentRandomDungeon())->puzzlesSolved >> bit) & 1);
+}
+
+static void SetPuzzleSolved(const struct PuzzleRoom *room)
+{
+    u32 bit = GetPuzzleBit(room);
+    if (bit < 32)
+        GetDungeonRecord(GetCurrentRandomDungeon())->puzzlesSolved |= 1u << bit;
+}
+
+static void ClearPuzzleProgress(void)
+{
+    struct RandomDungeonPuzzleProgress *progress = &gSaveBlock3Ptr->randomDungeonPuzzle;
+
+    memset(progress, 0, sizeof(*progress));
+    progress->chunk = PUZZLE_NONE;
+}
+
+// Each puzzle has its own seed, so it doesn't change with anything else on the floor.
+static void SeedPuzzleRandom(u32 chunk)
+{
+    sRngState = HashU32(GetDungeonSeed(GetCurrentRandomDungeon(), VarGet(VAR_RANDOM_DUNGEON_DAY), VarGet(VAR_RANDOM_DUNGEON_FLOOR))
+                        ^ ((chunk + 1) * 0x85EBCA6B));
+}
+
+static void MirrorPuzzle(struct PuzzleRoom *room, bool32 flipX, bool32 flipY)
+{
+    s32 x, y;
+    u8 tile;
+
+    for (y = 0; y < PUZZLE_BLOCK_SIZE; y++)
+    {
+        for (x = 0; x < PUZZLE_BLOCK_SIZE / 2 && flipX; x++)
+        {
+            tile = room->tiles[y][x];
+            room->tiles[y][x] = room->tiles[y][PUZZLE_BLOCK_SIZE - 1 - x];
+            room->tiles[y][PUZZLE_BLOCK_SIZE - 1 - x] = tile;
+        }
+    }
+    for (y = 0; y < PUZZLE_BLOCK_SIZE / 2 && flipY; y++)
+    {
+        for (x = 0; x < PUZZLE_BLOCK_SIZE; x++)
+        {
+            tile = room->tiles[y][x];
+            room->tiles[y][x] = room->tiles[PUZZLE_BLOCK_SIZE - 1 - y][x];
+            room->tiles[PUZZLE_BLOCK_SIZE - 1 - y][x] = tile;
+        }
+    }
+    if (flipX)
+        room->prizeX = PUZZLE_BLOCK_SIZE - 1 - room->prizeX;
+    if (flipY)
+        room->prizeY = PUZZLE_BLOCK_SIZE - 1 - room->prizeY;
+}
+
+static bool32 IsInnerTile(s32 x, s32 y)
+{
+    return x >= 1 && y >= 1 && x <= PUZZLE_INNER_SIZE && y <= PUZZLE_INNER_SIZE;
+}
+
+static u32 GetInnerIndex(s32 x, s32 y)
+{
+    return (y - 1) * PUZZLE_INNER_SIZE + (x - 1);
+}
+
+// --- Gates ------------------------------------------------------------------
+
+#define GATE_NODE(x, y, flipped) ((((y) * PUZZLE_BLOCK_SIZE) + (x)) * 2 + (flipped))
+#define GATE_NODES (PUZZLE_BLOCK_SIZE * PUZZLE_BLOCK_SIZE * 2)
+
+static bool32 Gates_IsPassable(const struct PuzzleRoom *room, s32 x, s32 y, u32 flipped)
+{
+    if (x < 0 || y < 0 || x >= PUZZLE_BLOCK_SIZE || y >= PUZZLE_BLOCK_SIZE)
+        return FALSE;
+    switch (room->tiles[y][x])
+    {
+    case PUZZLE_TILE_FLOOR:
+    case PUZZLE_TILE_SWITCH:
+    case PUZZLE_TILE_GOAL:
+        return TRUE;
+    case PUZZLE_TILE_GATE_A:
+        return flipped;
+    case PUZZLE_TILE_GATE_B:
+        return !flipped;
+    default:
+        return FALSE;
+    }
+}
+
+// Searches the puzzle from its opening (gates as they start). Returns the fewest
+// switch presses needed to reach the goal, or -1 if it can't be reached; dist
+// gets the fewest presses to reach each (tile, gates flipped), 0xFF if never.
+static s32 Gates_Solve(const struct PuzzleRoom *room, s32 openX, s32 openY, u8 *dist)
+{
+    u8 queue[GATE_NODES], next[GATE_NODES];
+    u32 head, tail, numNext, level, i, d;
+    s32 best = -1;
+
+    // Breadth-first over free moves, one layer per press.
+    memset(dist, 0xFF, GATE_NODES);
+    dist[GATE_NODE(openX, openY, 0)] = 0;
+    queue[0] = GATE_NODE(openX, openY, 0);
+    tail = 1;
+    for (level = 0; tail > 0 && level < 0xFE; level++)
+    {
+        numNext = 0;
+        for (head = 0; head < tail; head++)
+        {
+            u32 node = queue[head];
+            s32 x = (node >> 1) % PUZZLE_BLOCK_SIZE, y = (node >> 1) / PUZZLE_BLOCK_SIZE;
+            u32 flipped = node & 1;
+
+            if (dist[node] != level)
+                continue;
+            for (d = 0; d < 4; d++)
+            {
+                s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+                bool32 press;
+                u32 to;
+
+                if (!Gates_IsPassable(room, nx, ny, flipped))
+                    continue;
+                press = (room->tiles[ny][nx] == PUZZLE_TILE_SWITCH);
+                to = GATE_NODE(nx, ny, flipped ^ press);
+                if (!press && dist[to] > level)
+                {
+                    dist[to] = level;
+                    queue[tail++] = to;
+                }
+                else if (press && dist[to] > level + 1)
+                {
+                    dist[to] = level + 1;
+                    next[numNext++] = to;
+                }
+            }
+        }
+        memcpy(queue, next, numNext);
+        tail = numNext;
+    }
+
+    for (i = 0; i < GATE_NODES; i++)
+    {
+        if (dist[i] != 0xFF && room->tiles[(i >> 1) / PUZZLE_BLOCK_SIZE][(i >> 1) % PUZZLE_BLOCK_SIZE] == PUZZLE_TILE_GOAL
+         && (best < 0 || dist[i] < best))
+            best = dist[i];
+    }
+    return best;
+}
+
+// Whether the opening can be reached again from everywhere the player can get
+// to (dist from Gates_Solve), so they can never be shut in.
+static bool32 Gates_CanAlwaysLeave(const struct PuzzleRoom *room, s32 openX, s32 openY, const u8 *dist)
+{
+    bool8 canReturn[GATE_NODES];
+    u8 queue[GATE_NODES];
+    u32 head, tail, i, d;
+
+    // Backwards from the opening.
+    memset(canReturn, FALSE, sizeof(canReturn));
+    canReturn[GATE_NODE(openX, openY, 0)] = canReturn[GATE_NODE(openX, openY, 1)] = TRUE;
+    queue[0] = GATE_NODE(openX, openY, 0);
+    queue[1] = GATE_NODE(openX, openY, 1);
+    tail = 2;
+    for (head = 0; head < tail; head++)
+    {
+        u32 node = queue[head];
+        s32 x = (node >> 1) % PUZZLE_BLOCK_SIZE, y = (node >> 1) / PUZZLE_BLOCK_SIZE;
+        // The state before stepping here.
+        u32 flipped = (node & 1) ^ (room->tiles[y][x] == PUZZLE_TILE_SWITCH);
+
+        if (!Gates_IsPassable(room, x, y, flipped))
+            continue;
+        for (d = 0; d < 4; d++)
+        {
+            s32 px = x + sPuzzleDirs[d][0], py = y + sPuzzleDirs[d][1];
+            u32 from;
+
+            if (!Gates_IsPassable(room, px, py, flipped))
+                continue;
+            from = GATE_NODE(px, py, flipped);
+            if (!canReturn[from])
+            {
+                canReturn[from] = TRUE;
+                queue[tail++] = from;
+            }
+        }
+    }
+    for (i = 0; i < GATE_NODES; i++)
+    {
+        if (dist[i] != 0xFF && !canReturn[i])
+            return FALSE;
+    }
+    return TRUE;
+}
+
+// Laid out with the tree in the top-left corner, then mirrored.
+static void Gates_Fill(struct PuzzleRoom *room, s32 *openX, s32 *openY)
+{
+    s32 x, y, startX, startY, i;
+    u32 numSwitches;
+
+    memset(room->tiles, PUZZLE_TILE_OBSTACLE, sizeof(room->tiles));
+    // The tree with the prize or the way down at its foot. The ring above it
+    // is left open: it's under the tree's leaves and leads nowhere.
+    for (y = 1; y <= 2; y++)
+        for (x = 1; x <= 2; x++)
+            room->tiles[y][x] = PUZZLE_TILE_TREE;
+    room->tiles[0][1] = room->tiles[0][2] = PUZZLE_TILE_FLOOR;
+    room->tiles[3][1] = room->tiles[3][2] = PUZZLE_TILE_GOAL;
+
+    // The opening, on the bottom or the far side.
+    if (DungeonRandom() & 1)
+    {
+        *openX = DungeonRandomRange(2, PUZZLE_INNER_SIZE);
+        *openY = PUZZLE_BLOCK_SIZE - 1;
+        startX = *openX;
+        startY = *openY - 1;
+    }
+    else
+    {
+        *openX = PUZZLE_BLOCK_SIZE - 1;
+        *openY = DungeonRandomRange(3, PUZZLE_INNER_SIZE);
+        startX = *openX - 1;
+        startY = *openY;
+    }
+    room->tiles[*openY][*openX] = PUZZLE_TILE_FLOOR;
+
+    for (y = 1; y <= PUZZLE_INNER_SIZE; y++)
+    {
+        for (x = 1; x <= PUZZLE_INNER_SIZE; x++)
+        {
+            u32 roll;
+
+            if (room->tiles[y][x] == PUZZLE_TILE_TREE || room->tiles[y][x] == PUZZLE_TILE_GOAL)
+                continue;
+            // Below the corner of the prize's spot stays shut, so the prize is
+            // only reached along the row.
+            if (x == 1 && y == 4)
+                continue;
+            // These odds (with four switches) give a puzzle needing two or more
+            // presses in about 9 tries on average.
+            roll = DungeonRandom() % 100;
+            if (roll < 15)
+                room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
+            else if (roll < 35)
+                room->tiles[y][x] = PUZZLE_TILE_GATE_A;
+            else if (roll < 55)
+                room->tiles[y][x] = PUZZLE_TILE_GATE_B;
+            else
+                room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+        }
+    }
+    room->tiles[startY][startX] = PUZZLE_TILE_FLOOR;
+
+    numSwitches = 4;
+    for (i = 0; i < 40 && numSwitches > 0; i++)
+    {
+        x = DungeonRandomRange(1, PUZZLE_INNER_SIZE);
+        y = DungeonRandomRange(1, PUZZLE_INNER_SIZE);
+        if (room->tiles[y][x] == PUZZLE_TILE_FLOOR && !(x == startX && y == startY))
+        {
+            room->tiles[y][x] = PUZZLE_TILE_SWITCH;
+            numSwitches--;
+        }
+    }
+}
+
+// Tiles that can't be reached even with every gate down become obstacles.
+static void Gates_FillPockets(struct PuzzleRoom *room, s32 openX, s32 openY)
+{
+    bool8 seen[PUZZLE_BLOCK_SIZE * PUZZLE_BLOCK_SIZE] = {0};
+    u8 queue[PUZZLE_BLOCK_SIZE * PUZZLE_BLOCK_SIZE];
+    u32 head = 0, tail = 0, d;
+    s32 x, y;
+
+    seen[openY * PUZZLE_BLOCK_SIZE + openX] = TRUE;
+    queue[tail++] = openY * PUZZLE_BLOCK_SIZE + openX;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+        for (d = 0; d < 4; d++)
+        {
+            x = pos % PUZZLE_BLOCK_SIZE + sPuzzleDirs[d][0];
+            y = pos / PUZZLE_BLOCK_SIZE + sPuzzleDirs[d][1];
+            if (!IsInnerTile(x, y) || seen[y * PUZZLE_BLOCK_SIZE + x])
+                continue;
+            if (Gates_IsPassable(room, x, y, 0) || Gates_IsPassable(room, x, y, 1))
+            {
+                seen[y * PUZZLE_BLOCK_SIZE + x] = TRUE;
+                queue[tail++] = y * PUZZLE_BLOCK_SIZE + x;
+            }
+        }
+    }
+    for (y = 1; y <= PUZZLE_INNER_SIZE; y++)
+    {
+        for (x = 1; x <= PUZZLE_INNER_SIZE; x++)
+        {
+            if (!seen[y * PUZZLE_BLOCK_SIZE + x] && room->tiles[y][x] != PUZZLE_TILE_TREE && room->tiles[y][x] != PUZZLE_TILE_GOAL)
+                room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
+        }
+    }
+}
+
+// Tries random layouts until one needs at least two switch presses, keeping the
+// best one found; the player can always walk back out.
+static void Gates_Generate(struct PuzzleRoom *room, bool32 full)
+{
+    u8 best[PUZZLE_BLOCK_SIZE][PUZZLE_BLOCK_SIZE];
+    s32 bestPresses = 0, bestOpenX = 0, bestOpenY = 0, openX, openY;
+    const s32 wanted = 2;
+    u32 attempt;
+    bool32 flipX = DungeonRandom() & 1;
+
+    for (attempt = 0; attempt < 32 && bestPresses < wanted; attempt++)
+    {
+        u8 dist[GATE_NODES];
+        s32 presses;
+
+        Gates_Fill(room, &openX, &openY);
+        presses = Gates_Solve(room, openX, openY, dist);
+        if (presses > bestPresses && Gates_CanAlwaysLeave(room, openX, openY, dist))
+        {
+            memcpy(best, room->tiles, sizeof(best));
+            bestPresses = presses;
+            bestOpenX = openX;
+            bestOpenY = openY;
+        }
+    }
+    if (bestPresses > 0)
+    {
+        memcpy(room->tiles, best, sizeof(best));
+        Gates_FillPockets(room, bestOpenX, bestOpenY);
+    }
+    else
+    {
+        // Nothing worked (very unlikely): an open room with the prize in its corner.
+        Gates_Fill(room, &openX, &openY);
+        for (openY = 1; openY <= PUZZLE_INNER_SIZE; openY++)
+            for (openX = 1; openX <= PUZZLE_INNER_SIZE; openX++)
+                if (room->tiles[openY][openX] != PUZZLE_TILE_TREE && room->tiles[openY][openX] != PUZZLE_TILE_GOAL)
+                    room->tiles[openY][openX] = PUZZLE_TILE_FLOOR;
+    }
+    if (full)
+    {
+        // The way down is a hollow in the tree, placed from its top-left tile.
+        room->prizeX = flipX ? 2 : 1;
+        room->prizeY = 1;
+    }
+    else
+    {
+        // The prize lies in the corner, reached from the other goal tile.
+        room->prizeX = 1;
+        room->prizeY = 3;
+    }
+    MirrorPuzzle(room, flipX, FALSE);
+}
+
+// --- Cracked floor ----------------------------------------------------------
+
+// The field is the inside of the block except the vault in one corner.
+static bool32 Cracked_InField(s32 x, s32 y)
+{
+    return IsInnerTile(x, y) && !(x <= 3 && y <= 3);
+}
+
+static bool32 Cracked_OnEdge(s32 x, s32 y)
+{
+    return Cracked_InField(x, y) && (x == 1 || y == 1 || x == PUZZLE_INNER_SIZE || y == PUZZLE_INNER_SIZE);
+}
+
+static u32 Cracked_CountFreeNeighbors(const bool8 *used, s32 x, s32 y)
+{
+    u32 d, count = 0;
+
+    for (d = 0; d < 4; d++)
+    {
+        s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+        if (Cracked_InField(nx, ny) && !used[ny * PUZZLE_BLOCK_SIZE + nx])
+            count++;
+    }
+    return count;
+}
+
+// Opens the ring next to an end of the path.
+static void Cracked_OpenRing(struct PuzzleRoom *room, s32 x, s32 y)
+{
+    u8 options[4];
+    u32 d, count = 0;
+
+    for (d = 0; d < 4; d++)
+    {
+        s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+        if (!IsInnerTile(nx, ny) && nx >= 0 && ny >= 0 && nx < PUZZLE_BLOCK_SIZE && ny < PUZZLE_BLOCK_SIZE)
+            options[count++] = d;
+    }
+    if (count == 0)
+        return;
+    d = options[DungeonRandom() % count];
+    room->tiles[y + sPuzzleDirs[d][1]][x + sPuzzleDirs[d][0]] = PUZZLE_TILE_FLOOR;
+}
+
+// A random path that keeps to itself (it mostly goes where it has the fewest ways
+// on, so it winds through the field), from one edge of the field to another. Its
+// tiles are the cracked floor; the rest of the field is rubble. Tiles of the path
+// that touch without being next to each other on it are what make it a puzzle.
+static void Cracked_Generate(struct PuzzleRoom *room, bool32 full)
+{
+    u8 path[PUZZLE_INNER_SIZE * PUZZLE_INNER_SIZE];
+    bool8 used[PUZZLE_BLOCK_SIZE * PUZZLE_BLOCK_SIZE];
+    u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
+    u32 minLength = min(14 + 2 * floor, 28u), maxLength = minLength + 10;
+    u32 attempt, length = 0, i;
+    bool32 flipX = DungeonRandom() & 1, flipY = DungeonRandom() & 1;
+    s32 x, y;
+
+    memset(room->tiles, PUZZLE_TILE_OBSTACLE, sizeof(room->tiles));
+    // The vault: 2x2 tiles in the corner, shut in by rubble, with a boulder in
+    // the ring between it and the walkway.
+    for (y = 1; y <= 2; y++)
+        for (x = 1; x <= 2; x++)
+            room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+    switch (DungeonRandom() % 4)
+    {
+    case 0: room->tiles[1][0] = PUZZLE_TILE_BARRIER; break;
+    case 1: room->tiles[2][0] = PUZZLE_TILE_BARRIER; break;
+    case 2: room->tiles[0][1] = PUZZLE_TILE_BARRIER; break;
+    default: room->tiles[0][2] = PUZZLE_TILE_BARRIER; break;
+    }
+    // The prize or the ladder, on the vault's top row once mirrored (a ladder
+    // needs open ground below it).
+    room->prizeX = DungeonRandomRange(1, 2);
+    room->prizeY = flipY ? 2 : 1;
+
+    for (attempt = 0; attempt < 40 && length == 0; attempt++)
+    {
+        u32 len = 0;
+
+        memset(used, FALSE, sizeof(used));
+        do
+        {
+            x = DungeonRandomRange(1, PUZZLE_INNER_SIZE);
+            y = DungeonRandomRange(1, PUZZLE_INNER_SIZE);
+        } while (!Cracked_OnEdge(x, y));
+        while (len < maxLength)
+        {
+            u8 options[4];
+            u32 d, count = 0, fewest = 5;
+
+            path[len++] = y * PUZZLE_BLOCK_SIZE + x;
+            used[y * PUZZLE_BLOCK_SIZE + x] = TRUE;
+            for (d = 0; d < 4; d++)
+            {
+                s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+                if (Cracked_InField(nx, ny) && !used[ny * PUZZLE_BLOCK_SIZE + nx])
+                    options[count++] = d;
+            }
+            if (count == 0)
+                break;
+            if (DungeonRandom() % 4 != 0)
+            {
+                // Keep only the steps with the fewest ways on.
+                u32 kept = 0;
+                for (i = 0; i < count; i++)
+                    fewest = min(fewest, Cracked_CountFreeNeighbors(used, x + sPuzzleDirs[options[i]][0], y + sPuzzleDirs[options[i]][1]));
+                for (i = 0; i < count; i++)
+                    if (Cracked_CountFreeNeighbors(used, x + sPuzzleDirs[options[i]][0], y + sPuzzleDirs[options[i]][1]) == fewest)
+                        options[kept++] = options[i];
+                count = kept;
+            }
+            d = options[DungeonRandom() % count];
+            x += sPuzzleDirs[d][0];
+            y += sPuzzleDirs[d][1];
+        }
+        // End on the edge of the field, so the player can walk out.
+        while (len >= minLength && !Cracked_OnEdge(path[len - 1] % PUZZLE_BLOCK_SIZE, path[len - 1] / PUZZLE_BLOCK_SIZE))
+            len--;
+        if (len >= minLength)
+            length = len;
+    }
+
+    room->numCracked = length;
+    if (length == 0)
+    {
+        // Nothing worked (very unlikely): no field, and the vault is open.
+        for (y = 0; y < PUZZLE_BLOCK_SIZE; y++)
+            for (x = 0; x < PUZZLE_BLOCK_SIZE; x++)
+                if (room->tiles[y][x] == PUZZLE_TILE_BARRIER)
+                    room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+    }
+    else
+    {
+        for (i = 0; i < length; i++)
+            room->tiles[path[i] / PUZZLE_BLOCK_SIZE][path[i] % PUZZLE_BLOCK_SIZE] = PUZZLE_TILE_CRACKED;
+        Cracked_OpenRing(room, path[0] % PUZZLE_BLOCK_SIZE, path[0] / PUZZLE_BLOCK_SIZE);
+        Cracked_OpenRing(room, path[length - 1] % PUZZLE_BLOCK_SIZE, path[length - 1] / PUZZLE_BLOCK_SIZE);
+    }
+    MirrorPuzzle(room, flipX, flipY);
+}
+
+// --- Setting up a floor's puzzles ------------------------------------------
+
+static void WritePuzzleRoomFrame(const struct RandomDungeonTheme *theme, const struct FloorPlan *plan, const struct PuzzleRoom *room, u16 wallTile)
+{
+    s32 baseX = (room->chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    s32 baseY = (room->chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    u8 links = plan->links[room->chunk];
+    s32 cx, cy, x, y;
+
+    for (cy = 0; cy < RANDOM_DUNGEON_CHUNK_CELLS; cy++)
+    {
+        for (cx = 0; cx < RANDOM_DUNGEON_CHUNK_CELLS; cx++)
+        {
+            bool32 doorX = (cx >= RANDOM_DUNGEON_DOOR_CELL_START && cx < RANDOM_DUNGEON_DOOR_CELL_START + RANDOM_DUNGEON_DOOR_CELLS);
+            bool32 doorY = (cy >= RANDOM_DUNGEON_DOOR_CELL_START && cy < RANDOM_DUNGEON_DOOR_CELL_START + RANDOM_DUNGEON_DOOR_CELLS);
+            bool32 wall = (cx == 0 || cy == 0 || cx == RANDOM_DUNGEON_CHUNK_CELLS - 1 || cy == RANDOM_DUNGEON_CHUNK_CELLS - 1);
+
+            // The ring is wall except the doorways the floor plan uses.
+            if ((cy == 0 && doorX && (links & (1 << SIDE_UP)))
+             || (cy == RANDOM_DUNGEON_CHUNK_CELLS - 1 && doorX && (links & (1 << SIDE_DOWN)))
+             || (cx == 0 && doorY && (links & (1 << SIDE_LEFT)))
+             || (cx == RANDOM_DUNGEON_CHUNK_CELLS - 1 && doorY && (links & (1 << SIDE_RIGHT))))
+                wall = FALSE;
+
+            if (wall)
+            {
+                SetWallCell(baseX + cx, baseY + cy, wallTile);
+            }
+            else
+            {
+                for (y = 0; y < RANDOM_DUNGEON_CELL_SIZE; y++)
+                    for (x = 0; x < RANDOM_DUNGEON_CELL_SIZE; x++)
+                        *GetTile((baseX + cx) * RANDOM_DUNGEON_CELL_SIZE + x, (baseY + cy) * RANDOM_DUNGEON_CELL_SIZE + y) = theme->floorTile;
+            }
+        }
+    }
+    // A tree in the block is a wall cell (its tiles line up with the cells).
+    for (y = 0; y < PUZZLE_BLOCK_SIZE; y++)
+    {
+        for (x = 0; x < PUZZLE_BLOCK_SIZE; x++)
+        {
+            s32 tileX = baseX * RANDOM_DUNGEON_CELL_SIZE + PUZZLE_BLOCK_OFFSET + x;
+            s32 tileY = baseY * RANDOM_DUNGEON_CELL_SIZE + PUZZLE_BLOCK_OFFSET + y;
+            if (room->tiles[y][x] == PUZZLE_TILE_TREE && tileX % 2 == 0 && tileY % 2 == 0)
+                SetWallCell(tileX / RANDOM_DUNGEON_CELL_SIZE, tileY / RANDOM_DUNGEON_CELL_SIZE, wallTile);
+        }
+    }
+}
+
+static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, u32 chunk, u32 index)
+{
+    struct PuzzleRoom *room = &sPuzzleRooms[sNumPuzzleRooms++];
+    u32 savedRng = sRngState;
+
+    memset(room, 0, sizeof(*room));
+    room->chunk = chunk;
+    room->index = index;
+    SeedPuzzleRandom(chunk);
+    if (theme->puzzleType == PUZZLE_TYPE_GATES)
+        Gates_Generate(room, index == 0);
+    else
+        Cracked_Generate(room, index == 0);
+    sRngState = savedRng;
+}
+
+// Picks the floor's puzzle rooms (never the one with the way in) and rebuilds them.
+static void SetUpPuzzleRooms(const struct RandomDungeonTheme *theme, const struct FloorPlan *plan, u16 wallTile)
+{
+    u32 numChunks = sGridWidth * sGridHeight;
+    u32 numSide, i, attempt;
+    s32 x, y, entranceX, entranceY;
+    u16 saved[16];
+
+    sNumPuzzleRooms = 0;
+    if (theme->puzzleType == PUZZLE_TYPE_NONE)
+        return;
+    if (plan->exit != plan->start && DungeonRandom() % 100 < RANDOM_DUNGEON_FULL_PUZZLE_CHANCE)
+        AddPuzzleRoom(theme, plan->exit, 0);
+    numSide = DungeonRandomRange(1, RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR);
+    for (i = 0, attempt = 0; i < numSide && attempt < 20; attempt++)
+    {
+        u32 chunk = DungeonRandom() % numChunks;
+        if (chunk == plan->start || chunk == plan->exit || IsPuzzleChunk(chunk))
+            continue;
+        AddPuzzleRoom(theme, chunk, 1 + i);
+        i++;
+    }
+    if (sNumPuzzleRooms == 0)
+        return;
+
+    for (i = 0; i < sNumPuzzleRooms; i++)
+        WritePuzzleRoomFrame(theme, plan, &sPuzzleRooms[i], wallTile);
+    // Redraw the walls, keeping the way in (drawn over them already).
+    entranceX = sEntranceX - theme->entranceMouthX;
+    entranceY = sEntranceY - (theme->entranceHeight - 1);
+    if (sEntranceX >= 0)
+        for (y = 0; y < theme->entranceHeight; y++)
+            for (x = 0; x < theme->entranceWidth; x++)
+                saved[y * theme->entranceWidth + x] = *GetTile(entranceX + x, entranceY + y);
+    theme->autotile(theme);
+    if (sEntranceX >= 0)
+        for (y = 0; y < theme->entranceHeight; y++)
+            for (x = 0; x < theme->entranceWidth; x++)
+                *GetTile(entranceX + x, entranceY + y) = saved[y * theme->entranceWidth + x];
+}
+
+static void PlacePuzzleStairs(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room)
+{
+    s32 x, y;
+
+    GetBlockOrigin(room, &x, &y);
+    theme->placeStairs(x + room->prizeX, y + room->prizeY);
+}
+
+// What a puzzle tile shows now: FALSE to leave it as drawn.
+static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room, s32 x, s32 y,
+                                bool32 playerHere, u16 *metatile, bool32 *blocked)
+{
+    const struct RandomDungeonPuzzleProgress *progress = &gSaveBlock3Ptr->randomDungeonPuzzle;
+    bool32 active = (progress->chunk == room->chunk);
+    bool32 solved = IsPuzzleSolved(room);
+    bool32 forest = (theme->puzzleType == PUZZLE_TYPE_GATES);
+    u8 tile = room->tiles[y][x];
+
+    *blocked = FALSE;
+    switch (tile)
+    {
+    case PUZZLE_TILE_OBSTACLE:
+        if (forest)
+            *metatile = METATILE_Forest_Bush;
+        else
+            *metatile = ((x * 7 + y * 3) & 2) ? METATILE_Cave_Rubble2 : METATILE_Cave_Rubble;
+        *blocked = TRUE;
+        return TRUE;
+    case PUZZLE_TILE_CRACKED:
+    {
+        u32 i = GetInnerIndex(x, y);
+        bool32 broken = !playerHere && (solved || (active && ((progress->visited[i / 32] >> (i % 32)) & 1)));
+        *metatile = broken ? METATILE_Cave_CrackedFloor_Hole : METATILE_Cave_CrackedFloor;
+        return TRUE;
+    }
+    case PUZZLE_TILE_GATE_A:
+    case PUZZLE_TILE_GATE_B:
+    {
+        bool32 flipped = active && progress->gatesFlipped;
+        bool32 raised = !solved && ((tile == PUZZLE_TILE_GATE_A) != flipped);
+        *metatile = raised ? METATILE_Forest_ThornBush : METATILE_General_TallGrass;
+        *blocked = raised;
+        return TRUE;
+    }
+    case PUZZLE_TILE_SWITCH:
+        *metatile = METATILE_Forest_Flowers;
+        return TRUE;
+    case PUZZLE_TILE_BARRIER:
+        *metatile = solved ? METATILE_Cave_Floor : METATILE_Cave_Boulder;
+        *blocked = !solved;
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+// (playerX, playerY): the player's floor coordinates. Draws to the screen too
+// if the map is already showing.
+static void DrawPuzzleRoom(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room, s32 playerX, s32 playerY, bool32 onScreen)
+{
+    s32 originX, originY, x, y;
+
+    GetBlockOrigin(room, &originX, &originY);
+    for (y = 0; y < PUZZLE_BLOCK_SIZE; y++)
+    {
+        for (x = 0; x < PUZZLE_BLOCK_SIZE; x++)
+        {
+            u16 metatile, raw, *tile;
+            bool32 blocked;
+
+            if (!GetPuzzleMetatile(theme, room, x, y, (originX + x == playerX && originY + y == playerY), &metatile, &blocked))
+                continue;
+            tile = GetTile(originX + x, originY + y);
+            raw = (*tile & ~(MAPGRID_METATILE_ID_MASK | MAPGRID_COLLISION_MASK)) | metatile | (blocked ? PACK_COLLISION(1) : 0);
+            if (raw == *tile)
+                continue;
+            *tile = raw;
+            // (The map isn't on screen when tests generate floors.)
+            if (onScreen && gOverworldTilemapBuffer_Bg2 != NULL)
+                CurrentMapDrawMetatileAt(originX + x + MAP_OFFSET, originY + y + MAP_OFFSET);
+        }
+    }
+}
+
+static void DrawPuzzleRooms(const struct RandomDungeonTheme *theme, bool32 onScreen)
+{
+    u32 i;
+
+    for (i = 0; i < sNumPuzzleRooms; i++)
+        DrawPuzzleRoom(theme, &sPuzzleRooms[i], gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, onScreen);
+}
+
+// The ring tile the player can leave the cracked field by, next to (x, y) in the block.
+static bool32 FindFieldOpening(const struct PuzzleRoom *room, s32 x, s32 y, s32 *outX, s32 *outY)
+{
+    u32 d;
+
+    for (d = 0; d < 4; d++)
+    {
+        s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+        if (nx >= 0 && ny >= 0 && nx < PUZZLE_BLOCK_SIZE && ny < PUZZLE_BLOCK_SIZE
+         && !IsInnerTile(nx, ny) && room->tiles[ny][nx] == PUZZLE_TILE_FLOOR)
+        {
+            *outX = nx;
+            *outY = ny;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+static const u8 *Cracked_OnStep(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room, s32 x, s32 y, s32 playerX, s32 playerY)
+{
+    struct RandomDungeonPuzzleProgress *progress = &gSaveBlock3Ptr->randomDungeonPuzzle;
+    u32 i = GetInnerIndex(x, y), count = 0, n;
+    s32 originX, originY, openX, openY;
+
+    if (IsPuzzleSolved(room) || ((progress->visited[i / 32] >> (i % 32)) & 1))
+        return RandomDungeon_EventScript_PuzzleFall;
+
+    GetBlockOrigin(room, &originX, &originY);
+    for (n = 0; n < PUZZLE_INNER_SIZE * PUZZLE_INNER_SIZE; n++)
+        count += (progress->visited[n / 32] >> (n % 32)) & 1;
+    // The first step in: a fall puts the player back where they came in.
+    if (count == 0 && FindFieldOpening(room, x, y, &openX, &openY))
+    {
+        progress->returnX = originX + openX;
+        progress->returnY = originY + openY;
+    }
+    progress->visited[i / 32] |= 1u << (i % 32);
+    if (count + 1 >= room->numCracked)
+    {
+        SetPuzzleSolved(room);
+        DrawPuzzleRoom(theme, room, playerX, playerY, TRUE);
+        return RandomDungeon_EventScript_CrackedFloorSolved;
+    }
+    DrawPuzzleRoom(theme, room, playerX, playerY, TRUE);
+    return NULL;
+}
+
+// Called for every step on a floor with puzzles.
+static const u8 *Puzzle_OnStep(const struct RandomDungeonTheme *theme, s32 playerX, s32 playerY)
+{
+    struct RandomDungeonPuzzleProgress *progress = &gSaveBlock3Ptr->randomDungeonPuzzle;
+    u32 chunk = GetChunkAt(playerX, playerY);
+    struct PuzzleRoom *room;
+    s32 x, y;
+
+    // Leaving a room puts an unsolved puzzle back as it was.
+    if (progress->chunk != PUZZLE_NONE && progress->chunk != chunk)
+    {
+        room = GetPuzzleRoom(progress->chunk);
+        ClearPuzzleProgress();
+        if (room != NULL)
+            DrawPuzzleRoom(theme, room, playerX, playerY, TRUE);
+    }
+    room = GetPuzzleRoom(chunk);
+    if (room == NULL)
+        return NULL;
+    progress->chunk = chunk;
+    GetBlockOrigin(room, &x, &y);
+    x = playerX - x;
+    y = playerY - y;
+    if (x >= 0 && y >= 0 && x < PUZZLE_BLOCK_SIZE && y < PUZZLE_BLOCK_SIZE)
+    {
+        switch (room->tiles[y][x])
+        {
+        case PUZZLE_TILE_CRACKED:
+            return Cracked_OnStep(theme, room, x, y, playerX, playerY);
+        case PUZZLE_TILE_SWITCH:
+            if (!IsPuzzleSolved(room))
+            {
+                progress->gatesFlipped ^= 1;
+                PlaySE(SE_SWITCH);
+            }
+            break;
+        case PUZZLE_TILE_GOAL:
+            if (!IsPuzzleSolved(room))
+            {
+                SetPuzzleSolved(room);
+                PlaySE(SE_SUCCESS);
+            }
+            break;
+        }
+    }
+    // Stepping off cracked floor breaks it.
+    DrawPuzzleRoom(theme, room, playerX, playerY, TRUE);
+    return NULL;
+}
+
+// The prize of a side puzzle: half the time one of the dungeon's rarest finds
+// (the items that never turn up on its first floor), otherwise one of its reward
+// room's common prizes.
+static void RollPuzzlePrize(const struct RandomDungeon *data, u16 *item, u8 *quantity)
+{
+    u32 i, total = 0, roll;
+
+    for (i = 0; i < data->numItems; i++)
+        if (data->items[i].weights[ITEM_TIER_FIRST_FLOOR] == 0)
+            total += data->items[i].weights[ITEM_TIER_LAST_FLOOR];
+    if (total > 0 && (DungeonRandom() & 1))
+    {
+        roll = DungeonRandom() % total;
+        for (i = 0; i < data->numItems; i++)
+        {
+            if (data->items[i].weights[ITEM_TIER_FIRST_FLOOR] != 0)
+                continue;
+            if (roll < data->items[i].weights[ITEM_TIER_LAST_FLOOR])
+            {
+                *item = data->items[i].item;
+                *quantity = 1;
+                return;
+            }
+            roll -= data->items[i].weights[ITEM_TIER_LAST_FLOOR];
+        }
+    }
+    total = 0;
+    for (i = 0; i < data->numRewardItems; i++)
+        if (data->rewardItems[i].tier == REWARD_TIER_COMMON)
+            total += data->rewardItems[i].weight;
+    roll = (total > 0) ? DungeonRandom() % total : 0;
+    for (i = 0; i < data->numRewardItems; i++)
+    {
+        if (data->rewardItems[i].tier != REWARD_TIER_COMMON)
+            continue;
+        if (roll < data->rewardItems[i].weight)
+        {
+            *item = data->rewardItems[i].item;
+            *quantity = data->rewardItems[i].quantity;
+            return;
+        }
+        roll -= data->rewardItems[i].weight;
+    }
+    *item = ITEM_POTION;
+    *quantity = 1;
+}
+
 static bool32 IsItemTaken(u32 slot)
 {
     u32 taken = GetDungeonRecord(GetCurrentRandomDungeon())->itemsTaken;
@@ -1334,7 +2295,7 @@ static bool32 FindObjectSpot(const struct FloorPlan *plan, s16 *outX, s16 *outY)
         u16 *tile;
         bool32 connected;
 
-        if (chunk == plan->start && numChunks > 1)
+        if ((chunk == plan->start && numChunks > 1) || IsPuzzleChunk(chunk))
             continue;
         x = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + DungeonRandom() % RANDOM_DUNGEON_CHUNK_SIZE;
         y = (chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + DungeonRandom() % RANDOM_DUNGEON_CHUNK_SIZE;
@@ -1389,6 +2350,51 @@ static u32 GetItemTier(enum RandomDungeonId dungeon, u32 floor)
     return ITEM_TIER_MIDDLE_FLOORS;
 }
 
+static bool32 IsPrizeTaken(u32 prize)
+{
+    return prize < 16 && ((GetDungeonRecord(GetCurrentRandomDungeon())->puzzlePrizesTaken >> prize) & 1);
+}
+
+// Each side puzzle's prize ball, in its vault.
+static void PlacePuzzlePrizes(const struct RandomDungeon *data)
+{
+    u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
+    u32 savedRng = sRngState;
+    u32 i;
+
+    for (i = 0; i < sNumPuzzleRooms; i++)
+    {
+        const struct PuzzleRoom *room = &sPuzzleRooms[i];
+        u32 prize = floor * RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR + room->index - 1;
+        struct ObjectEventTemplate *template;
+        s32 x, y;
+        u16 item;
+        u8 quantity;
+
+        if (room->index == 0 || IsPrizeTaken(prize))
+            continue;
+        SeedPuzzleRandom(room->chunk + 0x40);
+        RollPuzzlePrize(data, &item, &quantity);
+        GetBlockOrigin(room, &x, &y);
+        template = &gSaveBlock1Ptr->objectEventTemplates[sNumObjects];
+        template->localId = sNumObjects + 1;
+        template->graphicsId = OBJ_EVENT_GFX_ITEM_BALL;
+        template->kind = OBJ_KIND_NORMAL;
+        template->x = x + room->prizeX;
+        template->y = y + room->prizeY;
+        template->elevation = 3;
+        template->movementType = MOVEMENT_TYPE_FACE_DOWN;
+        template->trainerType = TRAINER_TYPE_NONE;
+        template->script = RandomDungeon_EventScript_ItemBall;
+        template->flagId = FLAG_TEMP_11 + RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + room->index - 1;
+        sObjectItems[sNumObjects] = item;
+        sObjectItemSlots[sNumObjects] = PRIZE_SLOT_START + prize;
+        sObjectItemQuantities[sNumObjects] = quantity;
+        sNumObjects++;
+    }
+    sRngState = savedRng;
+}
+
 static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan *plan)
 {
     u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
@@ -1432,8 +2438,10 @@ static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan 
         template->flagId = FLAG_TEMP_11 + i;
         sObjectItems[sNumObjects] = data->items[itemIndex].item;
         sObjectItemSlots[sNumObjects] = GetItemSlot(floor, i);
+        sObjectItemQuantities[sNumObjects] = 1;
         sNumObjects++;
     }
+    PlacePuzzlePrizes(data);
 }
 
 u32 RandomDungeon_GetObjectEventCount(void)
@@ -1447,7 +2455,7 @@ void RandomDungeon_SetItemFromLastTalked(void)
     u32 index = gSpecialVar_LastTalked - 1;
 
     gSpecialVar_0x8000 = (index < sNumObjects) ? sObjectItems[index] : ITEM_NONE;
-    gSpecialVar_0x8001 = 1;
+    gSpecialVar_0x8001 = (index < sNumObjects) ? sObjectItemQuantities[index] : 1;
 }
 
 // The item stays gone for the rest of the day, even on a new run.
@@ -1459,8 +2467,10 @@ void RandomDungeon_MarkItemTaken(void)
     if (index >= sNumObjects)
         return;
     slot = sObjectItemSlots[index];
-    if (slot < 32)
+    if (slot < PRIZE_SLOT_START)
         GetDungeonRecord(GetCurrentRandomDungeon())->itemsTaken |= 1u << slot;
+    else if (slot - PRIZE_SLOT_START < 16)
+        GetDungeonRecord(GetCurrentRandomDungeon())->puzzlePrizesTaken |= 1u << (slot - PRIZE_SLOT_START);
 }
 
 // ---------------------------------------------------------------------------
@@ -1713,8 +2723,13 @@ void RandomDungeon_MarkTrainerBeaten(void)
 u32 RandomDungeon_GetEncounterRate(void)
 {
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+    s16 x, y;
 
     if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].numWildMons == 0)
+        return 0;
+    // Puzzle rooms are left in peace.
+    PlayerGetDestCoords(&x, &y);
+    if (IsPuzzleChunk(GetChunkAt(x - MAP_OFFSET, y - MAP_OFFSET)))
         return 0;
     return sRandomDungeons[dungeon].encounterRate;
 }
@@ -1760,7 +2775,14 @@ bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level)
 // In front of the way in, or of the way down when coming back up.
 static void PlacePlayer(void)
 {
-    if (sArriveAtExit)
+    if (sPuzzleArrive)
+    {
+        // Fell through cracked floor: back where the player walked onto it.
+        gSaveBlock1Ptr->pos.x = sPuzzleArriveX;
+        gSaveBlock1Ptr->pos.y = sPuzzleArriveY;
+        sPuzzleArrive = FALSE;
+    }
+    else if (sArriveAtExit)
     {
         gSaveBlock1Ptr->pos.x = sStairsX;
         gSaveBlock1Ptr->pos.y = sStairsY + 1;
@@ -1821,11 +2843,20 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
     theme->autotile(theme);
     PlaceEntrance(theme, &plan);
     FindExitChunk(&plan);
-    PlaceStairs(theme, plan.exit);
+    SetUpPuzzleRooms(theme, &plan, wallTile);
+    if (IsPuzzleChunk(plan.exit))
+        PlacePuzzleStairs(theme, GetPuzzleRoom(plan.exit));
+    else
+        PlaceStairs(theme, plan.exit);
     PlaceItems(data, &plan);
     PlaceTrainers(data, &plan);
     if (!fromSave)
+    {
+        // A new arrival starts every puzzle afresh.
+        ClearPuzzleProgress();
         PlacePlayer();
+    }
+    DrawPuzzleRooms(theme, FALSE);
     RunOnLoadMapScript();
 }
 
@@ -1862,9 +2893,13 @@ void RandomDungeon_SetArriveAtExit(bool32 arriveAtExit)
 const u8 *RandomDungeon_GetStepScript(struct MapPosition *position)
 {
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+    const u8 *script;
 
     if (dungeon == RANDOM_DUNGEON_NONE)
         return NULL;
+    script = Puzzle_OnStep(sRandomDungeons[dungeon].theme, position->x - MAP_OFFSET, position->y - MAP_OFFSET);
+    if (script != NULL)
+        return script;
     if (position->x - MAP_OFFSET == sEntranceX && position->y - MAP_OFFSET == sEntranceY)
         return sRandomDungeons[dungeon].entranceScript;
     if (sRandomDungeons[dungeon].theme->stairsOnFloor
@@ -2230,4 +3265,105 @@ void RandomDungeon_OnMapLoad(void)
         return;
     gSaveBlock1Ptr->escapeWarp = gSaveBlock3Ptr->randomDungeonSavedEscapeWarp;
     gSaveBlock3Ptr->randomDungeonEscapeWarpSaved = FALSE;
+}
+
+// Falling through cracked floor: back to where the player walked onto it, with
+// the puzzle put back as it was (unless it's solved). The floor is reloaded.
+void RandomDungeon_FallThroughFloor(void)
+{
+    struct RandomDungeonPuzzleProgress *progress = &gSaveBlock3Ptr->randomDungeonPuzzle;
+    s16 playerX, playerY;
+    s32 x = progress->returnX, y = progress->returnY;
+
+    PlayerGetDestCoords(&playerX, &playerY);
+    if (x == 0 && y == 0)
+    {
+        // Not known (the puzzle was solved earlier): the nearest opening of the field.
+        const struct PuzzleRoom *room = GetPuzzleRoom(GetChunkAt(playerX - MAP_OFFSET, playerY - MAP_OFFSET));
+        s32 originX, originY, bx, by, bestDist = 0x7FFF;
+
+        x = playerX - MAP_OFFSET;
+        y = playerY - MAP_OFFSET;
+        if (room != NULL)
+        {
+            GetBlockOrigin(room, &originX, &originY);
+            for (by = 0; by < PUZZLE_BLOCK_SIZE; by++)
+            {
+                for (bx = 0; bx < PUZZLE_BLOCK_SIZE; bx++)
+                {
+                    s32 openX, openY, dist;
+                    if (room->tiles[by][bx] != PUZZLE_TILE_CRACKED || !FindFieldOpening(room, bx, by, &openX, &openY))
+                        continue;
+                    dist = abs(originX + openX - (playerX - MAP_OFFSET)) + abs(originY + openY - (playerY - MAP_OFFSET));
+                    if (dist < bestDist)
+                    {
+                        bestDist = dist;
+                        x = originX + openX;
+                        y = originY + openY;
+                    }
+                }
+            }
+        }
+    }
+    sPuzzleArrive = TRUE;
+    sPuzzleArriveX = x;
+    sPuzzleArriveY = y;
+    SetWarpDestination(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE, x, y);
+    DoWarp();
+    ResetInitialPlayerAvatarState();
+}
+
+// For tests: the floor's puzzle rooms.
+u32 RandomDungeon_GetPuzzleCount(void)
+{
+    return sNumPuzzleRooms;
+}
+
+// The puzzle's block (its top-left tile and size), and whether it's the full puzzle.
+void RandomDungeon_GetPuzzleBlock(u32 i, s16 *x, s16 *y, bool32 *full)
+{
+    s32 originX, originY;
+
+    GetBlockOrigin(&sPuzzleRooms[i], &originX, &originY);
+    *x = originX;
+    *y = originY;
+    *full = (sPuzzleRooms[i].index == 0);
+}
+
+bool32 RandomDungeon_IsPuzzleChunkAt(s16 x, s16 y)
+{
+    return IsPuzzleChunk(GetChunkAt(x, y));
+}
+
+// Whether every gate puzzle on the floor can be solved and never shuts the player in.
+bool32 RandomDungeon_CheckGatePuzzles(u32 *fewestPresses)
+{
+    u32 i;
+
+    *fewestPresses = 0xFF;
+    for (i = 0; i < sNumPuzzleRooms; i++)
+    {
+        const struct PuzzleRoom *room = &sPuzzleRooms[i];
+        s32 x, y, presses = -1;
+        bool32 canLeave = FALSE;
+        u8 dist[GATE_NODES];
+
+        // The opening is the ring tile that's open and leads inside.
+        for (y = 0; y < PUZZLE_BLOCK_SIZE && presses < 0; y++)
+        {
+            for (x = 0; x < PUZZLE_BLOCK_SIZE && presses < 0; x++)
+            {
+                if (IsInnerTile(x, y) || room->tiles[y][x] != PUZZLE_TILE_FLOOR)
+                    continue;
+                if (y == 0 && (room->tiles[1][x] == PUZZLE_TILE_TREE))
+                    continue;
+                presses = Gates_Solve(room, x, y, dist);
+                canLeave = Gates_CanAlwaysLeave(room, x, y, dist);
+            }
+        }
+        if (presses < 0 || !canLeave)
+            return FALSE;
+        *fewestPresses = min(*fewestPresses, (u32)presses);
+    }
+    return TRUE;
 }

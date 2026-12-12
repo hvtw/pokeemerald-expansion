@@ -6,7 +6,7 @@
 // Please note that this simple check is not 100% foolproof, but should be able to catch most unintended shifts.
 #define T_SAVEBLOCK1_SIZE 15568
 #define T_SAVEBLOCK2_SIZE 3884
-#define T_SAVEBLOCK3_SIZE 208 // Hack: + 16 random dungeon day records (12 bytes each) and the saved Escape Rope warp (12).
+#define T_SAVEBLOCK3_SIZE 348 // Hack: + 16 random dungeon day records (20 bytes each), the saved Escape Rope warp (12) and puzzle progress (12).
 #define T_POKEMONSTORAGE_SIZE 34144
 
 TEST("SaveBlock1 is backwards compatible")

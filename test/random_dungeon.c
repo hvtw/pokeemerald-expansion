@@ -29,10 +29,32 @@ static void LoadDungeonFloor(u16 map, u32 day, u32 floor)
     InitRandomDungeonMap(FALSE);
 }
 
+// Marks every puzzle in every dungeon solved, so every room can be walked into.
+static void SolveAllPuzzles(void)
+{
+    u32 i;
+
+    for (i = 0; i < RANDOM_DUNGEON_SAVE_SLOTS; i++)
+        gSaveBlock3Ptr->randomDungeons[i].puzzlesSolved = 0xFFFFFFFF;
+}
+
+// A side puzzle's prize ball (the floor's other item balls come first).
+static bool32 IsPrizeObject(u32 i)
+{
+    return gSaveBlock1Ptr->objectEventTemplates[i].graphicsId == OBJ_EVENT_GFX_ITEM_BALL
+        && gSaveBlock1Ptr->objectEventTemplates[i].flagId >= FLAG_TEMP_11 + RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR;
+}
+
+// Stepping on a switch flips a puzzle's gates, so a flood fill that walks over
+// switches can get places the player can't without pressing them.
+static bool32 sSwitchesBlock = FALSE;
+
 static bool32 IsOpen(s32 x, s32 y)
 {
     s32 w = gBackupMapLayout.width - MAP_OFFSET_W, h = gBackupMapLayout.height - MAP_OFFSET_H;
     if (x < 0 || y < 0 || x >= w || y >= h)
+        return FALSE;
+    if (sSwitchesBlock && MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0x004) // Flowers.
         return FALSE;
     return MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0;
 }
@@ -90,6 +112,8 @@ static u32 CountReachable(bool32 *stairsReached, u32 *openTiles)
 TEST("Random dungeon: every open tile and the way down can be reached from the start")
 {
     u32 day, floor;
+
+    SolveAllPuzzles();
 
     for (day = 0; day < 8; day++)
     {
@@ -229,10 +253,11 @@ TEST("Random dungeon: item balls and trainers never block the way")
             u32 i, openTiles, count = RandomDungeon_GetObjectEventCount();
 
             RandomDungeon_ClearRecords();
+            SolveAllPuzzles();
             LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 71 + 3, floor);
             count = RandomDungeon_GetObjectEventCount();
             EXPECT_GE(count, 1);
-            EXPECT_LE(count, RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR);
+            EXPECT_LE(count, RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR + RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR);
             for (i = 0; i < count; i++)
             {
                 const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
@@ -269,7 +294,7 @@ TEST("Random dungeon: a picked-up item stays gone and the others stay put")
         EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].x, x[i]);
         EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].y, y[i]);
         // Each item keeps the flag that hides it once picked up.
-        if (gSaveBlock1Ptr->objectEventTemplates[i - 1].graphicsId == OBJ_EVENT_GFX_ITEM_BALL)
+        if (gSaveBlock1Ptr->objectEventTemplates[i - 1].graphicsId == OBJ_EVENT_GFX_ITEM_BALL && !IsPrizeObject(i - 1))
             EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].flagId, FLAG_TEMP_11 + i);
     }
     RandomDungeon_ClearRecords();
@@ -311,7 +336,8 @@ TEST("Random dungeon: the first floor has only basic items")
         LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 13 + 5, 0);
         for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
         {
-            if (gSaveBlock1Ptr->objectEventTemplates[i].graphicsId != OBJ_EVENT_GFX_ITEM_BALL)
+            // Side puzzles' prizes are better on purpose.
+            if (gSaveBlock1Ptr->objectEventTemplates[i].graphicsId != OBJ_EVENT_GFX_ITEM_BALL || IsPrizeObject(i))
                 continue;
             gSpecialVar_LastTalked = i + 1;
             RandomDungeon_SetItemFromLastTalked();
@@ -642,6 +668,8 @@ TEST("Granite Cave dungeon: every open tile and the ladder down can be reached f
 {
     u32 day, floor;
 
+    SolveAllPuzzles();
+
     for (day = 0; day < 6; day++)
     {
         for (floor = 0; floor < 7; floor++)
@@ -816,4 +844,369 @@ TEST("Random dungeon: after leaving, an Escape Rope leads where it did before go
     EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.x, 7);
     EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.y, 9);
     EXPECT(!gSaveBlock3Ptr->randomDungeonEscapeWarpSaved);
+}
+
+// ---------------------------------------------------------------------------
+// Puzzle rooms
+// ---------------------------------------------------------------------------
+
+#define PUZZLE_BLOCK 10
+
+static const u8 *StepOn(s32 x, s32 y)
+{
+    struct MapPosition position = {.x = x + MAP_OFFSET, .y = y + MAP_OFFSET};
+    gSaveBlock1Ptr->pos.x = x;
+    gSaveBlock1Ptr->pos.y = y;
+    return RandomDungeon_GetStepScript(&position);
+}
+
+static u16 TileAt(s32 x, s32 y)
+{
+    return MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+}
+
+static bool32 InPuzzleBlock(s32 x, s32 y)
+{
+    u32 i;
+
+    for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
+    {
+        s16 bx, by;
+        bool32 full;
+        RandomDungeon_GetPuzzleBlock(i, &bx, &by, &full);
+        if (x >= bx && y >= by && x < bx + PUZZLE_BLOCK && y < by + PUZZLE_BLOCK)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool32 FindFullPuzzle(u16 map, u32 *day, u32 floor, s16 *bx, s16 *by)
+{
+    u32 i;
+
+    for (*day = 1; *day < 200; (*day)++)
+    {
+        LoadDungeonFloor(map, *day, floor);
+        for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
+        {
+            bool32 full;
+            RandomDungeon_GetPuzzleBlock(i, bx, by, &full);
+            if (full)
+                return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+TEST("Random dungeon puzzles: every floor has 1 to 3 puzzle rooms, none where the floor starts or with items and trainers")
+{
+    u32 day, floor, i, map;
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE};
+
+    RandomDungeon_ClearRecords();
+    for (map = 0; map < ARRAY_COUNT(maps); map++)
+    {
+        for (day = 0; day < 4; day++)
+        {
+            for (floor = 0; floor < 4; floor++)
+            {
+                s16 x, y;
+
+                LoadDungeonFloor(maps[map], day * 29 + 11, floor);
+                EXPECT_GE(RandomDungeon_GetPuzzleCount(), 1);
+                EXPECT_LE(RandomDungeon_GetPuzzleCount(), RANDOM_DUNGEON_MAX_PUZZLES_PER_FLOOR);
+                RandomDungeon_GetEntrancePosition(&x, &y);
+                EXPECT(!RandomDungeon_IsPuzzleChunkAt(x, y));
+                for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+                {
+                    const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+                    // Only a side puzzle's own prize is inside a puzzle room.
+                    EXPECT_EQ(RandomDungeon_IsPuzzleChunkAt(template->x, template->y), IsPrizeObject(i));
+                    if (IsPrizeObject(i))
+                        EXPECT(InPuzzleBlock(template->x, template->y));
+                }
+            }
+        }
+    }
+}
+
+TEST("Random dungeon puzzles: unsolved, everything but the puzzles can be reached, but not a way down behind one")
+{
+    u32 day, floor, map, fullSeen = 0;
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE};
+
+    RandomDungeon_ClearRecords();
+    for (map = 0; map < ARRAY_COUNT(maps); map++)
+    {
+        for (day = 0; day < 3; day++)
+        {
+            for (floor = 0; floor < 4; floor++)
+            {
+                s32 w, h, x, y;
+                u32 i, openTiles;
+                bool32 stairsReached, full = FALSE;
+                u8 *seen;
+                u16 *queue;
+                u32 head = 0, tail = 0;
+
+                LoadDungeonFloor(maps[map], day * 17 + 2, floor);
+                for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
+                {
+                    s16 bx, by;
+                    bool32 isFull;
+                    RandomDungeon_GetPuzzleBlock(i, &bx, &by, &isFull);
+                    full |= isFull;
+                }
+                // Without pressing a switch.
+                sSwitchesBlock = TRUE;
+                CountReachable(&stairsReached, &openTiles);
+                sSwitchesBlock = FALSE;
+                EXPECT_EQ(stairsReached, !full);
+                fullSeen += full;
+
+                // Every open tile outside the puzzle blocks is reached.
+                w = gBackupMapLayout.width - MAP_OFFSET_W;
+                h = gBackupMapLayout.height - MAP_OFFSET_H;
+                seen = AllocZeroed(w * h);
+                queue = Alloc(w * h * sizeof(u16));
+                seen[gSaveBlock1Ptr->pos.y * w + gSaveBlock1Ptr->pos.x] = TRUE;
+                queue[tail++] = gSaveBlock1Ptr->pos.y * w + gSaveBlock1Ptr->pos.x;
+                while (head < tail)
+                {
+                    static const s8 dirs[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+                    u32 pos = queue[head++], d;
+                    for (d = 0; d < 4; d++)
+                    {
+                        s32 nx = pos % w + dirs[d][0], ny = pos / w + dirs[d][1];
+                        if (IsOpen(nx, ny) && !seen[ny * w + nx])
+                        {
+                            seen[ny * w + nx] = TRUE;
+                            queue[tail++] = ny * w + nx;
+                        }
+                    }
+                }
+                for (y = 0; y < h; y++)
+                    for (x = 0; x < w; x++)
+                        if (IsOpen(x, y) && !InPuzzleBlock(x, y))
+                            EXPECT(seen[y * w + x]);
+                Free(seen);
+                Free(queue);
+            }
+        }
+    }
+    EXPECT_GT(fullSeen, 0);
+}
+
+TEST("Petalburg Woods puzzles can always be solved, need switches, and never shut the player in")
+{
+    u32 day, floor, needTwo = 0, total = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 8; day++)
+    {
+        for (floor = 0; floor < 4; floor++)
+        {
+            u32 presses;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 31 + 4, floor);
+            EXPECT(RandomDungeon_CheckGatePuzzles(&presses));
+            EXPECT_GE(presses, 1);
+            needTwo += (presses >= 2);
+            total++;
+        }
+    }
+    // Almost all need at least two presses.
+    EXPECT_GE(needTwo * 10, total * 9);
+}
+
+TEST("Petalburg Woods puzzles: stepping on flowers flips the thorn bushes, and leaving the room puts them back")
+{
+    s16 bx, by, switchX = -1, switchY = -1;
+    s32 x, y;
+    bool32 full;
+    u16 before[PUZZLE_BLOCK][PUZZLE_BLOCK];
+    u32 changed = 0;
+
+    RandomDungeon_ClearRecords();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 77, 1);
+    RandomDungeon_GetPuzzleBlock(0, &bx, &by, &full);
+    for (y = 0; y < PUZZLE_BLOCK; y++)
+    {
+        for (x = 0; x < PUZZLE_BLOCK; x++)
+        {
+            before[y][x] = TileAt(bx + x, by + y);
+            if (before[y][x] == 0x004 && switchX < 0)
+            {
+                switchX = bx + x;
+                switchY = by + y;
+            }
+        }
+    }
+    ASSUME(switchX >= 0);
+
+    EXPECT(StepOn(switchX, switchY) == NULL);
+    for (y = 0; y < PUZZLE_BLOCK; y++)
+    {
+        for (x = 0; x < PUZZLE_BLOCK; x++)
+        {
+            u16 now = TileAt(bx + x, by + y);
+            if (before[y][x] == 0x016) // Thorn bush: sunk into grass.
+            {
+                EXPECT_EQ(now, METATILE_General_TallGrass);
+                EXPECT_EQ(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
+                changed++;
+            }
+            else if (before[y][x] == METATILE_General_TallGrass) // Sunken gate: risen.
+            {
+                EXPECT_EQ(now, 0x016);
+                EXPECT_NE(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
+                changed++;
+            }
+            else
+            {
+                EXPECT_EQ(now, before[y][x]);
+            }
+        }
+    }
+    EXPECT_GT(changed, 0);
+
+    // Out of the room (the way in is never in a puzzle room): back as it was.
+    RandomDungeon_GetEntrancePosition(&bx, &by);
+    StepOn(bx, by + 1);
+    RandomDungeon_GetPuzzleBlock(0, &bx, &by, &full);
+    for (y = 0; y < PUZZLE_BLOCK; y++)
+        for (x = 0; x < PUZZLE_BLOCK; x++)
+            EXPECT_EQ(TileAt(bx + x, by + y), before[y][x]);
+}
+
+TEST("Petalburg Woods puzzles: reaching the way down solves the puzzle, and the gates stay down")
+{
+    u32 day;
+    s16 bx, by, stairsX, stairsY;
+    s32 x, y;
+
+    RandomDungeon_ClearRecords();
+    ASSUME(FindFullPuzzle(MAP_RANDOM_DUNGEON_FOREST, &day, 1, &bx, &by));
+    RandomDungeon_GetStairsPosition(&stairsX, &stairsY);
+    // The hollow is in the block's tree; the tile below it is the goal.
+    EXPECT(stairsX >= bx && stairsX < bx + PUZZLE_BLOCK && stairsY >= by && stairsY < by + PUZZLE_BLOCK);
+    StepOn(stairsX, stairsY + 1);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day, 1);
+    for (y = 0; y < PUZZLE_BLOCK; y++)
+        for (x = 0; x < PUZZLE_BLOCK; x++)
+            EXPECT_NE(TileAt(bx + x, by + y), 0x016);
+    RandomDungeon_ClearRecords();
+}
+
+// The cracked tiles of the first puzzle on a Granite Cave floor.
+static u32 FindCrackedTiles(s16 *xs, s16 *ys, s16 *boulderX, s16 *boulderY)
+{
+    s16 bx, by;
+    s32 x, y;
+    bool32 full;
+    u32 count = 0;
+
+    RandomDungeon_GetPuzzleBlock(0, &bx, &by, &full);
+    *boulderX = *boulderY = -1;
+    for (y = 0; y < PUZZLE_BLOCK; y++)
+    {
+        for (x = 0; x < PUZZLE_BLOCK; x++)
+        {
+            if (TileAt(bx + x, by + y) == METATILE_Cave_CrackedFloor)
+            {
+                xs[count] = bx + x;
+                ys[count] = by + y;
+                count++;
+            }
+            else if (TileAt(bx + x, by + y) == 0x250)
+            {
+                *boulderX = bx + x;
+                *boulderY = by + y;
+            }
+        }
+    }
+    return count;
+}
+
+TEST("Granite Cave puzzles: stepping on every cracked tile crumbles the boulder, and it stays gone")
+{
+    s16 xs[64], ys[64], boulderX, boulderY;
+    u32 count, i;
+
+    RandomDungeon_ClearRecords();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 33, 2);
+    count = FindCrackedTiles(xs, ys, &boulderX, &boulderY);
+    EXPECT_GE(count, 14);
+    EXPECT_GE(boulderX, 0);
+    EXPECT_NE(MapGridGetCollisionAt(boulderX + MAP_OFFSET, boulderY + MAP_OFFSET), 0);
+    for (i = 0; i < count; i++)
+    {
+        const u8 *script = StepOn(xs[i], ys[i]);
+        if (i + 1 < count)
+        {
+            EXPECT(script == NULL);
+            // The tile stood on holds; the one before has broken.
+            EXPECT_EQ(TileAt(xs[i], ys[i]), METATILE_Cave_CrackedFloor);
+            if (i > 0)
+                EXPECT_EQ(TileAt(xs[i - 1], ys[i - 1]), METATILE_Cave_CrackedFloor_Hole);
+        }
+        else
+        {
+            EXPECT(script == RandomDungeon_EventScript_CrackedFloorSolved);
+        }
+    }
+    EXPECT_EQ(TileAt(boulderX, boulderY), 0x201); // Cave floor.
+    EXPECT_EQ(MapGridGetCollisionAt(boulderX + MAP_OFFSET, boulderY + MAP_OFFSET), 0);
+
+    // Still open when the floor is generated again.
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 33, 2);
+    EXPECT_EQ(TileAt(boulderX, boulderY), 0x201); // Cave floor.
+    RandomDungeon_ClearRecords();
+}
+
+TEST("Granite Cave puzzles: walking into a hole is a fall, and leaving the room mends the floor")
+{
+    s16 xs[64], ys[64], boulderX, boulderY, x, y;
+    u32 count;
+
+    RandomDungeon_ClearRecords();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 34, 1);
+    count = FindCrackedTiles(xs, ys, &boulderX, &boulderY);
+    ASSUME(count >= 2);
+    EXPECT(StepOn(xs[0], ys[0]) == NULL);
+    EXPECT(StepOn(xs[1], ys[1]) == NULL);
+    EXPECT_EQ(TileAt(xs[0], ys[0]), METATILE_Cave_CrackedFloor_Hole);
+    EXPECT(StepOn(xs[0], ys[0]) == RandomDungeon_EventScript_PuzzleFall);
+
+    RandomDungeon_GetEntrancePosition(&x, &y);
+    StepOn(x, y + 1);
+    EXPECT_EQ(TileAt(xs[0], ys[0]), METATILE_Cave_CrackedFloor);
+    EXPECT(StepOn(xs[0], ys[0]) == NULL);
+}
+
+TEST("Random dungeon puzzles: a side puzzle's prize stays taken")
+{
+    u32 day, i, count, prize = 0xFF;
+
+    for (day = 1; day < 100 && prize == 0xFF; day++)
+    {
+        RandomDungeon_ClearRecords();
+        LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, day, 0);
+        for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+            if (IsPrizeObject(i))
+                prize = i;
+    }
+    day--;
+    ASSUME(prize != 0xFF);
+    count = RandomDungeon_GetObjectEventCount();
+    gSpecialVar_LastTalked = prize + 1;
+    RandomDungeon_SetItemFromLastTalked();
+    EXPECT_NE(gSpecialVar_0x8000, ITEM_NONE);
+    EXPECT_GE(gSpecialVar_0x8001, 1);
+    RandomDungeon_MarkItemTaken();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, day, 0);
+    EXPECT_EQ(RandomDungeon_GetObjectEventCount(), count - 1);
+    for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+        EXPECT(!IsPrizeObject(i) || gSaveBlock1Ptr->objectEventTemplates[i].flagId != FLAG_TEMP_11 + RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + (prize - (count - 1)));
+    RandomDungeon_ClearRecords();
 }

@@ -264,6 +264,20 @@ struct RandomDungeonRecord
     u8 unused;
     u32 itemsTaken;      // A bit per item slot (floor * 4 + item).
     u32 trainersBeaten;  // A bit per trainer slot (floor * 3 + trainer).
+    u32 puzzlesSolved;   // A bit per puzzle room (floor * 3 + puzzle).
+    u16 puzzlePrizesTaken; // A bit per side puzzle's prize (floor * 2 + prize).
+    u16 unused2;
+};
+
+// Hack: the random dungeon puzzle room the player is in, kept in the save so a
+// half-done puzzle looks the same after a battle or reloading.
+struct RandomDungeonPuzzleProgress
+{
+    u8 chunk;            // 0xFF: not in a puzzle room.
+    u8 gatesFlipped;     // Switch puzzles: the gates are the other way round.
+    u8 returnX;          // Where a fall through cracked floor puts the player.
+    u8 returnY;
+    u32 visited[2];      // Cracked floor puzzles: a bit per tile stepped on.
 };
 
 struct WarpData
@@ -296,6 +310,7 @@ struct SaveBlock3
     struct RandomDungeonRecord randomDungeons[RANDOM_DUNGEON_SAVE_SLOTS]; // Hack: random dungeons.
     struct WarpData randomDungeonSavedEscapeWarp; // Hack: the Escape Rope warp from before entering one.
     bool8 randomDungeonEscapeWarpSaved;
+    struct RandomDungeonPuzzleProgress randomDungeonPuzzle; // Hack: random dungeon puzzles.
 }; /* max size 1624 bytes */
 
 extern struct SaveBlock3 *gSaveBlock3Ptr;

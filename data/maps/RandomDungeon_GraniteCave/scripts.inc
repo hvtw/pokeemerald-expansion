@@ -83,3 +83,23 @@ RandomDungeon_GraniteCave_Text_TrainerDefeat:
 RandomDungeon_GraniteCave_Text_TrainerPostBattle:
 	.string "I'll find my way out eventually…\n"
 	.string "Probably.$"
+
+@ Every cracked tile in a puzzle room's field has been stepped on: the boulder
+@ in front of the room's prize or ladder is gone (src/random_dungeon.c).
+RandomDungeon_EventScript_CrackedFloorSolved::
+	lockall
+	playse SE_M_ROCK_THROW
+	setvar VAR_0x8004, 1  @ Vertical pan
+	setvar VAR_0x8005, 1  @ Horizontal pan
+	setvar VAR_0x8006, 8  @ Num shakes
+	setvar VAR_0x8007, 3  @ Shake delay
+	special ShakeCamera
+	waitstate
+	msgbox RandomDungeon_GraniteCave_Text_BoulderCrumbled, MSGBOX_DEFAULT
+	releaseall
+	end
+
+RandomDungeon_GraniteCave_Text_BoulderCrumbled:
+	.string "The whole floor has cracked through…\p"
+	.string "With a rumble, a boulder in the\n"
+	.string "room crumbled away!$"

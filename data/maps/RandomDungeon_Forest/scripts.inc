@@ -75,6 +75,23 @@ RandomDungeon_Forest_Text_CaveOut:
 	.string "This cave leads back out of the woods.\p"
 	.string "Leave the woods?$"
 
+@ Walking into a hole in a cracked floor puzzle: the player drops out of the
+@ room's field and lands back where they walked onto it, with the puzzle reset.
+RandomDungeon_EventScript_PuzzleFall::
+	lockall
+	delay 16
+	applymovement LOCALID_PLAYER, RandomDungeon_Movement_SetInvisible
+	waitmovement 0
+	playse SE_FALL
+	delay 60
+	special RandomDungeon_FallThroughFloor
+	waitstate
+	end
+
+RandomDungeon_Movement_SetInvisible:
+	set_invisible
+	step_end
+
 @ Item balls are generated with the floor; their items come from the dungeon's
 @ table, and stay gone for the rest of the day once picked up.
 RandomDungeon_EventScript_ItemBall::

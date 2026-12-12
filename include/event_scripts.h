@@ -635,6 +635,8 @@ extern const u8 RandomDungeon_EventScript_Trainer[];
 extern const u8 RandomDungeon_GraniteCave_EventScript_LadderDown[];
 extern const u8 RandomDungeon_GraniteCave_EventScript_LadderUp[];
 extern const u8 RandomDungeon_GraniteCave_EventScript_Trainer[];
+extern const u8 RandomDungeon_EventScript_PuzzleFall[];
+extern const u8 RandomDungeon_EventScript_CrackedFloorSolved[];
 extern const u8 PetalburgWoods_EventScript_RandomDungeonEntrance[];
 extern const u8 GraniteCave_StevensRoom_EventScript_Passage[];
 extern const u8 BattlePyramid_TrainerBattle[];
