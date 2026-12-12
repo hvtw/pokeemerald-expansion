@@ -13,6 +13,7 @@
 #include "constants/flags.h"
 #include "constants/items.h"
 #include "constants/maps.h"
+#include "constants/metatile_labels.h"
 #include "constants/opponents.h"
 #include "constants/trainer_types.h"
 
@@ -632,4 +633,145 @@ TEST("Random dungeon: a reward Pokémon that got away is back when the dungeon i
     EnterRewardRoom(day);
     EXPECT(FlagGet(FLAG_TEMP_2));
     RandomDungeon_ClearRecords();
+}
+
+// Granite Cave: the cave theme, reached from Steven's room.
+
+TEST("Granite Cave dungeon: every open tile and the ladder down can be reached from the start")
+{
+    u32 day, floor;
+
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 7; floor++)
+        {
+            bool32 stairsReached;
+            u32 openTiles, reached;
+            s16 x, y;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, day * 41 + 3, floor);
+            reached = CountReachable(&stairsReached, &openTiles);
+            EXPECT_EQ(reached, openTiles);
+            EXPECT(stairsReached);
+            // Both ladders are stepped onto, with open ground below them.
+            RandomDungeon_GetStairsPosition(&x, &y);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), METATILE_Cave_LadderDown);
+            RandomDungeon_GetEntrancePosition(&x, &y);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), METATILE_Cave_LadderUp);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.x, x);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.y, y + 1);
+        }
+    }
+}
+
+TEST("Granite Cave dungeon: stepping onto a ladder runs its script")
+{
+    struct MapPosition position;
+    s16 x, y;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 5, 1);
+    RandomDungeon_GetStairsPosition(&x, &y);
+    position.x = x + MAP_OFFSET;
+    position.y = y + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetStepScript(&position) == RandomDungeon_GraniteCave_EventScript_LadderDown);
+    EXPECT(RandomDungeon_GetInteractionScript(&position) == NULL);
+    RandomDungeon_GetEntrancePosition(&x, &y);
+    position.x = x + MAP_OFFSET;
+    position.y = y + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetStepScript(&position) == RandomDungeon_GraniteCave_EventScript_LadderUp);
+}
+
+TEST("Granite Cave dungeon: 4 to 7 floors, Dig and Escape Rope both work")
+{
+    u32 day;
+
+    for (day = 0; day < 50; day++)
+    {
+        u32 floors = RandomDungeon_GetFloorCount(RANDOM_DUNGEON_GRANITE_CAVE, day);
+        EXPECT_GE(floors, 4);
+        EXPECT_LE(floors, 7);
+    }
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_GRANITE_CAVE), MAP_NUM(MAP_RANDOM_DUNGEON_GRANITE_CAVE));
+    EXPECT(gMapHeader.allowEscaping);
+    EXPECT(RandomDungeon_CanDig());
+}
+
+TEST("Granite Cave dungeon: wild Pokémon follow the party within Lv. 10-30; Beldum only from the 4th floor")
+{
+    u32 partyLevel, floor = 0;
+    u32 i;
+
+    PARAMETRIZE { partyLevel = 5;  floor = 0; }
+    PARAMETRIZE { partyLevel = 20; floor = 2; }
+    PARAMETRIZE { partyLevel = 50; floor = 5; }
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 1, floor);
+    for (i = 0; i < 150; i++)
+    {
+        u16 species;
+        u8 level;
+
+        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
+        EXPECT_GE(level, 10);
+        EXPECT_LE(level, 30);
+        if (floor < 3)
+            EXPECT_NE(species, SPECIES_BELDUM);
+        if (species == SPECIES_LAIRON)
+            EXPECT_GE(level, 26);
+        if (species == SPECIES_STEELIX || species == SPECIES_DUGTRIO)
+            EXPECT_GE(level, 20);
+    }
+}
+
+TEST("Granite Cave dungeon: its trainers use its own script")
+{
+    u32 i, count = 0;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 12, 0);
+    for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+    {
+        const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+        if (template->trainerType == TRAINER_TYPE_NORMAL)
+        {
+            EXPECT(template->script == RandomDungeon_GraniteCave_EventScript_Trainer);
+            count++;
+        }
+    }
+    EXPECT_GE(count, 1);
+    EXPECT(RandomDungeon_GetTrainerScript() == RandomDungeon_GraniteCave_EventScript_Trainer);
+}
+
+TEST("Granite Cave dungeon: items taken in the woods don't hide Granite Cave's")
+{
+    u32 count;
+
+    RandomDungeon_ClearRecords();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 30, 0);
+    count = RandomDungeon_GetObjectEventCount();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 30, 0);
+    gSpecialVar_LastTalked = 1;
+    RandomDungeon_MarkItemTaken();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 30, 0);
+    EXPECT_EQ(RandomDungeon_GetObjectEventCount(), count);
+    RandomDungeon_ClearRecords();
+}
+
+TEST("Granite Cave dungeon: Steven's passage leads in, and the tile in front of it is open")
+{
+    u32 i;
+    bool32 found = FALSE;
+
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_GRANITE_CAVE_STEVENS_ROOM), MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM));
+    InitMap();
+    for (i = 0; i < gMapHeader.events->coordEventCount; i++)
+    {
+        const struct CoordEvent *event = &gMapHeader.events->coordEvents[i];
+        if (event->x == 9 && event->y == 9 && event->script == GraniteCave_StevensRoom_EventScript_Passage)
+            found = TRUE;
+    }
+    EXPECT(found);
+    EXPECT_EQ(MapGridGetCollisionAt(9 + MAP_OFFSET, 9 + MAP_OFFSET), 0);
+    EXPECT_EQ(MapGridGetCollisionAt(9 + MAP_OFFSET, 10 + MAP_OFFSET), 0);
 }

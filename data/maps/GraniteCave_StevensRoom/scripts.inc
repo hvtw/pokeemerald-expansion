@@ -1,5 +1,35 @@
 GraniteCave_StevensRoom_MapScripts::
+	map_script MAP_SCRIPT_ON_LOAD, GraniteCave_StevensRoom_OnLoad
 	.byte 0
+
+@ Hack: random dungeons. Steven found a passage down to shifting tunnels (the
+@ Granite Cave random dungeon); it's there once his letter is delivered.
+GraniteCave_StevensRoom_OnLoad:
+	call_if_set FLAG_DELIVERED_STEVEN_LETTER, GraniteCave_StevensRoom_EventScript_ShowPassage
+	end
+
+GraniteCave_StevensRoom_EventScript_ShowPassage::
+	setmetatile 9, 9, METATILE_Cave_LadderDown, FALSE
+	return
+
+GraniteCave_StevensRoom_EventScript_Passage::
+	goto_if_unset FLAG_DELIVERED_STEVEN_LETTER, GraniteCave_StevensRoom_EventScript_PassageEnd
+	lockall
+	msgbox GraniteCave_StevensRoom_Text_Passage, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, GraniteCave_StevensRoom_EventScript_PassageCancel
+	closemessage
+	special RandomDungeon_Enter
+	waitstate
+	releaseall
+GraniteCave_StevensRoom_EventScript_PassageEnd::
+	end
+
+GraniteCave_StevensRoom_EventScript_PassageCancel::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
 
 GraniteCave_StevensRoom_EventScript_Steven::
 	lock
@@ -20,6 +50,14 @@ GraniteCave_StevensRoom_EventScript_Steven::
 	closemessage
 	delay 30
 	setflag FLAG_REGISTERED_STEVEN_POKENAV
+	@ Hack: random dungeons. Steven shows the player the passage he found.
+	msgbox GraniteCave_StevensRoom_Text_FoundAPassage, MSGBOX_DEFAULT
+	closemessage
+	call GraniteCave_StevensRoom_EventScript_ShowPassage
+	special DrawWholeMapView
+	playse SE_BANG
+	delay 20
+	msgbox GraniteCave_StevensRoom_Text_PassageShifts, MSGBOX_DEFAULT
 	msgbox GraniteCave_StevensRoom_Text_IveGotToHurryAlong, MSGBOX_DEFAULT
 	closemessage
 	call_if_eq VAR_FACING, DIR_NORTH, GraniteCave_StevensRoom_EventScript_StevenExitNorth
@@ -117,3 +155,23 @@ GraniteCave_StevensRoom_Text_OhBagIsFull:
 	.string "Oh, your BAG is full…\n"
 	.string "That's too bad, then.$"
 
+
+GraniteCave_StevensRoom_Text_FoundAPassage:
+	.string "Oh, one more thing.\p"
+	.string "While I was searching this cave for\n"
+	.string "rare stones, I found something odd.\l"
+	.string "Let me show you.$"
+
+GraniteCave_StevensRoom_Text_PassageShifts:
+	.string "There's a passage down there, behind\n"
+	.string "the rocks. The tunnels below seem\l"
+	.string "to shift every single day…\p"
+	.string "I saw rare stones and POKéMON down\n"
+	.string "there. If you're curious, go see\l"
+	.string "for yourself.$"
+
+GraniteCave_StevensRoom_Text_Passage:
+	.string "It's the passage Steven found.\n"
+	.string "The tunnels below shift every day.\l"
+	.string "It's a randomly generated area!\p"
+	.string "Climb down?$"

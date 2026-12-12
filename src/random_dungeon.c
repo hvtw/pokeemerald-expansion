@@ -49,7 +49,11 @@ struct RandomDungeonTheme
     bool32 (*isWallTile)(u16 metatileId);
     bool32 (*isFlippableTile)(u16 metatileId);
     void (*autotile)(const struct RandomDungeonTheme *theme);
-    void (*placeStairs)(s32 x, s32 y); // (x, y) is the top-left tile of a wall cell.
+    // (x, y) is the top-left tile of a wall cell, or of a floor cell if stairsOnFloor.
+    void (*placeStairs)(s32 x, s32 y);
+    // The way down is a tile on open ground that's stepped onto (a ladder), not
+    // a doorway at the foot of a wall that's walked into (a hollow in a tree).
+    bool8 stairsOnFloor;
     // The way in: a block of tiles placed on open ground, entered by walking
     // into its mouth (on its bottom row) from below.
     const u16 *entranceTiles;
@@ -116,6 +120,7 @@ struct RandomDungeon
     const struct RandomDungeonTheme *theme;
     const u8 *stairsScript;
     const u8 *entranceScript;
+    const u8 *trainerScript; // Starts with the trainerbattle the dungeon's trainers use.
     bool8 allowDig; // Escape Rope always works; Dig only where it makes sense.
     // Wild Pokémon in tall grass. Levels follow the party's strongest Pokémon
     // (a little below it on the first floor, rising a level per floor), kept
@@ -412,6 +417,148 @@ static const struct RandomDungeonTheme sForestTheme =
 };
 
 // ---------------------------------------------------------------------------
+// Cave theme (Granite Cave): raised rock on the Cave tileset. The way in is a
+// ladder up and the way down a ladder into a hole, both stepped onto.
+// ---------------------------------------------------------------------------
+
+#define CAVE_WALL_RAW(id)  (PACK_COLLISION(1) | (id))
+#define CAVE_FLOOR_RAW     0x3201 // Elevation 3.
+
+#define METATILE_Cave_Rock_TopLeft          0x208
+#define METATILE_Cave_Rock_Top              0x209
+#define METATILE_Cave_Rock_TopRight         0x20A
+#define METATILE_Cave_Rock_Left             0x210 // Open ground to the west.
+#define METATILE_Cave_Rock                  0x211
+#define METATILE_Cave_Rock_Right            0x212 // Open ground to the east.
+#define METATILE_Cave_Rock_BottomLeft       0x218
+#define METATILE_Cave_Rock_Face             0x219 // Open ground to the south.
+#define METATILE_Cave_Rock_BottomRight      0x21A
+#define METATILE_Cave_Rock_InnerSouthEast   0x21B
+#define METATILE_Cave_Rock_InnerSouthWest   0x21C
+#define METATILE_Cave_Rock_InnerNorthEast   0x223
+#define METATILE_Cave_Rock_InnerNorthWest   0x224
+#define METATILE_Cave_Floor                 0x201
+
+static const u16 sCaveChunks[] =
+{
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK01,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK02,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK03,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK04,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK05,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK06,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK07,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK08,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK09,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK10,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK11,
+    LAYOUT_RANDOM_DUNGEON_CAVE_CHUNK12,
+};
+
+static bool32 Cave_IsWallTile(u16 metatileId)
+{
+    switch (metatileId)
+    {
+    case METATILE_Cave_Rock_TopLeft:
+    case METATILE_Cave_Rock_Top:
+    case METATILE_Cave_Rock_TopRight:
+    case METATILE_Cave_Rock_Left:
+    case METATILE_Cave_Rock:
+    case METATILE_Cave_Rock_Right:
+    case METATILE_Cave_Rock_BottomLeft:
+    case METATILE_Cave_Rock_Face:
+    case METATILE_Cave_Rock_BottomRight:
+    case METATILE_Cave_Rock_InnerSouthEast:
+    case METATILE_Cave_Rock_InnerSouthWest:
+    case METATILE_Cave_Rock_InnerNorthEast:
+    case METATILE_Cave_Rock_InnerNorthWest:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+static bool32 Cave_IsFlippableTile(u16 metatileId)
+{
+    return metatileId == METATILE_Cave_Floor || Cave_IsWallTile(metatileId);
+}
+
+// The rock piece for a wall tile, from which of its neighbours are rock (the same
+// rules the Granite Cave maps follow; the cliff face is on the south side).
+static u16 Cave_RockFor(bool32 n, bool32 ne, bool32 e, bool32 se, bool32 s, bool32 sw, bool32 w, bool32 nw)
+{
+    if (!n && !w) return METATILE_Cave_Rock_TopLeft;
+    if (!n && !e) return METATILE_Cave_Rock_TopRight;
+    if (!s && !w) return METATILE_Cave_Rock_BottomLeft;
+    if (!s && !e) return METATILE_Cave_Rock_BottomRight;
+    if (!n)       return METATILE_Cave_Rock_Top;
+    if (!s)       return METATILE_Cave_Rock_Face;
+    if (!w)       return METATILE_Cave_Rock_Left;
+    if (!e)       return METATILE_Cave_Rock_Right;
+    if (!se)      return METATILE_Cave_Rock_InnerSouthEast;
+    if (!sw)      return METATILE_Cave_Rock_InnerSouthWest;
+    if (!ne)      return METATILE_Cave_Rock_InnerNorthEast;
+    if (!nw)      return METATILE_Cave_Rock_InnerNorthWest;
+    return METATILE_Cave_Rock;
+}
+
+static void Cave_Autotile(const struct RandomDungeonTheme *theme)
+{
+    s32 x, y;
+    s32 cellsW = GetFloorWidth() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 cellsH = GetFloorHeight() / RANDOM_DUNGEON_CELL_SIZE;
+    u8 walls[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS][RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS];
+
+    for (y = 0; y < cellsH; y++)
+        for (x = 0; x < cellsW; x++)
+            walls[y][x] = IsWallCell(theme, x, y);
+
+    // Rock is decided per cell, but drawn per tile.
+#define ROCK(tx, ty) (((tx) < 0 || (ty) < 0 || (tx) >= GetFloorWidth() || (ty) >= GetFloorHeight()) \
+                      ? TRUE : walls[(ty) / RANDOM_DUNGEON_CELL_SIZE][(tx) / RANDOM_DUNGEON_CELL_SIZE])
+
+    for (y = 0; y < GetFloorHeight(); y++)
+    {
+        for (x = 0; x < GetFloorWidth(); x++)
+        {
+            if (ROCK(x, y))
+                *GetTile(x, y) = CAVE_WALL_RAW(Cave_RockFor(ROCK(x, y - 1), ROCK(x + 1, y - 1), ROCK(x + 1, y), ROCK(x + 1, y + 1),
+                                                            ROCK(x, y + 1), ROCK(x - 1, y + 1), ROCK(x - 1, y), ROCK(x - 1, y - 1)));
+            else
+                *GetTile(x, y) = CAVE_FLOOR_RAW;
+        }
+    }
+#undef ROCK
+}
+
+static void Cave_PlaceStairs(s32 x, s32 y)
+{
+    *GetTile(x, y) = (CAVE_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | METATILE_Cave_LadderDown;
+    sStairsX = x;
+    sStairsY = y;
+}
+
+static const u16 sCaveEntranceTiles[] =
+{
+    (CAVE_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | METATILE_Cave_LadderUp,
+};
+
+static const struct RandomDungeonTheme sCaveTheme =
+{
+    .chunkLayouts = sCaveChunks,
+    .numChunks = ARRAY_COUNT(sCaveChunks),
+    .isWallTile = Cave_IsWallTile,
+    .isFlippableTile = Cave_IsFlippableTile,
+    .autotile = Cave_Autotile,
+    .placeStairs = Cave_PlaceStairs,
+    .stairsOnFloor = TRUE,
+    .entranceTiles = sCaveEntranceTiles,
+    .entranceWidth = 1,
+    .entranceHeight = 1,
+    .entranceMouthX = 0,
+};
+
+// ---------------------------------------------------------------------------
 // Dungeons
 // ---------------------------------------------------------------------------
 
@@ -547,6 +694,109 @@ static const struct RandomDungeonTrainer sPetalburgWoodsTrainers[] =
     {RANDOM_DUNGEON_WOODS_10, OBJ_EVENT_GFX_PICNICKER},
 };
 
+// Granite Cave. Evolved forms appear from the level they evolve at.
+static const struct RandomDungeonWildMon sGraniteCaveWildMons[] =
+{
+    {SPECIES_ZUBAT,      12, 0},
+    {SPECIES_GEODUDE,    12, 0},
+    {SPECIES_MAKUHITA,   10, 0},
+    {SPECIES_ARON,       10, 0},
+    {SPECIES_SABLEYE,     8, 0},
+    {SPECIES_MAWILE,      8, 0},
+    {SPECIES_WHISMUR,     8, 0},
+    {SPECIES_DIGLETT,     6, 0},
+    {SPECIES_ABRA,        6, 0},
+    {SPECIES_NOSEPASS,    5, 0},
+    {SPECIES_ONIX,        5, 0},
+    {SPECIES_MISDREAVUS,  4, 0},
+    {SPECIES_SHUCKLE,     2, 0},
+    {SPECIES_LOUDRED,     3, 0}, // Lv. 16+
+    {SPECIES_GOLBAT,      3, 0}, // Lv. 22+
+    {SPECIES_GRAVELER,    3, 0}, // Lv. 24+
+    {SPECIES_DUGTRIO,     2, 0}, // Lv. 20+
+    {SPECIES_KADABRA,     2, 0}, // Lv. 22+
+    {SPECIES_LAIRON,      2, 0}, // Lv. 26+
+    {SPECIES_STEELIX,     1, 0}, // Lv. 20+
+    {SPECIES_PROBOPASS,   1, 0}, // Lv. 25+
+    {SPECIES_BELDUM,      1, 3}, // Only from the 4th floor.
+};
+
+//                                   First  Middle  Last floor
+static const struct RandomDungeonItem sGraniteCaveItems[] =
+{
+    {ITEM_POTION,        {16, 10,  4}},
+    {ITEM_POKE_BALL,     {14,  8,  3}},
+    {ITEM_ETHER,         {10, 10,  6}},
+    {ITEM_STARDUST,      { 8,  8,  6}},
+    {ITEM_ESCAPE_ROPE,   { 6,  4,  2}},
+    {ITEM_REPEL,         { 6,  4,  2}},
+    {ITEM_ANTIDOTE,      { 5,  3,  2}},
+    {ITEM_PARALYZE_HEAL, { 5,  3,  2}},
+    {ITEM_AWAKENING,     { 4,  3,  2}},
+    {ITEM_SUPER_POTION,  { 3,  8,  8}},
+    {ITEM_GREAT_BALL,    { 2,  7,  8}},
+    {ITEM_SUPER_ETHER,   { 0,  4,  6}},
+    {ITEM_REVIVE,        { 0,  2,  5}},
+    {ITEM_ULTRA_BALL,    { 0,  1,  5}},
+    {ITEM_HARD_STONE,    { 0,  2,  3}},
+    {ITEM_EVERSTONE,     { 0,  2,  3}},
+    {ITEM_STAR_PIECE,    { 0,  1,  3}},
+};
+
+static const struct RandomDungeonRewardItem sGraniteCaveRewardItems[] =
+{
+    {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
+    {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
+    {ITEM_STAR_PIECE,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_ULTRA_BALL,    3, REWARD_TIER_COMMON,    6},
+    {ITEM_HP_UP,         1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_PROTEIN,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_IRON,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CALCIUM,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_ZINC,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CARBOS,        1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_HARD_STONE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_NUGGET,        1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
+    {ITEM_METAL_COAT,    1, REWARD_TIER_RARE,      1},
+    {ITEM_MAX_ELIXIR,    1, REWARD_TIER_VERY_RARE, 1}, // MP Max
+    {ITEM_LEFTOVERS,     1, REWARD_TIER_VERY_RARE, 1},
+};
+
+static const struct RandomDungeonRewardMon sGraniteCaveRewardMons[] =
+{
+    {SPECIES_LOUDRED,    REWARD_TIER_COMMON},
+    {SPECIES_GOLBAT,     REWARD_TIER_COMMON},
+    {SPECIES_MAWILE,     REWARD_TIER_COMMON},
+    {SPECIES_SABLEYE,    REWARD_TIER_COMMON},
+    {SPECIES_ONIX,       REWARD_TIER_COMMON},
+    {SPECIES_MISDREAVUS, REWARD_TIER_COMMON},
+    {SPECIES_KADABRA,    REWARD_TIER_COMMON},
+    {SPECIES_DUGTRIO,    REWARD_TIER_UNCOMMON},
+    {SPECIES_GRAVELER,   REWARD_TIER_UNCOMMON},
+    {SPECIES_STEELIX,    REWARD_TIER_UNCOMMON},
+    {SPECIES_PROBOPASS,  REWARD_TIER_UNCOMMON},
+    {SPECIES_LAIRON,     REWARD_TIER_RARE},
+    {SPECIES_METANG,     REWARD_TIER_RARE},
+    {SPECIES_ALAKAZAM,   REWARD_TIER_RARE},
+};
+
+static const struct RandomDungeonTrainer sGraniteCaveTrainers[] =
+{
+    {RANDOM_DUNGEON_GRANITE_1,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_GRANITE_2,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_GRANITE_3,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_GRANITE_4,  OBJ_EVENT_GFX_MANIAC},
+    {RANDOM_DUNGEON_GRANITE_5,  OBJ_EVENT_GFX_MANIAC},
+    {RANDOM_DUNGEON_GRANITE_6,  OBJ_EVENT_GFX_BLACK_BELT},
+    {RANDOM_DUNGEON_GRANITE_7,  OBJ_EVENT_GFX_GIRL_3},
+    {RANDOM_DUNGEON_GRANITE_8,  OBJ_EVENT_GFX_CAMPER},
+    {RANDOM_DUNGEON_GRANITE_9,  OBJ_EVENT_GFX_PICNICKER},
+    {RANDOM_DUNGEON_GRANITE_10, OBJ_EVENT_GFX_HEX_MANIAC},
+};
+
 static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
 {
     [RANDOM_DUNGEON_PETALBURG_WOODS] =
@@ -563,6 +813,7 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .theme = &sForestTheme,
         .stairsScript = RandomDungeon_Forest_EventScript_Hollow,
         .entranceScript = RandomDungeon_Forest_EventScript_Cave,
+        .trainerScript = RandomDungeon_EventScript_Trainer,
         .allowDig = FALSE, // There's no digging out from under trees.
         .wildMons = sPetalburgWoodsWildMons,
         .numWildMons = ARRAY_COUNT(sPetalburgWoodsWildMons),
@@ -590,6 +841,49 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .entranceMapNum = MAP_NUM(MAP_PETALBURG_WOODS),
         .exitX = 43,
         .exitY = 13,
+    },
+    [RANDOM_DUNGEON_GRANITE_CAVE] =
+    {
+        .floorLayout = LAYOUT_RANDOM_DUNGEON_GRANITE_CAVE,
+        .mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_GRANITE_CAVE),
+        .mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_GRANITE_CAVE),
+        .minFloors = 4,
+        .maxFloors = 7,
+        .minGridWidth = 3,
+        .maxGridWidth = 4,
+        .minGridHeight = 2,
+        .maxGridHeight = 3,
+        .theme = &sCaveTheme,
+        .stairsScript = RandomDungeon_GraniteCave_EventScript_LadderDown,
+        .entranceScript = RandomDungeon_GraniteCave_EventScript_LadderUp,
+        .trainerScript = RandomDungeon_GraniteCave_EventScript_Trainer,
+        .allowDig = TRUE,
+        .wildMons = sGraniteCaveWildMons,
+        .numWildMons = ARRAY_COUNT(sGraniteCaveWildMons),
+        .encounterRate = 10, // Pokémon can be met anywhere in a cave, not just in grass.
+        .minLevel = 10,
+        .maxLevel = 30,
+        .items = sGraniteCaveItems,
+        .numItems = ARRAY_COUNT(sGraniteCaveItems),
+        .minItemsPerFloor = 2,
+        .maxItemsPerFloor = 4,
+        .trainers = sGraniteCaveTrainers,
+        .numTrainers = ARRAY_COUNT(sGraniteCaveTrainers),
+        .minTrainersPerFloor = 1,
+        .maxTrainersPerFloor = 3,
+        .rewardMapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD),
+        .rewardMapNum = MAP_NUM(MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD),
+        .rewardX = 12,
+        .rewardY = 16,
+        .rewardItems = sGraniteCaveRewardItems,
+        .numRewardItems = ARRAY_COUNT(sGraniteCaveRewardItems),
+        .rewardMons = sGraniteCaveRewardMons,
+        .numRewardMons = ARRAY_COUNT(sGraniteCaveRewardMons),
+        // The ladder Steven found at the back of his room.
+        .entranceMapGroup = MAP_GROUP(MAP_GRANITE_CAVE_STEVENS_ROOM),
+        .entranceMapNum = MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM),
+        .exitX = 9,
+        .exitY = 10,
     },
 };
 
@@ -844,8 +1138,16 @@ static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
     {
         for (cx = 1; cx < RANDOM_DUNGEON_CHUNK_CELLS - 1; cx++)
         {
-            if (IsWallCell(theme, baseX + cx, baseY + cy) && !IsWallCell(theme, baseX + cx, baseY + cy + 1))
+            if (theme->stairsOnFloor)
+            {
+                // Inside the chunk's ring, on open ground the player can stand below.
+                if (cy > 0 && !IsWallCell(theme, baseX + cx, baseY + cy))
+                    candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
+            }
+            else if (IsWallCell(theme, baseX + cx, baseY + cy) && !IsWallCell(theme, baseX + cx, baseY + cy + 1))
+            {
                 candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
+            }
         }
     }
     if (numCandidates == 0) // Every chunk has wall above open ground, but just in case.
@@ -1328,7 +1630,7 @@ static void PlaceTrainers(const struct RandomDungeon *data, const struct FloorPl
         template->movementType = sFacingTypes[DungeonRandom() % ARRAY_COUNT(sFacingTypes)];
         template->trainerType = TRAINER_TYPE_NORMAL;
         template->trainerRange_berryTreeId = 3;
-        template->script = RandomDungeon_EventScript_Trainer;
+        template->script = data->trainerScript;
         sObjectTrainers[sNumObjects - sNumItemObjects] = data->trainers[index].poolId;
         sObjectTrainerSlots[sNumObjects - sNumItemObjects] = floor * RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR + i;
         sNumObjects++;
@@ -1532,7 +1834,7 @@ const u8 *RandomDungeon_GetInteractionScript(struct MapPosition *position)
     s32 x = position->x - MAP_OFFSET, y = position->y - MAP_OFFSET;
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
 
-    if (dungeon == RANDOM_DUNGEON_NONE)
+    if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].theme->stairsOnFloor)
         return NULL;
     if (y == sStairsY && (x == sStairsX || x == sStairsX + 1))
         return sRandomDungeons[dungeon].stairsScript;
@@ -1565,6 +1867,9 @@ const u8 *RandomDungeon_GetStepScript(struct MapPosition *position)
         return NULL;
     if (position->x - MAP_OFFSET == sEntranceX && position->y - MAP_OFFSET == sEntranceY)
         return sRandomDungeons[dungeon].entranceScript;
+    if (sRandomDungeons[dungeon].theme->stairsOnFloor
+     && position->x - MAP_OFFSET == sStairsX && position->y - MAP_OFFSET == sStairsY)
+        return sRandomDungeons[dungeon].stairsScript;
     return NULL;
 }
 
@@ -1897,4 +2202,14 @@ void RandomDungeon_LeaveRewardRoom(void)
     LeaveDungeon(&sRandomDungeons[dungeon]);
     DoWarp();
     ResetInitialPlayerAvatarState();
+}
+
+// The script the current dungeon's trainers run (and the sight check reads).
+const u8 *RandomDungeon_GetTrainerScript(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return RandomDungeon_EventScript_Trainer;
+    return sRandomDungeons[dungeon].trainerScript;
 }

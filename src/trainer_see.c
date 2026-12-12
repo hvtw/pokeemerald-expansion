@@ -536,7 +536,7 @@ static u8 CheckTrainer(u8 objectEventId)
         // after they've been beaten today.
         if (RandomDungeon_IsTrainerBeaten(objectEventId) || gNoOfApproachingTrainers > 0)
             return 0;
-        trainerBattlePtr = RandomDungeon_EventScript_Trainer;
+        trainerBattlePtr = RandomDungeon_GetTrainerScript();
     }
     else
     {

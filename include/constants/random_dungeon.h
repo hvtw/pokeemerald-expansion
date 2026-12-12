@@ -6,6 +6,7 @@
 enum RandomDungeonId
 {
     RANDOM_DUNGEON_PETALBURG_WOODS,
+    RANDOM_DUNGEON_GRANITE_CAVE,
     RANDOM_DUNGEON_COUNT,
     RANDOM_DUNGEON_NONE = 0xFF,
 };
@@ -36,7 +37,17 @@ enum RandomDungeonId
 #define RANDOM_DUNGEON_WOODS_8         7
 #define RANDOM_DUNGEON_WOODS_9         8
 #define RANDOM_DUNGEON_WOODS_10        9
-#define RANDOM_DUNGEON_TRAINERS_COUNT  10
+#define RANDOM_DUNGEON_GRANITE_1        10
+#define RANDOM_DUNGEON_GRANITE_2        11
+#define RANDOM_DUNGEON_GRANITE_3        12
+#define RANDOM_DUNGEON_GRANITE_4        13
+#define RANDOM_DUNGEON_GRANITE_5        14
+#define RANDOM_DUNGEON_GRANITE_6        15
+#define RANDOM_DUNGEON_GRANITE_7        16
+#define RANDOM_DUNGEON_GRANITE_8        17
+#define RANDOM_DUNGEON_GRANITE_9        18
+#define RANDOM_DUNGEON_GRANITE_10       19
+#define RANDOM_DUNGEON_TRAINERS_COUNT  20
 
 // In random dungeons no Pokémon appears below the level it evolves at; a stone
 // evolution that doesn't name a level counts as this one.
