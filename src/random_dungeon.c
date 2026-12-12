@@ -58,6 +58,8 @@ struct RandomDungeonTheme
     // The way down is a tile on open ground that's stepped onto (a ladder), not
     // a doorway at the foot of a wall that's walked into (a hollow in a tree).
     bool8 stairsOnFloor;
+    // How many tiles wide a way down that's walked into is (0 means 2).
+    u8 stairsWidth;
     // The way in: a block of tiles placed on open ground, entered by walking
     // into its mouth (on its bottom row) from below.
     const u16 *entranceTiles;
@@ -195,6 +197,8 @@ static EWRAM_DATA u8 sGridWidth = 0;
 static EWRAM_DATA u8 sGridHeight = 0;
 
 static u32 sRngState;
+
+static u32 HashU32(u32 x);
 
 STATIC_ASSERT(RANDOM_DUNGEON_COUNT <= RANDOM_DUNGEON_SAVE_SLOTS, RandomDungeonSaveSlots);
 
@@ -574,6 +578,178 @@ static const struct RandomDungeonTheme sCaveTheme =
 };
 
 // ---------------------------------------------------------------------------
+// Volcanic theme (Fiery Path): raised rock on the Lavaridge tileset, drawn the
+// way Fiery Path's rock is. The way in is a cave in a lump of rock and the way
+// down a cave mouth in a rock face, walked into.
+// ---------------------------------------------------------------------------
+
+#define VOLCANIC_WALL_RAW(id)  (PACK_COLLISION(1) | (id))
+#define VOLCANIC_FLOOR_RAW     (0x3000 | METATILE_Volcanic_Floor) // Elevation 3.
+
+#define METATILE_Volcanic_Rock_TopLeft         0x30A
+#define METATILE_Volcanic_Rock_Top             0x30C
+#define METATILE_Volcanic_Rock_TopRight        0x30B
+#define METATILE_Volcanic_Rock_Left            0x306 // Open ground to the west.
+#define METATILE_Volcanic_Rock                 METATILE_Lavaridge_LavaField
+#define METATILE_Volcanic_Rock_Right           0x307 // Open ground to the east.
+#define METATILE_Volcanic_Rock_BottomLeft      0x30E
+#define METATILE_Volcanic_Rock_Face            METATILE_Lavaridge_RockWall // Open ground to the south.
+#define METATILE_Volcanic_Rock_BottomRight     0x30F
+#define METATILE_Volcanic_Rock_InnerSouthEast  0x27B
+#define METATILE_Volcanic_Rock_InnerSouthWest  0x27C
+#define METATILE_Volcanic_Rock_InnerNorthEast  0x27F
+#define METATILE_Volcanic_Rock_InnerNorthWest  0x27E
+#define METATILE_Volcanic_Floor                0x308
+#define METATILE_Volcanic_Floor_Glint          0x310
+#define METATILE_Volcanic_Floor_Glint2         0x311
+
+static const u16 sVolcanicChunks[] =
+{
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK01,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK02,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK03,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK04,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK05,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK06,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK07,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK08,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK09,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK10,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK11,
+    LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK12,
+};
+
+static bool32 Volcanic_IsWallTile(u16 metatileId)
+{
+    switch (metatileId)
+    {
+    case METATILE_Volcanic_Rock_TopLeft:
+    case METATILE_Volcanic_Rock_Top:
+    case METATILE_Volcanic_Rock_TopRight:
+    case METATILE_Volcanic_Rock_Left:
+    case METATILE_Volcanic_Rock:
+    case METATILE_Volcanic_Rock_Right:
+    case METATILE_Volcanic_Rock_BottomLeft:
+    case METATILE_Volcanic_Rock_Face:
+    case METATILE_Volcanic_Rock_BottomRight:
+    case METATILE_Volcanic_Rock_InnerSouthEast:
+    case METATILE_Volcanic_Rock_InnerSouthWest:
+    case METATILE_Volcanic_Rock_InnerNorthEast:
+    case METATILE_Volcanic_Rock_InnerNorthWest:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+static bool32 Volcanic_IsFlippableTile(u16 metatileId)
+{
+    return metatileId == METATILE_Volcanic_Floor || Volcanic_IsWallTile(metatileId);
+}
+
+// The rock piece for a wall tile, from which of its neighbours are rock (the
+// cliff face is on the south side, like Fiery Path's).
+static u16 Volcanic_RockFor(bool32 n, bool32 ne, bool32 e, bool32 se, bool32 s, bool32 sw, bool32 w, bool32 nw)
+{
+    if (!n && !w) return METATILE_Volcanic_Rock_TopLeft;
+    if (!n && !e) return METATILE_Volcanic_Rock_TopRight;
+    if (!s && !w) return METATILE_Volcanic_Rock_BottomLeft;
+    if (!s && !e) return METATILE_Volcanic_Rock_BottomRight;
+    if (!n)       return METATILE_Volcanic_Rock_Top;
+    if (!s)       return METATILE_Volcanic_Rock_Face;
+    if (!w)       return METATILE_Volcanic_Rock_Left;
+    if (!e)       return METATILE_Volcanic_Rock_Right;
+    if (!se)      return METATILE_Volcanic_Rock_InnerSouthEast;
+    if (!sw)      return METATILE_Volcanic_Rock_InnerSouthWest;
+    if (!ne)      return METATILE_Volcanic_Rock_InnerNorthEast;
+    if (!nw)      return METATILE_Volcanic_Rock_InnerNorthWest;
+    return METATILE_Volcanic_Rock;
+}
+
+static void Volcanic_Autotile(const struct RandomDungeonTheme *theme)
+{
+    s32 x, y;
+    s32 cellsW = GetFloorWidth() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 cellsH = GetFloorHeight() / RANDOM_DUNGEON_CELL_SIZE;
+    u8 walls[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS][RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS];
+
+    for (y = 0; y < cellsH; y++)
+        for (x = 0; x < cellsW; x++)
+            walls[y][x] = IsWallCell(theme, x, y);
+
+#define ROCK(tx, ty) (((tx) < 0 || (ty) < 0 || (tx) >= GetFloorWidth() || (ty) >= GetFloorHeight()) \
+                      ? TRUE : walls[(ty) / RANDOM_DUNGEON_CELL_SIZE][(tx) / RANDOM_DUNGEON_CELL_SIZE])
+
+    for (y = 0; y < GetFloorHeight(); y++)
+    {
+        for (x = 0; x < GetFloorWidth(); x++)
+        {
+            if (ROCK(x, y))
+            {
+                *GetTile(x, y) = VOLCANIC_WALL_RAW(Volcanic_RockFor(ROCK(x, y - 1), ROCK(x + 1, y - 1), ROCK(x + 1, y), ROCK(x + 1, y + 1),
+                                                                    ROCK(x, y + 1), ROCK(x - 1, y + 1), ROCK(x - 1, y), ROCK(x - 1, y - 1)));
+            }
+            else
+            {
+                // A glint of minerals here and there on the ground (the same
+                // spots every time, as it only depends on where the tile is).
+                u32 hash = HashU32(x * 73 + y * 151);
+                u16 id = METATILE_Volcanic_Floor;
+
+                if (hash % 20 == 0)
+                    id = (hash & 0x100) ? METATILE_Volcanic_Floor_Glint : METATILE_Volcanic_Floor_Glint2;
+                *GetTile(x, y) = (VOLCANIC_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | id;
+            }
+        }
+    }
+#undef ROCK
+}
+
+// The way down is a cave mouth in a rock face; (x, y) is the top-left of a
+// wall cell with open ground below it. The face is drawn two tiles high around
+// the mouth so the cave has room.
+static void Volcanic_PlaceStairs(s32 x, s32 y)
+{
+    s32 side;
+
+    *GetTile(x, y) = VOLCANIC_WALL_RAW(METATILE_Lavaridge_CaveEntrance_Top);
+    *GetTile(x, y + 1) = VOLCANIC_WALL_RAW(METATILE_Lavaridge_CaveEntrance_Bottom);
+    for (side = -1; side <= 1; side += 2)
+    {
+        if ((*GetTile(x + side, y + 1) & MAPGRID_METATILE_ID_MASK) == METATILE_Volcanic_Rock_Face
+         && (*GetTile(x + side, y) & MAPGRID_METATILE_ID_MASK) == METATILE_Volcanic_Rock)
+            *GetTile(x + side, y) = VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_Face);
+    }
+    sStairsX = x;
+    sStairsY = y + 1;
+}
+
+// The way in is a cave in a lump of rock, like the tunnel off Fiery Path.
+static const u16 sVolcanicEntranceTiles[] =
+{
+    VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_TopLeft), VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_Top), VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_TopRight),
+    VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_Left), VOLCANIC_WALL_RAW(METATILE_Lavaridge_CaveEntrance_Top), VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_Right),
+    VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_BottomLeft), 0x3000 | METATILE_Lavaridge_CaveEntrance_Bottom, VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_BottomRight),
+};
+
+static const struct RandomDungeonTheme sVolcanicTheme =
+{
+    .chunkLayouts = sVolcanicChunks,
+    .numChunks = ARRAY_COUNT(sVolcanicChunks),
+    .isWallTile = Volcanic_IsWallTile,
+    .isFlippableTile = Volcanic_IsFlippableTile,
+    .autotile = Volcanic_Autotile,
+    .placeStairs = Volcanic_PlaceStairs,
+    .stairsWidth = 1,
+    .entranceTiles = sVolcanicEntranceTiles,
+    .entranceWidth = 3,
+    .entranceHeight = 3,
+    .entranceMouthX = 1,
+    .floorTile = VOLCANIC_FLOOR_RAW,
+    .puzzleType = PUZZLE_TYPE_NONE, // Steam vents and cooling lava are still to come.
+};
+
+// ---------------------------------------------------------------------------
 // Dungeons
 // ---------------------------------------------------------------------------
 
@@ -812,6 +988,96 @@ static const struct RandomDungeonTrainer sGraniteCaveTrainers[] =
     {RANDOM_DUNGEON_GRANITE_10, OBJ_EVENT_GFX_HEX_MANIAC},
 };
 
+// Fiery Path. Evolved forms appear from the level they evolve at.
+static const struct RandomDungeonWildMon sFieryPathWildMons[] =
+{
+    {SPECIES_NUMEL,    12, 0},
+    {SPECIES_SLUGMA,   12, 0},
+    {SPECIES_KOFFING,  10, 0},
+    {SPECIES_GEODUDE,  10, 0},
+    {SPECIES_TORKOAL,   8, 0},
+    {SPECIES_GRIMER,    8, 0},
+    {SPECIES_MACHOP,    8, 0},
+    {SPECIES_GASTLY,    7, 0},
+    {SPECIES_MAGBY,     6, 0},
+    {SPECIES_ONIX,      5, 0},
+    {SPECIES_GRAVELER,  3, 0}, // Lv. 24+
+    {SPECIES_HAUNTER,   3, 0}, // Lv. 23+
+    {SPECIES_MAGMAR,    2, 0}, // Lv. 30+
+};
+
+//                                   First  Middle  Last floor
+static const struct RandomDungeonItem sFieryPathItems[] =
+{
+    {ITEM_POTION,        {14,  8,  3}},
+    {ITEM_POKE_BALL,     {12,  6,  2}},
+    {ITEM_ETHER,         {10, 10,  6}},
+    {ITEM_BURN_HEAL,     {10,  6,  3}},
+    {ITEM_RAWST_BERRY,   { 8,  5,  2}},
+    {ITEM_SUPER_REPEL,   { 4,  3,  2}},
+    {ITEM_ESCAPE_ROPE,   { 3,  3,  2}},
+    {ITEM_SUPER_POTION,  { 6, 10,  8}},
+    {ITEM_GREAT_BALL,    { 4,  8,  8}},
+    {ITEM_SUPER_ETHER,   { 0,  4,  6}},
+    {ITEM_HYPER_POTION,  { 0,  1,  4}},
+    {ITEM_REVIVE,        { 0,  2,  5}},
+    {ITEM_ULTRA_BALL,    { 0,  2,  5}},
+    {ITEM_CHARCOAL,      { 0,  2,  3}},
+    {ITEM_HEAT_ROCK,     { 0,  1,  2}},
+    {ITEM_FIRE_STONE,    { 0,  1,  2}}, // Fiery Path's evolution stone.
+};
+
+static const struct RandomDungeonRewardItem sFieryPathRewardItems[] =
+{
+    {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
+    {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
+    {ITEM_ULTRA_BALL,    3, REWARD_TIER_COMMON,    6},
+    {ITEM_REVIVE,        2, REWARD_TIER_COMMON,    6},
+    {ITEM_HP_UP,         1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_PROTEIN,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_IRON,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CALCIUM,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_ZINC,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CARBOS,        1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CHARCOAL,      1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_HEAT_ROCK,     1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_NUGGET,        1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
+    {ITEM_FIRE_STONE,    1, REWARD_TIER_RARE,      1},
+    {ITEM_MAX_ELIXIR,    1, REWARD_TIER_VERY_RARE, 1}, // MP Max
+    {ITEM_LEFTOVERS,     1, REWARD_TIER_VERY_RARE, 1},
+};
+
+// The user's picks (Camerupt, Magcargo, Steelix) are the rarer prizes; evolved
+// forms of the dungeon's wild Pokémon fill the common tier.
+static const struct RandomDungeonRewardMon sFieryPathRewardMons[] =
+{
+    {SPECIES_TORKOAL,  REWARD_TIER_COMMON},
+    {SPECIES_GRAVELER, REWARD_TIER_COMMON},
+    {SPECIES_HAUNTER,  REWARD_TIER_COMMON},
+    {SPECIES_MAGMAR,   REWARD_TIER_COMMON},
+    {SPECIES_ONIX,     REWARD_TIER_COMMON},
+    {SPECIES_CAMERUPT, REWARD_TIER_UNCOMMON},
+    {SPECIES_STEELIX,  REWARD_TIER_UNCOMMON},
+    {SPECIES_MAGCARGO, REWARD_TIER_RARE},
+};
+
+static const struct RandomDungeonTrainer sFieryPathTrainers[] =
+{
+    {RANDOM_DUNGEON_FIERY_1,  OBJ_EVENT_GFX_MAN_5}, // Kindlers.
+    {RANDOM_DUNGEON_FIERY_2,  OBJ_EVENT_GFX_MAN_5},
+    {RANDOM_DUNGEON_FIERY_3,  OBJ_EVENT_GFX_MAN_5},
+    {RANDOM_DUNGEON_FIERY_4,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_FIERY_5,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_FIERY_6,  OBJ_EVENT_GFX_BLACK_BELT},
+    {RANDOM_DUNGEON_FIERY_7,  OBJ_EVENT_GFX_EXPERT_F},
+    {RANDOM_DUNGEON_FIERY_8,  OBJ_EVENT_GFX_HEX_MANIAC},
+    {RANDOM_DUNGEON_FIERY_9,  OBJ_EVENT_GFX_PICNICKER},
+    {RANDOM_DUNGEON_FIERY_10, OBJ_EVENT_GFX_CAMPER},
+};
+
 static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
 {
     [RANDOM_DUNGEON_PETALBURG_WOODS] =
@@ -899,6 +1165,49 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .entranceMapNum = MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM),
         .exitX = 9,
         .exitY = 10,
+    },
+    [RANDOM_DUNGEON_FIERY_PATH] =
+    {
+        .floorLayout = LAYOUT_RANDOM_DUNGEON_FIERY_PATH,
+        .mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_FIERY_PATH),
+        .mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_FIERY_PATH),
+        .minFloors = 4,
+        .maxFloors = 7,
+        .minGridWidth = 3,
+        .maxGridWidth = 4,
+        .minGridHeight = 2,
+        .maxGridHeight = 3,
+        .theme = &sVolcanicTheme,
+        .stairsScript = RandomDungeon_FieryPath_EventScript_CaveDown,
+        .entranceScript = RandomDungeon_FieryPath_EventScript_CaveBack,
+        .trainerScript = RandomDungeon_FieryPath_EventScript_Trainer,
+        .allowDig = TRUE,
+        .wildMons = sFieryPathWildMons,
+        .numWildMons = ARRAY_COUNT(sFieryPathWildMons),
+        .encounterRate = 10, // Pokémon can be met anywhere in the tunnels, like in a cave.
+        .minLevel = 15,
+        .maxLevel = 35,
+        .items = sFieryPathItems,
+        .numItems = ARRAY_COUNT(sFieryPathItems),
+        .minItemsPerFloor = 2,
+        .maxItemsPerFloor = 4,
+        .trainers = sFieryPathTrainers,
+        .numTrainers = ARRAY_COUNT(sFieryPathTrainers),
+        .minTrainersPerFloor = 1,
+        .maxTrainersPerFloor = 3,
+        .rewardMapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD),
+        .rewardMapNum = MAP_NUM(MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD),
+        .rewardX = 12,
+        .rewardY = 16,
+        .rewardItems = sFieryPathRewardItems,
+        .numRewardItems = ARRAY_COUNT(sFieryPathRewardItems),
+        .rewardMons = sFieryPathRewardMons,
+        .numRewardMons = ARRAY_COUNT(sFieryPathRewardMons),
+        // The side tunnel in the rock face north of Fiery Path's south entrance.
+        .entranceMapGroup = MAP_GROUP(MAP_FIERY_PATH),
+        .entranceMapNum = MAP_NUM(MAP_FIERY_PATH),
+        .exitX = 25,
+        .exitY = 20,
     },
 };
 
@@ -1140,6 +1449,18 @@ static void CloseUnusedDoors(const struct FloorPlan *plan, u16 wallTile)
     }
 }
 
+// Whether a block of tiles overlaps the way in or the ground in front of it.
+static bool32 OverlapsEntrance(const struct RandomDungeonTheme *theme, s32 x, s32 y, s32 w, s32 h)
+{
+    s32 left = sEntranceX - theme->entranceMouthX;
+    s32 top = sEntranceY - (theme->entranceHeight - 1);
+
+    if (sEntranceX < 0)
+        return FALSE;
+    return x < left + theme->entranceWidth && left < x + w
+        && y < sEntranceY + 2 && top < y + h;
+}
+
 // A wall cell with open ground below it, inside the exit chunk.
 static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
 {
@@ -1153,6 +1474,10 @@ static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
     {
         for (cx = 1; cx < RANDOM_DUNGEON_CHUNK_CELLS - 1; cx++)
         {
+            // (The way in is drawn already; its rock isn't somewhere to dig into.)
+            if (OverlapsEntrance(theme, (baseX + cx) * RANDOM_DUNGEON_CELL_SIZE, (baseY + cy) * RANDOM_DUNGEON_CELL_SIZE,
+                                 RANDOM_DUNGEON_CELL_SIZE, RANDOM_DUNGEON_CELL_SIZE * 2))
+                continue;
             if (theme->stairsOnFloor)
             {
                 // Inside the chunk's ring, on open ground the player can stand below.
@@ -3423,7 +3748,7 @@ const u8 *RandomDungeon_GetInteractionScript(struct MapPosition *position)
 
     if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].theme->stairsOnFloor)
         return NULL;
-    if (y == sStairsY && (x == sStairsX || x == sStairsX + 1))
+    if (y == sStairsY && x >= sStairsX && x < sStairsX + (sRandomDungeons[dungeon].theme->stairsWidth ?: 2))
         return sRandomDungeons[dungeon].stairsScript;
     return NULL;
 }

@@ -808,6 +808,164 @@ TEST("Granite Cave dungeon: Steven's passage leads in, and the tile in front of 
     EXPECT_EQ(MapGridGetCollisionAt(9 + MAP_OFFSET, 10 + MAP_OFFSET), 0);
 }
 
+// Fiery Path: the volcanic theme, reached by a side tunnel off Fiery Path.
+
+TEST("Fiery Path dungeon: every open tile and the cave down can be reached from the start")
+{
+    u32 day, floor;
+
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 7; floor++)
+        {
+            bool32 stairsReached;
+            u32 openTiles, reached;
+            s16 x, y;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FIERY_PATH, day * 37 + 5, floor);
+            reached = CountReachable(&stairsReached, &openTiles);
+            EXPECT_EQ(reached, openTiles);
+            // The way down is a cave mouth in a rock face, with open ground in front.
+            RandomDungeon_GetStairsPosition(&x, &y);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), METATILE_Lavaridge_CaveEntrance_Bottom);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y - 1 + MAP_OFFSET), METATILE_Lavaridge_CaveEntrance_Top);
+            EXPECT_NE(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+            EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + 1 + MAP_OFFSET), 0);
+            // The way in is a cave in a lump of rock; the player starts in front of it.
+            RandomDungeon_GetEntrancePosition(&x, &y);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), METATILE_Lavaridge_CaveEntrance_Bottom);
+            EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.x, x);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.y, y + 1);
+        }
+    }
+}
+
+TEST("Fiery Path dungeon: walking into the cave mouth goes down, walking into the lump's cave goes back")
+{
+    struct MapPosition position;
+    s16 x, y;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FIERY_PATH, 5, 1);
+    RandomDungeon_GetStairsPosition(&x, &y);
+    position.x = x + MAP_OFFSET;
+    position.y = y + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetInteractionScript(&position) == RandomDungeon_FieryPath_EventScript_CaveDown);
+    // The mouth is one tile wide: the rock beside it is just rock.
+    position.x = x + 1 + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetInteractionScript(&position) == NULL);
+    RandomDungeon_GetEntrancePosition(&x, &y);
+    position.x = x + MAP_OFFSET;
+    position.y = y + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetStepScript(&position) == RandomDungeon_FieryPath_EventScript_CaveBack);
+}
+
+TEST("Fiery Path dungeon: 4 to 7 floors, Dig and Escape Rope both work")
+{
+    u32 day;
+
+    for (day = 0; day < 50; day++)
+    {
+        u32 floors = RandomDungeon_GetFloorCount(RANDOM_DUNGEON_FIERY_PATH, day);
+        EXPECT_GE(floors, 4);
+        EXPECT_LE(floors, 7);
+    }
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_FIERY_PATH), MAP_NUM(MAP_RANDOM_DUNGEON_FIERY_PATH));
+    EXPECT(gMapHeader.allowEscaping);
+    EXPECT(RandomDungeon_CanDig());
+}
+
+TEST("Fiery Path dungeon: wild Pokémon follow the party within Lv. 15-35, evolved ones from their level")
+{
+    u32 partyLevel, floor = 0;
+    u32 i;
+
+    PARAMETRIZE { partyLevel = 5;  floor = 0; }
+    PARAMETRIZE { partyLevel = 28; floor = 2; }
+    PARAMETRIZE { partyLevel = 60; floor = 5; }
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FIERY_PATH, 1, floor);
+    for (i = 0; i < 150; i++)
+    {
+        u16 species;
+        u8 level;
+
+        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
+        EXPECT_GE(level, 15);
+        EXPECT_LE(level, 35);
+        EXPECT_GE(level, GetExpectedMinLevel(species));
+    }
+}
+
+TEST("Fiery Path dungeon: its trainers use its own script")
+{
+    u32 i, count = 0;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FIERY_PATH, 12, 0);
+    for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+    {
+        const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+        if (template->trainerType == TRAINER_TYPE_NORMAL)
+        {
+            EXPECT(template->script == RandomDungeon_FieryPath_EventScript_Trainer);
+            count++;
+        }
+    }
+    EXPECT_GE(count, 1);
+    EXPECT(RandomDungeon_GetTrainerScript() == RandomDungeon_FieryPath_EventScript_Trainer);
+}
+
+TEST("Fiery Path dungeon: the side tunnel off Fiery Path leads in, and the tile in front of it is open")
+{
+    u32 i;
+    bool32 found = FALSE;
+
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_FIERY_PATH), MAP_NUM(MAP_FIERY_PATH));
+    InitMap();
+    for (i = 0; i < gMapHeader.events->coordEventCount; i++)
+    {
+        const struct CoordEvent *event = &gMapHeader.events->coordEvents[i];
+        if (event->x == 25 && event->y == 19 && event->script == FieryPath_EventScript_RandomDungeonEntrance)
+            found = TRUE;
+    }
+    EXPECT(found);
+    EXPECT_EQ(MapGridGetMetatileIdAt(25 + MAP_OFFSET, 19 + MAP_OFFSET), METATILE_Lavaridge_CaveEntrance_Bottom);
+    EXPECT_EQ(MapGridGetCollisionAt(25 + MAP_OFFSET, 19 + MAP_OFFSET), 0);
+    EXPECT_EQ(MapGridGetCollisionAt(25 + MAP_OFFSET, 20 + MAP_OFFSET), 0);
+}
+
+TEST("Random dungeon: reward Pokémon can be up to 5 levels above the dungeon's highest level")
+{
+    u32 day, mons = 0, maxLevel = 0;
+    bool32 magcargo = FALSE;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 70, 0, OTID_STRUCT_PLAYER_ID);
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 400; day++)
+    {
+        VarSet(VAR_RANDOM_DUNGEON_DAY, day);
+        gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD);
+        gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD);
+        FlagClear(FLAG_TEMP_1);
+        FlagClear(FLAG_TEMP_2);
+        FlagClear(FLAG_TEMP_3);
+        RandomDungeon_SetupRewardRoom();
+        if (FlagGet(FLAG_TEMP_2))
+            continue;
+        mons++;
+        maxLevel = max(maxLevel, VarGet(VAR_TEMP_3));
+        EXPECT_LE(VarGet(VAR_TEMP_3), 40);
+        if (VarGet(VAR_TEMP_2) == SPECIES_MAGCARGO)
+            magcargo = TRUE;
+    }
+    EXPECT_GE(mons, 1);
+    EXPECT_EQ(maxLevel, 40);
+    EXPECT(magcargo); // Evolves at Lv. 38, above the dungeon's Lv. 35.
+}
+
 TEST("Random dungeon: after leaving, an Escape Rope leads where it did before going in")
 {
     struct WarpData before;
@@ -1238,9 +1396,11 @@ TEST("Random dungeon puzzles: a side puzzle's prize stays taken")
 TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dungeon's own location")
 {
     static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_FOREST_REWARD,
-                               MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD};
+                               MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD,
+                               MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD};
     static const u16 mapsecs[] = {MAPSEC_PETALBURG_DEPTHS, MAPSEC_PETALBURG_DEPTHS,
-                                  MAPSEC_GRANITE_DEPTHS, MAPSEC_GRANITE_DEPTHS};
+                                  MAPSEC_GRANITE_DEPTHS, MAPSEC_GRANITE_DEPTHS,
+                                  MAPSEC_FIERY_DEPTHS, MAPSEC_FIERY_DEPTHS};
     struct WarpData savedLocation = gSaveBlock1Ptr->location;
     u8 name[32];
     u32 i;
@@ -1257,4 +1417,6 @@ TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dunge
     EXPECT_EQ(StringCompare(name, COMPOUND_STRING("PETALBURG DEPTHS")), 0);
     GetMapName(name, MAPSEC_GRANITE_DEPTHS, 0);
     EXPECT_EQ(StringCompare(name, COMPOUND_STRING("GRANITE DEPTHS")), 0);
+    GetMapName(name, MAPSEC_FIERY_DEPTHS, 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("FIERY DEPTHS")), 0);
 }

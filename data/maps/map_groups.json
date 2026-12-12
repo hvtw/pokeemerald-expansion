@@ -474,7 +474,9 @@
     "RandomDungeon_Forest",
     "RandomDungeon_ForestReward",
     "RandomDungeon_GraniteCave",
-    "RandomDungeon_GraniteCaveReward"
+    "RandomDungeon_GraniteCaveReward",
+    "RandomDungeon_FieryPath",
+    "RandomDungeon_FieryPathReward"
   ],
   "gMapGroup_IndoorDynamic": [
     "SecretBase_RedCave1",

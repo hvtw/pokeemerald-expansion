@@ -9664,6 +9664,160 @@
       "border_filepath": "data/layouts/RandomDungeon_ForestChunk12/border.bin",
       "blockdata_filepath": "data/layouts/RandomDungeon_ForestChunk12/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FIERY_PATH",
+      "name": "RandomDungeon_FieryPath_Layout",
+      "width": 64,
+      "height": 64,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_FieryPath/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FieryPath/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FIERY_PATH_REWARD",
+      "name": "RandomDungeon_FieryPathReward_Layout",
+      "width": 24,
+      "height": 20,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_FieryPathReward/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FieryPathReward/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK01",
+      "name": "RandomDungeon_VolcanicChunk01_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk01/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk01/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK02",
+      "name": "RandomDungeon_VolcanicChunk02_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk02/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk02/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK03",
+      "name": "RandomDungeon_VolcanicChunk03_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk03/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk03/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK04",
+      "name": "RandomDungeon_VolcanicChunk04_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk04/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk04/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK05",
+      "name": "RandomDungeon_VolcanicChunk05_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk05/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk05/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK06",
+      "name": "RandomDungeon_VolcanicChunk06_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk06/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk06/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK07",
+      "name": "RandomDungeon_VolcanicChunk07_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk07/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk07/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK08",
+      "name": "RandomDungeon_VolcanicChunk08_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk08/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk08/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK09",
+      "name": "RandomDungeon_VolcanicChunk09_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk09/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk09/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK10",
+      "name": "RandomDungeon_VolcanicChunk10_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk10/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk10/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK11",
+      "name": "RandomDungeon_VolcanicChunk11_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk11/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk11/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_VOLCANIC_CHUNK12",
+      "name": "RandomDungeon_VolcanicChunk12_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk12/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk12/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }
