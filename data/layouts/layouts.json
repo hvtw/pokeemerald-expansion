@@ -9369,6 +9369,17 @@
       "layout_version": "emerald"
     },
     {
+      "id": "LAYOUT_RANDOM_DUNGEON_FOREST_REWARD",
+      "name": "RandomDungeon_ForestReward_Layout",
+      "width": 24,
+      "height": 20,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Rustboro",
+      "border_filepath": "data/layouts/RandomDungeon_ForestReward/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_ForestReward/map.bin",
+      "layout_version": "emerald"
+    },
+    {
       "id": "LAYOUT_RANDOM_DUNGEON_FOREST_CHUNK01",
       "name": "RandomDungeon_ForestChunk01_Layout",
       "width": 16,

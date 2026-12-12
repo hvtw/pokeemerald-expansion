@@ -661,3 +661,8 @@ gSpecials::
 	def_special RandomDungeon_GoBack
 	def_special RandomDungeon_SetItemFromLastTalked
 	def_special RandomDungeon_MarkItemTaken
+	def_special RandomDungeon_SetupRewardRoom
+	def_special RandomDungeon_SetRewardItem
+	def_special RandomDungeon_CreateRewardMon
+	def_special RandomDungeon_MarkRewardClaimed
+	def_special RandomDungeon_LeaveRewardRoom

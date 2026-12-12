@@ -23,6 +23,11 @@ const struct Trainer *GetRandomDungeonTrainer(void);
 bool32 IsRandomDungeonTrainer(u32 trainerId);
 bool32 RandomDungeon_IsTrainerBeaten(u32 objectEventId);
 void RandomDungeon_MarkTrainerBeaten(void);
+void RandomDungeon_SetupRewardRoom(void);
+void RandomDungeon_SetRewardItem(void);
+void RandomDungeon_CreateRewardMon(void);
+void RandomDungeon_MarkRewardClaimed(void);
+void RandomDungeon_LeaveRewardRoom(void);
 
 // Specials.
 void RandomDungeon_Enter(void);

@@ -471,7 +471,8 @@
     "TerraCave_End",
     "AlteringCave",
     "MeteorFalls_StevensCave",
-    "RandomDungeon_Forest"
+    "RandomDungeon_Forest",
+    "RandomDungeon_ForestReward"
   ],
   "gMapGroup_IndoorDynamic": [
     "SecretBase_RedCave1",

@@ -326,25 +326,61 @@ TEST("Random dungeon: the first floor has only basic items")
     }
 }
 
-TEST("Random dungeon: evolved Pokémon don't appear on the first floor")
+// The levels the Woods' evolved Pokémon evolve at (stone evolutions without a
+// level count as Lv. 20).
+static u32 GetExpectedMinLevel(u32 species)
 {
+    switch (species)
+    {
+    case SPECIES_SILCOON:
+    case SPECIES_CASCOON:   return 6;
+    case SPECIES_BEAUTIFLY:
+    case SPECIES_DUSTOX:    return 10;
+    case SPECIES_NUZLEAF:   return 13;
+    case SPECIES_LEDIAN:    return 14;
+    case SPECIES_NIDORINO:
+    case SPECIES_NIDORINA:  return 16;
+    case SPECIES_LINOONE:
+    case SPECIES_VIGOROTH:  return 18;
+    case SPECIES_NINJASK:
+    case SPECIES_SUNFLORA:
+    case SPECIES_BELLOSSOM:
+    case SPECIES_NIDOKING:
+    case SPECIES_NIDOQUEEN:
+    case SPECIES_RAICHU:
+    case SPECIES_SHIFTRY:   return 20;
+    default:                return 0;
+    }
+}
+
+TEST("Random dungeon: wild Pokémon never appear below the level they evolve at")
+{
+    u32 partyLevel, floor = 0;
     u32 i;
+    bool32 sawEvolved = FALSE;
+
+    PARAMETRIZE { partyLevel = 5;  floor = 0; }
+    PARAMETRIZE { partyLevel = 12; floor = 1; }
+    PARAMETRIZE { partyLevel = 17; floor = 2; }
+    PARAMETRIZE { partyLevel = 30; floor = 4; }
 
     ZeroPlayerPartyMons();
-    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
-    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 1, 0);
-    for (i = 0; i < 200; i++)
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 1, floor);
+    for (i = 0; i < 150; i++)
     {
         u16 species;
         u8 level;
 
-        RandomDungeon_ChooseWildMon(&species, &level);
-        EXPECT_NE(species, SPECIES_RAICHU);
-        EXPECT_NE(species, SPECIES_SHIFTRY);
-        EXPECT_NE(species, SPECIES_PIKACHU);
-        EXPECT_NE(species, SPECIES_NUZLEAF);
+        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
+        EXPECT_GE((u32)level, GetExpectedMinLevel(species));
         EXPECT_NE(species, SPECIES_PARAS);
+        if (GetExpectedMinLevel(species) >= 10)
+            sawEvolved = TRUE;
     }
+    // At Lv. 20 the evolved forms do turn up.
+    if (partyLevel == 30)
+        EXPECT(sawEvolved);
 }
 
 // Points gSelectedObjectEvent at the floor's n-th trainer, the way talking to them
@@ -465,4 +501,141 @@ TEST("Random dungeon: a beaten trainer stays beaten when the floor is generated 
     EXPECT(!RandomDungeon_IsTrainerBeaten(gSelectedObjectEvent));
     VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
     VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
+}
+
+TEST("Random dungeon: trainers' Pokémon too low-level to have evolved appear unevolved")
+{
+    u32 day, floor, n, i;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 5, 0, OTID_STRUCT_PLAYER_ID);
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 3; floor++)
+        {
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 17 + 2, floor);
+            for (n = 0; SelectDungeonTrainer(n); n++)
+            {
+                const struct Trainer *trainer = GetTrainerStructFromId(TRAINER_RANDOM_DUNGEON);
+                for (i = 0; i < trainer->partySize; i++)
+                {
+                    EXPECT_GE((u32)trainer->party[i].lvl, GetExpectedMinLevel(trainer->party[i].species));
+                    EXPECT_NE(trainer->party[i].species, SPECIES_DUSTOX);
+                }
+            }
+        }
+    }
+}
+
+// Stands the player in the Woods' reward room after a run on the given day.
+static void EnterRewardRoom(u32 day)
+{
+    VarSet(VAR_RANDOM_DUNGEON_DAY, day);
+    SetWarpDestination(MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST_REWARD), MAP_NUM(MAP_RANDOM_DUNGEON_FOREST_REWARD), WARP_ID_NONE, 12, 16);
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST_REWARD);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_FOREST_REWARD);
+    FlagClear(FLAG_TEMP_1);
+    FlagClear(FLAG_TEMP_2);
+    FlagClear(FLAG_TEMP_3);
+    RandomDungeon_SetupRewardRoom();
+}
+
+TEST("Random dungeon: the reward room has an item or, about one time in five, a Pokémon")
+{
+    u32 day, mons = 0;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
+    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+    for (day = 0; day < 200; day++)
+    {
+        bool32 itemShown, monShown;
+
+        EnterRewardRoom(day * 7 + 1);
+        itemShown = !FlagGet(FLAG_TEMP_1);
+        monShown = !FlagGet(FLAG_TEMP_2);
+        EXPECT_NE(itemShown, monShown);
+        if (monShown)
+        {
+            u32 species = VarGet(VAR_TEMP_2), level = VarGet(VAR_TEMP_3);
+
+            mons++;
+            EXPECT_GE(level, 7);
+            EXPECT_LE(level, 20);
+            EXPECT_GE(level, GetExpectedMinLevel(species));
+            EXPECT_NE(species, SPECIES_PIKACHU);
+            EXPECT_NE(species, SPECIES_NUZLEAF);
+            EXPECT_NE(species, SPECIES_BRELOOM);
+            EXPECT_EQ(VarGet(VAR_OBJ_GFX_ID_0) & ~OBJ_EVENT_MON_SHINY, species + OBJ_EVENT_MON);
+        }
+        else
+        {
+            RandomDungeon_SetRewardItem();
+            EXPECT_NE(gSpecialVar_0x8000, ITEM_NONE);
+            EXPECT_GE(gSpecialVar_0x8001, 1);
+        }
+    }
+    EXPECT_GE(mons, 20);
+    EXPECT_LE(mons, 65);
+}
+
+TEST("Random dungeon: the reward is the same all day and can be claimed once")
+{
+    u32 day, item, quantity;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
+    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+    // Find a day with an item.
+    for (day = 1; day < 100; day++)
+    {
+        EnterRewardRoom(day);
+        if (!FlagGet(FLAG_TEMP_1))
+            break;
+    }
+    RandomDungeon_SetRewardItem();
+    item = gSpecialVar_0x8000;
+    quantity = gSpecialVar_0x8001;
+    EnterRewardRoom(day);
+    RandomDungeon_SetRewardItem();
+    EXPECT_EQ(gSpecialVar_0x8000, item);
+    EXPECT_EQ(gSpecialVar_0x8001, quantity);
+
+    RandomDungeon_MarkRewardClaimed();
+    EnterRewardRoom(day);
+    EXPECT(FlagGet(FLAG_TEMP_1));
+    EXPECT(FlagGet(FLAG_TEMP_2));
+    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+}
+
+TEST("Random dungeon: a reward Pokémon that got away is back when the dungeon is cleared again")
+{
+    u32 day, species;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
+    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+    for (day = 1; day < 200; day++)
+    {
+        EnterRewardRoom(day);
+        if (!FlagGet(FLAG_TEMP_2))
+            break;
+    }
+    EXPECT(!FlagGet(FLAG_TEMP_2));
+    species = VarGet(VAR_TEMP_2);
+
+    // Knocked out: gone for the rest of this visit (FLAG_TEMP_3 survives a reload)...
+    FlagSet(FLAG_TEMP_3);
+    RandomDungeon_SetupRewardRoom();
+    EXPECT(FlagGet(FLAG_TEMP_2));
+    // ...but a new clear (a warp in clears the temp flags) brings it back.
+    EnterRewardRoom(day);
+    EXPECT(!FlagGet(FLAG_TEMP_2));
+    EXPECT_EQ(VarGet(VAR_TEMP_2), species);
+
+    // Caught: gone for the day.
+    RandomDungeon_MarkRewardClaimed();
+    EnterRewardRoom(day);
+    EXPECT(FlagGet(FLAG_TEMP_2));
+    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
 }

@@ -1,0 +1,76 @@
+@ Hack: random dungeons. The reward room at the end of the forest dungeon: a fixed
+@ clearing with today's prize, an item or a Pokémon (src/random_dungeon.c).
+RandomDungeon_ForestReward_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, RandomDungeon_ForestReward_OnTransition
+	.byte 0
+
+RandomDungeon_ForestReward_OnTransition:
+	special RandomDungeon_SetupRewardRoom
+	end
+
+RandomDungeon_ForestReward_EventScript_Item::
+	special RandomDungeon_SetRewardItem
+	callstd STD_FIND_ITEM
+	goto_if_eq VAR_0x8007, FALSE, RandomDungeon_ForestReward_EventScript_ItemEnd
+	special RandomDungeon_MarkRewardClaimed
+RandomDungeon_ForestReward_EventScript_ItemEnd::
+	end
+
+@ Caught, it's claimed for the day; knocked out or run from, it's back the next
+@ time the dungeon is cleared.
+RandomDungeon_ForestReward_EventScript_Mon::
+	lock
+	faceplayer
+	bufferspeciesname STR_VAR_1, VAR_TEMP_2
+	playmoncry VAR_TEMP_2, CRY_MODE_ENCOUNTER
+	msgbox RandomDungeon_ForestReward_Text_Mon, MSGBOX_DEFAULT
+	waitmoncry
+	closemessage
+	@ The placeholder only makes the battle a single one; the special swaps in the reward.
+	setwildbattle SPECIES_WOBBUFFET, 2
+	special RandomDungeon_CreateRewardMon
+	dowildbattle
+	specialvar VAR_RESULT, GetBattleOutcome
+	goto_if_eq VAR_RESULT, B_OUTCOME_CAUGHT, RandomDungeon_ForestReward_EventScript_MonCaught
+	setflag FLAG_TEMP_3
+	fadescreenswapbuffers FADE_TO_BLACK
+	removeobject VAR_LAST_TALKED
+	fadescreenswapbuffers FADE_FROM_BLACK
+	msgbox RandomDungeon_ForestReward_Text_MonGone, MSGBOX_DEFAULT
+	release
+	end
+
+RandomDungeon_ForestReward_EventScript_MonCaught::
+	special RandomDungeon_MarkRewardClaimed
+	removeobject VAR_LAST_TALKED
+	release
+	end
+
+RandomDungeon_ForestReward_EventScript_Exit::
+	lockall
+	msgbox RandomDungeon_ForestReward_Text_Exit, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, RandomDungeon_ForestReward_EventScript_ExitCancel
+	closemessage
+	special RandomDungeon_LeaveRewardRoom
+	waitstate
+	releaseall
+	end
+
+RandomDungeon_ForestReward_EventScript_ExitCancel::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
+
+RandomDungeon_ForestReward_Text_Mon:
+	.string "A wild {STR_VAR_1} rules the heart\n"
+	.string "of the woods!$"
+
+RandomDungeon_ForestReward_Text_MonGone:
+	.string "The {STR_VAR_1} vanished into\n"
+	.string "the trees…$"
+
+RandomDungeon_ForestReward_Text_Exit:
+	.string "This cave leads back out of the woods.\p"
+	.string "Leave the woods?$"

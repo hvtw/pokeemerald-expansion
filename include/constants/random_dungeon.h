@@ -38,6 +38,23 @@ enum RandomDungeonId
 #define RANDOM_DUNGEON_WOODS_10        9
 #define RANDOM_DUNGEON_TRAINERS_COUNT  10
 
+// In random dungeons no Pokémon appears below the level it evolves at; a stone
+// evolution that doesn't name a level counts as this one.
+#define RANDOM_DUNGEON_STONE_EVO_LEVEL 20
+
+// Clearing a dungeon leads to its reward room, which has a reward item or, this
+// often (percent), a Pokémon to battle and catch.
+#define RANDOM_DUNGEON_REWARD_MON_CHANCE 20
+
+enum RandomDungeonRewardTier
+{
+    REWARD_TIER_COMMON,
+    REWARD_TIER_UNCOMMON,
+    REWARD_TIER_RARE,
+    REWARD_TIER_VERY_RARE, // Pokémon at this tier are shiny.
+    REWARD_TIER_COUNT,
+};
+
 // Floors are at most this many chunks across and down.
 #define RANDOM_DUNGEON_MAX_GRID        4
 

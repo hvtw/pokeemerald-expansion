@@ -2,8 +2,8 @@ RandomDungeon_Forest_MapScripts::
 	.byte 0
 
 @ Hack: random dungeons. The floor layout is generated (src/random_dungeon.c); this
-@ hollow at the foot of a tree is the way down to the next floor, or out of the
-@ woods from the last floor. Walk into it (or press A facing it).
+@ hollow at the foot of a tree is the way down to the next floor, or to the
+@ reward room (RandomDungeon_ForestReward) from the last floor. Walk into it (or press A facing it).
 RandomDungeon_Forest_EventScript_Hollow::
 	lockall
 	special RandomDungeon_IsLastFloor
@@ -37,7 +37,7 @@ RandomDungeon_Forest_Text_HollowDeeper:
 RandomDungeon_Forest_Text_HollowOut:
 	.string "There's a hollow at the foot of this\n"
 	.string "tree. Light shines through from the\l"
-	.string "other side: it leads out of the woods.\p"
+	.string "other side: it's the heart of the woods!\p"
 	.string "Go through?$"
 
 @ The cave in the rock is the way back: up a floor, arriving at that floor's

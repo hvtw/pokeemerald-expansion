@@ -14,6 +14,7 @@
 #include "random.h"
 #include "overworld.h"
 #include "random_dungeon.h"
+#include "script_pokemon_util.h"
 #include "rtc.h"
 #include "script.h"
 #include "constants/event_object_movement.h"
@@ -57,11 +58,27 @@ struct RandomDungeonTheme
     u8 entranceMouthX;
 };
 
+// A species also never appears below the level it evolves at (GetSpeciesMinLevel).
 struct RandomDungeonWildMon
 {
     u16 species;
     u8 weight;
     u8 minFloor; // 0 = from the first floor.
+};
+
+// The reward room's prize. Rarer tiers get likelier the more floors the run had.
+struct RandomDungeonRewardItem
+{
+    u16 item;
+    u8 quantity;
+    u8 tier;
+    u8 weight; // Within its tier.
+};
+
+struct RandomDungeonRewardMon
+{
+    u16 species;
+    u8 tier;
 };
 
 // Item odds change with depth, so going deeper is worth it.
@@ -119,6 +136,15 @@ struct RandomDungeon
     u8 numTrainers;
     u8 minTrainersPerFloor;
     u8 maxTrainersPerFloor;
+    // The fixed room the last floor leads to, where the player arrives, and its prize.
+    u8 rewardMapGroup;
+    u8 rewardMapNum;
+    s8 rewardX;
+    s8 rewardY;
+    const struct RandomDungeonRewardItem *rewardItems;
+    u8 numRewardItems;
+    const struct RandomDungeonRewardMon *rewardMons;
+    u8 numRewardMons;
     // Where the dungeon is entered from; leaving puts the player back here.
     u8 entranceMapGroup;
     u8 entranceMapNum;
@@ -388,19 +414,29 @@ static const struct RandomDungeonWildMon sPetalburgWoodsWildMons[] =
     {SPECIES_SPINARAK,   6, 0},
     {SPECIES_PICHU,      5, 0},
     {SPECIES_HOOTHOOT,   5, 0},
+    {SPECIES_POOCHYENA,  6, 0},
+    {SPECIES_ZUBAT,      6, 0},
+    {SPECIES_NIDORAN_M,  6, 0},
+    {SPECIES_NIDORAN_F,  6, 0},
+    {SPECIES_MANKEY,     6, 0},
+    {SPECIES_SUNKERN,    6, 0},
     {SPECIES_SILCOON,    4, 0},
     {SPECIES_CASCOON,    4, 0},
-    {SPECIES_PIKACHU,    3, 1},
-    {SPECIES_NUZLEAF,    3, 1},
-    {SPECIES_LEDIAN,     2, 1},
-    {SPECIES_LINOONE,    2, 1},
-    {SPECIES_NINJASK,    2, 1},
-    {SPECIES_BEAUTIFLY,  2, 1},
-    {SPECIES_DUSTOX,     2, 1},
+    // Evolved forms, from the level they evolve at.
+    {SPECIES_PIKACHU,    3, 0},
+    {SPECIES_NUZLEAF,    3, 0}, // Lv. 13+
+    {SPECIES_NIDORINO,   3, 0}, // Lv. 16+
+    {SPECIES_NIDORINA,   3, 0}, // Lv. 16+
+    {SPECIES_LEDIAN,     2, 0}, // Lv. 14+
+    {SPECIES_LINOONE,    2, 0}, // Lv. 18+
+    {SPECIES_NINJASK,    2, 0}, // Lv. 20
+    {SPECIES_BEAUTIFLY,  2, 0}, // Lv. 10+
+    {SPECIES_DUSTOX,     2, 0}, // Lv. 10+
+    {SPECIES_SUNFLORA,   1, 0}, // Lv. 20
     {SPECIES_HERACROSS,  1, 1},
     {SPECIES_PINSIR,     1, 1},
-    {SPECIES_RAICHU,     1, 2},
-    {SPECIES_SHIFTRY,    1, 2},
+    {SPECIES_RAICHU,     1, 0}, // Lv. 20
+    {SPECIES_SHIFTRY,    1, 0}, // Lv. 20
 };
 
 //                                   First  Middle  Last floor
@@ -424,9 +460,52 @@ static const struct RandomDungeonItem sPetalburgWoodsItems[] =
     {ITEM_REVIVE,        { 0,  2,  5}},
     {ITEM_ULTRA_BALL,    { 0,  1,  5}},
     {ITEM_MIRACLE_SEED,  { 0,  1,  3}},
-    {ITEM_ELIXIR,        { 0,  1,  3}}, // MP Up
-    {ITEM_PP_UP,         { 0,  1,  3}}, // PP Down
-    {ITEM_RARE_CANDY,    { 0,  0,  2}},
+};
+
+// The reward room's item (MP Up, PP Down and Rare Candy are only found here).
+static const struct RandomDungeonRewardItem sPetalburgWoodsRewardItems[] =
+{
+    {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
+    {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
+    {ITEM_ULTRA_BALL,    3, REWARD_TIER_COMMON,    6},
+    {ITEM_REVIVE,        2, REWARD_TIER_COMMON,    6},
+    {ITEM_BIG_MUSHROOM,  1, REWARD_TIER_COMMON,    6},
+    {ITEM_HP_UP,         1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_PROTEIN,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_IRON,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CALCIUM,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_ZINC,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CARBOS,        1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_MIRACLE_SEED,  1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SILVER_POWDER, 1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_RARE_CANDY,    2, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
+    {ITEM_LUCKY_EGG,     1, REWARD_TIER_RARE,      1},
+    {ITEM_QUICK_CLAW,    1, REWARD_TIER_RARE,      1},
+    {ITEM_MAX_ELIXIR,    1, REWARD_TIER_VERY_RARE, 1}, // MP Max
+    {ITEM_LEFTOVERS,     1, REWARD_TIER_VERY_RARE, 1},
+};
+
+// The reward room's Pokémon, at a level a little above the trainers'. Each only
+// appears from the level it evolves at; the very rare tier is a shiny one of these.
+static const struct RandomDungeonRewardMon sPetalburgWoodsRewardMons[] =
+{
+    {SPECIES_BEAUTIFLY, REWARD_TIER_COMMON},
+    {SPECIES_DUSTOX,    REWARD_TIER_COMMON},
+    {SPECIES_LEDIAN,    REWARD_TIER_COMMON},
+    {SPECIES_LINOONE,   REWARD_TIER_COMMON},
+    {SPECIES_VIGOROTH,  REWARD_TIER_COMMON},
+    {SPECIES_NINJASK,   REWARD_TIER_COMMON},
+    {SPECIES_SUNFLORA,  REWARD_TIER_COMMON},
+    {SPECIES_HERACROSS, REWARD_TIER_UNCOMMON},
+    {SPECIES_PINSIR,    REWARD_TIER_UNCOMMON},
+    {SPECIES_BELLOSSOM, REWARD_TIER_RARE},
+    {SPECIES_NIDOKING,  REWARD_TIER_RARE},
+    {SPECIES_NIDOQUEEN, REWARD_TIER_RARE},
+    {SPECIES_RAICHU,    REWARD_TIER_RARE},
+    {SPECIES_SHIFTRY,   REWARD_TIER_RARE},
 };
 
 static const struct Trainer sDungeonTrainerPool[DIFFICULTY_COUNT][RANDOM_DUNGEON_TRAINERS_COUNT] =
@@ -478,6 +557,14 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .numTrainers = ARRAY_COUNT(sPetalburgWoodsTrainers),
         .minTrainersPerFloor = 1,
         .maxTrainersPerFloor = 3,
+        .rewardMapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST_REWARD),
+        .rewardMapNum = MAP_NUM(MAP_RANDOM_DUNGEON_FOREST_REWARD),
+        .rewardX = 12,
+        .rewardY = 16,
+        .rewardItems = sPetalburgWoodsRewardItems,
+        .numRewardItems = ARRAY_COUNT(sPetalburgWoodsRewardItems),
+        .rewardMons = sPetalburgWoodsRewardMons,
+        .numRewardMons = ARRAY_COUNT(sPetalburgWoodsRewardMons),
         // The cave in the rock in the north-east corner of the woods.
         .entranceMapGroup = MAP_GROUP(MAP_PETALBURG_WOODS),
         .entranceMapNum = MAP_NUM(MAP_PETALBURG_WOODS),
@@ -1056,6 +1143,99 @@ void RandomDungeon_MarkItemTaken(void)
         VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, VarGet(VAR_RANDOM_DUNGEON_ITEMS_HI) | (1 << (slot - 16)));
 }
 
+// ---------------------------------------------------------------------------
+// Evolution levels: nothing in a dungeon appears below the level it evolves at.
+// ---------------------------------------------------------------------------
+
+// Each species' pre-evolution and the level that evolution needs, found in one
+// pass over the species table (GetSpeciesPreEvolution scans it every call).
+struct EvoLookup
+{
+    u16 *preEvolution;
+    u8 *evoLevel;
+};
+
+static u32 GetEvolutionLevel(const struct Evolution *evolution)
+{
+    u32 i, level = 0;
+    bool32 hasMinLevel = FALSE;
+
+    if (evolution->method == EVO_LEVEL)
+        level = evolution->param;
+    for (i = 0; evolution->params != NULL && evolution->params[i].condition != CONDITIONS_END; i++)
+    {
+        if (evolution->params[i].condition == IF_MIN_LEVEL)
+        {
+            level = max(level, (u32)evolution->params[i].arg1);
+            hasMinLevel = TRUE;
+        }
+    }
+    if (evolution->method == EVO_ITEM && !hasMinLevel)
+        level = RANDOM_DUNGEON_STONE_EVO_LEVEL;
+    return level;
+}
+
+static void BuildEvoLookup(struct EvoLookup *lookup)
+{
+    u32 i, j;
+
+    lookup->preEvolution = AllocZeroed(NUM_SPECIES * sizeof(u16));
+    lookup->evoLevel = AllocZeroed(NUM_SPECIES);
+    if (lookup->preEvolution == NULL || lookup->evoLevel == NULL)
+        return;
+    for (i = SPECIES_BULBASAUR; i < NUM_SPECIES; i++)
+    {
+        const struct Evolution *evolutions;
+
+        if (!IsSpeciesEnabled(i))
+            continue;
+        evolutions = GetSpeciesEvolutions(i);
+        for (j = 0; evolutions != NULL && evolutions[j].method != EVOLUTIONS_END; j++)
+        {
+            u32 target = evolutions[j].targetSpecies;
+
+            // The first way of evolving into a species is the one that counts.
+            if (target < NUM_SPECIES && lookup->preEvolution[target] == SPECIES_NONE)
+            {
+                lookup->preEvolution[target] = i;
+                lookup->evoLevel[target] = GetEvolutionLevel(&evolutions[j]);
+            }
+        }
+    }
+}
+
+static void FreeEvoLookup(struct EvoLookup *lookup)
+{
+    TRY_FREE_AND_SET_NULL(lookup->preEvolution);
+    TRY_FREE_AND_SET_NULL(lookup->evoLevel);
+}
+
+// The lowest level a species can be met at: that of its own evolution and of
+// every one before it (Raichu needs Lv. 20, even though Pikachu needs none).
+static u32 GetSpeciesMinLevel(const struct EvoLookup *lookup, u32 species)
+{
+    u32 level = 0, depth;
+
+    if (lookup->preEvolution == NULL || lookup->evoLevel == NULL)
+        return 0;
+    for (depth = 0; depth < 4 && species < NUM_SPECIES && lookup->preEvolution[species] != SPECIES_NONE; depth++)
+    {
+        level = max(level, (u32)lookup->evoLevel[species]);
+        species = lookup->preEvolution[species];
+    }
+    return level;
+}
+
+// A Pokémon too low-level for its species becomes the stage it would still be.
+static u32 DevolveToLevel(const struct EvoLookup *lookup, u32 species, u32 level)
+{
+    u32 depth;
+
+    for (depth = 0; depth < 4 && GetSpeciesMinLevel(lookup, species) > level; depth++)
+        species = lookup->preEvolution[species];
+    return species;
+}
+
 static s32 GetPartyMaxLevel(void)
 {
     u32 i, partyMax = 1;
@@ -1170,6 +1350,7 @@ const struct Trainer *GetRandomDungeonTrainer(void)
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
     s32 index = GetTrainerIndexOfObject(gSelectedObjectEvent);
     const struct Trainer *base;
+    struct EvoLookup lookup;
     u32 i, topLevel = 1;
     s32 target;
 
@@ -1187,11 +1368,14 @@ const struct Trainer *GetRandomDungeonTrainer(void)
     for (i = 0; i < base->partySize; i++)
         topLevel = max(topLevel, base->party[i].lvl);
     target = ClampDungeonLevel(&sRandomDungeons[dungeon], GetPartyMaxLevel() - 1 + VarGet(VAR_RANDOM_DUNGEON_FLOOR));
+    BuildEvoLookup(&lookup);
     for (i = 0; i < base->partySize && i < PARTY_SIZE; i++)
     {
         sBattleTrainerParty[i] = base->party[i];
         sBattleTrainerParty[i].lvl = max(2, target - (s32)(topLevel - base->party[i].lvl));
+        sBattleTrainerParty[i].species = DevolveToLevel(&lookup, base->party[i].species, sBattleTrainerParty[i].lvl);
     }
+    FreeEvoLookup(&lookup);
     sBattleTrainer.party = sBattleTrainerParty;
     return &sBattleTrainer;
 }
@@ -1221,30 +1405,37 @@ bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level)
 {
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
     const struct RandomDungeon *data;
+    struct EvoLookup lookup;
+    u32 i, total = 0, floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR), roll;
+    u8 allowed[64];
 
     if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].numWildMons == 0)
         return FALSE;
     data = &sRandomDungeons[dungeon];
-    {
-        u32 i, total = 0, floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR), roll;
-
-        for (i = 0; i < data->numWildMons; i++)
-        {
-            if (data->wildMons[i].minFloor <= floor)
-                total += data->wildMons[i].weight;
-        }
-        roll = Random() % total;
-        for (i = 0; i < data->numWildMons; i++)
-        {
-            if (data->wildMons[i].minFloor > floor)
-                continue;
-            if (roll < data->wildMons[i].weight)
-                break;
-            roll -= data->wildMons[i].weight;
-        }
-        *species = data->wildMons[i].species;
-    }
     *level = GetWildLevel(data);
+
+    BuildEvoLookup(&lookup);
+    for (i = 0; i < data->numWildMons && i < ARRAY_COUNT(allowed); i++)
+    {
+        allowed[i] = (data->wildMons[i].minFloor <= floor
+                   && GetSpeciesMinLevel(&lookup, data->wildMons[i].species) <= *level);
+        if (allowed[i])
+            total += data->wildMons[i].weight;
+    }
+    FreeEvoLookup(&lookup);
+    if (total == 0)
+        return FALSE;
+
+    roll = Random() % total;
+    for (i = 0; i < data->numWildMons; i++)
+    {
+        if (!allowed[i])
+            continue;
+        if (roll < data->wildMons[i].weight)
+            break;
+        roll -= data->wildMons[i].weight;
+    }
+    *species = data->wildMons[i].species;
     return TRUE;
 }
 
@@ -1412,7 +1603,7 @@ void RandomDungeon_IsLastFloor(void)
         && VarGet(VAR_RANDOM_DUNGEON_FLOOR) + 1 >= RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY)));
 }
 
-// Go down a floor, or out of the dungeon from the last one.
+// Go down a floor, or to the reward room from the last one.
 void RandomDungeon_AdvanceFloor(void)
 {
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
@@ -1425,7 +1616,8 @@ void RandomDungeon_AdvanceFloor(void)
     floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR) + 1;
     if (floor >= RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY)))
     {
-        LeaveDungeon(data);
+        // The last floor leads to the reward room.
+        SetWarpDestination(data->rewardMapGroup, data->rewardMapNum, WARP_ID_NONE, data->rewardX, data->rewardY);
     }
     else
     {
@@ -1460,6 +1652,7 @@ void RandomDungeon_Enter(void)
                 VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
                 VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
                 VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
+                VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
             }
             VarSet(VAR_RANDOM_DUNGEON_DAY, RtcGetLocalDayCount());
             VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
@@ -1473,4 +1666,219 @@ void RandomDungeon_Enter(void)
             return;
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Reward room: the end of the dungeon, a fixed map with one prize, an item or a
+// Pokémon. The prize is the same all day; it can be claimed once a day, but a
+// Pokémon that's knocked out or run from comes back when the dungeon is cleared again.
+// ---------------------------------------------------------------------------
+
+//                                          Common  Uncommon  Rare  Very rare
+static const u8 sRewardTierWeights[REWARD_TIER_COUNT]    = {55, 30, 12, 3};
+// Each floor past the dungeon's fewest moves the odds this way.
+static const s8 sRewardTierPerFloor[REWARD_TIER_COUNT]   = {-10, 4, 4, 2};
+
+static enum RandomDungeonId GetRewardRoomDungeon(void)
+{
+    u32 i;
+
+    for (i = 0; i < RANDOM_DUNGEON_COUNT; i++)
+    {
+        if (gSaveBlock1Ptr->location.mapGroup == sRandomDungeons[i].rewardMapGroup
+         && gSaveBlock1Ptr->location.mapNum == sRandomDungeons[i].rewardMapNum)
+            return i;
+    }
+    return RANDOM_DUNGEON_NONE;
+}
+
+static bool32 IsRewardClaimed(enum RandomDungeonId dungeon)
+{
+    return (VarGet(VAR_RANDOM_DUNGEON_REWARD) >> dungeon) & 1;
+}
+
+static void SeedReward(enum RandomDungeonId dungeon)
+{
+    sRngState = GetDungeonSeed(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY), 0xFFFE);
+}
+
+static u32 RollRewardTier(enum RandomDungeonId dungeon)
+{
+    const struct RandomDungeon *data = &sRandomDungeons[dungeon];
+    u32 rngState = sRngState;
+    u32 extraFloors = RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY)) - data->minFloors;
+    u8 weights[REWARD_TIER_COUNT];
+    u32 i;
+
+    sRngState = rngState; // GetFloorCount reseeds.
+    for (i = 0; i < REWARD_TIER_COUNT; i++)
+        weights[i] = max(0, (s32)sRewardTierWeights[i] + sRewardTierPerFloor[i] * (s32)extraFloors);
+    return PickWeighted(weights, REWARD_TIER_COUNT, 1, DungeonRandom());
+}
+
+// The reward Pokémon's level: a little above the trainers', within the dungeon's range.
+static u32 GetRewardMonLevel(const struct RandomDungeon *data, enum RandomDungeonId dungeon)
+{
+    u32 rngState = sRngState;
+    u32 floors = RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY));
+
+    sRngState = rngState;
+    return ClampDungeonLevel(data, GetPartyMaxLevel() + 1 + (s32)floors - 1);
+}
+
+// Picks one of the tier's Pokémon that can appear at this level; if none can,
+// tries the tiers below it, then those above it.
+static u32 PickRewardMon(const struct RandomDungeon *data, const struct EvoLookup *lookup, u32 tier, u32 level)
+{
+    u32 order[REWARD_TIER_COUNT], numOrder = 0, i, n;
+    s32 t;
+
+    for (t = tier; t >= 0; t--)
+        order[numOrder++] = t;
+    for (t = tier + 1; t < REWARD_TIER_COUNT; t++)
+        order[numOrder++] = t;
+    for (n = 0; n < numOrder; n++)
+    {
+        u32 count = 0, pick;
+
+        for (i = 0; i < data->numRewardMons; i++)
+        {
+            // The very rare tier is any of them, shiny.
+            if ((order[n] == REWARD_TIER_VERY_RARE || data->rewardMons[i].tier == order[n])
+             && GetSpeciesMinLevel(lookup, data->rewardMons[i].species) <= level)
+                count++;
+        }
+        if (count == 0)
+            continue;
+        pick = DungeonRandom() % count;
+        for (i = 0; i < data->numRewardMons; i++)
+        {
+            if ((order[n] == REWARD_TIER_VERY_RARE || data->rewardMons[i].tier == order[n])
+             && GetSpeciesMinLevel(lookup, data->rewardMons[i].species) <= level
+             && pick-- == 0)
+                return data->rewardMons[i].species;
+        }
+    }
+    return SPECIES_NONE;
+}
+
+static const struct RandomDungeonRewardItem *PickRewardItem(const struct RandomDungeon *data, u32 tier)
+{
+    u32 i, total = 0, roll;
+
+    for (i = 0; i < data->numRewardItems; i++)
+    {
+        if (data->rewardItems[i].tier == tier)
+            total += data->rewardItems[i].weight;
+    }
+    if (total == 0)
+        return &data->rewardItems[0];
+    roll = DungeonRandom() % total;
+    for (i = 0; i < data->numRewardItems; i++)
+    {
+        if (data->rewardItems[i].tier != tier)
+            continue;
+        if (roll < data->rewardItems[i].weight)
+            return &data->rewardItems[i];
+        roll -= data->rewardItems[i].weight;
+    }
+    return &data->rewardItems[0];
+}
+
+// Whether today's prize is a Pokémon, and which tier it's from.
+static bool32 RollReward(enum RandomDungeonId dungeon, u32 *tier)
+{
+    bool32 isMon;
+
+    SeedReward(dungeon);
+    isMon = (DungeonRandom() % 100 < RANDOM_DUNGEON_REWARD_MON_CHANCE && sRandomDungeons[dungeon].numRewardMons > 0);
+    *tier = RollRewardTier(dungeon);
+    return isMon;
+}
+
+// The reward room's on-transition script: shows today's prize unless it's been
+// claimed (FLAG_TEMP_1 hides the item ball, FLAG_TEMP_2 the Pokémon; FLAG_TEMP_3
+// is set once the Pokémon has been battled on this visit).
+void RandomDungeon_SetupRewardRoom(void)
+{
+    enum RandomDungeonId dungeon = GetRewardRoomDungeon();
+    const struct RandomDungeon *data;
+    struct EvoLookup lookup;
+    u32 tier, species = SPECIES_NONE, level;
+
+    FlagSet(FLAG_TEMP_1);
+    FlagSet(FLAG_TEMP_2);
+    if (dungeon == RANDOM_DUNGEON_NONE || IsRewardClaimed(dungeon))
+        return;
+    data = &sRandomDungeons[dungeon];
+
+    if (!RollReward(dungeon, &tier))
+    {
+        FlagClear(FLAG_TEMP_1);
+        return;
+    }
+    level = GetRewardMonLevel(data, dungeon);
+    BuildEvoLookup(&lookup);
+    species = PickRewardMon(data, &lookup, tier, level);
+    FreeEvoLookup(&lookup);
+    if (species == SPECIES_NONE)
+    {
+        FlagClear(FLAG_TEMP_1);
+        return;
+    }
+    // The room's scripts read these (VAR_TEMP_4: shiny).
+    VarSet(VAR_TEMP_2, species);
+    VarSet(VAR_TEMP_3, level);
+    VarSet(VAR_TEMP_4, tier == REWARD_TIER_VERY_RARE);
+    VarSet(VAR_OBJ_GFX_ID_0, species + OBJ_EVENT_MON + (tier == REWARD_TIER_VERY_RARE ? OBJ_EVENT_MON_SHINY : 0));
+    if (!FlagGet(FLAG_TEMP_3))
+        FlagClear(FLAG_TEMP_2);
+}
+
+// Puts today's reward item in VAR_0x8000 and its quantity in VAR_0x8001.
+void RandomDungeon_SetRewardItem(void)
+{
+    enum RandomDungeonId dungeon = GetRewardRoomDungeon();
+    const struct RandomDungeonRewardItem *reward;
+    u32 tier;
+
+    gSpecialVar_0x8000 = ITEM_NONE;
+    gSpecialVar_0x8001 = 0;
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return;
+    RollReward(dungeon, &tier);
+    reward = PickRewardItem(&sRandomDungeons[dungeon], tier);
+    gSpecialVar_0x8000 = reward->item;
+    gSpecialVar_0x8001 = reward->quantity;
+}
+
+// Replaces the placeholder from the script's setwildbattle with the reward Pokémon.
+void RandomDungeon_CreateRewardMon(void)
+{
+    CreateScriptedWildMon(VarGet(VAR_TEMP_2), VarGet(VAR_TEMP_3), ITEM_NONE);
+    if (VarGet(VAR_TEMP_4))
+    {
+        bool32 shiny = TRUE;
+        SetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_IS_SHINY, &shiny);
+    }
+}
+
+void RandomDungeon_MarkRewardClaimed(void)
+{
+    enum RandomDungeonId dungeon = GetRewardRoomDungeon();
+
+    if (dungeon != RANDOM_DUNGEON_NONE)
+        VarSet(VAR_RANDOM_DUNGEON_REWARD, VarGet(VAR_RANDOM_DUNGEON_REWARD) | (1 << dungeon));
+}
+
+// The way out of the reward room, back to where the dungeon was entered.
+void RandomDungeon_LeaveRewardRoom(void)
+{
+    enum RandomDungeonId dungeon = GetRewardRoomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return;
+    LeaveDungeon(&sRandomDungeons[dungeon]);
+    DoWarp();
+    ResetInitialPlayerAvatarState();
 }
