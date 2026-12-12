@@ -91,3 +91,14 @@ RandomDungeon_FieryPath_Text_TrainerDefeat:
 RandomDungeon_FieryPath_Text_TrainerPostBattle:
 	.string "These tunnels run different every\n"
 	.string "day. The mountain must be shifting…$"
+
+@ Stepping onto a steam vent in a puzzle room: the player is blasted on in the
+@ way they were walking until something stops them (the slides are filled in by
+@ src/random_dungeon.c).
+RandomDungeon_EventScript_VentBlast::
+	lockall
+	playse SE_M_MIST
+	applymovement LOCALID_PLAYER, gRandomDungeonVentMovement
+	waitmovement 0
+	releaseall
+	end

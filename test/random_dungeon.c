@@ -13,6 +13,7 @@
 #include "task.h"
 #include "test/test.h"
 #include "constants/event_objects.h"
+#include "constants/event_object_movement.h"
 #include "constants/flags.h"
 #include "constants/items.h"
 #include "constants/maps.h"
@@ -52,12 +53,21 @@ static bool32 IsPrizeObject(u32 i)
 // switches can get places the player can't without pressing them.
 static bool32 sSwitchesBlock = FALSE;
 
+static bool32 IsVentTile(s32 x, s32 y)
+{
+    u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+    return (id == 0x310 || id == 0x311) && RandomDungeon_IsPuzzleTile(x, y);
+}
+
 static bool32 IsOpen(s32 x, s32 y)
 {
     s32 w = gBackupMapLayout.width - MAP_OFFSET_W, h = gBackupMapLayout.height - MAP_OFFSET_H;
     if (x < 0 || y < 0 || x >= w || y >= h)
         return FALSE;
     if (sSwitchesBlock && MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0x004 && RandomDungeon_IsPuzzleTile(x, y)) // Flower switches.
+        return FALSE;
+    // Steam vents blast the player on, so walking over them isn't free either.
+    if (sSwitchesBlock && IsVentTile(x, y))
         return FALSE;
     return MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0;
 }
@@ -1052,7 +1062,7 @@ static bool32 FindFullPuzzle(u16 map, u32 *day, u32 floor, s16 *bx, s16 *by)
 TEST("Random dungeon puzzles: every floor has 1 to 3 puzzle rooms, none where the floor starts or with items and trainers")
 {
     u32 day, floor, i, map;
-    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE};
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH};
 
     RandomDungeon_ClearRecords();
     for (map = 0; map < ARRAY_COUNT(maps); map++)
@@ -1084,7 +1094,7 @@ TEST("Random dungeon puzzles: every floor has 1 to 3 puzzle rooms, none where th
 TEST("Random dungeon puzzles: unsolved, everything but the puzzles can be reached, but not a way down behind one")
 {
     u32 day, floor, map, fullSeen = 0;
-    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE};
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH};
 
     RandomDungeon_ClearRecords();
     for (map = 0; map < ARRAY_COUNT(maps); map++)
@@ -1419,4 +1429,74 @@ TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dunge
     EXPECT_EQ(StringCompare(name, COMPOUND_STRING("GRANITE DEPTHS")), 0);
     GetMapName(name, MAPSEC_FIERY_DEPTHS, 0);
     EXPECT_EQ(StringCompare(name, COMPOUND_STRING("FIERY DEPTHS")), 0);
+}
+
+TEST("Fiery Path puzzles: every vent field can be crossed and never shuts the player in")
+{
+    u32 day, floor, fewest, seen = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 7; floor++)
+        {
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FIERY_PATH, day * 23 + 4, floor);
+            EXPECT(RandomDungeon_CheckVentPuzzles(&fewest));
+            if (RandomDungeon_GetPuzzleCount() > 0)
+            {
+                // Not just a walk: at least a few blasts.
+                EXPECT_GE(fewest, 3);
+                seen++;
+            }
+        }
+    }
+    EXPECT_GT(seen, 0);
+}
+
+TEST("Fiery Path puzzles: stepping onto a vent blasts the player on until something stops them")
+{
+    u32 day, blasts = 0, d;
+    s16 bx, by;
+    s32 x, y;
+    static const s8 dirs[][2] = {[DIR_SOUTH] = {0, 1}, [DIR_NORTH] = {0, -1}, [DIR_WEST] = {-1, 0}, [DIR_EAST] = {1, 0}};
+
+    RandomDungeon_ClearRecords();
+    // A full puzzle, so no prize ball lies in the field.
+    EXPECT(FindFullPuzzle(MAP_RANDOM_DUNGEON_FIERY_PATH, &day, 2, &bx, &by));
+    for (y = by; y < by + PUZZLE_ROOM; y++)
+    {
+        for (x = bx; x < bx + PUZZLE_ROOM; x++)
+        {
+            if (!IsVentTile(x, y))
+                continue;
+            for (d = DIR_SOUTH; d <= DIR_EAST; d++)
+            {
+                s32 ex = x, ey = y, count = 0;
+                const u8 *script;
+
+                // Where the blast should end: on over the vents until the
+                // next tile is blocked or plain ground is reached.
+                while (IsVentTile(ex, ey) && IsOpen(ex + dirs[d][0], ey + dirs[d][1]) && RandomDungeon_IsPuzzleTile(ex + dirs[d][0], ey + dirs[d][1]))
+                {
+                    ex += dirs[d][0];
+                    ey += dirs[d][1];
+                    count++;
+                }
+                gObjectEvents[gPlayerAvatar.objectEventId].facingDirection = d;
+                script = StepOn(x, y);
+                if (count == 0)
+                {
+                    EXPECT(script == NULL);
+                    continue;
+                }
+                EXPECT(script == RandomDungeon_EventScript_VentBlast);
+                EXPECT_EQ(gRandomDungeonVentMovement[count], MOVEMENT_ACTION_STEP_END);
+                EXPECT_EQ(gRandomDungeonVentMovement[0], (d == DIR_SOUTH) ? MOVEMENT_ACTION_SLIDE_DOWN
+                                                        : (d == DIR_NORTH) ? MOVEMENT_ACTION_SLIDE_UP
+                                                        : (d == DIR_WEST) ? MOVEMENT_ACTION_SLIDE_LEFT : MOVEMENT_ACTION_SLIDE_RIGHT);
+                blasts++;
+            }
+        }
+    }
+    EXPECT_GT(blasts, 0);
 }

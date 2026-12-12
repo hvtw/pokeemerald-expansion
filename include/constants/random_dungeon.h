@@ -41,6 +41,7 @@ enum RandomDungeonPuzzleType
     PUZZLE_TYPE_NONE,
     PUZZLE_TYPE_GATES,         // Switches flip which gates are raised.
     PUZZLE_TYPE_CRACKED_FLOOR, // Step on every cracked tile once to open the way.
+    PUZZLE_TYPE_VENTS,         // Steam vents blast the player along until something stops them.
 };
 
 // Trainer pools (src/data/random_dungeon_trainers.party).

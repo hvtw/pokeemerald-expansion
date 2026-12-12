@@ -638,6 +638,7 @@ extern const u8 RandomDungeon_GraniteCave_EventScript_Trainer[];
 extern const u8 RandomDungeon_FieryPath_EventScript_CaveDown[];
 extern const u8 RandomDungeon_FieryPath_EventScript_CaveBack[];
 extern const u8 RandomDungeon_FieryPath_EventScript_Trainer[];
+extern const u8 RandomDungeon_EventScript_VentBlast[];
 extern const u8 RandomDungeon_EventScript_PuzzleFall[];
 extern const u8 RandomDungeon_EventScript_CrackedFloorSolved[];
 extern const u8 PetalburgWoods_EventScript_RandomDungeonEntrance[];

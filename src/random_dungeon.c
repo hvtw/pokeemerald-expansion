@@ -198,7 +198,7 @@ static EWRAM_DATA u8 sGridHeight = 0;
 
 static u32 sRngState;
 
-static u32 HashU32(u32 x);
+static bool32 IsPrizeTaken(u32 prize);
 
 STATIC_ASSERT(RANDOM_DUNGEON_COUNT <= RANDOM_DUNGEON_SAVE_SLOTS, RandomDungeonSaveSlots);
 
@@ -600,8 +600,9 @@ static const struct RandomDungeonTheme sCaveTheme =
 #define METATILE_Volcanic_Rock_InnerNorthEast  0x27F
 #define METATILE_Volcanic_Rock_InnerNorthWest  0x27E
 #define METATILE_Volcanic_Floor                0x308
-#define METATILE_Volcanic_Floor_Glint          0x310
-#define METATILE_Volcanic_Floor_Glint2         0x311
+#define METATILE_Volcanic_Floor_Steam          0x310 // Puffs of steam (animated).
+#define METATILE_Volcanic_Floor_Steam2         0x311 // The same, out of step.
+#define METATILE_Volcanic_Boulder              0x30D
 
 static const u16 sVolcanicChunks[] =
 {
@@ -691,14 +692,9 @@ static void Volcanic_Autotile(const struct RandomDungeonTheme *theme)
             }
             else
             {
-                // A glint of minerals here and there on the ground (the same
-                // spots every time, as it only depends on where the tile is).
-                u32 hash = HashU32(x * 73 + y * 151);
-                u16 id = METATILE_Volcanic_Floor;
-
-                if (hash % 20 == 0)
-                    id = (hash & 0x100) ? METATILE_Volcanic_Floor_Glint : METATILE_Volcanic_Floor_Glint2;
-                *GetTile(x, y) = (VOLCANIC_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | id;
+                // Plain ground: the tileset's puffs of steam are kept for the
+                // puzzle rooms' vents, so steam always means a vent.
+                *GetTile(x, y) = VOLCANIC_FLOOR_RAW;
             }
         }
     }
@@ -746,7 +742,7 @@ static const struct RandomDungeonTheme sVolcanicTheme =
     .entranceHeight = 3,
     .entranceMouthX = 1,
     .floorTile = VOLCANIC_FLOOR_RAW,
-    .puzzleType = PUZZLE_TYPE_NONE, // Steam vents and cooling lava are still to come.
+    .puzzleType = PUZZLE_TYPE_VENTS,
 };
 
 // ---------------------------------------------------------------------------
@@ -1687,12 +1683,14 @@ enum
     PUZZLE_TILE_FLOWERS,  // Decoration on the path.
     PUZZLE_TILE_GRASS,    // Decoration on the path (tall grass).
     PUZZLE_TILE_LEAVES,   // Shut by a tree's low leaves (drawn as they are).
+    PUZZLE_TILE_VENT,     // A steam vent: stepping onto one blasts the player along.
 };
 
 struct PuzzleRoom
 {
     u8 chunk;
     u8 index;          // 0: the full puzzle, then side puzzles (the bit in the day record).
+    u8 type;           // PUZZLE_TYPE_*.
     u8 numCracked;
     s8 prizeX, prizeY; // In the room: the prize ball, or the way down (a ladder, or a tree's top-left).
     s8 openX, openY;   // In the room: where the puzzle is entered (gates), or the crack's first tile.
@@ -2762,6 +2760,253 @@ static bool32 Cracked_Generate(struct PuzzleRoom *room, u32 minLength)
     return TRUE;
 }
 
+// --- Steam vents ------------------------------------------------------------
+
+#define VENTS_OUT  (ROOM_TILES * ROOM_TILES) // Stepped out onto the path.
+
+// The way the player is blasted, for the vent script (a slide per tile).
+EWRAM_DATA u8 gRandomDungeonVentMovement[ROOM_TILES + 1] = {0};
+
+// Whether the prize ball still lies in a side puzzle (it stops a blast).
+static bool32 Vents_PrizeThere(const struct PuzzleRoom *room)
+{
+    return room->index != 0
+        && !IsPrizeTaken(VarGet(VAR_RANDOM_DUNGEON_FLOOR) * RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR + room->index - 1);
+}
+
+static bool32 Vents_IsOpen(const struct PuzzleRoom *room, s32 x, s32 y, bool32 prizeThere)
+{
+    if (!InRoom(x, y))
+        return FALSE;
+    if (prizeThere && x == room->prizeX && y == room->prizeY)
+        return FALSE;
+    switch (CellOfTile(room, x, y))
+    {
+    case CELL_PATH:
+        return IsPathTile(room, x, y);
+    case CELL_POCKET:
+        return room->tiles[y][x] == PUZZLE_TILE_VENT || room->tiles[y][x] == PUZZLE_TILE_FLOOR
+            || room->tiles[y][x] == PUZZLE_TILE_GOAL;
+    default:
+        return FALSE;
+    }
+}
+
+// Where the player ends up blasted from a vent at (x, y) in direction d: on
+// along the vents until the next tile is blocked or they reach plain ground.
+static u32 Vents_Slide(const struct PuzzleRoom *room, s32 x, s32 y, u32 d, bool32 prizeThere)
+{
+    while (room->tiles[y][x] == PUZZLE_TILE_VENT)
+    {
+        s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+        if (!Vents_IsOpen(room, nx, ny, prizeThere) || CellOfTile(room, nx, ny) != CELL_POCKET)
+            break;
+        x = nx;
+        y = ny;
+    }
+    return y * ROOM_TILES + x;
+}
+
+// Where a step from (x, y) in direction d ends: -1 if the way is blocked,
+// VENTS_OUT if it leaves the puzzle for the path.
+static s32 Vents_Move(const struct PuzzleRoom *room, s32 x, s32 y, u32 d, bool32 prizeThere)
+{
+    s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+
+    if (!Vents_IsOpen(room, nx, ny, prizeThere))
+        return -1;
+    if (CellOfTile(room, nx, ny) != CELL_POCKET)
+        return VENTS_OUT;
+    return Vents_Slide(room, nx, ny, d, prizeThere);
+}
+
+static bool32 Vents_IsGoal(const struct PuzzleRoom *room, u32 pos, bool32 prizeThere)
+{
+    s32 x = pos % ROOM_TILES, y = pos / ROOM_TILES;
+
+    if (room->tiles[y][x] == PUZZLE_TILE_GOAL)
+        return TRUE;
+    // Next to the prize ball, to pick it up.
+    return prizeThere && abs(x - room->prizeX) + abs(y - room->prizeY) == 1;
+}
+
+// Searches the field from its entrance. Returns the fewest steps (a blast
+// counts as one) to reach the goal, or -1; dist gets every tile's (0xFF if never).
+static s32 Vents_Solve(const struct PuzzleRoom *room, bool32 prizeThere, u8 *dist)
+{
+    u8 queue[ROOM_TILES * ROOM_TILES];
+    u32 head = 0, tail = 0, d;
+    s32 best = -1;
+
+    memset(dist, 0xFF, ROOM_TILES * ROOM_TILES);
+    dist[room->openY * ROOM_TILES + room->openX] = 0;
+    queue[tail++] = room->openY * ROOM_TILES + room->openX;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+
+        if (best < 0 && Vents_IsGoal(room, pos, prizeThere))
+            best = dist[pos];
+        for (d = 0; d < 4; d++)
+        {
+            s32 to = Vents_Move(room, pos % ROOM_TILES, pos / ROOM_TILES, d, prizeThere);
+            if (to < 0 || to == VENTS_OUT || dist[to] != 0xFF)
+                continue;
+            dist[to] = dist[pos] + 1;
+            queue[tail++] = to;
+        }
+    }
+    return best;
+}
+
+// Whether the player can get back out from everywhere they can reach.
+static bool32 Vents_CanAlwaysLeave(const struct PuzzleRoom *room, bool32 prizeThere)
+{
+    u8 dist[ROOM_TILES * ROOM_TILES];
+    bool8 canLeave[ROOM_TILES * ROOM_TILES] = {0};
+    bool32 changed = TRUE;
+    u32 pos, d;
+
+    Vents_Solve(room, prizeThere, dist);
+    while (changed)
+    {
+        changed = FALSE;
+        for (pos = 0; pos < ROOM_TILES * ROOM_TILES; pos++)
+        {
+            if (dist[pos] == 0xFF || canLeave[pos])
+                continue;
+            for (d = 0; d < 4; d++)
+            {
+                s32 to = Vents_Move(room, pos % ROOM_TILES, pos / ROOM_TILES, d, prizeThere);
+                if (to == VENTS_OUT || (to >= 0 && canLeave[to]))
+                {
+                    canLeave[pos] = TRUE;
+                    changed = TRUE;
+                    break;
+                }
+            }
+        }
+    }
+    for (pos = 0; pos < ROOM_TILES * ROOM_TILES; pos++)
+        if (dist[pos] != 0xFF && !canLeave[pos])
+            return FALSE;
+    return TRUE;
+}
+
+// Covers the clearing in vents, with boulders to stop the player and now and
+// then a patch of plain ground; the entrance and the goal are plain ground.
+static void Vents_Fill(struct PuzzleRoom *room, u32 entrance, u32 goal)
+{
+    s32 x, y;
+
+    for (y = 0; y < ROOM_TILES; y++)
+    {
+        for (x = 0; x < ROOM_TILES; x++)
+        {
+            u32 cell = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE, roll;
+
+            if (CellOfTile(room, x, y) != CELL_POCKET)
+                continue;
+            roll = DungeonRandom() % 100;
+            if (cell == entrance)
+                room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+            else if (cell == goal)
+                room->tiles[y][x] = PUZZLE_TILE_GOAL;
+            else if (roll < 16)
+                room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
+            else if (roll < 19)
+                room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+            else
+                room->tiles[y][x] = PUZZLE_TILE_VENT;
+        }
+    }
+}
+
+// Field tiles that can't even be walked to become boulders.
+static void Vents_FillPockets(struct PuzzleRoom *room)
+{
+    bool8 seen[ROOM_TILES * ROOM_TILES] = {0};
+    u8 queue[ROOM_TILES * ROOM_TILES];
+    u32 head = 0, tail = 0, d;
+    s32 x, y;
+
+    seen[room->openY * ROOM_TILES + room->openX] = TRUE;
+    queue[tail++] = room->openY * ROOM_TILES + room->openX;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+        for (d = 0; d < 4; d++)
+        {
+            x = pos % ROOM_TILES + sPuzzleDirs[d][0];
+            y = pos / ROOM_TILES + sPuzzleDirs[d][1];
+            if (!InRoom(x, y) || seen[y * ROOM_TILES + x] || CellOfTile(room, x, y) != CELL_POCKET
+             || !Vents_IsOpen(room, x, y, room->index != 0))
+                continue;
+            seen[y * ROOM_TILES + x] = TRUE;
+            queue[tail++] = y * ROOM_TILES + x;
+        }
+    }
+    for (y = 0; y < ROOM_TILES; y++)
+        for (x = 0; x < ROOM_TILES; x++)
+            if (CellOfTile(room, x, y) == CELL_POCKET && !seen[y * ROOM_TILES + x]
+             && !(room->index != 0 && x == room->prizeX && y == room->prizeY))
+                room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
+}
+
+// Tries random fields until one takes at least minMoves steps to cross,
+// keeping the hardest; the player can always get back out (with the prize
+// still there or taken).
+static bool32 Vents_Generate(struct PuzzleRoom *room, u32 minMoves)
+{
+    u8 best[ROOM_TILES][ROOM_TILES], dist[ROOM_CELLS * ROOM_CELLS], tileDist[ROOM_TILES * ROOM_TILES];
+    s32 bestMoves = 0;
+    u32 attempt, entrance, goal;
+
+    if (!Gates_ShapeClearing(room, &entrance, &goal, dist) || dist[goal] < 3)
+        return FALSE;
+    for (attempt = 0; attempt < 30 && bestMoves < (s32)minMoves + 3; attempt++)
+    {
+        s32 moves;
+
+        Vents_Fill(room, entrance, goal);
+        Vents_FillPockets(room);
+        moves = Vents_Solve(room, room->index != 0, tileDist);
+        if (moves > bestMoves && Vents_CanAlwaysLeave(room, room->index != 0)
+         && (room->index == 0 || Vents_CanAlwaysLeave(room, FALSE)))
+        {
+            memcpy(best, room->tiles, sizeof(best));
+            bestMoves = moves;
+        }
+    }
+    if (bestMoves < (s32)minMoves)
+        return FALSE;
+    memcpy(room->tiles, best, sizeof(best));
+    return TRUE;
+}
+
+// The player stepped onto a vent at (x, y) in the room: blast them along.
+static const u8 *Vents_OnStep(struct PuzzleRoom *room, s32 x, s32 y)
+{
+    static const u8 sDirOfFacing[] = {[DIR_SOUTH] = SIDE_DOWN, [DIR_NORTH] = SIDE_UP, [DIR_WEST] = SIDE_LEFT, [DIR_EAST] = SIDE_RIGHT};
+    static const u8 sSlides[] = {[SIDE_UP] = MOVEMENT_ACTION_SLIDE_UP, [SIDE_DOWN] = MOVEMENT_ACTION_SLIDE_DOWN,
+                                 [SIDE_LEFT] = MOVEMENT_ACTION_SLIDE_LEFT, [SIDE_RIGHT] = MOVEMENT_ACTION_SLIDE_RIGHT};
+    u32 facing = GetPlayerFacingDirection(), d, end, count, i;
+
+    if (facing < DIR_SOUTH || facing > DIR_EAST)
+        return NULL;
+    d = sDirOfFacing[facing];
+    end = Vents_Slide(room, x, y, d, Vents_PrizeThere(room));
+    count = abs((s32)(end % ROOM_TILES) - x) + abs((s32)(end / ROOM_TILES) - y);
+    if (count == 0)
+        return NULL;
+    for (i = 0; i < count; i++)
+        gRandomDungeonVentMovement[i] = sSlides[d];
+    gRandomDungeonVentMovement[count] = MOVEMENT_ACTION_STEP_END;
+    if (room->tiles[end / ROOM_TILES][end % ROOM_TILES] == PUZZLE_TILE_GOAL && !IsPuzzleSolved(room))
+        SetPuzzleSolved(room);
+    return RandomDungeon_EventScript_VentBlast;
+}
+
 // --- Setting up a floor's puzzles ------------------------------------------
 
 static void WritePuzzleRoomFrame(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room, u16 wallTile)
@@ -2792,7 +3037,7 @@ static void WritePuzzleRoomFrame(const struct RandomDungeonTheme *theme, const s
 static u32 GetPocketSize(const struct RandomDungeonTheme *theme, bool32 full, u32 shape)
 {
     u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
-    u32 size = (theme->puzzleType == PUZZLE_TYPE_CRACKED_FLOOR ? 11 : 9) + min(floor, 3u) + (full ? 2 : 0);
+    u32 size = (theme->puzzleType == PUZZLE_TYPE_GATES ? 9 : 11) + min(floor, 3u) + (full ? 2 : 0);
 
     // Rooms that won't fit one try smaller.
     return (shape / 4 >= size - 5) ? 5 : size - shape / 4;
@@ -2803,11 +3048,13 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
     struct PuzzleRoom *room = &sPuzzleRooms[sNumPuzzleRooms++];
     u32 savedRng = sRngState, shape, floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
     u32 minCracked = min(14 + 2 * floor, 28u);
+    u32 minMoves = (index == 0 ? 5 : 4) + min(floor, 2u);
     bool32 done = FALSE;
 
     memset(room, 0, sizeof(*room));
     room->chunk = chunk;
     room->index = index;
+    room->type = theme->puzzleType;
     SeedPuzzleRandom(chunk);
     for (shape = 0; shape < 24 && !done; shape++)
     {
@@ -2815,8 +3062,10 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
         if (!Room_Shape(room, plan->links[chunk], GetPocketSize(theme, index == 0, shape),
                         theme->puzzleType == PUZZLE_TYPE_GATES ? 25 : 40))
             continue;
-        if (theme->puzzleType == PUZZLE_TYPE_GATES)
+        if (room->type == PUZZLE_TYPE_GATES)
             done = Gates_Generate(theme, room, (shape < 12) ? 4 : 3);
+        else if (room->type == PUZZLE_TYPE_VENTS)
+            done = Vents_Generate(room, (shape < 12) ? minMoves : minMoves - 1);
         else
             done = Cracked_Generate(room, (shape < 12) ? minCracked : max(minCracked - (shape - 11) * 2, 10u));
     }
@@ -2834,7 +3083,7 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
                     room->cells[y][x] = (y == 1 && x >= 2 && x <= 3) ? CELL_WALL : CELL_PATH;
         }
         room->prizeX = 2 * RANDOM_DUNGEON_CELL_SIZE;
-        room->prizeY = (index == 0 && theme->puzzleType == PUZZLE_TYPE_GATES) ? RANDOM_DUNGEON_CELL_SIZE : 2 * RANDOM_DUNGEON_CELL_SIZE;
+        room->prizeY = (index == 0 && !theme->stairsOnFloor) ? RANDOM_DUNGEON_CELL_SIZE : 2 * RANDOM_DUNGEON_CELL_SIZE;
         room->numCracked = 0;
         room->openX = room->openY = -1;
     }
@@ -2875,7 +3124,12 @@ static void SetUpPuzzleRooms(const struct RandomDungeonTheme *theme, const struc
     if (sEntranceX >= 0)
         for (y = 0; y < theme->entranceHeight; y++)
             for (x = 0; x < theme->entranceWidth; x++)
+            {
+                // Cleared to ground meanwhile: a lump of rock drawn with wall
+                // pieces would otherwise grow into the rock around it.
                 saved[y * theme->entranceWidth + x] = *GetTile(entranceX + x, entranceY + y);
+                *GetTile(entranceX + x, entranceY + y) = theme->floorTile;
+            }
     theme->autotile(theme);
     if (sEntranceX >= 0)
         for (y = 0; y < theme->entranceHeight; y++)
@@ -2908,6 +3162,8 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         // (Only brown rubble in the cave, so the grey boulder stands out.)
         if (forest)
             *metatile = METATILE_Forest_MossyRock;
+        else if (room->type == PUZZLE_TYPE_VENTS)
+            *metatile = METATILE_Volcanic_Boulder;
         else
             *metatile = ((x * 7 + y * 3) & 2) ? METATILE_Cave_Rubble2 : METATILE_Cave_Rubble;
         *blocked = TRUE;
@@ -2933,6 +3189,10 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         return TRUE;
     case PUZZLE_TILE_GRASS:
         *metatile = METATILE_General_TallGrass;
+        return TRUE;
+    case PUZZLE_TILE_VENT:
+        // Two puffs out of step with each other, so the field doesn't pulse as one.
+        *metatile = (HashU32(x * 31 + y * 17) & 1) ? METATILE_Volcanic_Floor_Steam : METATILE_Volcanic_Floor_Steam2;
         return TRUE;
     case PUZZLE_TILE_BARRIER:
         *metatile = solved ? METATILE_Cave_Floor : METATILE_Cave_Boulder;
@@ -3062,6 +3322,8 @@ static const u8 *Puzzle_OnStep(const struct RandomDungeonTheme *theme, s32 playe
     {
     case PUZZLE_TILE_CRACKED:
         return Cracked_OnStep(theme, room, x, y, playerX, playerY);
+    case PUZZLE_TILE_VENT:
+        return Vents_OnStep(room, x, y);
     case PUZZLE_TILE_SWITCH:
         if (!IsPuzzleSolved(room))
         {
@@ -4244,6 +4506,30 @@ bool32 RandomDungeon_IsPuzzleTile(s16 x, s16 y)
 bool32 RandomDungeon_IsPuzzleChunkAt(s16 x, s16 y)
 {
     return IsPuzzleChunk(GetChunkAt(x, y));
+}
+
+// Whether every vent puzzle on the floor can be solved and never shuts the player in.
+bool32 RandomDungeon_CheckVentPuzzles(u32 *fewestMoves)
+{
+    u32 i;
+
+    *fewestMoves = 0xFF;
+    for (i = 0; i < sNumPuzzleRooms; i++)
+    {
+        const struct PuzzleRoom *room = &sPuzzleRooms[i];
+        u8 dist[ROOM_TILES * ROOM_TILES];
+        s32 moves;
+
+        if (room->type != PUZZLE_TYPE_VENTS)
+            continue;
+        if (room->openX < 0)
+            return FALSE;
+        moves = Vents_Solve(room, room->index != 0, dist);
+        if (moves < 0 || !Vents_CanAlwaysLeave(room, room->index != 0) || !Vents_CanAlwaysLeave(room, FALSE))
+            return FALSE;
+        *fewestMoves = min(*fewestMoves, (u32)moves);
+    }
+    return TRUE;
 }
 
 // Whether every gate puzzle on the floor can be solved and never shuts the player in.
