@@ -1,6 +1,7 @@
 #include "global.h"
 #include "event_data.h"
 #include "event_scripts.h"
+#include "field_control_avatar.h"
 #include "fieldmap.h"
 #include "malloc.h"
 #include "overworld.h"
@@ -1162,6 +1163,35 @@ TEST("Granite Cave puzzles: stepping on every cracked tile crumbles the boulder,
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 33, 2);
     EXPECT_EQ(TileAt(boulderX, boulderY), 0x201); // Cave floor.
     RandomDungeon_ClearRecords();
+}
+
+// The game only runs step scripts for steps it counts (FieldGetPlayerInput);
+// cracked floor is normally a forced-movement tile, where it counts none.
+TEST("Granite Cave puzzles: steps onto cracked floor count, so the puzzle sees them")
+{
+    s16 xs[64], ys[64], boulderX, boulderY;
+    struct FieldInput input;
+    struct ObjectEvent savedPlayer;
+    u8 savedId = gPlayerAvatar.objectEventId;
+    u8 savedTransition = gPlayerAvatar.tileTransitionState;
+    u8 savedRunning = gPlayerAvatar.runningState;
+
+    RandomDungeon_ClearRecords();
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 33, 2);
+    ASSUME(FindCrackedTiles(xs, ys, &boulderX, &boulderY) >= 1);
+    savedPlayer = gObjectEvents[0];
+    gPlayerAvatar.objectEventId = 0;
+    gObjectEvents[0].currentCoords.x = xs[0] + MAP_OFFSET;
+    gObjectEvents[0].currentCoords.y = ys[0] + MAP_OFFSET;
+    gPlayerAvatar.tileTransitionState = T_TILE_CENTER;
+    gPlayerAvatar.runningState = MOVING;
+    FieldClearPlayerInput(&input);
+    FieldGetPlayerInput(&input, 0, DPAD_UP);
+    EXPECT(input.tookStep);
+    gObjectEvents[0] = savedPlayer;
+    gPlayerAvatar.objectEventId = savedId;
+    gPlayerAvatar.tileTransitionState = savedTransition;
+    gPlayerAvatar.runningState = savedRunning;
 }
 
 TEST("Granite Cave puzzles: walking into a hole is a fall, and leaving the room mends the floor")

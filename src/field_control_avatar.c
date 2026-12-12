@@ -108,7 +108,13 @@ void FieldGetPlayerInput(struct FieldInput *input, u16 newKeys, u16 heldKeys)
 {
     u8 tileTransitionState = gPlayerAvatar.tileTransitionState;
     u8 runningState = gPlayerAvatar.runningState;
-    bool8 forcedMove = MetatileBehavior_IsForcedMovementTile(GetPlayerCurMetatileBehavior(runningState));
+    u16 behavior = GetPlayerCurMetatileBehavior(runningState);
+    bool8 forcedMove = MetatileBehavior_IsForcedMovementTile(behavior);
+
+    // Hack: random dungeons. Their cracked floor puzzles count steps on cracked
+    // floor like on normal ground, so each one reaches the puzzle.
+    if (forcedMove && MetatileBehavior_IsCrackedFloor(behavior) && InRandomDungeon())
+        forcedMove = FALSE;
 
     if ((tileTransitionState == T_TILE_CENTER && forcedMove == FALSE) || tileTransitionState == T_NOT_MOVING)
     {
