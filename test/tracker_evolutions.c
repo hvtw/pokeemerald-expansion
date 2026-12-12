@@ -188,7 +188,7 @@ TEST("Tracker evolutions: Psyduck (the blue duck) doesn't evolve")
     EXPECT(MonHasAbility(mon, ABILITY_DRIZZLE));
 }
 
-TEST("Tracker evolutions: Shroomish evolves into Breloom at Lv. 25 (user's change)")
+TEST("Tracker evolutions: Shroomish evolves into Breloom at Lv. 25")
 {
     u32 level;
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
