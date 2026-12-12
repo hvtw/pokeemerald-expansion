@@ -857,9 +857,16 @@ static const struct RandomDungeonRewardMon sPetalburgWoodsRewardMons[] =
     {SPECIES_VIGOROTH,  REWARD_TIER_COMMON},
     {SPECIES_NINJASK,   REWARD_TIER_COMMON},
     {SPECIES_SUNFLORA,  REWARD_TIER_COMMON},
+    {SPECIES_GLOOM,     REWARD_TIER_COMMON},   // Lv. 21+
+    {SPECIES_SWELLOW,   REWARD_TIER_COMMON},   // Lv. 22+
+    {SPECIES_NOCTOWL,   REWARD_TIER_COMMON},   // Lv. 22+
+    {SPECIES_ARIADOS,   REWARD_TIER_COMMON},   // Lv. 22+
     {SPECIES_HERACROSS, REWARD_TIER_UNCOMMON},
     {SPECIES_PINSIR,    REWARD_TIER_UNCOMMON},
+    {SPECIES_MIGHTYENA, REWARD_TIER_UNCOMMON}, // Lv. 25
+    {SPECIES_BRELOOM,   REWARD_TIER_UNCOMMON}, // Lv. 25
     {SPECIES_BELLOSSOM, REWARD_TIER_RARE},
+    {SPECIES_VILEPLUME, REWARD_TIER_RARE},     // Lv. 21+
     {SPECIES_NIDOKING,  REWARD_TIER_RARE},
     {SPECIES_NIDOQUEEN, REWARD_TIER_RARE},
     {SPECIES_RAICHU,    REWARD_TIER_RARE},
@@ -969,9 +976,12 @@ static const struct RandomDungeonRewardMon sGraniteCaveRewardMons[] =
     {SPECIES_GRAVELER,   REWARD_TIER_UNCOMMON},
     {SPECIES_STEELIX,    REWARD_TIER_UNCOMMON},
     {SPECIES_PROBOPASS,  REWARD_TIER_UNCOMMON},
+    {SPECIES_HARIYAMA,   REWARD_TIER_UNCOMMON}, // Lv. 35
     {SPECIES_LAIRON,     REWARD_TIER_RARE},
-    {SPECIES_METANG,     REWARD_TIER_RARE},
+    {SPECIES_METANG,     REWARD_TIER_RARE},     // Lv. 30+
     {SPECIES_ALAKAZAM,   REWARD_TIER_RARE},
+    {SPECIES_EXPLOUD,    REWARD_TIER_RARE},     // Lv. 34+
+    {SPECIES_CROBAT,     REWARD_TIER_RARE},     // Lv. 35
 };
 
 static const struct RandomDungeonTrainer sGraniteCaveTrainers[] =
@@ -1050,8 +1060,8 @@ static const struct RandomDungeonRewardItem sFieryPathRewardItems[] =
     {ITEM_LEFTOVERS,     1, REWARD_TIER_VERY_RARE, 1},
 };
 
-// The user's picks (Camerupt, Magcargo, Steelix) are the rarer prizes; evolved
-// forms of the dungeon's wild Pokémon fill the common tier.
+// Each only appears from the level it evolves at, so the late ones (Magcargo,
+// Muk, Weezing) only turn up for strong parties.
 static const struct RandomDungeonRewardMon sFieryPathRewardMons[] =
 {
     {SPECIES_TORKOAL,  REWARD_TIER_COMMON},
@@ -1059,9 +1069,13 @@ static const struct RandomDungeonRewardMon sFieryPathRewardMons[] =
     {SPECIES_HAUNTER,  REWARD_TIER_COMMON},
     {SPECIES_MAGMAR,   REWARD_TIER_COMMON},
     {SPECIES_ONIX,     REWARD_TIER_COMMON},
-    {SPECIES_CAMERUPT, REWARD_TIER_UNCOMMON},
+    {SPECIES_MACHOKE,  REWARD_TIER_COMMON},   // Lv. 22+
+    {SPECIES_CAMERUPT, REWARD_TIER_UNCOMMON}, // Lv. 30+
     {SPECIES_STEELIX,  REWARD_TIER_UNCOMMON},
-    {SPECIES_MAGCARGO, REWARD_TIER_RARE},
+    {SPECIES_MACHAMP,  REWARD_TIER_UNCOMMON}, // Lv. 22+
+    {SPECIES_MAGCARGO, REWARD_TIER_RARE},     // Lv. 38+
+    {SPECIES_MUK,      REWARD_TIER_RARE},     // Lv. 38+
+    {SPECIES_WEEZING,  REWARD_TIER_RARE},     // Lv. 40
 };
 
 static const struct RandomDungeonTrainer sFieryPathTrainers[] =
