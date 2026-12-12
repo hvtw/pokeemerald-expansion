@@ -57,7 +57,7 @@ static bool32 IsOpen(s32 x, s32 y)
     s32 w = gBackupMapLayout.width - MAP_OFFSET_W, h = gBackupMapLayout.height - MAP_OFFSET_H;
     if (x < 0 || y < 0 || x >= w || y >= h)
         return FALSE;
-    if (sSwitchesBlock && MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0x004) // Flowers.
+    if (sSwitchesBlock && MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0x004 && RandomDungeon_IsPuzzleTile(x, y)) // Flower switches.
         return FALSE;
     return MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0;
 }
@@ -853,7 +853,7 @@ TEST("Random dungeon: after leaving, an Escape Rope leads where it did before go
 // Puzzle rooms
 // ---------------------------------------------------------------------------
 
-#define PUZZLE_BLOCK 10
+#define PUZZLE_ROOM 16 // A puzzle room is a whole chunk.
 
 static const u8 *StepOn(s32 x, s32 y)
 {
@@ -870,17 +870,7 @@ static u16 TileAt(s32 x, s32 y)
 
 static bool32 InPuzzleBlock(s32 x, s32 y)
 {
-    u32 i;
-
-    for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
-    {
-        s16 bx, by;
-        bool32 full;
-        RandomDungeon_GetPuzzleBlock(i, &bx, &by, &full);
-        if (x >= bx && y >= by && x < bx + PUZZLE_BLOCK && y < by + PUZZLE_BLOCK)
-            return TRUE;
-    }
-    return FALSE;
+    return RandomDungeon_IsPuzzleTile(x, y);
 }
 
 static bool32 FindFullPuzzle(u16 map, u32 *day, u32 floor, s16 *bx, s16 *by)
@@ -893,7 +883,7 @@ static bool32 FindFullPuzzle(u16 map, u32 *day, u32 floor, s16 *bx, s16 *by)
         for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
         {
             bool32 full;
-            RandomDungeon_GetPuzzleBlock(i, bx, by, &full);
+            RandomDungeon_GetPuzzleOrigin(i, bx, by, &full);
             if (full)
                 return TRUE;
         }
@@ -957,7 +947,7 @@ TEST("Random dungeon puzzles: unsolved, everything but the puzzles can be reache
                 {
                     s16 bx, by;
                     bool32 isFull;
-                    RandomDungeon_GetPuzzleBlock(i, &bx, &by, &isFull);
+                    RandomDungeon_GetPuzzleOrigin(i, &bx, &by, &isFull);
                     full |= isFull;
                 }
                 // Without pressing a switch.
@@ -1022,23 +1012,25 @@ TEST("Petalburg Woods puzzles can always be solved, need switches, and never shu
     EXPECT_GE(needTwo * 10, total * 9);
 }
 
-TEST("Petalburg Woods puzzles: stepping on flowers flips the thorn bushes, and leaving the room puts them back")
+TEST("Petalburg Woods puzzles: stepping on flowers flips the bushes, and leaving the room puts them back")
 {
     s16 bx, by, switchX = -1, switchY = -1;
     s32 x, y;
     bool32 full;
-    u16 before[PUZZLE_BLOCK][PUZZLE_BLOCK];
+    u16 before[PUZZLE_ROOM][PUZZLE_ROOM];
+    bool8 puzzle[PUZZLE_ROOM][PUZZLE_ROOM];
     u32 changed = 0;
 
     RandomDungeon_ClearRecords();
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 77, 1);
-    RandomDungeon_GetPuzzleBlock(0, &bx, &by, &full);
-    for (y = 0; y < PUZZLE_BLOCK; y++)
+    RandomDungeon_GetPuzzleOrigin(0, &bx, &by, &full);
+    for (y = 0; y < PUZZLE_ROOM; y++)
     {
-        for (x = 0; x < PUZZLE_BLOCK; x++)
+        for (x = 0; x < PUZZLE_ROOM; x++)
         {
             before[y][x] = TileAt(bx + x, by + y);
-            if (before[y][x] == 0x004 && switchX < 0)
+            puzzle[y][x] = RandomDungeon_IsPuzzleTile(bx + x, by + y);
+            if (before[y][x] == 0x004 && puzzle[y][x] && switchX < 0)
             {
                 switchX = bx + x;
                 switchY = by + y;
@@ -1048,20 +1040,20 @@ TEST("Petalburg Woods puzzles: stepping on flowers flips the thorn bushes, and l
     ASSUME(switchX >= 0);
 
     EXPECT(StepOn(switchX, switchY) == NULL);
-    for (y = 0; y < PUZZLE_BLOCK; y++)
+    for (y = 0; y < PUZZLE_ROOM; y++)
     {
-        for (x = 0; x < PUZZLE_BLOCK; x++)
+        for (x = 0; x < PUZZLE_ROOM; x++)
         {
             u16 now = TileAt(bx + x, by + y);
-            if (before[y][x] == 0x016) // Thorn bush: sunk into grass.
+            if (before[y][x] == 0x00F) // Bush: sunk into grass.
             {
                 EXPECT_EQ(now, METATILE_General_TallGrass);
                 EXPECT_EQ(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
                 changed++;
             }
-            else if (before[y][x] == METATILE_General_TallGrass) // Sunken gate: risen.
+            else if (before[y][x] == METATILE_General_TallGrass && puzzle[y][x]) // Sunken gate: risen.
             {
-                EXPECT_EQ(now, 0x016);
+                EXPECT_EQ(now, 0x00F);
                 EXPECT_NE(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
                 changed++;
             }
@@ -1076,9 +1068,9 @@ TEST("Petalburg Woods puzzles: stepping on flowers flips the thorn bushes, and l
     // Out of the room (the way in is never in a puzzle room): back as it was.
     RandomDungeon_GetEntrancePosition(&bx, &by);
     StepOn(bx, by + 1);
-    RandomDungeon_GetPuzzleBlock(0, &bx, &by, &full);
-    for (y = 0; y < PUZZLE_BLOCK; y++)
-        for (x = 0; x < PUZZLE_BLOCK; x++)
+    RandomDungeon_GetPuzzleOrigin(0, &bx, &by, &full);
+    for (y = 0; y < PUZZLE_ROOM; y++)
+        for (x = 0; x < PUZZLE_ROOM; x++)
             EXPECT_EQ(TileAt(bx + x, by + y), before[y][x]);
 }
 
@@ -1091,13 +1083,13 @@ TEST("Petalburg Woods puzzles: reaching the way down solves the puzzle, and the 
     RandomDungeon_ClearRecords();
     ASSUME(FindFullPuzzle(MAP_RANDOM_DUNGEON_FOREST, &day, 1, &bx, &by));
     RandomDungeon_GetStairsPosition(&stairsX, &stairsY);
-    // The hollow is in the block's tree; the tile below it is the goal.
-    EXPECT(stairsX >= bx && stairsX < bx + PUZZLE_BLOCK && stairsY >= by && stairsY < by + PUZZLE_BLOCK);
+    // The hollow is in a tree of the puzzle room; the tile below it is the goal.
+    EXPECT(stairsX >= bx && stairsX < bx + PUZZLE_ROOM && stairsY >= by && stairsY < by + PUZZLE_ROOM);
     StepOn(stairsX, stairsY + 1);
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day, 1);
-    for (y = 0; y < PUZZLE_BLOCK; y++)
-        for (x = 0; x < PUZZLE_BLOCK; x++)
-            EXPECT_NE(TileAt(bx + x, by + y), 0x016);
+    for (y = 0; y < PUZZLE_ROOM; y++)
+        for (x = 0; x < PUZZLE_ROOM; x++)
+            EXPECT_NE(TileAt(bx + x, by + y), 0x00F);
     RandomDungeon_ClearRecords();
 }
 
@@ -1109,11 +1101,11 @@ static u32 FindCrackedTiles(s16 *xs, s16 *ys, s16 *boulderX, s16 *boulderY)
     bool32 full;
     u32 count = 0;
 
-    RandomDungeon_GetPuzzleBlock(0, &bx, &by, &full);
+    RandomDungeon_GetPuzzleOrigin(0, &bx, &by, &full);
     *boulderX = *boulderY = -1;
-    for (y = 0; y < PUZZLE_BLOCK; y++)
+    for (y = 0; y < PUZZLE_ROOM; y++)
     {
-        for (x = 0; x < PUZZLE_BLOCK; x++)
+        for (x = 0; x < PUZZLE_ROOM; x++)
         {
             if (TileAt(bx + x, by + y) == METATILE_Cave_CrackedFloor)
             {
