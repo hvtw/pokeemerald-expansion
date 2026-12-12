@@ -51,6 +51,7 @@
 #include "constants/moves.h"
 #include "constants/mystery_gift.h"
 #include "constants/party_menu.h"
+#include "constants/ball_changer.h"
 #include "constants/pokeball.h"
 #include "constants/pokedex.h"
 #include "constants/ev_training.h"
