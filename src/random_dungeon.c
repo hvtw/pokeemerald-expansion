@@ -460,6 +460,7 @@ static const struct RandomDungeonItem sPetalburgWoodsItems[] =
     {ITEM_REVIVE,        { 0,  2,  5}},
     {ITEM_ULTRA_BALL,    { 0,  1,  5}},
     {ITEM_MIRACLE_SEED,  { 0,  1,  3}},
+    {ITEM_LEAF_STONE,    { 0,  1,  2}}, // The Woods' evolution stone.
 };
 
 // The reward room's item (MP Up, PP Down and Rare Candy are only found here).
@@ -484,6 +485,7 @@ static const struct RandomDungeonRewardItem sPetalburgWoodsRewardItems[] =
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_LUCKY_EGG,     1, REWARD_TIER_RARE,      1},
     {ITEM_QUICK_CLAW,    1, REWARD_TIER_RARE,      1},
+    {ITEM_LEAF_STONE,    1, REWARD_TIER_RARE,      1},
     {ITEM_MAX_ELIXIR,    1, REWARD_TIER_VERY_RARE, 1}, // MP Max
     {ITEM_LEFTOVERS,     1, REWARD_TIER_VERY_RARE, 1},
 };
