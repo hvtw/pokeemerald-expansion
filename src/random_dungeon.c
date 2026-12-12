@@ -1979,6 +1979,13 @@ void RandomDungeon_Enter(void)
             VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
             sArriveAtExit = FALSE;
             // An Escape Rope (or Dig) brings the player back out in front of the entrance.
+            // The warp from before is put back once the player is out (RandomDungeon_OnMapLoad),
+            // or an Escape Rope used later would lead back to the dungeon.
+            if (!gSaveBlock3Ptr->randomDungeonEscapeWarpSaved)
+            {
+                gSaveBlock3Ptr->randomDungeonSavedEscapeWarp = gSaveBlock1Ptr->escapeWarp;
+                gSaveBlock3Ptr->randomDungeonEscapeWarpSaved = TRUE;
+            }
             SetEscapeWarp(data->entranceMapGroup, data->entranceMapNum, WARP_ID_NONE, data->exitX, data->exitY);
             // The floor generator moves the player to the start of the floor.
             SetWarpDestination(data->mapGroup, data->mapNum, WARP_ID_NONE, 0, 0);
@@ -2212,4 +2219,15 @@ const u8 *RandomDungeon_GetTrainerScript(void)
     if (dungeon == RANDOM_DUNGEON_NONE)
         return RandomDungeon_EventScript_Trainer;
     return sRandomDungeons[dungeon].trainerScript;
+}
+
+// Called on every map load. Once the player is out of the dungeon and its reward
+// room (by its exit, an Escape Rope, Dig or whiting out), the Escape Rope leads
+// where it did before they went in.
+void RandomDungeon_OnMapLoad(void)
+{
+    if (!gSaveBlock3Ptr->randomDungeonEscapeWarpSaved || InRandomDungeon() || GetRewardRoomDungeon() != RANDOM_DUNGEON_NONE)
+        return;
+    gSaveBlock1Ptr->escapeWarp = gSaveBlock3Ptr->randomDungeonSavedEscapeWarp;
+    gSaveBlock3Ptr->randomDungeonEscapeWarpSaved = FALSE;
 }

@@ -30,6 +30,7 @@ void RandomDungeon_MarkRewardClaimed(void);
 void RandomDungeon_LeaveRewardRoom(void);
 void RandomDungeon_ClearRecords(void);
 const u8 *RandomDungeon_GetTrainerScript(void);
+void RandomDungeon_OnMapLoad(void);
 
 // Specials.
 void RandomDungeon_Enter(void);

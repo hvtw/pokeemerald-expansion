@@ -266,6 +266,15 @@ struct RandomDungeonRecord
     u32 trainersBeaten;  // A bit per trainer slot (floor * 3 + trainer).
 };
 
+struct WarpData
+{
+    s8 mapGroup;
+    s8 mapNum;
+    s8 warpId;
+    //u8 padding;
+    s16 x, y;
+};
+
 struct SaveBlock3
 {
 #if OW_USE_FAKE_RTC
@@ -285,6 +294,8 @@ struct SaveBlock3
     u8 apricornTrees[NUM_APRICORN_TREE_BYTES];
 #endif
     struct RandomDungeonRecord randomDungeons[RANDOM_DUNGEON_SAVE_SLOTS]; // Hack: random dungeons.
+    struct WarpData randomDungeonSavedEscapeWarp; // Hack: the Escape Rope warp from before entering one.
+    bool8 randomDungeonEscapeWarpSaved;
 }; /* max size 1624 bytes */
 
 extern struct SaveBlock3 *gSaveBlock3Ptr;
@@ -677,14 +688,6 @@ struct SecretBase
 #include "global.tv.h"
 #include "pokemon.h"
 
-struct WarpData
-{
-    s8 mapGroup;
-    s8 mapNum;
-    s8 warpId;
-    //u8 padding;
-    s16 x, y;
-};
 
 struct ItemSlot
 {

@@ -8,6 +8,7 @@
 #include "data.h"
 #include "random_dungeon.h"
 #include "string_util.h"
+#include "task.h"
 #include "test/test.h"
 #include "constants/event_objects.h"
 #include "constants/flags.h"
@@ -774,4 +775,45 @@ TEST("Granite Cave dungeon: Steven's passage leads in, and the tile in front of 
     EXPECT(found);
     EXPECT_EQ(MapGridGetCollisionAt(9 + MAP_OFFSET, 9 + MAP_OFFSET), 0);
     EXPECT_EQ(MapGridGetCollisionAt(9 + MAP_OFFSET, 10 + MAP_OFFSET), 0);
+}
+
+TEST("Random dungeon: after leaving, an Escape Rope leads where it did before going in")
+{
+    struct WarpData before;
+
+    before.mapGroup = MAP_GROUP(MAP_DEWFORD_TOWN);
+    before.mapNum = MAP_NUM(MAP_DEWFORD_TOWN);
+    before.warpId = WARP_ID_NONE;
+    before.x = 7;
+    before.y = 9;
+    gSaveBlock1Ptr->escapeWarp = before;
+    gSaveBlock3Ptr->randomDungeonEscapeWarpSaved = FALSE;
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_GRANITE_CAVE_STEVENS_ROOM);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM);
+    RandomDungeon_Enter();
+    ResetTasks(); // The warp itself isn't needed.
+    // Inside, it leads back out in front of the passage.
+    EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.mapNum, MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM));
+    EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.x, 9);
+    // Still inside (a floor or the reward room): unchanged.
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_GRANITE_CAVE);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_GRANITE_CAVE);
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_GRANITE_CAVE), MAP_NUM(MAP_RANDOM_DUNGEON_GRANITE_CAVE));
+    RandomDungeon_OnMapLoad();
+    EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.mapNum, MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM));
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD);
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD), MAP_NUM(MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD));
+    RandomDungeon_OnMapLoad();
+    EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.mapNum, MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM));
+    // Out: the old one is back.
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_GRANITE_CAVE_STEVENS_ROOM);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM);
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_GRANITE_CAVE_STEVENS_ROOM), MAP_NUM(MAP_GRANITE_CAVE_STEVENS_ROOM));
+    RandomDungeon_OnMapLoad();
+    EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.mapGroup, MAP_GROUP(MAP_DEWFORD_TOWN));
+    EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.mapNum, MAP_NUM(MAP_DEWFORD_TOWN));
+    EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.x, 7);
+    EXPECT_EQ(gSaveBlock1Ptr->escapeWarp.y, 9);
+    EXPECT(!gSaveBlock3Ptr->randomDungeonEscapeWarpSaved);
 }
