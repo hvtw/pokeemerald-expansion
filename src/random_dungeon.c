@@ -12,6 +12,7 @@
 #include "script.h"
 #include "constants/event_object_movement.h"
 #include "constants/event_objects.h"
+#include "constants/flags.h"
 #include "constants/items.h"
 #include "constants/layouts.h"
 #include "constants/maps.h"
@@ -53,12 +54,22 @@ struct RandomDungeonWildMon
 {
     u16 species;
     u8 weight;
+    u8 minFloor; // 0 = from the first floor.
+};
+
+// Item odds change with depth, so going deeper is worth it.
+enum
+{
+    ITEM_TIER_FIRST_FLOOR,
+    ITEM_TIER_MIDDLE_FLOORS,
+    ITEM_TIER_LAST_FLOOR,
+    ITEM_TIER_COUNT,
 };
 
 struct RandomDungeonItem
 {
     u16 item;
-    u8 weight;
+    u8 weights[ITEM_TIER_COUNT];
 };
 
 struct RandomDungeon
@@ -334,43 +345,62 @@ static const struct RandomDungeonTheme sForestTheme =
 // Dungeons
 // ---------------------------------------------------------------------------
 
+// Evolved forms only appear deeper in; Raichu and Shiftry are extremely rare.
 static const struct RandomDungeonWildMon sPetalburgWoodsWildMons[] =
 {
-    {SPECIES_WURMPLE,   14},
-    {SPECIES_SHROOMISH, 14},
-    {SPECIES_SLAKOTH,   10},
-    {SPECIES_TAILLOW,   10},
-    {SPECIES_ZIGZAGOON, 10},
-    {SPECIES_SEEDOT,    10},
-    {SPECIES_NINCADA,    8},
-    {SPECIES_ODDISH,     8},
-    {SPECIES_PARAS,      6},
-    {SPECIES_PINECO,     5},
-    {SPECIES_HOOTHOOT,   3},
-    {SPECIES_HERACROSS,  1},
-    {SPECIES_PINSIR,     1},
+    {SPECIES_WURMPLE,   12, 0},
+    {SPECIES_SHROOMISH, 12, 0},
+    {SPECIES_SEEDOT,    10, 0},
+    {SPECIES_SLAKOTH,    8, 0},
+    {SPECIES_TAILLOW,    8, 0},
+    {SPECIES_ZIGZAGOON,  8, 0},
+    {SPECIES_LEDYBA,     8, 0},
+    {SPECIES_TEDDIURSA,  7, 0},
+    {SPECIES_ODDISH,     7, 0},
+    {SPECIES_MEOWTH,     6, 0},
+    {SPECIES_NINCADA,    6, 0},
+    {SPECIES_SPINARAK,   6, 0},
+    {SPECIES_PICHU,      5, 0},
+    {SPECIES_HOOTHOOT,   5, 0},
+    {SPECIES_SILCOON,    4, 0},
+    {SPECIES_CASCOON,    4, 0},
+    {SPECIES_PIKACHU,    3, 1},
+    {SPECIES_NUZLEAF,    3, 1},
+    {SPECIES_LEDIAN,     2, 1},
+    {SPECIES_LINOONE,    2, 1},
+    {SPECIES_NINJASK,    2, 1},
+    {SPECIES_BEAUTIFLY,  2, 1},
+    {SPECIES_DUSTOX,     2, 1},
+    {SPECIES_HERACROSS,  1, 1},
+    {SPECIES_PINSIR,     1, 1},
+    {SPECIES_RAICHU,     1, 2},
+    {SPECIES_SHIFTRY,    1, 2},
 };
 
+//                                   First  Middle  Last floor
 static const struct RandomDungeonItem sPetalburgWoodsItems[] =
 {
-    {ITEM_POTION,        16},
-    {ITEM_POKE_BALL,     12},
-    {ITEM_ORAN_BERRY,    10},
-    {ITEM_ETHER,         10},
-    {ITEM_ANTIDOTE,       8},
-    {ITEM_TINY_MUSHROOM,  8},
-    {ITEM_PARALYZE_HEAL,  6},
-    {ITEM_AWAKENING,      6},
-    {ITEM_PECHA_BERRY,    5},
-    {ITEM_CHERI_BERRY,    5},
-    {ITEM_CHESTO_BERRY,   5},
-    {ITEM_SUPER_POTION,   5},
-    {ITEM_REPEL,          5},
-    {ITEM_GREAT_BALL,     4},
-    {ITEM_NEST_BALL,      4},
-    {ITEM_ESCAPE_ROPE,    4},
-    {ITEM_BIG_MUSHROOM,   2},
-    {ITEM_REVIVE,         1},
+    {ITEM_POTION,        {16, 10,  4}},
+    {ITEM_POKE_BALL,     {14,  8,  3}},
+    {ITEM_ORAN_BERRY,    {12,  8,  4}},
+    {ITEM_ETHER,         {10, 10,  6}},
+    {ITEM_ANTIDOTE,      { 6,  4,  2}},
+    {ITEM_PARALYZE_HEAL, { 5,  4,  2}},
+    {ITEM_AWAKENING,     { 5,  4,  2}},
+    {ITEM_TINY_MUSHROOM, { 6,  6,  3}},
+    {ITEM_REPEL,         { 4,  3,  2}},
+    {ITEM_ESCAPE_ROPE,   { 3,  3,  2}},
+    {ITEM_SUPER_POTION,  { 3,  8,  8}},
+    {ITEM_GREAT_BALL,    { 2,  7,  8}},
+    {ITEM_NEST_BALL,     { 2,  6,  6}},
+    {ITEM_SUPER_ETHER,   { 0,  4,  6}},
+    {ITEM_BIG_MUSHROOM,  { 0,  3,  6}},
+    {ITEM_REVIVE,        { 0,  2,  5}},
+    {ITEM_ULTRA_BALL,    { 0,  1,  5}},
+    {ITEM_MIRACLE_SEED,  { 0,  1,  3}},
+    {ITEM_ELIXIR,        { 0,  1,  3}}, // MP Up
+    {ITEM_PP_UP,         { 0,  1,  3}}, // PP Down
+    {ITEM_RARE_CANDY,    { 0,  0,  2}},
 };
 
 static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
@@ -878,6 +908,8 @@ static u32 PickWeighted(const u8 *weights, u32 count, u32 stride, u32 roll)
 
     for (i = 0; i < count; i++)
         total += weights[i * stride];
+    if (total == 0)
+        return 0;
     roll %= total;
     for (i = 0; i < count; i++)
     {
@@ -888,11 +920,27 @@ static u32 PickWeighted(const u8 *weights, u32 count, u32 stride, u32 roll)
     return 0;
 }
 
+static u32 GetItemTier(enum RandomDungeonId dungeon, u32 floor)
+{
+    u32 floorCount = RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY));
+
+    if (floor == 0)
+        return ITEM_TIER_FIRST_FLOOR;
+    if (floor + 1 >= floorCount)
+        return ITEM_TIER_LAST_FLOOR;
+    return ITEM_TIER_MIDDLE_FLOORS;
+}
+
 static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan *plan)
 {
     u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
-    u32 count = DungeonRandomRange(data->minItemsPerFloor, data->maxItemsPerFloor);
-    u32 i;
+    u32 count, tier, i;
+    u32 savedRng = sRngState;
+
+    // Working out the floor count reseeds the generator, so keep our place.
+    tier = GetItemTier(data - sRandomDungeons, floor);
+    sRngState = savedRng;
+    count = DungeonRandomRange(data->minItemsPerFloor, data->maxItemsPerFloor);
 
     CpuFill32(0, gSaveBlock1Ptr->objectEventTemplates, sizeof(gSaveBlock1Ptr->objectEventTemplates));
     sNumObjects = 0;
@@ -903,7 +951,7 @@ static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan 
     {
         // Rolled whether or not the item was already taken, so the rest of the
         // floor stays the same once it's gone.
-        u32 itemIndex = PickWeighted(&data->items[0].weight, data->numItems, sizeof(struct RandomDungeonItem), DungeonRandom());
+        u32 itemIndex = PickWeighted(&data->items[0].weights[tier], data->numItems, sizeof(struct RandomDungeonItem), DungeonRandom());
         struct ObjectEventTemplate *template;
         s16 x, y;
 
@@ -919,6 +967,10 @@ static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan 
         template->movementType = MOVEMENT_TYPE_FACE_DOWN;
         template->trainerType = TRAINER_TYPE_NONE;
         template->script = RandomDungeon_EventScript_ItemBall;
+        // Picking it up sets this flag, which keeps it hidden for the rest of
+        // the visit (it's tied to the item's place in the floor's list, not to
+        // the object, so it still fits after reloading with items missing).
+        template->flagId = FLAG_TEMP_11 + i;
         sObjectItems[sNumObjects] = data->items[itemIndex].item;
         sObjectItemSlots[sNumObjects] = GetItemSlot(floor, i);
         sNumObjects++;
@@ -988,7 +1040,25 @@ bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level)
     if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].numWildMons == 0)
         return FALSE;
     data = &sRandomDungeons[dungeon];
-    *species = data->wildMons[PickWeighted(&data->wildMons[0].weight, data->numWildMons, sizeof(struct RandomDungeonWildMon), Random())].species;
+    {
+        u32 i, total = 0, floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR), roll;
+
+        for (i = 0; i < data->numWildMons; i++)
+        {
+            if (data->wildMons[i].minFloor <= floor)
+                total += data->wildMons[i].weight;
+        }
+        roll = Random() % total;
+        for (i = 0; i < data->numWildMons; i++)
+        {
+            if (data->wildMons[i].minFloor > floor)
+                continue;
+            if (roll < data->wildMons[i].weight)
+                break;
+            roll -= data->wildMons[i].weight;
+        }
+        *species = data->wildMons[i].species;
+    }
     *level = GetWildLevel(data);
     return TRUE;
 }

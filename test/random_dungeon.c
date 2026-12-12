@@ -8,6 +8,8 @@
 #include "random_dungeon.h"
 #include "test/test.h"
 #include "constants/event_objects.h"
+#include "constants/flags.h"
+#include "constants/items.h"
 #include "constants/maps.h"
 
 // Hack: randomly generated dungeons (src/random_dungeon.c).
@@ -263,6 +265,8 @@ TEST("Random dungeon: a picked-up item stays gone and the others stay put")
     {
         EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].x, x[i]);
         EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].y, y[i]);
+        // Each item keeps the flag that hides it once picked up.
+        EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].flagId, FLAG_TEMP_11 + i);
     }
     VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
 }
@@ -290,5 +294,49 @@ TEST("Random dungeon: wild Pokémon levels follow the party within Lv. 7-20")
         EXPECT_NE(species, SPECIES_NONE);
         EXPECT_GE(level, expectedMin);
         EXPECT_LE(level, expectedMax);
+    }
+}
+
+TEST("Random dungeon: the first floor has only basic items")
+{
+    u32 day, i;
+
+    VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
+    VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
+    for (day = 0; day < 20; day++)
+    {
+        LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 13 + 5, 0);
+        for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+        {
+            gSpecialVar_LastTalked = i + 1;
+            RandomDungeon_SetItemFromLastTalked();
+            EXPECT_NE(gSpecialVar_0x8000, ITEM_NONE);
+            EXPECT_NE(gSpecialVar_0x8000, ITEM_REVIVE);
+            EXPECT_NE(gSpecialVar_0x8000, ITEM_ULTRA_BALL);
+            EXPECT_NE(gSpecialVar_0x8000, ITEM_RARE_CANDY);
+            EXPECT_NE(gSpecialVar_0x8000, ITEM_ELIXIR);
+            EXPECT_NE(gSpecialVar_0x8000, ITEM_PP_UP);
+        }
+    }
+}
+
+TEST("Random dungeon: evolved Pokémon don't appear on the first floor")
+{
+    u32 i;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 1, 0);
+    for (i = 0; i < 200; i++)
+    {
+        u16 species;
+        u8 level;
+
+        RandomDungeon_ChooseWildMon(&species, &level);
+        EXPECT_NE(species, SPECIES_RAICHU);
+        EXPECT_NE(species, SPECIES_SHIFTRY);
+        EXPECT_NE(species, SPECIES_PIKACHU);
+        EXPECT_NE(species, SPECIES_NUZLEAF);
+        EXPECT_NE(species, SPECIES_PARAS);
     }
 }
