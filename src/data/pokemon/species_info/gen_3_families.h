@@ -3364,7 +3364,7 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .levelUpLearnset = sShroomishLevelUpLearnset,
         .teachableLearnset = sShroomishTeachableLearnset,
         .eggMoveLearnset = sShroomishEggMoveLearnset,
-        .evolutions = EVOLUTION({EVO_LEVEL, 30, SPECIES_BRELOOM}),
+        .evolutions = EVOLUTION({EVO_LEVEL, 25, SPECIES_BRELOOM}),
     },
 
     [SPECIES_BRELOOM] =

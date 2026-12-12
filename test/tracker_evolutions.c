@@ -187,3 +187,14 @@ TEST("Tracker evolutions: Psyduck (the blue duck) doesn't evolve")
     EXPECT(MonHasAbility(mon, ABILITY_SWIFT_SWIM));
     EXPECT(MonHasAbility(mon, ABILITY_DRIZZLE));
 }
+
+TEST("Tracker evolutions: Shroomish evolves into Breloom at Lv. 25 (user's change)")
+{
+    u32 level;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { level = 24; }
+    PARAMETRIZE { level = 25; }
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_SHROOMISH, level, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), level >= 25 ? SPECIES_BRELOOM : SPECIES_NONE);
+}
