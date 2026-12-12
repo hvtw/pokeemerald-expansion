@@ -84,3 +84,22 @@ RandomDungeon_EventScript_ItemBall::
 	special RandomDungeon_MarkItemTaken
 RandomDungeon_EventScript_ItemBallEnd::
 	end
+
+@ Trainers are generated with the floor; TRAINER_RANDOM_DUNGEON stands for whichever
+@ one this is. The sight check uses this script too, so trainerbattle must come first.
+RandomDungeon_EventScript_Trainer::
+	trainerbattle_single TRAINER_RANDOM_DUNGEON, RandomDungeon_Forest_Text_TrainerIntro, RandomDungeon_Forest_Text_TrainerDefeat
+	msgbox RandomDungeon_Forest_Text_TrainerPostBattle, MSGBOX_AUTOCLOSE
+	end
+
+RandomDungeon_Forest_Text_TrainerIntro:
+	.string "These woods change every day, but I\n"
+	.string "always find someone to battle!$"
+
+RandomDungeon_Forest_Text_TrainerDefeat:
+	.string "You know your way around\n"
+	.string "the deep woods!$"
+
+RandomDungeon_Forest_Text_TrainerPostBattle:
+	.string "I'll try a new path tomorrow.\n"
+	.string "Maybe it'll lead somewhere better.$"

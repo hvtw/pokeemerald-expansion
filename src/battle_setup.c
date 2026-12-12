@@ -1413,6 +1413,8 @@ bool8 GetTrainerFlag(void)
         return GetBattlePyramidTrainerFlag(gSelectedObjectEvent);
     else if (InTrainerHill())
         return GetHillTrainerFlag(gSelectedObjectEvent);
+    else if (IsRandomDungeonTrainer(TRAINER_BATTLE_PARAM.opponentA)) // Hack: random dungeons.
+        return RandomDungeon_IsTrainerBeaten(gSelectedObjectEvent);
     else
         return FlagGet(GetTrainerAFlag());
 }
@@ -1627,7 +1629,12 @@ static void CB2_EndTrainerBattle(void)
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
         DowngradeBadPoison();
-        if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE && !InTrainerHillChallenge())
+        if (IsRandomDungeonTrainer(TRAINER_BATTLE_PARAM.opponentA))
+        {
+            // Hack: random dungeon trainers are remembered by the dungeon, not a trainer flag.
+            RandomDungeon_MarkTrainerBeaten();
+        }
+        else if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE && !InTrainerHillChallenge())
         {
             RegisterTrainerInMatchCall();
             SetBattledTrainersFlags();

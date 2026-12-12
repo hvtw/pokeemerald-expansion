@@ -1,4 +1,10 @@
 #include "global.h"
+#include "data.h"
+#include "constants/moves.h"
+#include "constants/battle_ai.h"
+#include "constants/abilities.h"
+#include "trainer_pools.h"
+#include "battle.h"
 #include "event_data.h"
 #include "event_scripts.h"
 #include "field_screen_effect.h"
@@ -14,6 +20,7 @@
 #include "constants/event_objects.h"
 #include "constants/flags.h"
 #include "constants/items.h"
+#include "constants/opponents.h"
 #include "constants/layouts.h"
 #include "constants/maps.h"
 #include "constants/metatile_labels.h"
@@ -72,6 +79,12 @@ struct RandomDungeonItem
     u8 weights[ITEM_TIER_COUNT];
 };
 
+struct RandomDungeonTrainer
+{
+    u8 poolId; // In src/data/random_dungeon_trainers.party.
+    u16 graphicsId;
+};
+
 struct RandomDungeon
 {
     u16 floorLayout;
@@ -100,6 +113,12 @@ struct RandomDungeon
     u8 numItems;
     u8 minItemsPerFloor;
     u8 maxItemsPerFloor;
+    // Trainers standing around each floor, no two the same on a floor. Their
+    // strongest Pokémon is a level above the wild ones.
+    const struct RandomDungeonTrainer *trainers;
+    u8 numTrainers;
+    u8 minTrainersPerFloor;
+    u8 maxTrainersPerFloor;
     // Where the dungeon is entered from; leaving puts the player back here.
     u8 entranceMapGroup;
     u8 entranceMapNum;
@@ -115,6 +134,13 @@ static EWRAM_DATA s16 sEntranceX = 0; // The mouth of the way in.
 static EWRAM_DATA s16 sEntranceY = 0;
 static EWRAM_DATA bool8 sArriveAtExit = FALSE; // Coming back up from the floor below.
 static EWRAM_DATA u8 sNumObjects = 0;
+static EWRAM_DATA u8 sNumItemObjects = 0; // Items come first, then trainers.
+static EWRAM_DATA u8 sObjectTrainers[RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR]; // Pool IDs.
+static EWRAM_DATA u8 sObjectTrainerSlots[RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR];
+// The trainer being fought, with levels scaled to the player's party.
+static EWRAM_DATA struct Trainer sBattleTrainer = {0};
+static EWRAM_DATA struct TrainerMon sBattleTrainerParty[PARTY_SIZE] = {0};
+static EWRAM_DATA u8 sBattleTrainerSlot = 0;
 static EWRAM_DATA u16 sObjectItems[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR]; // By local ID - 1.
 static EWRAM_DATA u8 sObjectItemSlots[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR];
 // Every spot given to an object this floor, including items already taken, so
@@ -403,6 +429,25 @@ static const struct RandomDungeonItem sPetalburgWoodsItems[] =
     {ITEM_RARE_CANDY,    { 0,  0,  2}},
 };
 
+static const struct Trainer sDungeonTrainerPool[DIFFICULTY_COUNT][RANDOM_DUNGEON_TRAINERS_COUNT] =
+{
+#include "data/random_dungeon_trainers.h"
+};
+
+static const struct RandomDungeonTrainer sPetalburgWoodsTrainers[] =
+{
+    {RANDOM_DUNGEON_WOODS_1,  OBJ_EVENT_GFX_BUG_CATCHER},
+    {RANDOM_DUNGEON_WOODS_2,  OBJ_EVENT_GFX_BUG_CATCHER},
+    {RANDOM_DUNGEON_WOODS_3,  OBJ_EVENT_GFX_MANIAC},
+    {RANDOM_DUNGEON_WOODS_4,  OBJ_EVENT_GFX_LASS},
+    {RANDOM_DUNGEON_WOODS_5,  OBJ_EVENT_GFX_CAMPER},
+    {RANDOM_DUNGEON_WOODS_6,  OBJ_EVENT_GFX_PICNICKER},
+    {RANDOM_DUNGEON_WOODS_7,  OBJ_EVENT_GFX_YOUNGSTER},
+    {RANDOM_DUNGEON_WOODS_8,  OBJ_EVENT_GFX_WOMAN_2},
+    {RANDOM_DUNGEON_WOODS_9,  OBJ_EVENT_GFX_NINJA_BOY},
+    {RANDOM_DUNGEON_WOODS_10, OBJ_EVENT_GFX_PICNICKER},
+};
+
 static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
 {
     [RANDOM_DUNGEON_PETALBURG_WOODS] =
@@ -429,6 +474,10 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .numItems = ARRAY_COUNT(sPetalburgWoodsItems),
         .minItemsPerFloor = 2,
         .maxItemsPerFloor = 4,
+        .trainers = sPetalburgWoodsTrainers,
+        .numTrainers = ARRAY_COUNT(sPetalburgWoodsTrainers),
+        .minTrainersPerFloor = 1,
+        .maxTrainersPerFloor = 3,
         // The cave in the rock in the north-east corner of the woods.
         .entranceMapGroup = MAP_GROUP(MAP_PETALBURG_WOODS),
         .entranceMapNum = MAP_NUM(MAP_PETALBURG_WOODS),
@@ -944,6 +993,7 @@ static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan 
 
     CpuFill32(0, gSaveBlock1Ptr->objectEventTemplates, sizeof(gSaveBlock1Ptr->objectEventTemplates));
     sNumObjects = 0;
+    sBattleTrainer.party = NULL;
     sNumSpots = 0;
     if (count > RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR)
         count = RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR;
@@ -1006,12 +1056,9 @@ void RandomDungeon_MarkItemTaken(void)
         VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, VarGet(VAR_RANDOM_DUNGEON_ITEMS_HI) | (1 << (slot - 16)));
 }
 
-// The level of a wild Pokémon here: around the party's strongest, higher on
-// deeper floors, within the dungeon's range.
-static u32 GetWildLevel(const struct RandomDungeon *data)
+static s32 GetPartyMaxLevel(void)
 {
     u32 i, partyMax = 1;
-    s32 level;
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
@@ -1019,8 +1066,146 @@ static u32 GetWildLevel(const struct RandomDungeon *data)
         if (species != SPECIES_NONE && species != SPECIES_EGG)
             partyMax = max(partyMax, GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_LEVEL));
     }
-    level = (s32)partyMax - 3 + VarGet(VAR_RANDOM_DUNGEON_FLOOR) + Random() % 3;
+    return partyMax;
+}
+
+static u32 ClampDungeonLevel(const struct RandomDungeon *data, s32 level)
+{
     return min(max(level, (s32)data->minLevel), (s32)data->maxLevel);
+}
+
+// The level of a wild Pokémon here: around the party's strongest, higher on
+// deeper floors, within the dungeon's range.
+static u32 GetWildLevel(const struct RandomDungeon *data)
+{
+    return ClampDungeonLevel(data, GetPartyMaxLevel() - 3 + VarGet(VAR_RANDOM_DUNGEON_FLOOR) + Random() % 3);
+}
+
+// ---------------------------------------------------------------------------
+// Trainers
+// ---------------------------------------------------------------------------
+
+static bool32 IsTrainerSlotBeaten(u32 slot)
+{
+    u32 beaten = VarGet(VAR_RANDOM_DUNGEON_TRAINERS_LO) | (VarGet(VAR_RANDOM_DUNGEON_TRAINERS_HI) << 16);
+    return (beaten >> slot) & 1;
+}
+
+static void PlaceTrainers(const struct RandomDungeon *data, const struct FloorPlan *plan)
+{
+    static const u8 sFacingTypes[] = {MOVEMENT_TYPE_LOOK_AROUND, MOVEMENT_TYPE_FACE_DOWN_AND_UP, MOVEMENT_TYPE_FACE_LEFT_AND_RIGHT};
+    u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
+    u32 count, i, j;
+    u8 picked[RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR];
+
+    sNumItemObjects = sNumObjects;
+    if (data->numTrainers == 0)
+        return;
+    count = DungeonRandomRange(data->minTrainersPerFloor, data->maxTrainersPerFloor);
+    count = min(count, min((u32)RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR, (u32)data->numTrainers));
+    for (i = 0; i < count; i++)
+    {
+        struct ObjectEventTemplate *template;
+        u32 index;
+        s16 x, y;
+
+        // No two the same on one floor.
+        do
+        {
+            index = DungeonRandom() % data->numTrainers;
+            for (j = 0; j < i && picked[j] != index; j++)
+                ;
+        } while (j < i);
+        picked[i] = index;
+
+        if (!FindObjectSpot(plan, &x, &y))
+            continue;
+        template = &gSaveBlock1Ptr->objectEventTemplates[sNumObjects];
+        template->localId = sNumObjects + 1;
+        template->graphicsId = data->trainers[index].graphicsId;
+        template->kind = OBJ_KIND_NORMAL;
+        template->x = x;
+        template->y = y;
+        template->elevation = 3;
+        template->movementType = sFacingTypes[DungeonRandom() % ARRAY_COUNT(sFacingTypes)];
+        template->trainerType = TRAINER_TYPE_NORMAL;
+        template->trainerRange_berryTreeId = 3;
+        template->script = RandomDungeon_EventScript_Trainer;
+        sObjectTrainers[sNumObjects - sNumItemObjects] = data->trainers[index].poolId;
+        sObjectTrainerSlots[sNumObjects - sNumItemObjects] = floor * RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR + i;
+        sNumObjects++;
+    }
+}
+
+// Which of this floor's trainers an object is, or -1 if it isn't one.
+static s32 GetTrainerIndexOfObject(u32 objectEventId)
+{
+    s32 index;
+
+    if (objectEventId >= OBJECT_EVENTS_COUNT)
+        return -1;
+    index = (s32)gObjectEvents[objectEventId].localId - 1 - sNumItemObjects;
+    if (index < 0 || index >= sNumObjects - sNumItemObjects)
+        return -1;
+    return index;
+}
+
+bool32 IsRandomDungeonTrainer(u32 trainerId)
+{
+    return trainerId == TRAINER_RANDOM_DUNGEON;
+}
+
+bool32 RandomDungeon_IsTrainerBeaten(u32 objectEventId)
+{
+    s32 index = GetTrainerIndexOfObject(objectEventId);
+
+    return index >= 0 && IsTrainerSlotBeaten(sObjectTrainerSlots[index]);
+}
+
+// The trainer the player is facing (gSelectedObjectEvent, set both when talking to
+// them and when they spot the player), with their strongest Pokémon a level above
+// the wild ones here and the rest keeping their gap below it.
+const struct Trainer *GetRandomDungeonTrainer(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+    s32 index = GetTrainerIndexOfObject(gSelectedObjectEvent);
+    const struct Trainer *base;
+    u32 i, topLevel = 1;
+    s32 target;
+
+    if (dungeon == RANDOM_DUNGEON_NONE || index < 0)
+        return &sDungeonTrainerPool[DIFFICULTY_NORMAL][0];
+
+    // Keep the team fixed once the battle is on, even if the player's
+    // Pokémon level up during it.
+    if (gMain.inBattle && sBattleTrainer.party == sBattleTrainerParty && sBattleTrainerSlot == sObjectTrainerSlots[index])
+        return &sBattleTrainer;
+
+    base = &sDungeonTrainerPool[DIFFICULTY_NORMAL][sObjectTrainers[index]];
+    sBattleTrainer = *base;
+    sBattleTrainerSlot = sObjectTrainerSlots[index];
+    for (i = 0; i < base->partySize; i++)
+        topLevel = max(topLevel, base->party[i].lvl);
+    target = ClampDungeonLevel(&sRandomDungeons[dungeon], GetPartyMaxLevel() - 1 + VarGet(VAR_RANDOM_DUNGEON_FLOOR));
+    for (i = 0; i < base->partySize && i < PARTY_SIZE; i++)
+    {
+        sBattleTrainerParty[i] = base->party[i];
+        sBattleTrainerParty[i].lvl = max(2, target - (s32)(topLevel - base->party[i].lvl));
+    }
+    sBattleTrainer.party = sBattleTrainerParty;
+    return &sBattleTrainer;
+}
+
+// Beaten trainers stay beaten for the rest of the day, even on a new run.
+void RandomDungeon_MarkTrainerBeaten(void)
+{
+    u32 slot = sBattleTrainerSlot;
+
+    sBattleTrainer.party = NULL;
+    if (slot < 16)
+        VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, VarGet(VAR_RANDOM_DUNGEON_TRAINERS_LO) | (1 << slot));
+    else if (slot < 32)
+        VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, VarGet(VAR_RANDOM_DUNGEON_TRAINERS_HI) | (1 << (slot - 16)));
 }
 
 u32 RandomDungeon_GetEncounterRate(void)
@@ -1129,6 +1314,7 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
     FindExitChunk(&plan);
     PlaceStairs(theme, plan.exit);
     PlaceItems(data, &plan);
+    PlaceTrainers(data, &plan);
     if (!fromSave)
         PlacePlayer();
     RunOnLoadMapScript();
@@ -1266,12 +1452,14 @@ void RandomDungeon_Enter(void)
         if (gSaveBlock1Ptr->location.mapGroup == data->entranceMapGroup
          && gSaveBlock1Ptr->location.mapNum == data->entranceMapNum)
         {
-            // Items picked up stay gone all day, so leaving and coming back in
-            // can't be used to collect them again.
+            // Items picked up stay gone and beaten trainers stay beaten all day,
+            // so leaving and coming back in can't be used to farm them.
             if (VarGet(VAR_RANDOM_DUNGEON_DAY) != (u16)RtcGetLocalDayCount())
             {
                 VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
                 VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
+                VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
+                VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
             }
             VarSet(VAR_RANDOM_DUNGEON_DAY, RtcGetLocalDayCount());
             VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);

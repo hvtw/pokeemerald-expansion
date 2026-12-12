@@ -4,6 +4,7 @@
 #include "constants/random_dungeon.h"
 
 struct MapPosition;
+struct Trainer;
 
 enum RandomDungeonId GetCurrentRandomDungeon(void);
 bool32 InRandomDungeon(void);
@@ -18,6 +19,10 @@ bool32 RandomDungeon_CanDig(void);
 u32 RandomDungeon_GetObjectEventCount(void);
 u32 RandomDungeon_GetEncounterRate(void);
 bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level);
+const struct Trainer *GetRandomDungeonTrainer(void);
+bool32 IsRandomDungeonTrainer(u32 trainerId);
+bool32 RandomDungeon_IsTrainerBeaten(u32 objectEventId);
+void RandomDungeon_MarkTrainerBeaten(void);
 
 // Specials.
 void RandomDungeon_Enter(void);

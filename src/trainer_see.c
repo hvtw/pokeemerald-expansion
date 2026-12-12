@@ -7,6 +7,7 @@
 #include "field_player_avatar.h"
 #include "follower_npc.h"
 #include "pokemon.h"
+#include "random_dungeon.h"
 #include "script.h"
 #include "script_movement.h"
 #include "sprite.h"
@@ -529,6 +530,14 @@ static u8 CheckTrainer(u8 objectEventId)
     else if (InBattlePyramid()) {
         trainerBattlePtr = GetBattlePyramidTrainerScript();
     }
+    else if (InRandomDungeon())
+    {
+        // Hack: random dungeon trainers are generated; one at a time, never
+        // after they've been beaten today.
+        if (RandomDungeon_IsTrainerBeaten(objectEventId) || gNoOfApproachingTrainers > 0)
+            return 0;
+        trainerBattlePtr = RandomDungeon_EventScript_Trainer;
+    }
     else
     {
         trainerBattlePtr = GetObjectEventScriptPointerByObjectEventId(objectEventId);
@@ -555,6 +564,10 @@ static u8 CheckTrainer(u8 objectEventId)
     {
         if (GetHillTrainerFlag(objectEventId))
             return 0;
+    }
+    else if (InRandomDungeon())
+    {
+        // Hack: checked above.
     }
     else if (trainerBattlePtr)
     {

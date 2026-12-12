@@ -9,6 +9,7 @@
 #include "debug.h"
 #include "random_battle.h"
 #include "tournament.h"
+#include "random_dungeon.h"
 
 #define MAX_TRAINER_ITEMS 4
 
@@ -292,6 +293,9 @@ static inline const struct Trainer *GetTrainerStructFromId(u16 trainerId)
     // Hack: Trainer Hill tournaments fight the pool trainer picked for the round.
     if (trainerId == TRAINER_TOURNAMENT)
         return GetTournamentTrainer();
+    // Hack: random dungeons fight the trainer the player is facing, at scaled levels.
+    if (trainerId == TRAINER_RANDOM_DUNGEON)
+        return GetRandomDungeonTrainer();
 
     if (IsPartnerTrainerId(trainerId))
     {

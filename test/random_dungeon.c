@@ -5,12 +5,16 @@
 #include "malloc.h"
 #include "overworld.h"
 #include "pokemon.h"
+#include "data.h"
 #include "random_dungeon.h"
+#include "string_util.h"
 #include "test/test.h"
 #include "constants/event_objects.h"
 #include "constants/flags.h"
 #include "constants/items.h"
 #include "constants/maps.h"
+#include "constants/opponents.h"
+#include "constants/trainer_types.h"
 
 // Hack: randomly generated dungeons (src/random_dungeon.c).
 
@@ -211,7 +215,7 @@ TEST("Random dungeon: the cave in Petalburg Woods leads in, and the exit tile in
     EXPECT_EQ(MapGridGetCollisionAt(43 + MAP_OFFSET, 13 + MAP_OFFSET), 0);
 }
 
-TEST("Random dungeon: item balls never block the way")
+TEST("Random dungeon: item balls and trainers never block the way")
 {
     u32 day, floor;
 
@@ -227,11 +231,10 @@ TEST("Random dungeon: item balls never block the way")
             LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 71 + 3, floor);
             count = RandomDungeon_GetObjectEventCount();
             EXPECT_GE(count, 1);
-            EXPECT_LE(count, RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR);
+            EXPECT_LE(count, RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR);
             for (i = 0; i < count; i++)
             {
                 const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
-                EXPECT_EQ(template->graphicsId, OBJ_EVENT_GFX_ITEM_BALL);
                 EXPECT_EQ(MapGridGetCollisionAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET), 0);
                 MapGridSetMetatileEntryAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET,
                     MapGridGetMetatileIdAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET) | MAPGRID_COLLISION_MASK);
@@ -266,7 +269,8 @@ TEST("Random dungeon: a picked-up item stays gone and the others stay put")
         EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].x, x[i]);
         EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].y, y[i]);
         // Each item keeps the flag that hides it once picked up.
-        EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].flagId, FLAG_TEMP_11 + i);
+        if (gSaveBlock1Ptr->objectEventTemplates[i - 1].graphicsId == OBJ_EVENT_GFX_ITEM_BALL)
+            EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].flagId, FLAG_TEMP_11 + i);
     }
     VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
 }
@@ -308,6 +312,8 @@ TEST("Random dungeon: the first floor has only basic items")
         LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 13 + 5, 0);
         for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
         {
+            if (gSaveBlock1Ptr->objectEventTemplates[i].graphicsId != OBJ_EVENT_GFX_ITEM_BALL)
+                continue;
             gSpecialVar_LastTalked = i + 1;
             RandomDungeon_SetItemFromLastTalked();
             EXPECT_NE(gSpecialVar_0x8000, ITEM_NONE);
@@ -339,4 +345,124 @@ TEST("Random dungeon: evolved Pokémon don't appear on the first floor")
         EXPECT_NE(species, SPECIES_NUZLEAF);
         EXPECT_NE(species, SPECIES_PARAS);
     }
+}
+
+// Points gSelectedObjectEvent at the floor's n-th trainer, the way talking to them
+// or being spotted does; returns FALSE if the floor has fewer.
+static bool32 SelectDungeonTrainer(u32 n)
+{
+    u32 i;
+
+    for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+    {
+        if (gSaveBlock1Ptr->objectEventTemplates[i].script != RandomDungeon_EventScript_Trainer)
+            continue;
+        if (n-- == 0)
+        {
+            gObjectEvents[0].localId = gSaveBlock1Ptr->objectEventTemplates[i].localId;
+            gSelectedObjectEvent = 0;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+static u32 CountDungeonTrainers(void)
+{
+    u32 i, count = 0;
+
+    for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+    {
+        const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+        if (template->script == RandomDungeon_EventScript_Trainer)
+        {
+            EXPECT_EQ(template->trainerType, TRAINER_TYPE_NORMAL);
+            EXPECT_GT((u32)template->trainerRange_berryTreeId, 0);
+            count++;
+        }
+    }
+    return count;
+}
+
+TEST("Random dungeon: every floor has 1 to 3 trainers, no two the same")
+{
+    u32 day, floor;
+
+    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
+    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
+    for (day = 0; day < 8; day++)
+    {
+        for (floor = 0; floor < 5; floor++)
+        {
+            u32 i, j, count;
+            u8 names[RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR][TRAINER_NAME_LENGTH + 1];
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 31 + 7, floor);
+            count = CountDungeonTrainers();
+            EXPECT_GE(count, 1);
+            EXPECT_LE(count, RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR);
+            for (i = 0; i < count; i++)
+            {
+                EXPECT(SelectDungeonTrainer(i));
+                EXPECT(!RandomDungeon_IsTrainerBeaten(gSelectedObjectEvent));
+                StringCopy(names[i], GetTrainerStructFromId(TRAINER_RANDOM_DUNGEON)->trainerName);
+                for (j = 0; j < i; j++)
+                    EXPECT_NE(StringCompare(names[i], names[j]), 0);
+            }
+        }
+    }
+}
+
+TEST("Random dungeon: trainers' levels follow the party within Lv. 7-20")
+{
+    u32 partyLevel, floor = 0, expectedTop = 0;
+    const struct Trainer *trainer;
+    u32 i, top = 0;
+
+    PARAMETRIZE { partyLevel = 5;  floor = 0; expectedTop = 7; }
+    PARAMETRIZE { partyLevel = 12; floor = 0; expectedTop = 11; }
+    PARAMETRIZE { partyLevel = 12; floor = 3; expectedTop = 14; }
+    PARAMETRIZE { partyLevel = 50; floor = 2; expectedTop = 20; }
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 3, floor);
+    EXPECT(SelectDungeonTrainer(0));
+    trainer = GetTrainerStructFromId(TRAINER_RANDOM_DUNGEON);
+    EXPECT_GE((u32)trainer->partySize, 2);
+    for (i = 0; i < trainer->partySize; i++)
+    {
+        top = max(top, (u32)trainer->party[i].lvl);
+        EXPECT_GE((u32)trainer->party[i].lvl, expectedTop - 2);
+    }
+    EXPECT_EQ(top, expectedTop);
+}
+
+TEST("Random dungeon: a beaten trainer stays beaten when the floor is generated again")
+{
+    u32 count;
+
+    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
+    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 40, 2);
+    count = CountDungeonTrainers();
+    EXPECT(SelectDungeonTrainer(0));
+    GetTrainerStructFromId(TRAINER_RANDOM_DUNGEON);
+    RandomDungeon_MarkTrainerBeaten();
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 40, 2);
+    EXPECT_EQ(CountDungeonTrainers(), count);
+    EXPECT(SelectDungeonTrainer(0));
+    EXPECT(RandomDungeon_IsTrainerBeaten(gSelectedObjectEvent));
+    if (count > 1)
+    {
+        EXPECT(SelectDungeonTrainer(1));
+        EXPECT(!RandomDungeon_IsTrainerBeaten(gSelectedObjectEvent));
+    }
+    // Other floors have their own trainers.
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 40, 1);
+    EXPECT(SelectDungeonTrainer(0));
+    EXPECT(!RandomDungeon_IsTrainerBeaten(gSelectedObjectEvent));
+    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
+    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
 }

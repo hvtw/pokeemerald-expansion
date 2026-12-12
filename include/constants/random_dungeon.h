@@ -22,6 +22,22 @@ enum RandomDungeonId
 // dungeon can have up to 32 / RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR floors with items.
 #define RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR 4
 
+// Trainers beaten today are remembered the same way, a bit per (floor, trainer).
+#define RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR 3
+
+// Trainer pools (src/data/random_dungeon_trainers.party).
+#define RANDOM_DUNGEON_WOODS_1         0
+#define RANDOM_DUNGEON_WOODS_2         1
+#define RANDOM_DUNGEON_WOODS_3         2
+#define RANDOM_DUNGEON_WOODS_4         3
+#define RANDOM_DUNGEON_WOODS_5         4
+#define RANDOM_DUNGEON_WOODS_6         5
+#define RANDOM_DUNGEON_WOODS_7         6
+#define RANDOM_DUNGEON_WOODS_8         7
+#define RANDOM_DUNGEON_WOODS_9         8
+#define RANDOM_DUNGEON_WOODS_10        9
+#define RANDOM_DUNGEON_TRAINERS_COUNT  10
+
 // Floors are at most this many chunks across and down.
 #define RANDOM_DUNGEON_MAX_GRID        4
 

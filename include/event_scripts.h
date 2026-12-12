@@ -631,6 +631,7 @@ extern const u8 BattlePyramid_WarpToNextFloor[];
 extern const u8 RandomDungeon_Forest_EventScript_Hollow[]; // Hack: random dungeons.
 extern const u8 RandomDungeon_Forest_EventScript_Cave[];
 extern const u8 RandomDungeon_EventScript_ItemBall[];
+extern const u8 RandomDungeon_EventScript_Trainer[];
 extern const u8 PetalburgWoods_EventScript_RandomDungeonEntrance[];
 extern const u8 BattlePyramid_TrainerBattle[];
 extern const u8 BattlePyramid_FindItemBall[];
