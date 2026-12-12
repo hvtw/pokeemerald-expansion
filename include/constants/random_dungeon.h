@@ -55,6 +55,9 @@ enum RandomDungeonRewardTier
     REWARD_TIER_COUNT,
 };
 
+// Save space for each dungeon's day record (gSaveBlock3Ptr->randomDungeons).
+#define RANDOM_DUNGEON_SAVE_SLOTS 16
+
 // Floors are at most this many chunks across and down.
 #define RANDOM_DUNGEON_MAX_GRID        4
 

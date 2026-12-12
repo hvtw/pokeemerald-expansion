@@ -16,6 +16,7 @@
 #include "constants/species.h"
 #include "constants/pokedex.h"
 #include "constants/apricorn_tree.h"
+#include "constants/random_dungeon.h"
 #include "constants/berry.h"
 #include "constants/maps.h"
 #include "constants/mass_outbreak.h"
@@ -254,6 +255,17 @@ struct NPCFollower
 #include "constants/items.h"
 #define ITEM_FLAGS_COUNT ((ITEMS_COUNT / 8) + ((ITEMS_COUNT % 8) ? 1 : 0))
 
+// Hack: what a random dungeon remembers for the day (src/random_dungeon.c).
+struct RandomDungeonRecord
+{
+    u16 day;             // The day the record is for; a new day clears it.
+    u8 rewardClaimed:1;
+    u8 padding:7;
+    u8 unused;
+    u32 itemsTaken;      // A bit per item slot (floor * 4 + item).
+    u32 trainersBeaten;  // A bit per trainer slot (floor * 3 + trainer).
+};
+
 struct SaveBlock3
 {
 #if OW_USE_FAKE_RTC
@@ -272,6 +284,7 @@ struct SaveBlock3
 #if APRICORN_TREE_COUNT > 0
     u8 apricornTrees[NUM_APRICORN_TREE_BYTES];
 #endif
+    struct RandomDungeonRecord randomDungeons[RANDOM_DUNGEON_SAVE_SLOTS]; // Hack: random dungeons.
 }; /* max size 1624 bytes */
 
 extern struct SaveBlock3 *gSaveBlock3Ptr;

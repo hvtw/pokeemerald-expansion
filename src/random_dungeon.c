@@ -180,6 +180,24 @@ static EWRAM_DATA u8 sGridHeight = 0;
 
 static u32 sRngState;
 
+STATIC_ASSERT(RANDOM_DUNGEON_COUNT <= RANDOM_DUNGEON_SAVE_SLOTS, RandomDungeonSaveSlots);
+
+// What the dungeon remembers for the day: items taken, trainers beaten, reward claimed.
+// Outside any dungeon this is a scratch record nothing reads.
+static struct RandomDungeonRecord *GetDungeonRecord(enum RandomDungeonId dungeon)
+{
+    static EWRAM_DATA struct RandomDungeonRecord sNoRecord = {0};
+
+    if (dungeon >= RANDOM_DUNGEON_COUNT)
+        return &sNoRecord;
+    return &gSaveBlock3Ptr->randomDungeons[dungeon];
+}
+
+void RandomDungeon_ClearRecords(void)
+{
+    memset(gSaveBlock3Ptr->randomDungeons, 0, sizeof(gSaveBlock3Ptr->randomDungeons));
+}
+
 // ---------------------------------------------------------------------------
 // Forest theme (Petalburg Woods): 2x2 trees on the General tileset.
 // ---------------------------------------------------------------------------
@@ -955,7 +973,7 @@ static void PlaceEntrance(const struct RandomDungeonTheme *theme, struct FloorPl
 
 static bool32 IsItemTaken(u32 slot)
 {
-    u32 taken = VarGet(VAR_RANDOM_DUNGEON_ITEMS_LO) | (VarGet(VAR_RANDOM_DUNGEON_ITEMS_HI) << 16);
+    u32 taken = GetDungeonRecord(GetCurrentRandomDungeon())->itemsTaken;
     return (taken >> slot) & 1;
 }
 
@@ -1139,10 +1157,8 @@ void RandomDungeon_MarkItemTaken(void)
     if (index >= sNumObjects)
         return;
     slot = sObjectItemSlots[index];
-    if (slot < 16)
-        VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, VarGet(VAR_RANDOM_DUNGEON_ITEMS_LO) | (1 << slot));
-    else if (slot < 32)
-        VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, VarGet(VAR_RANDOM_DUNGEON_ITEMS_HI) | (1 << (slot - 16)));
+    if (slot < 32)
+        GetDungeonRecord(GetCurrentRandomDungeon())->itemsTaken |= 1u << slot;
 }
 
 // ---------------------------------------------------------------------------
@@ -1269,7 +1285,7 @@ static u32 GetWildLevel(const struct RandomDungeon *data)
 
 static bool32 IsTrainerSlotBeaten(u32 slot)
 {
-    u32 beaten = VarGet(VAR_RANDOM_DUNGEON_TRAINERS_LO) | (VarGet(VAR_RANDOM_DUNGEON_TRAINERS_HI) << 16);
+    u32 beaten = GetDungeonRecord(GetCurrentRandomDungeon())->trainersBeaten;
     return (beaten >> slot) & 1;
 }
 
@@ -1388,10 +1404,8 @@ void RandomDungeon_MarkTrainerBeaten(void)
     u32 slot = sBattleTrainerSlot;
 
     sBattleTrainer.party = NULL;
-    if (slot < 16)
-        VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, VarGet(VAR_RANDOM_DUNGEON_TRAINERS_LO) | (1 << slot));
-    else if (slot < 32)
-        VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, VarGet(VAR_RANDOM_DUNGEON_TRAINERS_HI) | (1 << (slot - 16)));
+    if (slot < 32)
+        GetDungeonRecord(GetCurrentRandomDungeon())->trainersBeaten |= 1u << slot;
 }
 
 u32 RandomDungeon_GetEncounterRate(void)
@@ -1648,13 +1662,13 @@ void RandomDungeon_Enter(void)
         {
             // Items picked up stay gone and beaten trainers stay beaten all day,
             // so leaving and coming back in can't be used to farm them.
-            if (VarGet(VAR_RANDOM_DUNGEON_DAY) != (u16)RtcGetLocalDayCount())
+            // Each dungeon keeps its own record, so one doesn't affect another.
+            struct RandomDungeonRecord *record = GetDungeonRecord(i);
+
+            if (record->day != (u16)RtcGetLocalDayCount())
             {
-                VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
-                VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
-                VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
-                VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
-                VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+                memset(record, 0, sizeof(*record));
+                record->day = RtcGetLocalDayCount();
             }
             VarSet(VAR_RANDOM_DUNGEON_DAY, RtcGetLocalDayCount());
             VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
@@ -1696,7 +1710,7 @@ static enum RandomDungeonId GetRewardRoomDungeon(void)
 
 static bool32 IsRewardClaimed(enum RandomDungeonId dungeon)
 {
-    return (VarGet(VAR_RANDOM_DUNGEON_REWARD) >> dungeon) & 1;
+    return GetDungeonRecord(dungeon)->rewardClaimed;
 }
 
 static void SeedReward(enum RandomDungeonId dungeon)
@@ -1870,7 +1884,7 @@ void RandomDungeon_MarkRewardClaimed(void)
     enum RandomDungeonId dungeon = GetRewardRoomDungeon();
 
     if (dungeon != RANDOM_DUNGEON_NONE)
-        VarSet(VAR_RANDOM_DUNGEON_REWARD, VarGet(VAR_RANDOM_DUNGEON_REWARD) | (1 << dungeon));
+        GetDungeonRecord(dungeon)->rewardClaimed = TRUE;
 }
 
 // The way out of the reward room, back to where the dungeon was entered.

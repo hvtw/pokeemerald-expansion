@@ -226,8 +226,7 @@ TEST("Random dungeon: item balls and trainers never block the way")
             bool32 stairsReached;
             u32 i, openTiles, count = RandomDungeon_GetObjectEventCount();
 
-            VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
-            VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
+            RandomDungeon_ClearRecords();
             LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 71 + 3, floor);
             count = RandomDungeon_GetObjectEventCount();
             EXPECT_GE(count, 1);
@@ -250,8 +249,7 @@ TEST("Random dungeon: a picked-up item stays gone and the others stay put")
     u32 i, count;
     s16 x[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR], y[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR];
 
-    VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
-    VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
+    RandomDungeon_ClearRecords();
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 200, 1);
     count = RandomDungeon_GetObjectEventCount();
     EXPECT_GE(count, 2);
@@ -272,7 +270,7 @@ TEST("Random dungeon: a picked-up item stays gone and the others stay put")
         if (gSaveBlock1Ptr->objectEventTemplates[i - 1].graphicsId == OBJ_EVENT_GFX_ITEM_BALL)
             EXPECT_EQ(gSaveBlock1Ptr->objectEventTemplates[i - 1].flagId, FLAG_TEMP_11 + i);
     }
-    VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
+    RandomDungeon_ClearRecords();
 }
 
 TEST("Random dungeon: wild Pokémon levels follow the party within Lv. 7-20")
@@ -305,8 +303,7 @@ TEST("Random dungeon: the first floor has only basic items")
 {
     u32 day, i;
 
-    VarSet(VAR_RANDOM_DUNGEON_ITEMS_LO, 0);
-    VarSet(VAR_RANDOM_DUNGEON_ITEMS_HI, 0);
+    RandomDungeon_ClearRecords();
     for (day = 0; day < 20; day++)
     {
         LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 13 + 5, 0);
@@ -424,8 +421,7 @@ TEST("Random dungeon: every floor has 1 to 3 trainers, no two the same")
 {
     u32 day, floor;
 
-    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
-    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
+    RandomDungeon_ClearRecords();
     for (day = 0; day < 8; day++)
     {
         for (floor = 0; floor < 5; floor++)
@@ -478,8 +474,7 @@ TEST("Random dungeon: a beaten trainer stays beaten when the floor is generated 
 {
     u32 count;
 
-    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
-    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
+    RandomDungeon_ClearRecords();
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 40, 2);
     count = CountDungeonTrainers();
     EXPECT(SelectDungeonTrainer(0));
@@ -499,8 +494,7 @@ TEST("Random dungeon: a beaten trainer stays beaten when the floor is generated 
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 40, 1);
     EXPECT(SelectDungeonTrainer(0));
     EXPECT(!RandomDungeon_IsTrainerBeaten(gSelectedObjectEvent));
-    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_LO, 0);
-    VarSet(VAR_RANDOM_DUNGEON_TRAINERS_HI, 0);
+    RandomDungeon_ClearRecords();
 }
 
 TEST("Random dungeon: trainers' Pokémon too low-level to have evolved appear unevolved")
@@ -546,7 +540,7 @@ TEST("Random dungeon: the reward room has an item or, about one time in five, a 
 
     ZeroPlayerPartyMons();
     CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
-    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+    RandomDungeon_ClearRecords();
     for (day = 0; day < 200; day++)
     {
         bool32 itemShown, monShown;
@@ -585,7 +579,7 @@ TEST("Random dungeon: the reward is the same all day and can be claimed once")
 
     ZeroPlayerPartyMons();
     CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
-    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+    RandomDungeon_ClearRecords();
     // Find a day with an item.
     for (day = 1; day < 100; day++)
     {
@@ -605,7 +599,7 @@ TEST("Random dungeon: the reward is the same all day and can be claimed once")
     EnterRewardRoom(day);
     EXPECT(FlagGet(FLAG_TEMP_1));
     EXPECT(FlagGet(FLAG_TEMP_2));
-    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+    RandomDungeon_ClearRecords();
 }
 
 TEST("Random dungeon: a reward Pokémon that got away is back when the dungeon is cleared again")
@@ -614,7 +608,7 @@ TEST("Random dungeon: a reward Pokémon that got away is back when the dungeon i
 
     ZeroPlayerPartyMons();
     CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
-    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+    RandomDungeon_ClearRecords();
     for (day = 1; day < 200; day++)
     {
         EnterRewardRoom(day);
@@ -637,5 +631,5 @@ TEST("Random dungeon: a reward Pokémon that got away is back when the dungeon i
     RandomDungeon_MarkRewardClaimed();
     EnterRewardRoom(day);
     EXPECT(FlagGet(FLAG_TEMP_2));
-    VarSet(VAR_RANDOM_DUNGEON_REWARD, 0);
+    RandomDungeon_ClearRecords();
 }
