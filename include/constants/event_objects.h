@@ -414,6 +414,8 @@ enum
     OBJ_EVENT_GFX_CUTTABLE_TREE_FRLG,
     OBJ_EVENT_GFX_BREAKABLE_ROCK_FRLG,
     OBJ_EVENT_GFX_SAND_DUNE, // Hack: random dungeons (sliding dune puzzles).
+    OBJ_EVENT_GFX_BREAKABLE_CRATE, // Hack: random dungeons (a crate Rock Smash breaks).
+    OBJ_EVENT_GFX_HEAVY_CRATE,     // Hack: random dungeons (a crate Strength pushes).
     NUM_OBJ_EVENT_GFX,
 };
 
@@ -570,6 +572,7 @@ enum
 #define OBJ_EVENT_PAL_TAG_SEAGALLOP               0x1132
 #define OBJ_EVENT_PAL_TAG_SS_ANNE                 0x1133
 #define OBJ_EVENT_PAL_TAG_SAND_DUNE               0x1134 // Hack: random dungeons.
+#define OBJ_EVENT_PAL_TAG_CRATES                  0x1135 // Hack: random dungeons.
 
 #if OW_FOLLOWERS_POKEBALLS
 // Vanilla

@@ -56,6 +56,7 @@ enum RandomDungeonHMGate
 {
     HM_GATE_CUT,        // Cut trees.
     HM_GATE_ROCK_SMASH, // Rock Smash rocks.
+    HM_GATE_CRATES,     // Crates: flimsy ones Rock Smash breaks or heavy ones Strength pushes (rolled per floor).
 };
 
 // Trainer pools (src/data/random_dungeon_trainers.party).

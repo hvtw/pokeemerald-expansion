@@ -2851,7 +2851,24 @@ static bool32 IsNookItem(const struct ObjectEventTemplate *template)
     return template->graphicsId == OBJ_EVENT_GFX_ITEM_BALL && (template->flagId == FLAG_TEMP_9 || template->flagId == FLAG_TEMP_A);
 }
 
-TEST("Random dungeon HM obstacles: most floors have one (Cut trees in the woods, Rock Smash rocks elsewhere), and none needs it")
+// The objects an HM obstacle is made of in each dungeon.
+static bool32 IsHMGateObject(u16 map, const struct ObjectEventTemplate *template)
+{
+    if (map == MAP_RANDOM_DUNGEON_FOREST)
+        return template->graphicsId == OBJ_EVENT_GFX_CUTTABLE_TREE && template->script == EventScript_CutTree;
+    if (map == MAP_RANDOM_DUNGEON_NEW_MAUVILLE)
+        return (template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_CRATE && template->script == RandomDungeon_EventScript_BreakableCrate)
+            || (template->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE && template->script == RandomDungeon_EventScript_HeavyCrate);
+    return template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_ROCK && template->script == EventScript_RockSmash;
+}
+
+static bool32 IsAnyHMGateObject(const struct ObjectEventTemplate *template)
+{
+    return template->graphicsId == OBJ_EVENT_GFX_CUTTABLE_TREE || template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_ROCK
+        || template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_CRATE || template->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE;
+}
+
+TEST("Random dungeon HM obstacles: most floors have one (Cut trees in the woods, crates in New Mauville, Rock Smash rocks elsewhere), and none needs it")
 {
     static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT, MAP_RANDOM_DUNGEON_NEW_MAUVILLE};
     u32 map, day, floor, i, floors = 0, gates = 0, nooks = 0, shortcuts = 0;
@@ -2880,10 +2897,9 @@ TEST("Random dungeon HM obstacles: most floors have one (Cut trees in the woods,
                 {
                     const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
 
-                    if (template->graphicsId == OBJ_EVENT_GFX_CUTTABLE_TREE || template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_ROCK)
+                    if (IsAnyHMGateObject(template))
                     {
-                        EXPECT_EQ(template->graphicsId, map == 0 ? OBJ_EVENT_GFX_CUTTABLE_TREE : OBJ_EVENT_GFX_BREAKABLE_ROCK);
-                        EXPECT(template->script == (map == 0 ? EventScript_CutTree : EventScript_RockSmash));
+                        EXPECT(IsHMGateObject(maps[map], template));
                         EXPECT_EQ(template->x, xs[numGateObjects]);
                         EXPECT_EQ(template->y, ys[numGateObjects]);
                         EXPECT_EQ(MapGridGetCollisionAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET), 0);
@@ -2964,3 +2980,52 @@ TEST("Random dungeon HM obstacles: a ball behind one stays gone for the day once
     EXPECT_NE(taken, 0);
 }
 
+
+TEST("New Mauville HM obstacles: flimsy crates for Rock Smash or heavy ones for Strength, pushed only where they shut nothing off")
+{
+    u32 day, floor, i, breakable = 0, heavy = 0, pushes = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 3; floor++)
+        {
+            s16 xs[2], ys[2], stairsX, stairsY;
+            u32 kind;
+            bool32 heavyHere = FALSE;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 29 + 11, floor);
+            kind = RandomDungeon_GetHMGate(xs, ys);
+            if (kind == 0)
+                continue;
+            for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+            {
+                const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+                breakable += (template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_CRATE);
+                heavyHere |= (template->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE);
+            }
+            if (!heavyHere)
+                continue;
+            heavy++;
+            // Pushed on through the gap from either side, it goes.
+            for (i = 0; i < 2; i++)
+            {
+                s32 dx = (xs[0] == xs[1]) ? 1 : 0, dy = (xs[0] == xs[1]) ? 0 : 1; // Along the gap.
+                bool32 freeAhead = MapGridGetCollisionAt(xs[i] + dx + MAP_OFFSET, ys[i] + dy + MAP_OFFSET) == 0;
+                bool32 freeBehind = MapGridGetCollisionAt(xs[i] - dx + MAP_OFFSET, ys[i] - dy + MAP_OFFSET) == 0;
+
+                if (freeAhead && freeBehind)
+                {
+                    EXPECT(RandomDungeon_CanPushHeavyCrate(xs[i], ys[i], xs[i] + dx, ys[i] + dy, xs[i] - dx, ys[i] - dy));
+                    pushes++;
+                }
+            }
+            // Never onto the way down.
+            RandomDungeon_GetStairsPosition(&stairsX, &stairsY);
+            EXPECT(!RandomDungeon_CanPushHeavyCrate(stairsX, stairsY - 1, stairsX, stairsY, stairsX, stairsY - 2));
+        }
+    }
+    EXPECT_GT(breakable, 0);
+    EXPECT_GT(heavy, 0);
+    EXPECT_GT(pushes, 0);
+}

@@ -254,6 +254,7 @@ enum
     GATE_SHORTCUT,
 };
 static EWRAM_DATA u8 sGateKind = GATE_NONE;
+static EWRAM_DATA bool8 sGateStrength = FALSE; // HM_GATE_CRATES: heavy crates (Strength), not flimsy ones.
 static EWRAM_DATA s16 sGateX[HM_GATE_OBJECTS] = {0};
 static EWRAM_DATA s16 sGateY[HM_GATE_OBJECTS] = {0};
 static EWRAM_DATA s16 sGapX = 0; // The gap's tiles.
@@ -1323,7 +1324,7 @@ static const struct RandomDungeonTheme sFacilityTheme =
     .floorTile = FACILITY_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_BARRIERS,
     .puzzleType2 = PUZZLE_TYPE_NONE, // Conveyor belts come next.
-    .hmGate = HM_GATE_ROCK_SMASH, // Rubble from a cave-in.
+    .hmGate = HM_GATE_CRATES, // Left behind when the work stopped.
     .patchPiece = Facility_PatchPiece,
     .minPatches = 1,
     .maxPatches = 3,
@@ -5698,6 +5699,7 @@ static bool32 SetUpHMGate(const struct RandomDungeonTheme *theme, const struct F
         placed = TryGateNook(theme, plan, wallTile) || TryGateShortcut(theme, plan);
     else
         placed = TryGateShortcut(theme, plan) || TryGateNook(theme, plan, wallTile);
+    sGateStrength = (theme->hmGate == HM_GATE_CRATES && (DungeonRandom() & 1));
     sRngState = savedRng;
     return placed;
 }
@@ -7110,14 +7112,24 @@ static void PlaceGateObjects(const struct RandomDungeonTheme *theme)
         struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[sNumObjects];
 
         template->localId = sNumObjects + 1;
-        template->graphicsId = (theme->hmGate == HM_GATE_CUT) ? OBJ_EVENT_GFX_CUTTABLE_TREE : OBJ_EVENT_GFX_BREAKABLE_ROCK;
+        if (theme->hmGate == HM_GATE_CUT)
+            template->graphicsId = OBJ_EVENT_GFX_CUTTABLE_TREE;
+        else if (theme->hmGate == HM_GATE_CRATES)
+            template->graphicsId = sGateStrength ? OBJ_EVENT_GFX_HEAVY_CRATE : OBJ_EVENT_GFX_BREAKABLE_CRATE;
+        else
+            template->graphicsId = OBJ_EVENT_GFX_BREAKABLE_ROCK;
         template->kind = OBJ_KIND_NORMAL;
         template->x = sGateX[i];
         template->y = sGateY[i];
         template->elevation = 3;
         template->movementType = MOVEMENT_TYPE_LOOK_AROUND;
         template->trainerType = TRAINER_TYPE_NONE;
-        template->script = (theme->hmGate == HM_GATE_CUT) ? EventScript_CutTree : EventScript_RockSmash;
+        if (theme->hmGate == HM_GATE_CUT)
+            template->script = EventScript_CutTree;
+        else if (theme->hmGate == HM_GATE_CRATES)
+            template->script = sGateStrength ? RandomDungeon_EventScript_HeavyCrate : RandomDungeon_EventScript_BreakableCrate;
+        else
+            template->script = EventScript_RockSmash;
         template->flagId = FLAG_TEMP_7 + i;
         sNumObjects++;
     }
@@ -7900,6 +7912,88 @@ static struct PuzzleRoom *GetBoulderRoom(const struct ObjectEvent *boulder, u32 
     return NULL;
 }
 
+// Flood fill over open ground (heavy crates count as wall) from (x, y),
+// marking seen (floor coordinates).
+static void FloodOpenGround(s32 x, s32 y, u8 *seen, u16 *queue)
+{
+    s32 w = GetFloorWidth();
+    u32 head = 0, tail = 0, i;
+
+    if (!IsOpenTile(x, y))
+        return;
+    seen[y * w + x] = TRUE;
+    queue[tail++] = y * w + x;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+        for (i = 0; i < SIDE_COUNT; i++)
+        {
+            s32 nx = pos % w + sSideOffsets[i][0], ny = pos / w + sSideOffsets[i][1];
+            if (IsOpenTile(nx, ny) && !seen[ny * w + nx])
+            {
+                seen[ny * w + nx] = TRUE;
+                queue[tail++] = ny * w + nx;
+            }
+        }
+    }
+}
+
+// (From the object templates, which follow the crates as they're pushed, so
+// crates off screen count too.)
+static void SetHeavyCrateCollision(bool32 blocked)
+{
+    u32 i;
+
+    for (i = 0; i < sNumObjects; i++)
+    {
+        const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+        u16 *tile;
+
+        if (template->graphicsId != OBJ_EVENT_GFX_HEAVY_CRATE)
+            continue;
+        tile = GetTile(template->x, template->y);
+        if (blocked)
+            *tile |= PACK_COLLISION(1);
+        else
+            *tile &= ~MAPGRID_COLLISION_MASK;
+    }
+}
+
+// A heavy crate pushed with Strength (floor coordinates). It never goes into a
+// puzzle room or onto the ways in and out or a hidden item, and never shuts
+// off anywhere the player could get to before.
+static bool32 CanPushHeavyCrate(s32 fromX, s32 fromY, s32 toX, s32 toY, s32 playerX, s32 playerY)
+{
+    s32 w = GetFloorWidth(), h = GetFloorHeight(), i;
+    u8 *before, *after;
+    u16 *queue;
+    bool32 ok = TRUE;
+
+    if (toX < 0 || toY < 0 || toX >= w || toY >= h || !IsOpenTile(toX, toY) || IsPuzzleChunk(GetChunkAt(toX, toY))
+     || (toX == sStairsX && toY == sStairsY) || (toX == sEntranceX && toY == sEntranceY))
+        return FALSE;
+    for (i = 0; i < sNumHiddenItems; i++)
+        if (toX == sHiddenX[i] && toY == sHiddenY[i])
+            return FALSE;
+    before = AllocZeroed(w * h);
+    after = AllocZeroed(w * h);
+    queue = Alloc(w * h * sizeof(u16));
+    SetHeavyCrateCollision(TRUE);
+    FloodOpenGround(playerX, playerY, before, queue);
+    *GetTile(fromX, fromY) &= ~MAPGRID_COLLISION_MASK;
+    *GetTile(toX, toY) |= PACK_COLLISION(1);
+    FloodOpenGround(fromX, fromY, after, queue); // The player steps in behind it.
+    *GetTile(toX, toY) &= ~MAPGRID_COLLISION_MASK;
+    SetHeavyCrateCollision(FALSE);
+    for (i = 0; i < w * h && ok; i++)
+        if (before[i] && !after[i] && i != toY * w + toX)
+            ok = FALSE;
+    Free(before);
+    Free(after);
+    Free(queue);
+    return ok;
+}
+
 // From TryPushBoulder: whether a boulder in a puzzle room can be pushed to
 // (toX, toY) (map coordinates). Boulders go into pits and stay in their room,
 // and a push that would shut the player in doesn't budge.
@@ -7911,6 +8005,15 @@ enum BoulderPush RandomDungeon_CheckBoulderPush(const struct ObjectEvent *boulde
     s32 originX, originY, x, y, tx, ty;
     u32 i, d;
 
+    if (boulder->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE && GetCurrentRandomDungeon() != RANDOM_DUNGEON_NONE)
+    {
+        PlayerGetDestCoords(&playerX, &playerY);
+        if (GetObjectEventIdByXY(toX, toY) != OBJECT_EVENTS_COUNT
+         || !CanPushHeavyCrate(boulder->currentCoords.x - MAP_OFFSET, boulder->currentCoords.y - MAP_OFFSET,
+                               toX - MAP_OFFSET, toY - MAP_OFFSET, playerX - MAP_OFFSET, playerY - MAP_OFFSET))
+            return BOULDER_PUSH_DENY;
+        return BOULDER_PUSH_DEFAULT;
+    }
     room = GetBoulderRoom(boulder, &i);
     if (room == NULL)
         return BOULDER_PUSH_DEFAULT;
@@ -7989,6 +8092,12 @@ void RandomDungeon_OnBoulderPushed(struct ObjectEvent *boulder)
     s32 originX, originY, x, y;
     u32 i;
 
+    if (boulder->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE)
+    {
+        // So it stays put if it goes off screen and comes back.
+        OverrideTemplateCoordsForObjectEvent(boulder);
+        return;
+    }
     room = GetBoulderRoom(boulder, &i);
     if (room == NULL)
         return;
@@ -8228,6 +8337,13 @@ bool32 RandomDungeon_CheckGatePuzzles(u32 *fewestPresses)
         *fewestPresses = min(*fewestPresses, (u32)presses);
     }
     return TRUE;
+}
+
+// For tests: whether a heavy crate at (fromX, fromY) can be pushed to (toX,
+// toY) by the player at (playerX, playerY) (floor coordinates).
+bool32 RandomDungeon_CanPushHeavyCrate(s16 fromX, s16 fromY, s16 toX, s16 toY, s16 playerX, s16 playerY)
+{
+    return CanPushHeavyCrate(fromX, fromY, toX, toY, playerX, playerY);
 }
 
 // For tests: the floor's HM obstacle (0: none, 1: a nook behind it, 2: a
