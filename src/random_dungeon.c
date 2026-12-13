@@ -264,6 +264,7 @@ static EWRAM_DATA u8 sGridWidth = 0;
 static EWRAM_DATA u8 sGridHeight = 0;
 
 static u32 sRngState;
+static u32 HashU32(u32 x);
 
 static bool32 IsPrizeTaken(u32 prize);
 
@@ -979,6 +980,248 @@ static const struct RandomDungeonTheme sDesertTheme =
 };
 
 // ---------------------------------------------------------------------------
+// Facility theme (New Mauville Depths): halls and rooms on New Mauville's own
+// tileset (BikeShop), its walls drawn the way New Mauville draws them: every
+// wall that borders a floor is a low partition, its face showing on the floor
+// side and its top edge one tile above; the rest is darkness. Floors are shaded
+// along the walls to their north and west. The way in is a ladder up and the
+// way down a hatch with a ladder, both stepped onto (new tiles, 0x2F8-0x2F9;
+// the ladder is the cave's, recoloured).
+// ---------------------------------------------------------------------------
+
+#define FACILITY_WALL_RAW(id)  (PACK_COLLISION(1) | (id))
+#define FACILITY_FLOOR_RAW     (0x3000 | METATILE_Facility_Floor) // Elevation 3.
+
+#define METATILE_Facility_Dark                 0x208
+#define METATILE_Facility_Edge                 0x21F // Darkness above a face: the wall's top edge.
+#define METATILE_Facility_Face                 0x227 // Floor to the north or south.
+#define METATILE_Facility_EdgeTopLeft          0x268
+#define METATILE_Facility_EdgeTopRight         0x26A
+#define METATILE_Facility_Side                 0x270 // Floor to the east.
+#define METATILE_Facility_SideRight            0x272 // Floor to the west.
+#define METATILE_Facility_SideEnd              0x278 // Floor to the east, a face below it.
+#define METATILE_Facility_SideRightEnd         0x27A // Floor to the west, a face below it.
+#define METATILE_Facility_FaceLeftEnd          0x280 // Floor only to the north-east.
+#define METATILE_Facility_FaceRightEnd         0x282 // Floor only to the north-west.
+#define METATILE_Facility_FaceEast             0x293 // Floor to the south and east.
+#define METATILE_Facility_FaceWest             0x294 // Floor to the south and west.
+#define METATILE_Facility_FaceNorthEast        0x295 // Floor to the north and east.
+#define METATILE_Facility_FaceNorthWest        0x296 // Floor to the north and west.
+#define METATILE_Facility_Floor                0x210
+#define METATILE_Facility_Floor_EdgeBelow      0x237 // A wall's top edge along its bottom.
+#define METATILE_Facility_Floor_EdgeBelowWest  0x279
+#define METATILE_Facility_Floor_EdgeBelowEnd   0x28D // The edge ends to the east.
+#define METATILE_Facility_Floor_EdgeBelowStart 0x28E // The edge starts to the west.
+#define METATILE_Facility_Floor_ShadeNorthWest 0x275
+#define METATILE_Facility_Floor_ShadeNorthEnd  0x27F
+#define METATILE_Facility_Floor_ShadeNorth     0x22F
+#define METATILE_Facility_Floor_ShadeWest      0x27D
+#define METATILE_Facility_Floor_ShadeCorner    0x27E
+#define METATILE_Facility_Floor_ShadeSouthWest 0x285
+#define METATILE_Facility_HatchDown            0x2F8
+#define METATILE_Facility_LadderUp             0x2F9
+#define METATILE_Facility_Crates               0x2C0
+#define METATILE_Facility_Crates2              0x2C1
+#define METATILE_Facility_Crates3              0x2C2
+#define METATILE_Facility_Crates4              0x2C3
+#define METATILE_Facility_Crate                0x247
+
+static const u16 sFacilityChunks[] =
+{
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK01,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK02,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK03,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK04,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK05,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK06,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK07,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK08,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK09,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK10,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK11,
+    LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK12,
+};
+
+static bool32 Facility_IsWallTile(u16 metatileId)
+{
+    switch (metatileId)
+    {
+    case METATILE_Facility_Dark:
+    case METATILE_Facility_Edge:
+    case METATILE_Facility_Face:
+    case METATILE_Facility_EdgeTopLeft:
+    case METATILE_Facility_EdgeTopRight:
+    case METATILE_Facility_Side:
+    case METATILE_Facility_SideRight:
+    case METATILE_Facility_SideEnd:
+    case METATILE_Facility_SideRightEnd:
+    case METATILE_Facility_FaceLeftEnd:
+    case METATILE_Facility_FaceRightEnd:
+    case METATILE_Facility_FaceEast:
+    case METATILE_Facility_FaceWest:
+    case METATILE_Facility_FaceNorthEast:
+    case METATILE_Facility_FaceNorthWest:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+static bool32 Facility_IsFlippableTile(u16 metatileId)
+{
+    switch (metatileId)
+    {
+    case METATILE_Facility_Floor:
+    case METATILE_Facility_Floor_EdgeBelow:
+    case METATILE_Facility_Floor_EdgeBelowWest:
+    case METATILE_Facility_Floor_EdgeBelowEnd:
+    case METATILE_Facility_Floor_EdgeBelowStart:
+    case METATILE_Facility_Floor_ShadeNorthWest:
+    case METATILE_Facility_Floor_ShadeNorthEnd:
+    case METATILE_Facility_Floor_ShadeNorth:
+    case METATILE_Facility_Floor_ShadeWest:
+    case METATILE_Facility_Floor_ShadeCorner:
+    case METATILE_Facility_Floor_ShadeSouthWest:
+        return TRUE; // The autotiler redraws the shading after flipping.
+    default:
+        return Facility_IsWallTile(metatileId);
+    }
+}
+
+// The piece for a tile, from which tiles round it are wall (the rules
+// New Mauville's own map follows, worked out from it).
+static u16 Facility_TileFor(const u8 walls[][RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS], s32 x, s32 y)
+{
+#define WALL(dx, dy) ((x + (dx)) < 0 || (y + (dy)) < 0 || (x + (dx)) >= GetFloorWidth() || (y + (dy)) >= GetFloorHeight() \
+                      ? TRUE : walls[(y + (dy)) / RANDOM_DUNGEON_CELL_SIZE][(x + (dx)) / RANDOM_DUNGEON_CELL_SIZE])
+    if (WALL(0, 0))
+    {
+        // Faces show wherever floor is right above or below.
+        if (!WALL(0, 1))
+            return !WALL(1, 0) ? METATILE_Facility_FaceEast : (!WALL(-1, 0) ? METATILE_Facility_FaceWest : METATILE_Facility_Face);
+        if (!WALL(0, -1))
+            return !WALL(1, 0) ? METATILE_Facility_FaceNorthEast : (!WALL(-1, 0) ? METATILE_Facility_FaceNorthWest : METATILE_Facility_Face);
+        // Thin sides along floor to the east or west.
+        if (!WALL(1, 0))
+            return !WALL(1, 1) ? METATILE_Facility_Side : METATILE_Facility_SideEnd;
+        if (!WALL(-1, 0))
+            return !WALL(-1, 1) ? METATILE_Facility_SideRight : METATILE_Facility_SideRightEnd;
+        if (!WALL(1, -1))
+            return METATILE_Facility_FaceLeftEnd;
+        if (!WALL(-1, -1))
+            return METATILE_Facility_FaceRightEnd;
+        if (!WALL(1, 1))
+            return METATILE_Facility_Side;
+        if (!WALL(-1, 1))
+            return METATILE_Facility_SideRight;
+        // The top edge of a face below.
+        if (!WALL(0, 2))
+            return METATILE_Facility_Edge;
+        if (!WALL(1, 2))
+            return METATILE_Facility_EdgeTopLeft;
+        if (!WALL(-1, 2))
+            return METATILE_Facility_EdgeTopRight;
+        return METATILE_Facility_Dark;
+    }
+    // Floor: the top edge of a wall below it, else shade from walls north and west.
+    if (WALL(0, 1))
+    {
+        if (WALL(-1, 0))
+            return METATILE_Facility_Floor_EdgeBelowWest;
+        if (!WALL(1, 1))
+            return METATILE_Facility_Floor_EdgeBelowEnd;
+        if (!WALL(-1, 1))
+            return METATILE_Facility_Floor_EdgeBelowStart;
+        return METATILE_Facility_Floor_EdgeBelow;
+    }
+    if (WALL(0, -1))
+    {
+        if (WALL(-1, 0))
+            return METATILE_Facility_Floor_ShadeNorthWest;
+        if (!WALL(-1, -1))
+            return METATILE_Facility_Floor_ShadeNorthEnd;
+        return METATILE_Facility_Floor_ShadeNorth;
+    }
+    if (WALL(-1, 0))
+        return METATILE_Facility_Floor_ShadeWest;
+    if (WALL(-1, -1))
+        return METATILE_Facility_Floor_ShadeCorner;
+    if (WALL(-1, 1))
+        return METATILE_Facility_Floor_ShadeSouthWest;
+    return METATILE_Facility_Floor;
+#undef WALL
+}
+
+static void Facility_Autotile(const struct RandomDungeonTheme *theme)
+{
+    s32 x, y;
+    s32 cellsW = GetFloorWidth() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 cellsH = GetFloorHeight() / RANDOM_DUNGEON_CELL_SIZE;
+    u8 walls[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS][RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS];
+
+    for (y = 0; y < cellsH; y++)
+        for (x = 0; x < cellsW; x++)
+            walls[y][x] = IsWallCell(theme, x, y);
+
+    for (y = 0; y < GetFloorHeight(); y++)
+    {
+        for (x = 0; x < GetFloorWidth(); x++)
+        {
+            u16 id = Facility_TileFor(walls, x, y);
+
+            if (walls[y / RANDOM_DUNGEON_CELL_SIZE][x / RANDOM_DUNGEON_CELL_SIZE])
+                *GetTile(x, y) = FACILITY_WALL_RAW(id);
+            else
+                *GetTile(x, y) = (FACILITY_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | id;
+        }
+    }
+}
+
+static void Facility_PlaceStairs(s32 x, s32 y)
+{
+    *GetTile(x, y) = (FACILITY_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | METATILE_Facility_HatchDown;
+    sStairsX = x;
+    sStairsY = y;
+}
+
+static const u16 sFacilityEntranceTiles[] =
+{
+    (FACILITY_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | METATILE_Facility_LadderUp,
+};
+
+// Patches: piles of crates left behind when the work stopped.
+static u16 Facility_PatchPiece(u32 sides, s32 x, s32 y, u32 kind)
+{
+    static const u16 crates[] = {METATILE_Facility_Crates, METATILE_Facility_Crates2, METATILE_Facility_Crates3,
+                                 METATILE_Facility_Crates4, METATILE_Facility_Crate};
+
+    return 0x3000 | PACK_COLLISION(1) | crates[HashU32(x * 13 + y * 7) % ARRAY_COUNT(crates)];
+}
+
+static const struct RandomDungeonTheme sFacilityTheme =
+{
+    .chunkLayouts = sFacilityChunks,
+    .numChunks = ARRAY_COUNT(sFacilityChunks),
+    .isWallTile = Facility_IsWallTile,
+    .isFlippableTile = Facility_IsFlippableTile,
+    .autotile = Facility_Autotile,
+    .placeStairs = Facility_PlaceStairs,
+    .stairsOnFloor = TRUE,
+    .entranceTiles = sFacilityEntranceTiles,
+    .entranceWidth = 1,
+    .entranceHeight = 1,
+    .entranceMouthX = 0,
+    .floorTile = FACILITY_FLOOR_RAW,
+    .puzzleType = PUZZLE_TYPE_NONE, // Switches and barriers, then conveyor belts, come next.
+    .puzzleType2 = PUZZLE_TYPE_NONE,
+    .hmGate = HM_GATE_ROCK_SMASH, // Rubble from a cave-in.
+    .patchPiece = Facility_PatchPiece,
+    .minPatches = 1,
+    .maxPatches = 3,
+    .minPatchSize = 2,
+};
+
+// ---------------------------------------------------------------------------
 // Dungeons
 // ---------------------------------------------------------------------------
 
@@ -1448,6 +1691,96 @@ static const struct RandomDungeonTrainer sDesertTrainers[] =
     {RANDOM_DUNGEON_DESERT_10, OBJ_EVENT_GFX_PICNICKER},
 };
 
+// New Mauville Depths (the user's pool). Evolved forms appear from the level
+// they evolve at; Raichu (a Thunder Stone away) is the rarest.
+static const struct RandomDungeonWildMon sNewMauvilleWildMons[] =
+{
+    {SPECIES_MAGNEMITE,  14, 0},
+    {SPECIES_VOLTORB,    14, 0},
+    {SPECIES_ELECTRIKE,  12, 0},
+    {SPECIES_GRIMER,     10, 0},
+    {SPECIES_PIKACHU,     8, 0},
+    {SPECIES_PLUSLE,      5, 0},
+    {SPECIES_MINUN,       5, 0},
+    {SPECIES_ELEKID,      5, 0},
+    {SPECIES_MAGNETON,    4, 0}, // Lv. 20+
+    {SPECIES_ELECTRODE,   4, 0}, // Lv. 30+
+    {SPECIES_MANECTRIC,   4, 0}, // Lv. 26+
+    {SPECIES_ELECTABUZZ,  3, 0}, // Lv. 30+
+    {SPECIES_MUK,         2, 0}, // Lv. 38+
+    {SPECIES_RAICHU,      1, 0},
+};
+
+//                                   First  Middle  Last floor
+static const struct RandomDungeonItem sNewMauvilleItems[] =
+{
+    {ITEM_SUPER_POTION,  {14, 10,  6}},
+    {ITEM_GREAT_BALL,    {10,  8,  5}},
+    {ITEM_PARALYZE_HEAL, {10,  6,  3}}, // Everything down here paralyzes.
+    {ITEM_ETHER,         { 8,  5,  2}},
+    {ITEM_STARDUST,      { 8,  6,  3}},
+    {ITEM_SUPER_REPEL,   { 4,  3,  2}},
+    {ITEM_ESCAPE_ROPE,   { 3,  3,  2}},
+    {ITEM_SUPER_ETHER,   { 4,  8,  8}},
+    {ITEM_HYPER_POTION,  { 0,  4,  6}},
+    {ITEM_ULTRA_BALL,    { 0,  4,  6}},
+    {ITEM_REVIVE,        { 0,  3,  5}},
+    {ITEM_WACAN_BERRY,   { 0,  3,  3}}, // User's pick, though it's a later-gen item.
+    {ITEM_MAGNET,        { 0,  2,  3}},
+    {ITEM_NUGGET,        { 0,  1,  3}},
+    {ITEM_THUNDER_STONE, { 0,  1,  2}},
+};
+
+static const struct RandomDungeonRewardItem sNewMauvilleRewardItems[] =
+{
+    // Common: side-puzzle prizes only (the reward room never gives these).
+    {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
+    {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
+    {ITEM_ULTRA_BALL,    3, REWARD_TIER_COMMON,    6},
+    {ITEM_SUPER_ETHER,   2, REWARD_TIER_COMMON,    6},
+    {ITEM_HP_UP,         1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_PROTEIN,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_IRON,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CALCIUM,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_ZINC,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CARBOS,        1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_MAGNET,        1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_RARE_CANDY,    2, REWARD_TIER_UNCOMMON,  6}, // More in longer dungeons (user: 1 for 3-5 floors, 2 for 4-7, 3+ beyond).
+    {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
+    {ITEM_THUNDER_STONE, 1, REWARD_TIER_RARE,      1},
+    {ITEM_MAX_ELIXIR,    1, REWARD_TIER_VERY_RARE, 1}, // MP Max
+    {ITEM_LEFTOVERS,     1, REWARD_TIER_VERY_RARE, 1},
+};
+
+// The user's picks. Muk only turns up for strong parties (Lv. 38+).
+static const struct RandomDungeonRewardMon sNewMauvilleRewardMons[] =
+{
+    {SPECIES_MAGNETON,  REWARD_TIER_COMMON},
+    {SPECIES_ELECTRODE, REWARD_TIER_COMMON},   // Lv. 30+
+    {SPECIES_MANECTRIC, REWARD_TIER_COMMON},   // Lv. 26+
+    {SPECIES_RAICHU,    REWARD_TIER_UNCOMMON},
+    {SPECIES_ELECTABUZZ, REWARD_TIER_UNCOMMON}, // Lv. 30+
+    {SPECIES_MUK,       REWARD_TIER_RARE},     // Lv. 38+
+};
+
+static const struct RandomDungeonTrainer sNewMauvilleTrainers[] =
+{
+    {RANDOM_DUNGEON_NEW_MAUVILLE_1,  OBJ_EVENT_GFX_MAN_5}, // Guitarists.
+    {RANDOM_DUNGEON_NEW_MAUVILLE_2,  OBJ_EVENT_GFX_MAN_5},
+    {RANDOM_DUNGEON_NEW_MAUVILLE_3,  OBJ_EVENT_GFX_HIKER}, // Ruin Maniacs.
+    {RANDOM_DUNGEON_NEW_MAUVILLE_4,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_NEW_MAUVILLE_5,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_NEW_MAUVILLE_6,  OBJ_EVENT_GFX_MANIAC},
+    {RANDOM_DUNGEON_NEW_MAUVILLE_7,  OBJ_EVENT_GFX_SCHOOL_KID_M},
+    {RANDOM_DUNGEON_NEW_MAUVILLE_8,  OBJ_EVENT_GFX_GIRL_3},
+    {RANDOM_DUNGEON_NEW_MAUVILLE_9,  OBJ_EVENT_GFX_EXPERT_F},
+    {RANDOM_DUNGEON_NEW_MAUVILLE_10, OBJ_EVENT_GFX_MAN_3}, // Cooltrainer.
+};
+
 static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
 {
     [RANDOM_DUNGEON_PETALBURG_WOODS] =
@@ -1626,6 +1959,49 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .entranceMapNum = MAP_NUM(MAP_ROUTE111),
         .exitX = 34,
         .exitY = 74,
+    },
+    [RANDOM_DUNGEON_NEW_MAUVILLE] =
+    {
+        .floorLayout = LAYOUT_RANDOM_DUNGEON_NEW_MAUVILLE,
+        .mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_NEW_MAUVILLE),
+        .mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_NEW_MAUVILLE),
+        .minFloors = 4,
+        .maxFloors = 7,
+        .minGridWidth = 3,
+        .maxGridWidth = 4,
+        .minGridHeight = 2,
+        .maxGridHeight = 3,
+        .theme = &sFacilityTheme,
+        .stairsScript = RandomDungeon_NewMauville_EventScript_HatchDown,
+        .entranceScript = RandomDungeon_NewMauville_EventScript_LadderUp,
+        .trainerScript = RandomDungeon_NewMauville_EventScript_Trainer,
+        .allowDig = TRUE,
+        .wildMons = sNewMauvilleWildMons,
+        .numWildMons = ARRAY_COUNT(sNewMauvilleWildMons),
+        .encounterRate = 10, // Pokémon can be met anywhere in the halls, like in New Mauville.
+        .minLevel = 25,
+        .maxLevel = 45,
+        .items = sNewMauvilleItems,
+        .numItems = ARRAY_COUNT(sNewMauvilleItems),
+        .minItemsPerFloor = 2,
+        .maxItemsPerFloor = 4,
+        .trainers = sNewMauvilleTrainers,
+        .numTrainers = ARRAY_COUNT(sNewMauvilleTrainers),
+        .minTrainersPerFloor = 1,
+        .maxTrainersPerFloor = 3,
+        .rewardMapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_NEW_MAUVILLE_REWARD),
+        .rewardMapNum = MAP_NUM(MAP_RANDOM_DUNGEON_NEW_MAUVILLE_REWARD),
+        .rewardX = 12,
+        .rewardY = 16,
+        .rewardItems = sNewMauvilleRewardItems,
+        .numRewardItems = ARRAY_COUNT(sNewMauvilleRewardItems),
+        .rewardMons = sNewMauvilleRewardMons,
+        .numRewardMons = ARRAY_COUNT(sNewMauvilleRewardMons),
+        // The pit in New Mauville's unfinished wing, behind the generator room.
+        .entranceMapGroup = MAP_GROUP(MAP_NEW_MAUVILLE_INSIDE),
+        .entranceMapNum = MAP_NUM(MAP_NEW_MAUVILLE_INSIDE),
+        .exitX = 48,
+        .exitY = 7,
     },
 };
 

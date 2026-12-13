@@ -261,3 +261,46 @@ NewMauville_Inside_Text_SteppedOnSwitchGeneratorStopped:
 	.string "… … … … … … … …\p"
 	.string "The generator appears to have\n"
 	.string "stopped…$"
+
+@ Hack: random dungeons. Behind the generator room, a wing that was never
+@ finished: digging its foundations broke into tunnels under New Mauville,
+@ which is why the whole project was abandoned. The pit leads down into
+@ Mauville Depths, generated every day (src/random_dungeon.c). The notice on
+@ the barriers tells the story, for those who read it.
+NewMauville_Inside_EventScript_RandomDungeonEntrance::
+	lockall
+	msgbox NewMauville_Inside_Text_RandomDungeonEntrance, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, NewMauville_Inside_EventScript_RandomDungeonStayOut
+	closemessage
+	special RandomDungeon_Enter
+	waitstate
+	releaseall
+	end
+
+NewMauville_Inside_EventScript_RandomDungeonStayOut::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
+
+NewMauville_Inside_EventScript_RandomDungeonNotice::
+	msgbox NewMauville_Inside_Text_RandomDungeonNotice, MSGBOX_SIGN
+	end
+
+NewMauville_Inside_Text_RandomDungeonNotice:
+	.string "A notice is tied to the barrier…\p"
+	.string "“PROJECT CANCELLED. While digging\n"
+	.string "this wing, the crew broke through\l"
+	.string "into tunnels deep underground.\p"
+	.string "They were not on any plan, and they\n"
+	.string "do not stay the same from one day\l"
+	.string "to the next. NEW MAUVILLE is closed\l"
+	.string "for good. KEEP OUT.\l"
+	.string "-MAUVILLE CITY”$"
+
+NewMauville_Inside_Text_RandomDungeonEntrance:
+	.string "The floor has caved in. A ladder\n"
+	.string "leads down into the dark.\p"
+	.string "It's a randomly generated area!\n"
+	.string "Climb down?$"

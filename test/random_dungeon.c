@@ -1247,9 +1247,204 @@ TEST("Desert dungeon: Flygon can be a reward only from Lv. 42, so for strong par
     EXPECT(flygon);
 }
 
+TEST("New Mauville dungeon: every open tile and the hatch down can be reached from the start")
+{
+    u32 day, floor;
+
+    for (day = 0; day < 3; day++) // (Kept short: the test runner allows a minute.)
+    {
+        for (floor = 0; floor < 7; floor++)
+        {
+            bool32 stairsReached;
+            u32 openTiles, reached;
+            s16 x, y;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 41 + 5, floor);
+            reached = CountReachable(&stairsReached, &openTiles);
+            EXPECT_EQ(reached, openTiles);
+            EXPECT(stairsReached);
+            // Both are stepped onto, with open ground below the ladder up.
+            RandomDungeon_GetStairsPosition(&x, &y);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), 0x2F8);
+            EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+            RandomDungeon_GetEntrancePosition(&x, &y);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), 0x2F9);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.x, x);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.y, y + 1);
+        }
+    }
+}
+
+TEST("New Mauville dungeon: walls are drawn New Mauville's way, faces wherever floor meets them from above or below")
+{
+    s32 x, y, w, h;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, 7, 0);
+    w = gBackupMapLayout.width - MAP_OFFSET_W;
+    h = gBackupMapLayout.height - MAP_OFFSET_H;
+    for (y = 1; y < h - 1; y++)
+    {
+        for (x = 1; x < w - 1; x++)
+        {
+            u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+            bool32 wall = MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET) != 0;
+            bool32 floorBelow = MapGridGetCollisionAt(x + MAP_OFFSET, y + 1 + MAP_OFFSET) == 0;
+            bool32 floorLeft = MapGridGetCollisionAt(x - 1 + MAP_OFFSET, y + MAP_OFFSET) == 0;
+            bool32 floorRight = MapGridGetCollisionAt(x + 1 + MAP_OFFSET, y + MAP_OFFSET) == 0;
+
+            // (Crates, items and the like are objects or patches; only bare walls are checked.)
+            if (wall && floorBelow && !floorLeft && !floorRight
+             && id != 0x2C0 && id != 0x2C1 && id != 0x2C2 && id != 0x2C3 && id != 0x247)
+                EXPECT_EQ(id, 0x227);
+            // Darkness is never drawn next to floor.
+            if (id == 0x208)
+            {
+                EXPECT(wall);
+                EXPECT(!floorBelow && !floorLeft && !floorRight);
+            }
+        }
+    }
+}
+
+TEST("New Mauville dungeon: stepping onto the hatch or the ladder runs its script")
+{
+    struct MapPosition position;
+    s16 x, y;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, 5, 1);
+    RandomDungeon_GetStairsPosition(&x, &y);
+    position.x = x + MAP_OFFSET;
+    position.y = y + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetStepScript(&position) == RandomDungeon_NewMauville_EventScript_HatchDown);
+    RandomDungeon_GetEntrancePosition(&x, &y);
+    position.x = x + MAP_OFFSET;
+    position.y = y + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetStepScript(&position) == RandomDungeon_NewMauville_EventScript_LadderUp);
+}
+
+TEST("New Mauville dungeon: 4 to 7 floors, Dig and Escape Rope both work")
+{
+    u32 day;
+
+    for (day = 0; day < 50; day++)
+    {
+        u32 floors = RandomDungeon_GetFloorCount(RANDOM_DUNGEON_NEW_MAUVILLE, day);
+        EXPECT_GE(floors, 4);
+        EXPECT_LE(floors, 7);
+    }
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_NEW_MAUVILLE), MAP_NUM(MAP_RANDOM_DUNGEON_NEW_MAUVILLE));
+    EXPECT(gMapHeader.allowEscaping);
+    EXPECT(RandomDungeon_CanDig());
+}
+
+TEST("New Mauville dungeon: wild Pokémon follow the party within Lv. 25-45, evolved ones from their level")
+{
+    u32 partyLevel, floor = 0;
+    u32 i;
+
+    PARAMETRIZE { partyLevel = 5;  floor = 0; }
+    PARAMETRIZE { partyLevel = 35; floor = 2; }
+    PARAMETRIZE { partyLevel = 70; floor = 5; }
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, 1, floor);
+    for (i = 0; i < 150; i++)
+    {
+        u16 species;
+        u8 level;
+
+        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
+        EXPECT_GE(level, 25);
+        EXPECT_LE(level, 45);
+        EXPECT_GE(level, GetExpectedMinLevel(species));
+    }
+}
+
+TEST("New Mauville dungeon: its trainers use its own script")
+{
+    u32 i, count = 0;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, 12, 0);
+    for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+    {
+        const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+        if (template->trainerType == TRAINER_TYPE_NORMAL)
+        {
+            EXPECT(template->script == RandomDungeon_NewMauville_EventScript_Trainer);
+            count++;
+        }
+    }
+    EXPECT_GE(count, 1);
+    EXPECT(RandomDungeon_GetTrainerScript() == RandomDungeon_NewMauville_EventScript_Trainer);
+}
+
+TEST("New Mauville dungeon: the pit in New Mauville's unfinished wing leads in, with the notice on the barriers")
+{
+    u32 i;
+    bool32 found = FALSE, notice = FALSE;
+
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_NEW_MAUVILLE_INSIDE), MAP_NUM(MAP_NEW_MAUVILLE_INSIDE));
+    for (i = 0; i < gMapHeader.events->coordEventCount; i++)
+    {
+        const struct CoordEvent *event = &gMapHeader.events->coordEvents[i];
+        if (event->x == 48 && event->y == 6 && event->script == NewMauville_Inside_EventScript_RandomDungeonEntrance)
+            found = TRUE;
+    }
+    for (i = 0; i < gMapHeader.events->bgEventCount; i++)
+    {
+        const struct BgEvent *event = &gMapHeader.events->bgEvents[i];
+        if (event->x == 46 && event->bgUnion.script == NewMauville_Inside_EventScript_RandomDungeonNotice)
+            notice = TRUE;
+    }
+    EXPECT(found);
+    EXPECT(notice);
+    InitMap();
+    // Only the pit's ladder can be stepped onto, from the floor below it.
+    EXPECT_EQ(MapGridGetMetatileIdAt(48 + MAP_OFFSET, 6 + MAP_OFFSET), 0x2FC);
+    EXPECT_EQ(MapGridGetCollisionAt(48 + MAP_OFFSET, 6 + MAP_OFFSET), 0);
+    EXPECT_NE(MapGridGetCollisionAt(48 + MAP_OFFSET, 5 + MAP_OFFSET), 0);
+    EXPECT_NE(MapGridGetCollisionAt(49 + MAP_OFFSET, 6 + MAP_OFFSET), 0);
+    EXPECT_EQ(MapGridGetCollisionAt(48 + MAP_OFFSET, 7 + MAP_OFFSET), 0);
+    // The wing is reached from the generator room.
+    EXPECT_EQ(MapGridGetCollisionAt(40 + MAP_OFFSET, 4 + MAP_OFFSET), 0);
+    EXPECT_EQ(MapGridGetCollisionAt(40 + MAP_OFFSET, 5 + MAP_OFFSET), 0);
+}
+
+TEST("New Mauville dungeon: Wacan Berries turn up from the second floor")
+{
+    u32 day, floor, i;
+    bool32 firstFloor = FALSE, deeper = FALSE;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 10; day++)
+    {
+        for (floor = 0; floor < 3; floor++)
+        {
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 7 + 3, floor);
+            for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+            {
+                if (gSaveBlock1Ptr->objectEventTemplates[i].graphicsId != OBJ_EVENT_GFX_ITEM_BALL || IsPrizeObject(i))
+                    continue;
+                gSpecialVar_LastTalked = i + 1;
+                RandomDungeon_SetItemFromLastTalked();
+                if (gSpecialVar_0x8000 == ITEM_WACAN_BERRY)
+                {
+                    if (floor == 0)
+                        firstFloor = TRUE;
+                    else
+                        deeper = TRUE;
+                }
+            }
+        }
+    }
+    EXPECT(!firstFloor);
+    EXPECT(deeper);
+}
+
 TEST("Random dungeon: no floor's walls make a swastika-like pinwheel")
 {
-    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT};
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT, MAP_RANDOM_DUNGEON_NEW_MAUVILLE};
     // Four bars turning round a centre, in cells (the shape the user saw).
     static const u8 bars[4][4] =
     {
@@ -1814,11 +2009,13 @@ TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dunge
     static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_FOREST_REWARD,
                                MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD,
                                MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD,
-                               MAP_RANDOM_DUNGEON_DESERT, MAP_RANDOM_DUNGEON_DESERT_REWARD};
+                               MAP_RANDOM_DUNGEON_DESERT, MAP_RANDOM_DUNGEON_DESERT_REWARD,
+                               MAP_RANDOM_DUNGEON_NEW_MAUVILLE, MAP_RANDOM_DUNGEON_NEW_MAUVILLE_REWARD};
     static const u16 mapsecs[] = {MAPSEC_PETALBURG_DEPTHS, MAPSEC_PETALBURG_DEPTHS,
                                   MAPSEC_GRANITE_DEPTHS, MAPSEC_GRANITE_DEPTHS,
                                   MAPSEC_FIERY_DEPTHS, MAPSEC_FIERY_DEPTHS,
-                                  MAPSEC_DESERT_DEPTHS, MAPSEC_DESERT_DEPTHS};
+                                  MAPSEC_DESERT_DEPTHS, MAPSEC_DESERT_DEPTHS,
+                                  MAPSEC_NEW_MAUVILLE_DEPTHS, MAPSEC_NEW_MAUVILLE_DEPTHS};
     struct WarpData savedLocation = gSaveBlock1Ptr->location;
     u8 name[32];
     u32 i;
@@ -1839,6 +2036,8 @@ TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dunge
     EXPECT_EQ(StringCompare(name, COMPOUND_STRING("FIERY DEPTHS")), 0);
     GetMapName(name, MAPSEC_DESERT_DEPTHS, 0);
     EXPECT_EQ(StringCompare(name, COMPOUND_STRING("DESERT DEPTHS")), 0);
+    GetMapName(name, MAPSEC_NEW_MAUVILLE_DEPTHS, 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("MAUVILLE DEPTHS")), 0); // (16 letters at most.)
 }
 
 TEST("Fiery Path puzzles: every vent field can be crossed and never shuts the player in")
@@ -1943,6 +2142,7 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
         {MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD, 12, 16, RandomDungeon_GraniteCaveReward_EventScript_BackUp, RandomDungeon_GraniteCaveReward_EventScript_Exit},
         {MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD, 12, 16, RandomDungeon_FieryPathReward_EventScript_BackUp, RandomDungeon_FieryPathReward_EventScript_Exit},
         {MAP_RANDOM_DUNGEON_DESERT_REWARD, 12, 16, RandomDungeon_DesertReward_EventScript_BackUp, RandomDungeon_DesertReward_EventScript_Exit},
+        {MAP_RANDOM_DUNGEON_NEW_MAUVILLE_REWARD, 12, 16, RandomDungeon_NewMauvilleReward_EventScript_BackUp, RandomDungeon_NewMauvilleReward_EventScript_Exit},
     };
     u32 r, i;
 
@@ -1969,9 +2169,11 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
 }
 
 // Whether a metatile is part of a pond (Woods), rubble (Granite Cave, the
-// desert) or a lava pool (Fiery Path).
+// desert), a lava pool (Fiery Path) or a pile of crates (New Mauville).
 static bool32 IsPatchTile(u16 map, u16 id)
 {
+    if (map == MAP_RANDOM_DUNGEON_NEW_MAUVILLE)
+        return (id >= 0x2C0 && id <= 0x2C3) || id == 0x247;
     if (map == MAP_RANDOM_DUNGEON_GRANITE_CAVE || map == MAP_RANDOM_DUNGEON_DESERT)
         return id == 0x202 || id == 0x203;
     if (map == MAP_RANDOM_DUNGEON_FOREST)
@@ -2032,6 +2234,40 @@ TEST("Random dungeon patches: ponds, rubble and lava pools appear, are walked ro
         }
         EXPECT_GE(floorsWithPatches, 5);
     }
+}
+
+TEST("New Mauville dungeon: piles of crates appear, are walked round and never touch the walls")
+{
+    u32 day, floor, floorsWithPatches = 0;
+
+    SolveAllPuzzles();
+    for (day = 0; day < 3; day++) // (Its own test: the shared one would run past the minute.)
+    {
+        for (floor = 0; floor < 2; floor++)
+        {
+            s32 w, h, x, y, dx, dy;
+            u32 patchTiles = 0;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 31 + 7, floor);
+            w = gBackupMapLayout.width - MAP_OFFSET_W;
+            h = gBackupMapLayout.height - MAP_OFFSET_H;
+            for (y = 0; y < h; y++)
+            {
+                for (x = 0; x < w; x++)
+                {
+                    if (!IsPatchTile(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, TileAt(x, y)) || RandomDungeon_IsPuzzleChunkAt(x, y))
+                        continue;
+                    patchTiles++;
+                    EXPECT_NE(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+                    for (dy = -1; dy <= 1; dy++)
+                        for (dx = -1; dx <= 1; dx++)
+                            EXPECT(IsPatchTile(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, TileAt(x + dx, y + dy)) || MapGridGetCollisionAt(x + dx + MAP_OFFSET, y + dy + MAP_OFFSET) == 0);
+                }
+            }
+            floorsWithPatches += (patchTiles > 0);
+        }
+    }
+    EXPECT_GE(floorsWithPatches, 3);
 }
 
 TEST("Fiery Path puzzles: some vent fields are cut by lava that only a blast can cross")
@@ -2336,7 +2572,7 @@ void SetHiddenItemFlag(void);
 TEST("Random dungeon hidden items: 1 or 2 per floor on open ground, found once a day")
 {
     u32 map, day, floor, total = 0;
-    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT};
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT, MAP_RANDOM_DUNGEON_NEW_MAUVILLE};
 
     RandomDungeon_ClearRecords();
     for (map = 0; map < ARRAY_COUNT(maps); map++)
@@ -2449,7 +2685,7 @@ static bool32 IsNookItem(const struct ObjectEventTemplate *template)
 
 TEST("Random dungeon HM obstacles: most floors have one (Cut trees in the woods, Rock Smash rocks elsewhere), and none needs it")
 {
-    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT};
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT, MAP_RANDOM_DUNGEON_NEW_MAUVILLE};
     u32 map, day, floor, i, floors = 0, gates = 0, nooks = 0, shortcuts = 0;
 
     RandomDungeon_ClearRecords();

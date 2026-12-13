@@ -2028,7 +2028,7 @@
     {
       "id": "LAYOUT_NEW_MAUVILLE_INSIDE",
       "name": "NewMauville_Inside_Layout",
-      "width": 41,
+      "width": 53,
       "height": 41,
       "primary_tileset": "gTileset_General",
       "secondary_tileset": "gTileset_BikeShop",
@@ -9971,6 +9971,160 @@
       "secondary_tileset": "gTileset_MirageTower",
       "border_filepath": "data/layouts/RandomDungeon_DesertChunk12/border.bin",
       "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk12/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_NEW_MAUVILLE",
+      "name": "RandomDungeon_NewMauville_Layout",
+      "width": 64,
+      "height": 64,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_NewMauville/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_NewMauville/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_NEW_MAUVILLE_REWARD",
+      "name": "RandomDungeon_NewMauvilleReward_Layout",
+      "width": 25,
+      "height": 21,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_NewMauvilleReward/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_NewMauvilleReward/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK01",
+      "name": "RandomDungeon_FacilityChunk01_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk01/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk01/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK02",
+      "name": "RandomDungeon_FacilityChunk02_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk02/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk02/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK03",
+      "name": "RandomDungeon_FacilityChunk03_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk03/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk03/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK04",
+      "name": "RandomDungeon_FacilityChunk04_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk04/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk04/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK05",
+      "name": "RandomDungeon_FacilityChunk05_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk05/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk05/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK06",
+      "name": "RandomDungeon_FacilityChunk06_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk06/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk06/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK07",
+      "name": "RandomDungeon_FacilityChunk07_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk07/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk07/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK08",
+      "name": "RandomDungeon_FacilityChunk08_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk08/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk08/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK09",
+      "name": "RandomDungeon_FacilityChunk09_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk09/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk09/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK10",
+      "name": "RandomDungeon_FacilityChunk10_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk10/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk10/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK11",
+      "name": "RandomDungeon_FacilityChunk11_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk11/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk11/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_FACILITY_CHUNK12",
+      "name": "RandomDungeon_FacilityChunk12_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BikeShop",
+      "border_filepath": "data/layouts/RandomDungeon_FacilityChunk12/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_FacilityChunk12/map.bin",
       "layout_version": "emerald"
     }
   ]
