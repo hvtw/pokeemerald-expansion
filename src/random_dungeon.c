@@ -74,6 +74,7 @@ struct RandomDungeonTheme
     u16 floorTile;
     u8 puzzleType;
     u8 puzzleType2; // A second kind of puzzle room, picked half the time (PUZZLE_TYPE_NONE: only the first).
+    u8 hmGate;      // What blocks the floor's side area or shortcut (HM_GATE_*).
     // Patches of scenery the player walks round (ponds, lava pools), set on
     // open ground: patchPiece gives the raw tile for a patch tile from which
     // of its neighbours are patch too (PATCH_* bits) and the patch's kind (a
@@ -218,9 +219,12 @@ static EWRAM_DATA u8 sObjectTrainerSlots[RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR];
 static EWRAM_DATA struct Trainer sBattleTrainer = {0};
 static EWRAM_DATA struct TrainerMon sBattleTrainerParty[PARTY_SIZE] = {0};
 static EWRAM_DATA u8 sBattleTrainerSlot = 0;
-// Item balls, then side puzzles' prizes. Slots from 32 up are prizes.
-#define MAX_ITEM_OBJECTS (RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR)
+// Item balls, then side puzzles' prizes, then the balls behind the floor's HM
+// obstacle. Slots from 32 up are prizes, from 48 up those balls.
+#define MAX_NOOK_ITEMS 2
+#define MAX_ITEM_OBJECTS (RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR + MAX_NOOK_ITEMS)
 #define PRIZE_SLOT_START 32
+#define NOOK_SLOT_START 48
 static EWRAM_DATA u16 sObjectItems[MAX_ITEM_OBJECTS]; // By local ID - 1.
 static EWRAM_DATA u8 sObjectItemSlots[MAX_ITEM_OBJECTS];
 static EWRAM_DATA u8 sObjectItemQuantities[MAX_ITEM_OBJECTS];
@@ -236,6 +240,25 @@ static EWRAM_DATA u8 sFirstBoulderObject = 0; // Boulders come after trainers.
 #define MAX_OBJECT_SPOTS 16
 static EWRAM_DATA s16 sSpotX[MAX_OBJECT_SPOTS] = {0};
 static EWRAM_DATA s16 sSpotY[MAX_OBJECT_SPOTS] = {0};
+// The floor's HM obstacle: two Cut trees or Rock Smash rocks across a gap
+// (a door cell between two chunks), the only way into a side area (a nook) or
+// a shortcut. Nothing else is put in the gap.
+#define HM_GATE_OBJECTS 2
+enum
+{
+    GATE_NONE,
+    GATE_NOOK,
+    GATE_SHORTCUT,
+};
+static EWRAM_DATA u8 sGateKind = GATE_NONE;
+static EWRAM_DATA s16 sGateX[HM_GATE_OBJECTS] = {0};
+static EWRAM_DATA s16 sGateY[HM_GATE_OBJECTS] = {0};
+static EWRAM_DATA s16 sGapX = 0; // The gap's tiles.
+static EWRAM_DATA s16 sGapY = 0;
+static EWRAM_DATA s16 sGapW = 0;
+static EWRAM_DATA s16 sGapH = 0;
+static EWRAM_DATA u8 sNookChunk = 0;
+static void SetGateCollision(bool32 blocked);
 static EWRAM_DATA u8 sNumSpots = 0;
 static EWRAM_DATA u8 sGridWidth = 0;
 static EWRAM_DATA u8 sGridHeight = 0;
@@ -260,6 +283,7 @@ static struct RandomDungeonRecord *GetDungeonRecord(enum RandomDungeonId dungeon
 void RandomDungeon_ClearRecords(void)
 {
     memset(gSaveBlock3Ptr->randomDungeons, 0, sizeof(gSaveBlock3Ptr->randomDungeons));
+    memset(gSaveBlock3Ptr->randomDungeonNookItemsTaken, 0, sizeof(gSaveBlock3Ptr->randomDungeonNookItemsTaken));
 }
 
 // A new day clears a dungeon's record, keeping only whether the player's
@@ -272,6 +296,8 @@ void RandomDungeon_StartNewDay(enum RandomDungeonId dungeon, u16 day)
     memset(record, 0, sizeof(*record));
     record->day = day;
     record->firstRunDone = firstRunDone;
+    if (dungeon < RANDOM_DUNGEON_COUNT)
+        gSaveBlock3Ptr->randomDungeonNookItemsTaken[dungeon] = 0;
 }
 
 // For tests: as if every dungeon had been cleared on an earlier day, so prizes are rolled.
@@ -520,6 +546,7 @@ static const struct RandomDungeonTheme sForestTheme =
     .entranceMouthX = 1,
     .floorTile = 0x3000 | METATILE_General_Grass, // Elevation 3.
     .puzzleType = PUZZLE_TYPE_GATES,
+    .hmGate = HM_GATE_CUT,
     .patchPiece = Forest_PatchPiece,
     .patchBankBelow = 0x3000 | 0x002, // Grass with the pond's bank along its top.
     .patchFlatBottom = TRUE,
@@ -679,6 +706,7 @@ static const struct RandomDungeonTheme sCaveTheme =
     .floorTile = CAVE_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_CRACKED_FLOOR,
     .puzzleType2 = PUZZLE_TYPE_BOULDERS,
+    .hmGate = HM_GATE_ROCK_SMASH,
     .patchPiece = Cave_PatchPiece,
     .minPatches = 2,
     .maxPatches = 4,
@@ -895,6 +923,7 @@ static const struct RandomDungeonTheme sVolcanicTheme =
     // Cooling lava (PUZZLE_TYPE_CRUST) is switched off: the user found its
     // blinking crust looked glitchy. Its code stays for a possible overhaul.
     .puzzleType2 = PUZZLE_TYPE_NONE,
+    .hmGate = HM_GATE_ROCK_SMASH,
     .patchPiece = Volcanic_PatchPiece,
     .minPatches = 2,
     .maxPatches = 4,
@@ -941,6 +970,7 @@ static const struct RandomDungeonTheme sDesertTheme =
     .floorTile = CAVE_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_QUICKSAND,
     .puzzleType2 = PUZZLE_TYPE_DUNES,
+    .hmGate = HM_GATE_ROCK_SMASH,
     // Piles of sandstone rubble.
     .patchPiece = Cave_PatchPiece,
     .minPatches = 2,
@@ -4821,6 +4851,280 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
     sRngState = savedRng;
 }
 
+// --- HM obstacles --------------------------------------------------------------
+
+#define GATE_SHORTCUT_MIN_CHUNKS 3 // Doors the long way round, for a shortcut to be worth it.
+
+// A door between two chunks, narrowed to one of its two cells: the edge cells
+// on both sides of the boundary, the cells in front of them, and the edge
+// cells of the door's other half. Always given from the upper or left chunk.
+struct GateCrossing
+{
+    s16 approachA[2];
+    s16 edgeA[2];
+    s16 edgeB[2];
+    s16 approachB[2];
+    s16 otherA[2];
+    s16 otherB[2];
+    bool8 vertical; // The gap runs up and down.
+};
+
+static void GetGateCrossing(u32 chunkA, u32 side, u32 neighbor, u32 along, struct GateCrossing *out)
+{
+    s32 ax, ay, bx, by, other = 2 * RANDOM_DUNGEON_DOOR_CELL_START + RANDOM_DUNGEON_DOOR_CELLS - 1 - along;
+    s32 last = RANDOM_DUNGEON_CHUNK_CELLS - 1;
+
+    if (side == SIDE_UP || side == SIDE_LEFT)
+    {
+        u32 swap = chunkA;
+        chunkA = neighbor;
+        neighbor = swap;
+        side = GetOppositeSide(side);
+    }
+    ax = (chunkA % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    ay = (chunkA / sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    bx = (neighbor % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    by = (neighbor / sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    out->vertical = (side == SIDE_DOWN);
+#define SET(cell, cx, cy) do { (cell)[0] = (cx); (cell)[1] = (cy); } while (0)
+    if (out->vertical)
+    {
+        SET(out->approachA, ax + along, ay + last - 1);
+        SET(out->edgeA, ax + along, ay + last);
+        SET(out->edgeB, bx + along, by);
+        SET(out->approachB, bx + along, by + 1);
+        SET(out->otherA, ax + other, ay + last);
+        SET(out->otherB, bx + other, by);
+    }
+    else
+    {
+        SET(out->approachA, ax + last - 1, ay + along);
+        SET(out->edgeA, ax + last, ay + along);
+        SET(out->edgeB, bx, by + along);
+        SET(out->approachB, bx + 1, by + along);
+        SET(out->otherA, ax + last, ay + other);
+        SET(out->otherB, bx, by + other);
+    }
+#undef SET
+}
+
+// The obstacle stands across the start of the second chunk's edge cell; the
+// gap is all four cells of the door.
+static void SetGateTiles(const struct GateCrossing *crossing)
+{
+    s32 x = crossing->edgeB[0] * RANDOM_DUNGEON_CELL_SIZE, y = crossing->edgeB[1] * RANDOM_DUNGEON_CELL_SIZE;
+
+    sGateX[0] = x;
+    sGateY[0] = y;
+    sGateX[1] = crossing->vertical ? x + 1 : x;
+    sGateY[1] = crossing->vertical ? y : y + 1;
+    sGapX = min(crossing->edgeA[0], crossing->otherA[0]) * RANDOM_DUNGEON_CELL_SIZE;
+    sGapY = min(crossing->edgeA[1], crossing->otherA[1]) * RANDOM_DUNGEON_CELL_SIZE;
+    sGapW = sGapH = 2 * RANDOM_DUNGEON_CELL_SIZE;
+}
+
+static void SaveGateCells(const struct GateCrossing *crossing, u16 *saved, bool32 restore)
+{
+    const s16 *cells[4] = {crossing->edgeA, crossing->edgeB, crossing->otherA, crossing->otherB};
+    u32 i, n = 0;
+    s32 x, y;
+
+    for (i = 0; i < ARRAY_COUNT(cells); i++)
+    {
+        for (y = 0; y < RANDOM_DUNGEON_CELL_SIZE; y++)
+        {
+            for (x = 0; x < RANDOM_DUNGEON_CELL_SIZE; x++, n++)
+            {
+                u16 *tile = GetTile(cells[i][0] * RANDOM_DUNGEON_CELL_SIZE + x, cells[i][1] * RANDOM_DUNGEON_CELL_SIZE + y);
+                if (restore)
+                    *tile = saved[n];
+                else
+                    saved[n] = *tile;
+            }
+        }
+    }
+}
+
+static void SetFloorCell(const struct RandomDungeonTheme *theme, s32 cellX, s32 cellY)
+{
+    s32 x, y;
+
+    for (y = 0; y < RANDOM_DUNGEON_CELL_SIZE; y++)
+        for (x = 0; x < RANDOM_DUNGEON_CELL_SIZE; x++)
+            *GetTile(cellX * RANDOM_DUNGEON_CELL_SIZE + x, cellY * RANDOM_DUNGEON_CELL_SIZE + y) = theme->floorTile;
+}
+
+// Whether a door can take the obstacle at all: neither side a puzzle room,
+// clear of the way in, ground in front of it on both sides, and (Cut trees)
+// running up and down: across a gap running left and right the lower tree
+// would stand under the leaves of the tree below it.
+static bool32 CanGateCrossing(const struct RandomDungeonTheme *theme, const struct GateCrossing *crossing)
+{
+    s32 x = min(crossing->edgeA[0], crossing->otherA[0]) * RANDOM_DUNGEON_CELL_SIZE;
+    s32 y = min(crossing->edgeA[1], crossing->otherA[1]) * RANDOM_DUNGEON_CELL_SIZE;
+
+    if (theme->hmGate == HM_GATE_CUT && !crossing->vertical)
+        return FALSE;
+    if (IsPuzzleChunk(GetChunkAt(crossing->edgeA[0] * RANDOM_DUNGEON_CELL_SIZE, crossing->edgeA[1] * RANDOM_DUNGEON_CELL_SIZE))
+     || IsPuzzleChunk(GetChunkAt(crossing->edgeB[0] * RANDOM_DUNGEON_CELL_SIZE, crossing->edgeB[1] * RANDOM_DUNGEON_CELL_SIZE)))
+        return FALSE;
+    if (OverlapsEntrance(theme, x - 1, y - 1, 2 * RANDOM_DUNGEON_CELL_SIZE + 2, 2 * RANDOM_DUNGEON_CELL_SIZE + 2))
+        return FALSE;
+    return !IsWallCell(theme, crossing->approachA[0], crossing->approachA[1])
+        && !IsWallCell(theme, crossing->approachB[0], crossing->approachB[1]);
+}
+
+// Doors from one chunk to another through the floor's maze.
+static u32 GetChunkDistance(const struct FloorPlan *plan, u32 from, u32 to)
+{
+    u8 dist[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
+    u8 queue[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
+    u32 head = 0, tail = 0, side, neighbor;
+
+    memset(dist, 0xFF, sizeof(dist));
+    dist[from] = 0;
+    queue[tail++] = from;
+    while (head < tail)
+    {
+        u32 chunk = queue[head++];
+        if (chunk == to)
+            return dist[chunk];
+        for (side = 0; side < SIDE_COUNT; side++)
+        {
+            if ((plan->links[chunk] & (1 << side)) && GetNeighborChunk(chunk, side, &neighbor) && dist[neighbor] == 0xFF)
+            {
+                dist[neighbor] = dist[chunk] + 1;
+                queue[tail++] = neighbor;
+            }
+        }
+    }
+    return 0xFF;
+}
+
+// A dead-end chunk (one door, not the way in or down) is shut off by the
+// obstacle across half its door, the other half walled up.
+static bool32 TryGateNook(const struct RandomDungeonTheme *theme, const struct FloorPlan *plan, u16 wallTile)
+{
+    u32 numChunks = sGridWidth * sGridHeight;
+    u32 first = DungeonRandom() % numChunks, firstAlong = DungeonRandom() & 1;
+    u32 i, j, side, neighbor;
+    u16 saved[4 * RANDOM_DUNGEON_CELL_SIZE * RANDOM_DUNGEON_CELL_SIZE];
+
+    for (i = 0; i < numChunks; i++)
+    {
+        u32 chunk = (first + i) % numChunks;
+        u8 links = plan->links[chunk];
+
+        if (chunk == plan->start || chunk == plan->exit || IsPuzzleChunk(chunk) || (links & (links - 1)) != 0 || links == 0)
+            continue;
+        for (side = 0; !(links & (1 << side)); side++)
+            ;
+        if (!GetNeighborChunk(chunk, side, &neighbor))
+            continue;
+        for (j = 0; j < RANDOM_DUNGEON_DOOR_CELLS; j++)
+        {
+            struct GateCrossing crossing;
+
+            GetGateCrossing(chunk, side, neighbor, RANDOM_DUNGEON_DOOR_CELL_START + (firstAlong + j) % RANDOM_DUNGEON_DOOR_CELLS, &crossing);
+            if (!CanGateCrossing(theme, &crossing)
+             || IsWallCell(theme, crossing.edgeA[0], crossing.edgeA[1]) || IsWallCell(theme, crossing.edgeB[0], crossing.edgeB[1]))
+                continue;
+            SaveGateCells(&crossing, saved, FALSE);
+            SetWallCell(crossing.otherA[0], crossing.otherA[1], wallTile);
+            SetWallCell(crossing.otherB[0], crossing.otherB[1], wallTile);
+            // Walling up half the door mustn't cut anything off.
+            if (IsFloorConnected(sEntranceX, sEntranceY + 1))
+            {
+                SetGateTiles(&crossing);
+                sGateKind = GATE_NOOK;
+                sNookChunk = chunk;
+                return TRUE;
+            }
+            SaveGateCells(&crossing, saved, TRUE);
+        }
+    }
+    return FALSE;
+}
+
+// Two chunks side by side with no door between them, a long way apart through
+// the maze, get one with the obstacle in it.
+static bool32 TryGateShortcut(const struct RandomDungeonTheme *theme, const struct FloorPlan *plan)
+{
+    u32 numChunks = sGridWidth * sGridHeight;
+    u32 chunk, side, neighbor, along;
+    s32 best = -1, bestScore = 0;
+    u16 saved[4 * RANDOM_DUNGEON_CELL_SIZE * RANDOM_DUNGEON_CELL_SIZE];
+    struct GateCrossing crossing;
+
+    for (chunk = 0; chunk < numChunks; chunk++)
+    {
+        for (side = SIDE_DOWN; side < SIDE_COUNT; side += 2) // Down and right, so each pair is tried once.
+        {
+            if ((plan->links[chunk] & (1 << side)) || !GetNeighborChunk(chunk, side, &neighbor))
+                continue;
+            for (along = RANDOM_DUNGEON_DOOR_CELL_START; along < RANDOM_DUNGEON_DOOR_CELL_START + RANDOM_DUNGEON_DOOR_CELLS; along++)
+            {
+                u32 distance = GetChunkDistance(plan, chunk, neighbor);
+                s32 score;
+
+                GetGateCrossing(chunk, side, neighbor, along, &crossing);
+                if (distance < GATE_SHORTCUT_MIN_CHUNKS || !CanGateCrossing(theme, &crossing))
+                    continue;
+                score = distance * 16 + DungeonRandom() % 16;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = (chunk * SIDE_COUNT + side) * RANDOM_DUNGEON_CHUNK_CELLS + along;
+                }
+            }
+        }
+    }
+    if (best < 0)
+        return FALSE;
+    along = best % RANDOM_DUNGEON_CHUNK_CELLS;
+    side = (best / RANDOM_DUNGEON_CHUNK_CELLS) % SIDE_COUNT;
+    chunk = best / RANDOM_DUNGEON_CHUNK_CELLS / SIDE_COUNT;
+    GetNeighborChunk(chunk, side, &neighbor);
+    GetGateCrossing(chunk, side, neighbor, along, &crossing);
+    SaveGateCells(&crossing, saved, FALSE);
+    SetFloorCell(theme, crossing.edgeA[0], crossing.edgeA[1]);
+    SetFloorCell(theme, crossing.edgeB[0], crossing.edgeB[1]);
+    SetGateTiles(&crossing);
+    // The floor must hold together without the shortcut (it always should,
+    // as nothing was walled up).
+    SetGateCollision(TRUE);
+    if (!IsFloorConnected(sEntranceX, sEntranceY + 1))
+    {
+        SetGateCollision(FALSE);
+        SaveGateCells(&crossing, saved, TRUE);
+        return FALSE;
+    }
+    SetGateCollision(FALSE);
+    sGateKind = GATE_SHORTCUT;
+    return TRUE;
+}
+
+// The floor's HM obstacle, a nook or a shortcut half the time each (the
+// other if there's nowhere for the one rolled). Small floors whose dead ends
+// and gaps are taken by puzzle rooms and the ways in and down go without. Returns whether the floor's
+// walls changed. Rolled from its own seed so the rest of the floor stays put.
+static bool32 SetUpHMGate(const struct RandomDungeonTheme *theme, const struct FloorPlan *plan, u16 wallTile)
+{
+    u32 savedRng = sRngState;
+    bool32 placed = FALSE;
+
+    sGateKind = GATE_NONE;
+    if (sEntranceX < 0 || !IsOpenTile(sEntranceX, sEntranceY + 1))
+        return FALSE;
+    sRngState = GetDungeonSeed(GetCurrentRandomDungeon(), VarGet(VAR_RANDOM_DUNGEON_DAY), VarGet(VAR_RANDOM_DUNGEON_FLOOR)) ^ 0x48474154;
+    if (DungeonRandom() & 1)
+        placed = TryGateNook(theme, plan, wallTile) || TryGateShortcut(theme, plan);
+    else
+        placed = TryGateShortcut(theme, plan) || TryGateNook(theme, plan, wallTile);
+    sRngState = savedRng;
+    return placed;
+}
+
 // Picks the floor's puzzle rooms (never the one with the way in) and rebuilds them.
 static void SetUpPuzzleRooms(const struct RandomDungeonTheme *theme, const struct FloorPlan *plan, u16 wallTile)
 {
@@ -4833,27 +5137,28 @@ static void SetUpPuzzleRooms(const struct RandomDungeonTheme *theme, const struc
     sCrustTimer = 0;
     sCrustDrawn = 0;
     sHasCrust = FALSE;
-    if (theme->puzzleType == PUZZLE_TYPE_NONE)
-        return;
-    if (plan->exit != plan->start && DungeonRandom() % 100 < RANDOM_DUNGEON_FULL_PUZZLE_CHANCE)
-        AddPuzzleRoom(theme, plan, plan->exit, 0);
-    numSide = DungeonRandomRange(1, RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR);
-    for (i = 0, attempt = 0; i < numSide && attempt < 20; attempt++)
+    if (theme->puzzleType != PUZZLE_TYPE_NONE)
     {
-        u32 chunk = DungeonRandom() % numChunks;
-        if (chunk == plan->start || chunk == plan->exit || IsPuzzleChunk(chunk))
-            continue;
-        AddPuzzleRoom(theme, plan, chunk, 1 + i);
-        i++;
+        if (plan->exit != plan->start && DungeonRandom() % 100 < RANDOM_DUNGEON_FULL_PUZZLE_CHANCE)
+            AddPuzzleRoom(theme, plan, plan->exit, 0);
+        numSide = DungeonRandomRange(1, RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR);
+        for (i = 0, attempt = 0; i < numSide && attempt < 20; attempt++)
+        {
+            u32 chunk = DungeonRandom() % numChunks;
+            if (chunk == plan->start || chunk == plan->exit || IsPuzzleChunk(chunk))
+                continue;
+            AddPuzzleRoom(theme, plan, chunk, 1 + i);
+            i++;
+        }
     }
-    if (sNumPuzzleRooms == 0)
-        return;
 
     for (i = 0; i < sNumPuzzleRooms; i++)
     {
         WritePuzzleRoomFrame(theme, &sPuzzleRooms[i], wallTile);
         sHasCrust |= (sPuzzleRooms[i].type == PUZZLE_TYPE_CRUST);
     }
+    if (!SetUpHMGate(theme, plan, wallTile) && sNumPuzzleRooms == 0)
+        return;
     // Redraw the walls, keeping the way in (drawn over them already).
     entranceX = sEntranceX - theme->entranceMouthX;
     entranceY = sEntranceY - (theme->entranceHeight - 1);
@@ -5251,10 +5556,17 @@ static u32 GetItemSlot(u32 floor, u32 index)
     return floor * RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + index;
 }
 
+static bool32 InGateGap(s32 x, s32 y)
+{
+    return sGateKind != GATE_NONE && x >= sGapX && x < sGapX + sGapW && y >= sGapY && y < sGapY + sGapH;
+}
+
 static bool32 IsObjectAt(s32 x, s32 y)
 {
     u32 i;
 
+    if (InGateGap(x, y))
+        return TRUE;
     for (i = 0; i < sNumSpots; i++)
     {
         if (sSpotX[i] == x && sSpotY[i] == y)
@@ -5263,6 +5575,23 @@ static bool32 IsObjectAt(s32 x, s32 y)
     return FALSE;
 }
 
+static void SetGateCollision(bool32 blocked)
+{
+    u32 i;
+
+    for (i = 0; i < HM_GATE_OBJECTS; i++)
+    {
+        u16 *tile = GetTile(sGateX[i], sGateY[i]);
+        if (blocked)
+            *tile |= PACK_COLLISION(1);
+        else
+            *tile &= ~MAPGRID_COLLISION_MASK;
+    }
+}
+
+// Objects count as walls when checking the floor holds together, and so does
+// a shortcut's obstacle: the floor mustn't need it before the HM can be used.
+// (A nook's obstacle counts as open, or the nook would seem cut off.)
 static void SetSpotCollision(bool32 blocked)
 {
     u32 i;
@@ -5275,6 +5604,8 @@ static void SetSpotCollision(bool32 blocked)
         else
             *tile &= ~MAPGRID_COLLISION_MASK;
     }
+    if (sGateKind == GATE_SHORTCUT)
+        SetGateCollision(blocked);
 }
 
 // Tiles where nothing may be put: the way in, the way down, and in front of them.
@@ -5284,7 +5615,7 @@ static bool32 IsReservedTile(s32 x, s32 y)
         return TRUE;
     if ((x == sStairsX || x == sStairsX + 1) && (y == sStairsY || y == sStairsY + 1))
         return TRUE;
-    return FALSE;
+    return InGateGap(x, y);
 }
 
 // --- Patches of scenery ------------------------------------------------------
@@ -5445,20 +5776,23 @@ static void PlacePatches(const struct RandomDungeonTheme *theme)
 }
 
 // Finds an open tile for an object outside the start chunk (where possible)
-// that doesn't cut the floor in two.
-static bool32 FindObjectSpot(const struct FloorPlan *plan, s16 *outX, s16 *outY)
+// that doesn't cut the floor in two. onlyChunk >= 0 looks only in that chunk;
+// avoidNook keeps out of the side area behind the floor's HM obstacle.
+static bool32 FindObjectSpotIn(const struct FloorPlan *plan, s32 onlyChunk, bool32 avoidNook, s16 *outX, s16 *outY)
 {
     u32 numChunks = sGridWidth * sGridHeight;
     u32 attempt;
 
     for (attempt = 0; attempt < 24; attempt++)
     {
-        u32 chunk = DungeonRandom() % numChunks;
+        u32 chunk = (onlyChunk >= 0) ? (u32)onlyChunk : DungeonRandom() % numChunks;
         s32 x, y;
         u16 *tile;
         bool32 connected;
 
         if ((chunk == plan->start && numChunks > 1) || IsPuzzleChunk(chunk))
+            continue;
+        if (avoidNook && sGateKind == GATE_NOOK && chunk == sNookChunk)
             continue;
         x = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + DungeonRandom() % RANDOM_DUNGEON_CHUNK_SIZE;
         y = (chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + DungeonRandom() % RANDOM_DUNGEON_CHUNK_SIZE;
@@ -5482,6 +5816,11 @@ static bool32 FindObjectSpot(const struct FloorPlan *plan, s16 *outX, s16 *outY)
         }
     }
     return FALSE;
+}
+
+static bool32 FindObjectSpot(const struct FloorPlan *plan, s16 *outX, s16 *outY)
+{
+    return FindObjectSpotIn(plan, -1, FALSE, outX, outY);
 }
 
 static u32 PickWeighted(const u8 *weights, u32 count, u32 stride, u32 roll)
@@ -5558,6 +5897,53 @@ static void PlacePuzzlePrizes(const struct RandomDungeon *data)
     sRngState = savedRng;
 }
 
+static bool32 IsNookItemTaken(u32 i)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+    u32 bit = VarGet(VAR_RANDOM_DUNGEON_FLOOR) * MAX_NOOK_ITEMS + i;
+
+    return dungeon < RANDOM_DUNGEON_COUNT && bit < 16 && ((gSaveBlock3Ptr->randomDungeonNookItemsTaken[dungeon] >> bit) & 1);
+}
+
+// The side area behind a floor's HM obstacle has 1-2 item balls of its own,
+// rolled as if a floor deeper (from their own seed, so the rest stays put).
+static void PlaceNookItems(const struct RandomDungeon *data, const struct FloorPlan *plan)
+{
+    u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
+    u32 savedRng = sRngState, tier, count, i;
+
+    if (sGateKind != GATE_NOOK)
+        return;
+    tier = min(GetItemTier(data - sRandomDungeons, floor) + 1, (u32)ITEM_TIER_LAST_FLOOR);
+    sRngState = GetDungeonSeed(data - sRandomDungeons, VarGet(VAR_RANDOM_DUNGEON_DAY), floor) ^ 0x4E4F4F4B;
+    count = DungeonRandomRange(1, MAX_NOOK_ITEMS);
+    for (i = 0; i < count; i++)
+    {
+        u32 itemIndex = PickWeighted(&data->items[0].weights[tier], data->numItems, sizeof(struct RandomDungeonItem), DungeonRandom());
+        struct ObjectEventTemplate *template;
+        s16 x, y;
+
+        if (!FindObjectSpotIn(plan, sNookChunk, FALSE, &x, &y) || IsNookItemTaken(i))
+            continue;
+        template = &gSaveBlock1Ptr->objectEventTemplates[sNumObjects];
+        template->localId = sNumObjects + 1;
+        template->graphicsId = OBJ_EVENT_GFX_ITEM_BALL;
+        template->kind = OBJ_KIND_NORMAL;
+        template->x = x;
+        template->y = y;
+        template->elevation = 3;
+        template->movementType = MOVEMENT_TYPE_FACE_DOWN;
+        template->trainerType = TRAINER_TYPE_NONE;
+        template->script = RandomDungeon_EventScript_ItemBall;
+        template->flagId = FLAG_TEMP_9 + i;
+        sObjectItems[sNumObjects] = data->items[itemIndex].item;
+        sObjectItemSlots[sNumObjects] = NOOK_SLOT_START + floor * MAX_NOOK_ITEMS + i;
+        sObjectItemQuantities[sNumObjects] = 1;
+        sNumObjects++;
+    }
+    sRngState = savedRng;
+}
+
 static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan *plan)
 {
     u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
@@ -5605,6 +5991,7 @@ static void PlaceItems(const struct RandomDungeon *data, const struct FloorPlan 
         sNumObjects++;
     }
     PlacePuzzlePrizes(data);
+    PlaceNookItems(data, plan);
 }
 
 u32 RandomDungeon_GetObjectEventCount(void)
@@ -5632,8 +6019,10 @@ void RandomDungeon_MarkItemTaken(void)
     slot = sObjectItemSlots[index];
     if (slot < PRIZE_SLOT_START)
         GetDungeonRecord(GetCurrentRandomDungeon())->itemsTaken |= 1u << slot;
-    else if (slot - PRIZE_SLOT_START < 16)
+    else if (slot < NOOK_SLOT_START)
         GetDungeonRecord(GetCurrentRandomDungeon())->puzzlePrizesTaken |= 1u << (slot - PRIZE_SLOT_START);
+    else if (GetCurrentRandomDungeon() < RANDOM_DUNGEON_COUNT && slot - NOOK_SLOT_START < 16)
+        gSaveBlock3Ptr->randomDungeonNookItemsTaken[GetCurrentRandomDungeon()] |= 1u << (slot - NOOK_SLOT_START);
 }
 
 // ---------------------------------------------------------------------------
@@ -5816,7 +6205,8 @@ static void PlaceTrainers(const struct RandomDungeon *data, const struct FloorPl
         u32 index = order[(start + i) % data->numTrainers];
         s16 x, y;
 
-        if (!FindObjectSpot(plan, &x, &y))
+        // Not behind the HM obstacle, so every trainer can be met without it.
+        if (!FindObjectSpotIn(plan, -1, TRUE, &x, &y))
             continue;
         template = &gSaveBlock1Ptr->objectEventTemplates[sNumObjects];
         template->localId = sNumObjects + 1;
@@ -6102,6 +6492,31 @@ static void PlaceBoulders(void)
     }
 }
 
+// The Cut trees or Rock Smash rocks; cut or smashed they stay gone for the visit.
+static void PlaceGateObjects(const struct RandomDungeonTheme *theme)
+{
+    u32 i;
+
+    if (sGateKind == GATE_NONE)
+        return;
+    for (i = 0; i < HM_GATE_OBJECTS && sNumObjects < OBJECT_EVENT_TEMPLATES_COUNT; i++)
+    {
+        struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[sNumObjects];
+
+        template->localId = sNumObjects + 1;
+        template->graphicsId = (theme->hmGate == HM_GATE_CUT) ? OBJ_EVENT_GFX_CUTTABLE_TREE : OBJ_EVENT_GFX_BREAKABLE_ROCK;
+        template->kind = OBJ_KIND_NORMAL;
+        template->x = sGateX[i];
+        template->y = sGateY[i];
+        template->elevation = 3;
+        template->movementType = MOVEMENT_TYPE_LOOK_AROUND;
+        template->trainerType = TRAINER_TYPE_NONE;
+        template->script = (theme->hmGate == HM_GATE_CUT) ? EventScript_CutTree : EventScript_RockSmash;
+        template->flagId = FLAG_TEMP_7 + i;
+        sNumObjects++;
+    }
+}
+
 static void PlacePlayer(void)
 {
     if (sPuzzleArrive)
@@ -6316,6 +6731,7 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
         PlacePlayer();
     }
     PlaceBoulders();
+    PlaceGateObjects(theme);
     DrawPuzzleRooms(theme, FALSE);
     RunOnLoadMapScript();
 }
@@ -7208,3 +7624,16 @@ bool32 RandomDungeon_CheckGatePuzzles(u32 *fewestPresses)
     return TRUE;
 }
 
+// For tests: the floor's HM obstacle (0: none, 1: a nook behind it, 2: a
+// shortcut) and the tiles of its two objects.
+u32 RandomDungeon_GetHMGate(s16 *xs, s16 *ys)
+{
+    u32 i;
+
+    for (i = 0; i < HM_GATE_OBJECTS; i++)
+    {
+        xs[i] = sGateX[i];
+        ys[i] = sGateY[i];
+    }
+    return sGateKind;
+}

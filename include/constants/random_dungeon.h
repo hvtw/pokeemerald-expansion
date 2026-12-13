@@ -49,6 +49,13 @@ enum RandomDungeonPuzzleType
     PUZZLE_TYPE_DUNES,         // Sand dunes slide when walked into; they fill the sinkholes they reach.
 };
 
+// What blocks each floor's HM side area or shortcut.
+enum RandomDungeonHMGate
+{
+    HM_GATE_CUT,        // Cut trees.
+    HM_GATE_ROCK_SMASH, // Rock Smash rocks.
+};
+
 // Trainer pools (src/data/random_dungeon_trainers.party).
 #define RANDOM_DUNGEON_WOODS_1         0
 #define RANDOM_DUNGEON_WOODS_2         1

@@ -63,6 +63,7 @@ bool32 RandomDungeon_CheckQuicksandPuzzles(u32 *count, u32 *fewestSteps);
 void RandomDungeon_OnFrame(void);
 void RandomDungeon_SetCrustTimer(u32 frames);
 bool32 RandomDungeon_CheckCrustPuzzles(u32 *count);
+u32 RandomDungeon_GetHMGate(s16 *xs, s16 *ys);
 bool32 RandomDungeon_CheckVentPuzzles(u32 *fewestMoves);
 
 extern u8 gRandomDungeonVentMovement[];

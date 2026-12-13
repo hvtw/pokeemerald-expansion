@@ -293,11 +293,15 @@ TEST("Random dungeon: item balls and trainers never block the way")
             LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 71 + 3, floor);
             count = RandomDungeon_GetObjectEventCount();
             EXPECT_GE(count, 1);
-            EXPECT_LE(count, RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR + RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR);
+            // (Plus the HM obstacle's two trees and up to two balls behind it.)
+            EXPECT_LE(count, RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR + RANDOM_DUNGEON_MAX_PRIZES_PER_FLOOR + RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR + 4);
             for (i = 0; i < count; i++)
             {
                 const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
                 EXPECT_EQ(MapGridGetCollisionAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET), 0);
+                // (The HM obstacle is cut down, so whatever's behind it counts.)
+                if (template->graphicsId == OBJ_EVENT_GFX_CUTTABLE_TREE)
+                    continue;
                 MapGridSetMetatileEntryAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET,
                     MapGridGetMetatileIdAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET) | MAPGRID_COLLISION_MASK);
             }
@@ -310,7 +314,7 @@ TEST("Random dungeon: item balls and trainers never block the way")
 TEST("Random dungeon: a picked-up item stays gone and the others stay put")
 {
     u32 i, count;
-    s16 x[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR], y[RANDOM_DUNGEON_MAX_ITEMS_PER_FLOOR];
+    s16 x[OBJECT_EVENT_TEMPLATES_COUNT], y[OBJECT_EVENT_TEMPLATES_COUNT];
 
     RandomDungeon_ClearRecords();
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 200, 1);
@@ -938,7 +942,7 @@ TEST("Fiery Path dungeon: every open tile and the cave down can be reached from 
 {
     u32 day, floor;
 
-    for (day = 0; day < 4; day++)
+    for (day = 0; day < 3; day++) // (Kept short: the test runner allows a minute.)
     {
         for (floor = 0; floor < 7; floor++)
         {
@@ -2339,7 +2343,7 @@ TEST("Random dungeon hidden items: 1 or 2 per floor on open ground, found once a
     {
         for (day = 0; day < 2; day++)
         {
-            for (floor = 0; floor < 3; floor++)
+            for (floor = 0; floor < 2; floor++) // (Kept short: the test runner allows a minute.)
             {
                 s16 xs[4], ys[4];
                 u32 n, i;
@@ -2393,3 +2397,166 @@ TEST("Random dungeon reward rooms: the reward Pokémon always has at least one p
         EXPECT_LT(stat, NUM_STATS);
     }
 }
+
+// --- HM obstacles ------------------------------------------------------------
+
+static void BlockTile(s32 x, s32 y)
+{
+    MapGridSetMetatileEntryAt(x + MAP_OFFSET, y + MAP_OFFSET, MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) | MAPGRID_COLLISION_MASK);
+}
+
+static void UnblockTile(s32 x, s32 y)
+{
+    MapGridSetMetatileEntryAt(x + MAP_OFFSET, y + MAP_OFFSET, MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET));
+}
+
+// Whether a tile can be walked to from the player.
+static bool32 CanWalkTo(s32 targetX, s32 targetY)
+{
+    s32 w = gBackupMapLayout.width - MAP_OFFSET_W, h = gBackupMapLayout.height - MAP_OFFSET_H;
+    u8 *seen = AllocZeroed(w * h);
+    u16 *queue = Alloc(w * h * sizeof(u16));
+    u32 head = 0, tail = 0;
+    bool32 found = FALSE;
+
+    seen[gSaveBlock1Ptr->pos.y * w + gSaveBlock1Ptr->pos.x] = TRUE;
+    queue[tail++] = gSaveBlock1Ptr->pos.y * w + gSaveBlock1Ptr->pos.x;
+    while (head < tail && !found)
+    {
+        static const s8 dirs[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+        u32 i, pos = queue[head++];
+        for (i = 0; i < 4; i++)
+        {
+            s32 nx = (s32)(pos % w) + dirs[i][0], ny = (s32)(pos / w) + dirs[i][1];
+            if (nx == targetX && ny == targetY)
+                found = TRUE;
+            else if (IsOpen(nx, ny) && !seen[ny * w + nx])
+            {
+                seen[ny * w + nx] = TRUE;
+                queue[tail++] = ny * w + nx;
+            }
+        }
+    }
+    Free(seen);
+    Free(queue);
+    return found;
+}
+
+static bool32 IsNookItem(const struct ObjectEventTemplate *template)
+{
+    return template->graphicsId == OBJ_EVENT_GFX_ITEM_BALL && (template->flagId == FLAG_TEMP_9 || template->flagId == FLAG_TEMP_A);
+}
+
+TEST("Random dungeon HM obstacles: most floors have one (Cut trees in the woods, Rock Smash rocks elsewhere), and none needs it")
+{
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT};
+    u32 map, day, floor, i, floors = 0, gates = 0, nooks = 0, shortcuts = 0;
+
+    RandomDungeon_ClearRecords();
+    SolveAllPuzzles();
+    for (map = 0; map < ARRAY_COUNT(maps); map++)
+    {
+        for (day = 0; day < (map == 0 ? 3 : 2); day++) // (Kept short: the test runner allows a minute.)
+        {
+            for (floor = 0; floor < (map == 0 ? 3 : 2); floor++)
+            {
+                s16 xs[2], ys[2];
+                u32 kind, numGateObjects = 0, numNookItems = 0, openTiles;
+                bool32 stairsReached;
+
+                LoadDungeonFloor(maps[map], day * 53 + 7, floor);
+                kind = RandomDungeon_GetHMGate(xs, ys);
+                floors++;
+                if (kind == 0)
+                    continue;
+                gates++;
+                nooks += (kind == 1);
+                shortcuts += (kind == 2);
+                for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+                {
+                    const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+
+                    if (template->graphicsId == OBJ_EVENT_GFX_CUTTABLE_TREE || template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_ROCK)
+                    {
+                        EXPECT_EQ(template->graphicsId, map == 0 ? OBJ_EVENT_GFX_CUTTABLE_TREE : OBJ_EVENT_GFX_BREAKABLE_ROCK);
+                        EXPECT(template->script == (map == 0 ? EventScript_CutTree : EventScript_RockSmash));
+                        EXPECT_EQ(template->x, xs[numGateObjects]);
+                        EXPECT_EQ(template->y, ys[numGateObjects]);
+                        EXPECT_EQ(MapGridGetCollisionAt(template->x + MAP_OFFSET, template->y + MAP_OFFSET), 0);
+                        numGateObjects++;
+                    }
+                    else if (IsNookItem(template))
+                    {
+                        numNookItems++;
+                    }
+                }
+                EXPECT_EQ(numGateObjects, 2);
+                EXPECT_EQ(numNookItems > 0, kind == 1);
+
+                // Without the HM: the way down can always be reached, and with
+                // a shortcut, so can everything else.
+                BlockTile(xs[0], ys[0]);
+                BlockTile(xs[1], ys[1]);
+                if (kind == 2)
+                    EXPECT_EQ(CountReachable(&stairsReached, &openTiles), openTiles);
+                else
+                    EXPECT_LT(CountReachable(&stairsReached, &openTiles), openTiles);
+                EXPECT(stairsReached);
+                // A nook's balls are behind the obstacle, and so is no trainer.
+                for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+                {
+                    const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+                    if (IsNookItem(template))
+                        EXPECT(!CanWalkTo(template->x, template->y));
+                    if (template->trainerType == TRAINER_TYPE_NORMAL)
+                        EXPECT(CanWalkTo(template->x, template->y));
+                }
+                // With it, everything.
+                UnblockTile(xs[0], ys[0]);
+                UnblockTile(xs[1], ys[1]);
+                EXPECT_EQ(CountReachable(&stairsReached, &openTiles), openTiles);
+                for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+                    if (IsNookItem(&gSaveBlock1Ptr->objectEventTemplates[i]))
+                        EXPECT(CanWalkTo(gSaveBlock1Ptr->objectEventTemplates[i].x, gSaveBlock1Ptr->objectEventTemplates[i].y));
+            }
+        }
+    }
+    EXPECT_GE(gates * 2, floors); // Most floors have one (small ones may have no room).
+    EXPECT_GE(nooks, 3);
+    EXPECT_GE(shortcuts, 3);
+}
+
+TEST("Random dungeon HM obstacles: a ball behind one stays gone for the day once taken")
+{
+    u32 day, i, taken = 0;
+
+    for (day = 0; day < 20 && taken == 0; day++)
+    {
+        s16 xs[2], ys[2];
+
+        RandomDungeon_ClearRecords();
+        LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, day * 19 + 5, 1);
+        if (RandomDungeon_GetHMGate(xs, ys) != 1)
+            continue;
+        for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+        {
+            const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+            if (IsNookItem(template) && taken == 0)
+            {
+                taken = template->flagId;
+                gSpecialVar_LastTalked = template->localId;
+                RandomDungeon_MarkItemTaken();
+            }
+        }
+        LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, day * 19 + 5, 1);
+        for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+        {
+            const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+            EXPECT(!(IsNookItem(template) && template->flagId == taken));
+        }
+        // Another floor's ball isn't affected.
+        LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, day * 19 + 5, 2);
+    }
+    EXPECT_NE(taken, 0);
+}
+

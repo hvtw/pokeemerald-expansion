@@ -313,6 +313,9 @@ struct SaveBlock3
     struct WarpData randomDungeonSavedEscapeWarp; // Hack: the Escape Rope warp from before entering one.
     bool8 randomDungeonEscapeWarpSaved;
     struct RandomDungeonPuzzleProgress randomDungeonPuzzle; // Hack: random dungeon puzzles.
+    // Hack: random dungeons: a bit per item ball behind an HM obstacle taken
+    // today (floor * 2 + item), per dungeon; cleared with the day record.
+    u16 randomDungeonNookItemsTaken[RANDOM_DUNGEON_SAVE_SLOTS];
 }; /* max size 1624 bytes */
 
 extern struct SaveBlock3 *gSaveBlock3Ptr;
