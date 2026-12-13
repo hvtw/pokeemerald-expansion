@@ -1010,6 +1010,13 @@ static const struct RandomDungeonTheme sDesertTheme =
 #define METATILE_Facility_FaceWest             0x294 // Floor to the south and west.
 #define METATILE_Facility_FaceNorthEast        0x295 // Floor to the north and east.
 #define METATILE_Facility_FaceNorthWest        0x296 // Floor to the north and west.
+// A wall one cell tall between floors: its top tile carries the face on down
+// to the face below, without a foot of its own (new tiles).
+#define METATILE_Facility_FaceTall             0x35B
+#define METATILE_Facility_FaceNorthEastTall    0x35C
+#define METATILE_Facility_FaceNorthWestTall    0x35D
+#define METATILE_Facility_FaceLeftEndTall      0x35E
+#define METATILE_Facility_FaceRightEndTall     0x35F
 #define METATILE_Facility_Floor                0x210
 #define METATILE_Facility_Floor_EdgeBelow      0x237 // A wall's top edge along its bottom.
 #define METATILE_Facility_Floor_EdgeBelowWest  0x279
@@ -1068,6 +1075,11 @@ static bool32 Facility_IsWallTile(u16 metatileId)
     case METATILE_Facility_FaceWest:
     case METATILE_Facility_FaceNorthEast:
     case METATILE_Facility_FaceNorthWest:
+    case METATILE_Facility_FaceTall:
+    case METATILE_Facility_FaceNorthEastTall:
+    case METATILE_Facility_FaceNorthWestTall:
+    case METATILE_Facility_FaceLeftEndTall:
+    case METATILE_Facility_FaceRightEndTall:
         return TRUE;
     default:
         return FALSE;
@@ -1119,16 +1131,21 @@ static u16 Facility_TileFor(const u8 walls[][RANDOM_DUNGEON_MAX_GRID * RANDOM_DU
         if (!WALL(0, 1))
             return !WALL(1, 0) ? METATILE_Facility_FaceEast : (!WALL(-1, 0) ? METATILE_Facility_FaceWest : METATILE_Facility_Face);
         if (!WALL(0, -1))
+        {
+            if (!WALL(0, 2))
+                return !WALL(1, 0) ? METATILE_Facility_FaceNorthEastTall
+                     : (!WALL(-1, 0) ? METATILE_Facility_FaceNorthWestTall : METATILE_Facility_FaceTall);
             return !WALL(1, 0) ? METATILE_Facility_FaceNorthEast : (!WALL(-1, 0) ? METATILE_Facility_FaceNorthWest : METATILE_Facility_Face);
+        }
         // Thin sides along floor to the east or west.
         if (!WALL(1, 0))
             return !WALL(1, 1) ? METATILE_Facility_Side : METATILE_Facility_SideEnd;
         if (!WALL(-1, 0))
             return !WALL(-1, 1) ? METATILE_Facility_SideRight : METATILE_Facility_SideRightEnd;
         if (!WALL(1, -1))
-            return METATILE_Facility_FaceLeftEnd;
+            return !WALL(1, 2) ? METATILE_Facility_FaceLeftEndTall : METATILE_Facility_FaceLeftEnd;
         if (!WALL(-1, -1))
-            return METATILE_Facility_FaceRightEnd;
+            return !WALL(-1, 2) ? METATILE_Facility_FaceRightEndTall : METATILE_Facility_FaceRightEnd;
         if (!WALL(1, 1))
             return METATILE_Facility_Side;
         if (!WALL(-1, 1))
