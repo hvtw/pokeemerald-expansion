@@ -349,6 +349,22 @@ void BattleSetup_StartDoubleWildBattle(void)
     DoStandardWildBattle(TRUE);
 }
 
+// Hack: multi_do asks whether the battle's teams are full before the battle's
+// type is set, so AreMultiPartiesFullTeams used the last battle's: after a
+// wild battle it said "full teams" even against half-team trainers (Maxie and
+// Tabitha in the Space Center). The party wasn't cut down to the chosen
+// Pokémon, the battle used the first three, and afterwards they were saved
+// over the chosen ones. This answers for the battle about to start
+// (VAR_0x8005: its MULTI_BATTLE_* type).
+void ScriptAreMultiPartiesFullTeams(void)
+{
+    u32 savedFlags = gBattleTypeFlags;
+
+    gBattleTypeFlags = (gSpecialVar_0x8005 & MULTI_BATTLE_2_VS_WILD) ? 0 : BATTLE_TYPE_TRAINER;
+    AreMultiPartiesFullTeams();
+    gBattleTypeFlags = savedFlags;
+}
+
 void BattleSetup_StartMultiBattle(void)
 {
     gBattleScripting.specialTrainerBattleType = SPECIAL_BATTLE_MULTI;
