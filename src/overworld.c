@@ -1856,6 +1856,7 @@ u8 UpdateSpritePaletteWithTime(u8 paletteNum)
 
 static void OverworldBasic(void)
 {
+    RandomDungeon_OnFrame(); // Hack: random dungeons (cooling lava).
     ScriptContext_RunScript();
     RunTasks();
     AnimateSprites();

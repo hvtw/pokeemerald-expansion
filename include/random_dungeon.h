@@ -37,6 +37,9 @@ void RandomDungeon_GetPuzzleOrigin(u32 i, s16 *x, s16 *y, bool32 *full);
 bool32 RandomDungeon_IsPuzzleTile(s16 x, s16 y);
 bool32 RandomDungeon_IsPuzzleChunkAt(s16 x, s16 y);
 bool32 RandomDungeon_CheckGatePuzzles(u32 *fewestPresses);
+void RandomDungeon_OnFrame(void);
+void RandomDungeon_SetCrustTimer(u32 frames);
+bool32 RandomDungeon_CheckCrustPuzzles(u32 *count);
 bool32 RandomDungeon_CheckVentPuzzles(u32 *fewestMoves);
 
 extern u8 gRandomDungeonVentMovement[];

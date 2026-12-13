@@ -1652,3 +1652,63 @@ TEST("Fiery Path puzzles: some vent fields are cut by lava that only a blast can
     }
     EXPECT_GT(withLava, 0);
 }
+
+TEST("Fiery Path puzzles: cooling lava needs both sets of crust, which take turns being hard")
+{
+    u32 day, floor, total = 0, i, count;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 4; day++)
+    {
+        for (floor = 0; floor < 5; floor++)
+        {
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FIERY_PATH, day * 23 + 5, floor);
+            EXPECT(RandomDungeon_CheckCrustPuzzles(&count));
+            total += count;
+            if (count == 0)
+                continue;
+            // Every hard slab now is molten (and blocked) once the other set's turn comes.
+            for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
+            {
+                s16 bx, by;
+                s32 x, y;
+                bool32 full;
+                static bool8 wasHard[PUZZLE_ROOM][PUZZLE_ROOM];
+                u32 hardBefore = 0, hardAfter = 0;
+
+                RandomDungeon_SetCrustTimer(0);
+                RandomDungeon_GetPuzzleOrigin(i, &bx, &by, &full);
+                for (y = 0; y < PUZZLE_ROOM; y++)
+                {
+                    for (x = 0; x < PUZZLE_ROOM; x++)
+                    {
+                        wasHard[y][x] = (MapGridGetMetatileIdAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET) == 0x314);
+                        if (wasHard[y][x])
+                        {
+                            hardBefore++;
+                            EXPECT_EQ(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
+                        }
+                    }
+                }
+                RandomDungeon_SetCrustTimer(150);
+                for (y = 0; y < PUZZLE_ROOM; y++)
+                {
+                    for (x = 0; x < PUZZLE_ROOM; x++)
+                    {
+                        bool32 hard = (MapGridGetMetatileIdAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET) == 0x314);
+                        hardAfter += hard;
+                        if (wasHard[y][x])
+                        {
+                            EXPECT(!hard);
+                            EXPECT_NE(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
+                        }
+                    }
+                }
+                if (hardBefore > 0)
+                    EXPECT_GT(hardAfter, 0);
+            }
+            RandomDungeon_SetCrustTimer(0);
+        }
+    }
+    EXPECT_GT(total, 0);
+}

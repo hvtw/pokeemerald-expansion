@@ -645,6 +645,7 @@ extern const u8 RandomDungeon_GraniteCaveReward_EventScript_Exit[];
 extern const u8 RandomDungeon_FieryPathReward_EventScript_BackUp[];
 extern const u8 RandomDungeon_FieryPathReward_EventScript_Exit[];
 extern const u8 RandomDungeon_EventScript_VentBlast[];
+extern const u8 RandomDungeon_EventScript_CrustMelt[];
 extern const u8 RandomDungeon_EventScript_PuzzleFall[];
 extern const u8 RandomDungeon_EventScript_CrackedFloorSolved[];
 extern const u8 PetalburgWoods_EventScript_RandomDungeonEntrance[];

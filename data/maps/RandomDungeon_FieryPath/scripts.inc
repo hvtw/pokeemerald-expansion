@@ -102,3 +102,18 @@ RandomDungeon_EventScript_VentBlast::
 	waitmovement 0
 	releaseall
 	end
+
+@ Standing on crust as it melts: a hop off the heat, back to the way in.
+RandomDungeon_EventScript_CrustMelt::
+	lockall
+	playse SE_M_FLAME_WHEEL
+	applymovement LOCALID_PLAYER, RandomDungeon_Movement_LavaHop
+	waitmovement 0
+	special RandomDungeon_FallThroughFloor
+	waitstate
+	end
+
+RandomDungeon_Movement_LavaHop:
+	jump_in_place_down
+	jump_in_place_down
+	step_end

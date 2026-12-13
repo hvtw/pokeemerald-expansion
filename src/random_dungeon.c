@@ -18,6 +18,7 @@
 #include "random_dungeon.h"
 #include "script_pokemon_util.h"
 #include "rtc.h"
+#include "palette.h"
 #include "script.h"
 #include "sound.h"
 #include "constants/event_object_movement.h"
@@ -69,6 +70,7 @@ struct RandomDungeonTheme
     // Puzzle rooms are generated rather than drawn, on this open ground.
     u16 floorTile;
     u8 puzzleType;
+    u8 puzzleType2; // A second kind of puzzle room, picked half the time (PUZZLE_TYPE_NONE: only the first).
     // Patches of scenery the player walks round (ponds, lava pools), set on
     // open ground: patchPiece gives the raw tile for a patch tile from which
     // of its neighbours are patch too (PATCH_* bits) and the patch's kind (a
@@ -679,6 +681,7 @@ static const struct RandomDungeonTheme sCaveTheme =
 #define METATILE_Volcanic_Floor_Steam          0x310 // Puffs of steam (animated).
 #define METATILE_Volcanic_Floor_Steam2         0x311 // The same, out of step.
 #define METATILE_Volcanic_Boulder              0x30D
+#define METATILE_Volcanic_Crust                0x314 // Dark cooled rock (used nowhere else).
 
 static const u16 sVolcanicChunks[] =
 {
@@ -847,6 +850,7 @@ static const struct RandomDungeonTheme sVolcanicTheme =
     .entranceMouthX = 1,
     .floorTile = VOLCANIC_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_VENTS,
+    .puzzleType2 = PUZZLE_TYPE_CRUST,
     .patchPiece = Volcanic_PatchPiece,
     .minPatches = 2,
     .maxPatches = 4,
@@ -1827,6 +1831,9 @@ enum
     PUZZLE_TILE_LEAVES,   // Shut by a tree's low leaves (drawn as they are).
     PUZZLE_TILE_VENT,     // A steam vent: stepping onto one blasts the player along.
     PUZZLE_TILE_LAVA,     // Can't be walked on, but a vent's blast carries the player over it.
+    PUZZLE_TILE_CRUST_A,  // Cooling lava: hard while the other set is molten (hard at first).
+    PUZZLE_TILE_CRUST_B,  // Cooling lava: molten at first.
+    PUZZLE_TILE_ISLAND,   // A slab of ground in a crust puzzle's lava, always safe.
 };
 
 struct PuzzleRoom
@@ -1847,6 +1854,10 @@ static EWRAM_DATA u8 sNumPuzzleRooms = 0;
 static EWRAM_DATA bool8 sPuzzleArrive = FALSE;
 static EWRAM_DATA s16 sPuzzleArriveX = 0;
 static EWRAM_DATA s16 sPuzzleArriveY = 0;
+// Cooling lava: frames into the cycle, and what was last drawn.
+static EWRAM_DATA u16 sCrustTimer = 0;
+static EWRAM_DATA u8 sCrustDrawn = 0;
+static EWRAM_DATA bool8 sHasCrust = FALSE;
 
 // Up, down, left, right (the order of the SIDE_* values).
 static const s8 sPuzzleDirs[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
@@ -2609,7 +2620,8 @@ static bool32 Gates_ShapeClearing(struct PuzzleRoom *room, u32 *entrance, u32 *g
             continue;
         if (room->index == 0 && (y == 0 || room->cells[y - 1][i % ROOM_CELLS] != CELL_WALL))
             continue;
-        if (room->index == 0 && room->type == PUZZLE_TYPE_VENTS && !Room_IsMidFace(room, i % ROOM_CELLS, y - 1))
+        if (room->index == 0 && (room->type == PUZZLE_TYPE_VENTS || room->type == PUZZLE_TYPE_CRUST)
+         && !Room_IsMidFace(room, i % ROOM_CELLS, y - 1))
             continue;
         if (dist[i] > best)
         {
@@ -3228,9 +3240,13 @@ static void Vents_FillPockets(struct PuzzleRoom *room)
 // Tries random fields until one takes at least minMoves steps to cross,
 // keeping the hardest; the player can always get back out (with the prize
 // still there or taken).
+// Scratch space for Vents_Generate (too big for the stack).
+static EWRAM_DATA u8 sVentBest[ROOM_TILES][ROOM_TILES] = {0};
+static EWRAM_DATA u8 sVentTileDist[ROOM_TILES * ROOM_TILES] = {0};
+
 static bool32 Vents_Generate(struct PuzzleRoom *room, u32 minMoves)
 {
-    u8 best[ROOM_TILES][ROOM_TILES], dist[ROOM_CELLS * ROOM_CELLS], tileDist[ROOM_TILES * ROOM_TILES];
+    u8 *tileDist = sVentTileDist, dist[ROOM_CELLS * ROOM_CELLS];
     s32 bestMoves = 0;
     u32 attempt, entrance, goal;
 
@@ -3254,13 +3270,13 @@ static bool32 Vents_Generate(struct PuzzleRoom *room, u32 minMoves)
          && Vents_CanAlwaysLeave(room, room->index != 0)
          && (room->index == 0 || Vents_CanAlwaysLeave(room, FALSE)))
         {
-            memcpy(best, room->tiles, sizeof(best));
+            memcpy(sVentBest, room->tiles, sizeof(sVentBest));
             bestMoves = moves;
         }
     }
     if (bestMoves < (s32)minMoves)
         return FALSE;
-    memcpy(room->tiles, best, sizeof(best));
+    memcpy(room->tiles, sVentBest, sizeof(sVentBest));
     return TRUE;
 }
 
@@ -3285,6 +3301,273 @@ static const u8 *Vents_OnStep(struct PuzzleRoom *room, s32 x, s32 y)
     if (room->tiles[end / ROOM_TILES][end % ROOM_TILES] == PUZZLE_TILE_GOAL && !IsPuzzleSolved(room))
         SetPuzzleSolved(room);
     return RandomDungeon_EventScript_VentBlast;
+}
+
+// --- Cooling lava -----------------------------------------------------------
+//
+// The clearing is a pool of lava crossed by a winding line of crust in two
+// sets that take turns: while one is hard (walkable) the other is molten. The
+// line is cut into short runs of one set, with a slab of ground between runs
+// to wait on, and a few dead ends lead off it. Hard crust blinks before it
+// melts; standing on it when it does sends the player back to the way in.
+
+// Scratch space (the stack is too small for it while a floor is generated).
+static EWRAM_DATA u8 sCrustSeen[ROOM_TILES * ROOM_TILES] = {0};
+static EWRAM_DATA u8 sCrustQueue[ROOM_TILES * ROOM_TILES] = {0};
+static EWRAM_DATA u8 sCrustRoute[ROOM_TILES * ROOM_TILES] = {0};
+static EWRAM_DATA u8 sCrustRouteIndex[ROOM_TILES * ROOM_TILES] = {0};
+
+#define CRUST_PHASE_FRAMES 150 // How long each set stays hard.
+#define CRUST_WARN_FRAMES  45  // How long hard crust blinks before it melts.
+#define CRUST_MAX_RUN      4   // Crust tiles between slabs (easily walked in a phase).
+
+// Which set is hard now: 0 for A, 1 for B.
+static u32 Crust_HardSet(void)
+{
+    return (sCrustTimer / CRUST_PHASE_FRAMES) & 1;
+}
+
+static bool32 Crust_Blinking(void)
+{
+    u32 t = sCrustTimer % CRUST_PHASE_FRAMES;
+    return t >= CRUST_PHASE_FRAMES - CRUST_WARN_FRAMES && ((t / 8) & 1);
+}
+
+static bool32 Crust_IsHard(const struct PuzzleRoom *room, u32 tile)
+{
+    return IsPuzzleSolved(room) || ((tile == PUZZLE_TILE_CRUST_B) == (Crust_HardSet() == 1));
+}
+
+static bool32 Crust_IsCrust(u32 tile)
+{
+    return tile == PUZZLE_TILE_CRUST_A || tile == PUZZLE_TILE_CRUST_B;
+}
+
+// Whether a tile is drawn as part of a lava pool (so its neighbours don't
+// draw a bank against it): crust and slabs sit flush in the lava.
+static bool32 Puzzle_IsLavaPiece(const struct PuzzleRoom *room, s32 x, s32 y)
+{
+    u32 tile;
+
+    if (!InRoom(x, y) || CellOfTile(room, x, y) != CELL_POCKET)
+        return FALSE;
+    tile = room->tiles[y][x];
+    return tile == PUZZLE_TILE_LAVA || Crust_IsCrust(tile) || tile == PUZZLE_TILE_ISLAND;
+}
+
+// Whether the goal can be walked to with the given sets of crust hard (bit 0: A, bit 1: B).
+static bool32 Crust_Reaches(const struct PuzzleRoom *room, u32 hardSets)
+{
+    u8 *seen = sCrustSeen, *queue = sCrustQueue;
+    u32 head = 0, tail = 0, d;
+
+    memset(sCrustSeen, 0, sizeof(sCrustSeen));
+    seen[room->openY * ROOM_TILES + room->openX] = TRUE;
+    queue[tail++] = room->openY * ROOM_TILES + room->openX;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+
+        if (room->tiles[pos / ROOM_TILES][pos % ROOM_TILES] == PUZZLE_TILE_GOAL)
+            return TRUE;
+        for (d = 0; d < 4; d++)
+        {
+            s32 x = pos % ROOM_TILES + sPuzzleDirs[d][0], y = pos / ROOM_TILES + sPuzzleDirs[d][1];
+            u32 tile;
+
+            if (!InRoom(x, y) || seen[y * ROOM_TILES + x] || CellOfTile(room, x, y) != CELL_POCKET)
+                continue;
+            if (room->index != 0 && x == room->prizeX && y == room->prizeY)
+                continue;
+            tile = room->tiles[y][x];
+            if (!(tile == PUZZLE_TILE_FLOOR || tile == PUZZLE_TILE_GOAL || tile == PUZZLE_TILE_ISLAND
+               || (tile == PUZZLE_TILE_CRUST_A && (hardSets & 1)) || (tile == PUZZLE_TILE_CRUST_B && (hardSets & 2))))
+                continue;
+            seen[y * ROOM_TILES + x] = TRUE;
+            queue[tail++] = y * ROOM_TILES + x;
+        }
+    }
+    return FALSE;
+}
+
+// Whether (x, y) is lava with nothing but lava (or rock) round it, bar (fromX, fromY).
+static bool32 Crust_CanExtendTo(const struct PuzzleRoom *room, s32 x, s32 y, s32 fromX, s32 fromY)
+{
+    u32 d;
+
+    if (!InRoom(x, y) || CellOfTile(room, x, y) != CELL_POCKET || room->tiles[y][x] != PUZZLE_TILE_LAVA)
+        return FALSE;
+    for (d = 0; d < 4; d++)
+    {
+        s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+        if ((nx == fromX && ny == fromY) || !InRoom(nx, ny) || CellOfTile(room, nx, ny) != CELL_POCKET)
+            continue;
+        if (room->tiles[ny][nx] != PUZZLE_TILE_LAVA)
+            return FALSE;
+    }
+    return TRUE;
+}
+
+// Lays the line of crust from the way in to the goal; returns how many runs it
+// has (0 if the line touches itself, which would make shortcuts).
+static u32 Crust_Fill(struct PuzzleRoom *room, u32 entrance, u32 goal)
+{
+    u8 *route = sCrustRoute, *routeIndex = sCrustRouteIndex;
+    u8 cellPath[ROOM_CELLS * ROOM_CELLS];
+    bool8 visited[ROOM_CELLS * ROOM_CELLS] = {0};
+    u32 numRoute = 0, numCells = 0, cell, i, runs = 0, set = 0, decoys, step;
+    s32 x, y, px = room->openX, py = room->openY;
+
+    for (y = 0; y < ROOM_TILES; y++)
+    {
+        for (x = 0; x < ROOM_TILES; x++)
+        {
+            u32 c = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
+            if (CellOfTile(room, x, y) != CELL_POCKET)
+                continue;
+            room->tiles[y][x] = (c == entrance) ? PUZZLE_TILE_FLOOR : (c == goal) ? PUZZLE_TILE_GOAL : PUZZLE_TILE_LAVA;
+        }
+    }
+    memset(sCrustRouteIndex, 0xFF, sizeof(sCrustRouteIndex));
+    // A winding way through the cells (a random depth-first walk)...
+    cellPath[numCells++] = entrance;
+    visited[entrance] = TRUE;
+    while (numCells > 0 && cellPath[numCells - 1] != goal)
+    {
+        u8 next[4];
+        u32 numNext = 0, d;
+        s32 cx = cellPath[numCells - 1] % ROOM_CELLS, cy = cellPath[numCells - 1] / ROOM_CELLS;
+
+        for (d = 0; d < 4; d++)
+        {
+            s32 ncx = cx + sPuzzleDirs[d][0], ncy = cy + sPuzzleDirs[d][1];
+            if (ncx >= 0 && ncy >= 0 && ncx < ROOM_CELLS && ncy < ROOM_CELLS && room->cells[ncy][ncx] == CELL_POCKET
+             && !visited[ncy * ROOM_CELLS + ncx])
+                next[numNext++] = ncy * ROOM_CELLS + ncx;
+        }
+        if (numNext == 0)
+        {
+            numCells--;
+            continue;
+        }
+        cell = next[DungeonRandom() % numNext];
+        visited[cell] = TRUE;
+        cellPath[numCells++] = cell;
+    }
+    if (numCells == 0)
+        return 0;
+    // ...joined tile by tile.
+    for (step = 1; step < numCells; step++)
+    {
+        u32 d;
+        s32 cx = cellPath[step - 1] % ROOM_CELLS, nx, ny;
+
+        cell = cellPath[step];
+        nx = (cell % ROOM_CELLS) * RANDOM_DUNGEON_CELL_SIZE + (DungeonRandom() & 1);
+        ny = (cell / ROOM_CELLS) * RANDOM_DUNGEON_CELL_SIZE + (DungeonRandom() & 1);
+        // Along the way between the cells first, then across the new one.
+        for (d = 0; d < 2; d++)
+        {
+            bool32 horizontal = ((cell % ROOM_CELLS) != (u32)cx) == (d == 0);
+            while (horizontal ? px != nx : py != ny)
+            {
+                u32 pos;
+
+                if (horizontal)
+                    px += (nx > px) ? 1 : -1;
+                else
+                    py += (ny > py) ? 1 : -1;
+                if (room->tiles[py][px] != PUZZLE_TILE_LAVA)
+                    continue;
+                pos = py * ROOM_TILES + px;
+                // Doubled back on itself: cut out the loop.
+                if (routeIndex[pos] != 0xFF)
+                {
+                    for (i = routeIndex[pos] + 1; i < numRoute; i++)
+                        routeIndex[route[i]] = 0xFF;
+                    numRoute = routeIndex[pos] + 1;
+                    continue;
+                }
+                routeIndex[pos] = numRoute;
+                route[numRoute++] = pos;
+            }
+        }
+    }
+    // Each tile of the line may only touch the tiles before and after it (and
+    // the ends the ground they lead from and to).
+    for (i = 0; i < numRoute; i++)
+    {
+        u32 d;
+        for (d = 0; d < 4; d++)
+        {
+            s32 nx = route[i] % ROOM_TILES + sPuzzleDirs[d][0], ny = route[i] / ROOM_TILES + sPuzzleDirs[d][1];
+            u32 n;
+
+            if (!InRoom(nx, ny) || CellOfTile(room, nx, ny) != CELL_POCKET)
+                continue;
+            n = ny * ROOM_TILES + nx;
+            if (routeIndex[n] != 0xFF && routeIndex[n] + 1 != i && routeIndex[n] != i + 1)
+                return 0;
+            if (room->tiles[ny][nx] == PUZZLE_TILE_FLOOR && i != 0)
+                return 0;
+            if (room->tiles[ny][nx] == PUZZLE_TILE_GOAL && i != numRoute - 1)
+                return 0;
+        }
+    }
+    // Runs of one set, a slab between them.
+    for (i = 0; i < numRoute;)
+    {
+        u32 len = DungeonRandomRange(2, CRUST_MAX_RUN), k;
+
+        for (k = 0; k < len && i < numRoute; k++, i++)
+            room->tiles[route[i] / ROOM_TILES][route[i] % ROOM_TILES] = set ? PUZZLE_TILE_CRUST_B : PUZZLE_TILE_CRUST_A;
+        runs++;
+        if (i < numRoute)
+        {
+            room->tiles[route[i] / ROOM_TILES][route[i] % ROOM_TILES] = PUZZLE_TILE_ISLAND;
+            i++;
+            set ^= 1;
+        }
+    }
+    // Dead ends off the line.
+    decoys = DungeonRandomRange(2, 4);
+    for (i = 0; i < 12 && decoys > 0 && numRoute > 0; i++)
+    {
+        u32 pos = route[DungeonRandom() % numRoute], tile = room->tiles[pos / ROOM_TILES][pos % ROOM_TILES];
+        u32 d = DungeonRandom() % 4, len = DungeonRandomRange(1, 3), k;
+        s32 fx = pos % ROOM_TILES, fy = pos / ROOM_TILES;
+
+        if (!Crust_IsCrust(tile))
+            continue;
+        for (k = 0; k < len; k++)
+        {
+            s32 tx = fx + sPuzzleDirs[d][0], ty = fy + sPuzzleDirs[d][1];
+            if (!Crust_CanExtendTo(room, tx, ty, fx, fy))
+                break;
+            room->tiles[ty][tx] = tile;
+            fx = tx;
+            fy = ty;
+        }
+        decoys -= (k > 0);
+    }
+    return runs;
+}
+
+static bool32 Crust_Generate(struct PuzzleRoom *room, u32 minRuns)
+{
+    u8 dist[ROOM_CELLS * ROOM_CELLS];
+    u32 entrance, goal, attempt;
+
+    if (!Gates_ShapeClearing(room, &entrance, &goal, dist) || dist[goal] < 3 || room->openX < 0)
+        return FALSE;
+    for (attempt = 0; attempt < 30; attempt++)
+    {
+        // Both sets are needed: neither gets the player across on its own.
+        if (Crust_Fill(room, entrance, goal) >= minRuns
+         && Crust_Reaches(room, 3) && !Crust_Reaches(room, 1) && !Crust_Reaches(room, 2))
+            return TRUE;
+    }
+    return FALSE;
 }
 
 // --- Setting up a floor's puzzles ------------------------------------------
@@ -3329,13 +3612,14 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
     u32 savedRng = sRngState, shape, floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
     u32 minCracked = min(14 + 2 * floor, 28u);
     u32 minMoves = (index == 0 ? 5 : 4) + min(floor, 2u);
+    u32 minRuns = 2 + (index == 0 && floor >= 2);
     bool32 done = FALSE;
 
     memset(room, 0, sizeof(*room));
     room->chunk = chunk;
     room->index = index;
-    room->type = theme->puzzleType;
     SeedPuzzleRandom(chunk);
+    room->type = (theme->puzzleType2 != PUZZLE_TYPE_NONE && (DungeonRandom() & 1)) ? theme->puzzleType2 : theme->puzzleType;
     for (shape = 0; shape < 24 && !done; shape++)
     {
         memset(room->tiles, PUZZLE_TILE_FLOOR, sizeof(room->tiles));
@@ -3346,6 +3630,8 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
             done = Gates_Generate(theme, room, (shape < 12) ? 4 : 3);
         else if (room->type == PUZZLE_TYPE_VENTS)
             done = Vents_Generate(room, (shape < 12) ? minMoves : minMoves - 1);
+        else if (room->type == PUZZLE_TYPE_CRUST)
+            done = Crust_Generate(room, (shape < 12) ? minRuns : 2);
         else
             done = Cracked_Generate(room, (shape < 12) ? minCracked : max(minCracked - (shape - 11) * 2, 10u));
     }
@@ -3382,6 +3668,9 @@ static void SetUpPuzzleRooms(const struct RandomDungeonTheme *theme, const struc
     u16 saved[16];
 
     sNumPuzzleRooms = 0;
+    sCrustTimer = 0;
+    sCrustDrawn = 0;
+    sHasCrust = FALSE;
     if (theme->puzzleType == PUZZLE_TYPE_NONE)
         return;
     if (plan->exit != plan->start && DungeonRandom() % 100 < RANDOM_DUNGEON_FULL_PUZZLE_CHANCE)
@@ -3399,7 +3688,10 @@ static void SetUpPuzzleRooms(const struct RandomDungeonTheme *theme, const struc
         return;
 
     for (i = 0; i < sNumPuzzleRooms; i++)
+    {
         WritePuzzleRoomFrame(theme, &sPuzzleRooms[i], wallTile);
+        sHasCrust |= (sPuzzleRooms[i].type == PUZZLE_TYPE_CRUST);
+    }
     // Redraw the walls, keeping the way in (drawn over them already).
     entranceX = sEntranceX - theme->entranceMouthX;
     entranceY = sEntranceY - (theme->entranceHeight - 1);
@@ -3444,7 +3736,7 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         // (Only brown rubble in the cave, so the grey boulder stands out.)
         if (forest)
             *metatile = METATILE_Forest_MossyRock;
-        else if (room->type == PUZZLE_TYPE_VENTS)
+        else if (theme->puzzleType == PUZZLE_TYPE_VENTS)
             *metatile = METATILE_Volcanic_Boulder;
         else
             *metatile = ((x * 7 + y * 3) & 2) ? METATILE_Cave_Rubble2 : METATILE_Cave_Rubble;
@@ -3472,20 +3764,38 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
     case PUZZLE_TILE_GRASS:
         *metatile = METATILE_General_TallGrass;
         return TRUE;
+    case PUZZLE_TILE_ISLAND:
+        *metatile = METATILE_Volcanic_Floor;
+        return TRUE;
+    case PUZZLE_TILE_CRUST_A:
+    case PUZZLE_TILE_CRUST_B:
     case PUZZLE_TILE_LAVA:
     {
         u32 sides = 0;
-        sides |= Vents_IsLava(room, x, y - 1) ? PATCH_N : 0;
-        sides |= Vents_IsLava(room, x + 1, y) ? PATCH_E : 0;
-        sides |= Vents_IsLava(room, x, y + 1) ? PATCH_S : 0;
-        sides |= Vents_IsLava(room, x - 1, y) ? PATCH_W : 0;
-        sides |= Vents_IsLava(room, x + 1, y - 1) ? PATCH_NE : 0;
-        sides |= Vents_IsLava(room, x - 1, y - 1) ? PATCH_NW : 0;
-        sides |= Vents_IsLava(room, x + 1, y + 1) ? PATCH_SE : 0;
-        sides |= Vents_IsLava(room, x - 1, y + 1) ? PATCH_SW : 0;
+
+        if (tile != PUZZLE_TILE_LAVA && Crust_IsHard(room, tile))
+        {
+            // Hard crust blinks (still safe) just before it melts.
+            if (solved || !Crust_Blinking())
+            {
+                *metatile = METATILE_Volcanic_Crust;
+                return TRUE;
+            }
+        }
+        else
+        {
+            *blocked = TRUE;
+        }
+        sides |= Puzzle_IsLavaPiece(room, x, y - 1) ? PATCH_N : 0;
+        sides |= Puzzle_IsLavaPiece(room, x + 1, y) ? PATCH_E : 0;
+        sides |= Puzzle_IsLavaPiece(room, x, y + 1) ? PATCH_S : 0;
+        sides |= Puzzle_IsLavaPiece(room, x - 1, y) ? PATCH_W : 0;
+        sides |= Puzzle_IsLavaPiece(room, x + 1, y - 1) ? PATCH_NE : 0;
+        sides |= Puzzle_IsLavaPiece(room, x - 1, y - 1) ? PATCH_NW : 0;
+        sides |= Puzzle_IsLavaPiece(room, x + 1, y + 1) ? PATCH_SE : 0;
+        sides |= Puzzle_IsLavaPiece(room, x - 1, y + 1) ? PATCH_SW : 0;
         // The same pieces as the lava pools on the floor.
         *metatile = Volcanic_PatchPiece(sides, x, y, 0) & MAPGRID_METATILE_ID_MASK;
-        *blocked = TRUE;
         return TRUE;
     }
     case PUZZLE_TILE_VENT:
@@ -4915,7 +5225,14 @@ void RandomDungeon_FallThroughFloor(void)
 
         x = playerX - MAP_OFFSET;
         y = playerY - MAP_OFFSET;
-        if (room != NULL)
+        if (room != NULL && room->type == PUZZLE_TYPE_CRUST)
+        {
+            // Melted crust: back to the way in.
+            GetRoomOrigin(room, &originX, &originY);
+            x = originX + room->openX;
+            y = originY + room->openY;
+        }
+        else if (room != NULL)
         {
             GetRoomOrigin(room, &originX, &originY);
             for (ry = 0; ry < ROOM_TILES; ry++)
@@ -4981,6 +5298,71 @@ bool32 RandomDungeon_IsPuzzleChunkAt(s16 x, s16 y)
 }
 
 // Whether every vent puzzle on the floor can be solved and never shuts the player in.
+// Every frame on the overworld: the crust in the player's room hardens and melts.
+void RandomDungeon_OnFrame(void)
+{
+    enum RandomDungeonId dungeon;
+    const struct PuzzleRoom *room;
+    s16 playerX, playerY;
+    s32 originX, originY;
+    u32 state, tile;
+
+    if (!sHasCrust || ArePlayerFieldControlsLocked() || gPaletteFade.active)
+        return;
+    dungeon = GetCurrentRandomDungeon();
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return;
+    PlayerGetDestCoords(&playerX, &playerY);
+    playerX -= MAP_OFFSET;
+    playerY -= MAP_OFFSET;
+    room = GetPuzzleRoom(GetChunkAt(playerX, playerY));
+    if (room == NULL || room->type != PUZZLE_TYPE_CRUST || IsPuzzleSolved(room))
+        return;
+    sCrustTimer = (sCrustTimer + 1) % (2 * CRUST_PHASE_FRAMES);
+    state = Crust_HardSet() | (Crust_Blinking() << 1);
+    if (state != sCrustDrawn)
+    {
+        sCrustDrawn = state;
+        DrawPuzzleRoom(sRandomDungeons[dungeon].theme, room, playerX, playerY, TRUE);
+    }
+    GetRoomOrigin(room, &originX, &originY);
+    tile = room->tiles[playerY - originY][playerX - originX];
+    if (Crust_IsCrust(tile) && !Crust_IsHard(room, tile) && IsPlayerStandingStill())
+        ScriptContext_SetupScript(RandomDungeon_EventScript_CrustMelt);
+}
+
+// For tests: moves the crust's cycle on and redraws it.
+void RandomDungeon_SetCrustTimer(u32 frames)
+{
+    u32 i;
+
+    sCrustTimer = frames % (2 * CRUST_PHASE_FRAMES);
+    for (i = 0; i < sNumPuzzleRooms; i++)
+        if (sPuzzleRooms[i].type == PUZZLE_TYPE_CRUST)
+            DrawPuzzleRoom(sRandomDungeons[GetCurrentRandomDungeon()].theme, &sPuzzleRooms[i], -1, -1, FALSE);
+}
+
+// Whether every crust puzzle on the floor needs both sets and can be crossed; counts them.
+bool32 RandomDungeon_CheckCrustPuzzles(u32 *count)
+{
+    u32 i;
+
+    *count = 0;
+    for (i = 0; i < sNumPuzzleRooms; i++)
+    {
+        const struct PuzzleRoom *room = &sPuzzleRooms[i];
+
+        if (room->type != PUZZLE_TYPE_CRUST)
+            continue;
+        if (room->openX < 0)
+            return FALSE; // Nothing fit: an open room.
+        if (!Crust_Reaches(room, 3) || Crust_Reaches(room, 1) || Crust_Reaches(room, 2))
+            return FALSE;
+        (*count)++;
+    }
+    return TRUE;
+}
+
 bool32 RandomDungeon_CheckVentPuzzles(u32 *fewestMoves)
 {
     u32 i;
