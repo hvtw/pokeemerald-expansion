@@ -9372,7 +9372,7 @@
       "id": "LAYOUT_RANDOM_DUNGEON_FOREST_REWARD",
       "name": "RandomDungeon_ForestReward_Layout",
       "width": 24,
-      "height": 20,
+      "height": 25,
       "primary_tileset": "gTileset_General",
       "secondary_tileset": "gTileset_Rustboro",
       "border_filepath": "data/layouts/RandomDungeon_ForestReward/border.bin",

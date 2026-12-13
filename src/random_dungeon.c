@@ -106,7 +106,7 @@ struct RandomDungeonWildMon
 {
     u16 species;
     u8 weight;
-    u8 minFloor; // 0 = from the first floor.
+    u8 minFloor; // 0 = from the first floor. In a fishing table: the worst rod that hooks it.
 };
 
 // The reward room's prize. Rarer tiers get likelier the more floors the run had.
@@ -171,6 +171,11 @@ struct RandomDungeon
     u8 encounterRate;
     u8 minLevel;
     u8 maxLevel;
+    // Pokémon met surfing on the floor's ponds, and fished from them.
+    const struct RandomDungeonWildMon *waterMons;
+    u8 numWaterMons;
+    const struct RandomDungeonWildMon *fishingMons;
+    u8 numFishingMons;
     // Item balls lying around each floor.
     const struct RandomDungeonItem *items;
     u8 numItems;
@@ -458,7 +463,8 @@ static const u16 sForestEntranceTiles[] =
 
 // Ponds: the water tiles carry the banks on their top and sides, and the
 // grass below the pond carries the bottom bank. Blocked so they're walked round.
-#define POND_RAW(id) (0x3000 | PACK_COLLISION(1) | (id))
+// Water a level below the ground, so it can be surfed and fished but not walked into.
+#define POND_RAW(id) (PACK_ELEVATION(1) | (id))
 
 static u16 Forest_PatchPiece(u32 sides, s32 x, s32 y, u32 kind)
 {
@@ -911,6 +917,32 @@ static const struct RandomDungeonTheme sDesertTheme =
 // ---------------------------------------------------------------------------
 
 // Evolved forms only appear deeper in; Raichu and Shiftry are extremely rare.
+// The Woods' ponds (Claude's draft for the user to tune). Surfing:
+static const struct RandomDungeonWildMon sPetalburgWoodsWaterMons[] =
+{
+    {SPECIES_LOTAD,     30, 0},
+    {SPECIES_MARILL,    20, 0},
+    {SPECIES_SURSKIT,   20, 0},
+    {SPECIES_GOLDUCK,   12, 0}, // The yellow first stage (swapped with Psyduck).
+    {SPECIES_POLIWAG,   10, 0},
+    {SPECIES_WOOPER,     6, 0},
+    {SPECIES_LOMBRE,     5, 0}, // Lv. 13+
+    {SPECIES_POLIWHIRL,  3, 0}, // Lv. 17+
+    {SPECIES_AZUMARILL,  2, 0}, // Lv. 20
+    {SPECIES_MASQUERAIN, 2, 0}, // Lv. 20
+};
+
+// Fishing: the third number is the worst rod that hooks it.
+static const struct RandomDungeonWildMon sPetalburgWoodsFishingMons[] =
+{
+    {SPECIES_MAGIKARP, 40, OLD_ROD},
+    {SPECIES_GOLDEEN,  30, OLD_ROD},
+    {SPECIES_POLIWAG,  20, GOOD_ROD},
+    {SPECIES_BARBOACH, 20, GOOD_ROD},
+    {SPECIES_CORPHISH, 10, SUPER_ROD},
+    {SPECIES_POLIWHIRL, 5, SUPER_ROD}, // Lv. 17+
+};
+
 static const struct RandomDungeonWildMon sPetalburgWoodsWildMons[] =
 {
     {SPECIES_WURMPLE,   12, 0},
@@ -984,7 +1016,7 @@ static const struct RandomDungeonRewardItem sPetalburgWoodsRewardItems[] =
     {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
     {ITEM_ULTRA_BALL,    3, REWARD_TIER_COMMON,    6},
     {ITEM_REVIVE,        2, REWARD_TIER_COMMON,    6},
-    {ITEM_BIG_MUSHROOM,  1, REWARD_TIER_COMMON,    6},
+    {ITEM_SUPER_ETHER,   2, REWARD_TIER_COMMON,    6}, // (Sell-only items aren't prizes.)
     {ITEM_HP_UP,         1, REWARD_TIER_UNCOMMON,  1},
     {ITEM_PROTEIN,       1, REWARD_TIER_UNCOMMON,  1},
     {ITEM_IRON,          1, REWARD_TIER_UNCOMMON,  1},
@@ -1103,7 +1135,7 @@ static const struct RandomDungeonRewardItem sGraniteCaveRewardItems[] =
     {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
     {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
     {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
-    {ITEM_STAR_PIECE,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_SUPER_ETHER,   2, REWARD_TIER_COMMON,    6},
     {ITEM_ULTRA_BALL,    3, REWARD_TIER_COMMON,    6},
     {ITEM_HP_UP,         1, REWARD_TIER_UNCOMMON,  1},
     {ITEM_PROTEIN,       1, REWARD_TIER_UNCOMMON,  1},
@@ -1113,7 +1145,7 @@ static const struct RandomDungeonRewardItem sGraniteCaveRewardItems[] =
     {ITEM_CARBOS,        1, REWARD_TIER_UNCOMMON,  1},
     {ITEM_HARD_STONE,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_NUGGET,        1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_METAL_COAT,    1, REWARD_TIER_RARE,      1},
     {ITEM_MAX_ELIXIR,    1, REWARD_TIER_VERY_RARE, 1}, // MP Max
@@ -1210,7 +1242,7 @@ static const struct RandomDungeonRewardItem sFieryPathRewardItems[] =
     {ITEM_CHARCOAL,      1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_HEAT_ROCK,     1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_NUGGET,        1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_FIRE_STONE,    1, REWARD_TIER_RARE,      1},
     {ITEM_MAX_ELIXIR,    1, REWARD_TIER_VERY_RARE, 1}, // MP Max
@@ -1290,7 +1322,7 @@ static const struct RandomDungeonRewardItem sDesertRewardItems[] =
     {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
     {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
     {ITEM_ULTRA_BALL,    3, REWARD_TIER_COMMON,    6},
-    {ITEM_STAR_PIECE,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_SUPER_ETHER,   2, REWARD_TIER_COMMON,    6},
     {ITEM_HP_UP,         1, REWARD_TIER_UNCOMMON,  1},
     {ITEM_PROTEIN,       1, REWARD_TIER_UNCOMMON,  1},
     {ITEM_IRON,          1, REWARD_TIER_UNCOMMON,  1},
@@ -1300,7 +1332,7 @@ static const struct RandomDungeonRewardItem sDesertRewardItems[] =
     {ITEM_SOFT_SAND,     1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_SMOOTH_ROCK,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_NUGGET,        1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      2}, // PP Min
     {ITEM_ROOT_FOSSIL,   1, REWARD_TIER_RARE,      1},
     {ITEM_CLAW_FOSSIL,   1, REWARD_TIER_RARE,      1},
@@ -1354,6 +1386,10 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .allowDig = FALSE, // There's no digging out from under trees.
         .wildMons = sPetalburgWoodsWildMons,
         .numWildMons = ARRAY_COUNT(sPetalburgWoodsWildMons),
+        .waterMons = sPetalburgWoodsWaterMons,
+        .numWaterMons = ARRAY_COUNT(sPetalburgWoodsWaterMons),
+        .fishingMons = sPetalburgWoodsFishingMons,
+        .numFishingMons = ARRAY_COUNT(sPetalburgWoodsFishingMons),
         .encounterRate = 20,
         .minLevel = 7,
         .maxLevel = 20,
@@ -1368,7 +1404,7 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .rewardMapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST_REWARD),
         .rewardMapNum = MAP_NUM(MAP_RANDOM_DUNGEON_FOREST_REWARD),
         .rewardX = 12,
-        .rewardY = 16,
+        .rewardY = 21,
         .rewardItems = sPetalburgWoodsRewardItems,
         .numRewardItems = ARRAY_COUNT(sPetalburgWoodsRewardItems),
         .rewardMons = sPetalburgWoodsRewardMons,
@@ -1826,11 +1862,15 @@ static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
     theme->placeStairs((baseX + cx) * RANDOM_DUNGEON_CELL_SIZE, (baseY + cy) * RANDOM_DUNGEON_CELL_SIZE);
 }
 
+// Ground that can be walked on (not a wall, and not a pond, which is a level below).
 static bool32 IsOpenTile(s32 x, s32 y)
 {
+    u16 tile;
+
     if (x < 0 || y < 0 || x >= GetFloorWidth() || y >= GetFloorHeight())
         return FALSE;
-    return UNPACK_COLLISION(*GetTile(x, y)) == 0;
+    tile = *GetTile(x, y);
+    return UNPACK_COLLISION(tile) == 0 && UNPACK_ELEVATION(tile) != 1;
 }
 
 // Whether every open tile can be reached from (startX, startY).
@@ -2006,7 +2046,7 @@ enum
     PUZZLE_TILE_GOAL,     // Stepping here solves a gate puzzle.
     PUZZLE_TILE_FLOWERS,  // Decoration on the path.
     PUZZLE_TILE_GRASS,    // Decoration on the path (tall grass).
-    PUZZLE_TILE_LEAVES,   // Shut by a tree's low leaves (drawn as they are).
+    PUZZLE_TILE_LEAVES,   // Rock under a tree's low leaves: drawn as a bush.
     PUZZLE_TILE_VENT,     // A steam vent: stepping onto one blasts the player along.
     PUZZLE_TILE_LAVA,     // Can't be walked on, but a vent's blast carries the player over it.
     PUZZLE_TILE_CRUST_A,  // Cooling lava: hard while the other set is molten (hard at first).
@@ -2658,8 +2698,15 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
                     u32 type = ((splitX ? x : y) == 0) ? typeA : typeB;
 
                     if (IsUnderLeaves(theme, room, tx, ty))
-                        // Nothing can be drawn under the leaves: a ring is shut there by them.
-                        type = ring ? PUZZLE_TILE_LEAVES : PUZZLE_TILE_FLOOR;
+                    {
+                        // Under a tree's low leaves a gate is drawn with them
+                        // (a bush in front of the tree, or tall grass under the
+                        // leaves), and rock is a bush that stays put.
+                        if (cell == entrance || cell == goal)
+                            type = PUZZLE_TILE_FLOOR;
+                        else if (type == PUZZLE_TILE_OBSTACLE)
+                            type = PUZZLE_TILE_LEAVES;
+                    }
                     else if (cell == entrance)
                         type = PUZZLE_TILE_FLOOR;
                     else if (cell == goal)
@@ -2687,7 +2734,7 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
             {
                 u32 cell = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
                 if (CellOfTile(room, x, y) != CELL_POCKET || room->tiles[y][x] != PUZZLE_TILE_FLOOR
-                 || cell == goal || (x == room->openX && y == room->openY))
+                 || cell == goal || (x == room->openX && y == room->openY) || IsUnderLeaves(theme, room, x, y))
                     continue;
                 if (k < numRings ? (dist[cell] < low || dist[cell] >= high) : FALSE)
                     continue;
@@ -4316,10 +4363,20 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
     {
         bool32 flipped = active && progress->gatesFlipped;
         bool32 raised = !solved && ((tile == PUZZLE_TILE_GATE_A) != flipped);
-        *metatile = raised ? METATILE_Forest_Bush : METATILE_General_TallGrass;
+        if (raised)
+            *metatile = METATILE_Forest_Bush;
+        else if (IsUnderLeaves(theme, room, x, y))
+            *metatile = (x % 2 == 0) ? METATILE_General_TallGrass_TreeLeft : METATILE_General_TallGrass_TreeRight;
+        else
+            *metatile = METATILE_General_TallGrass;
         *blocked = raised;
         return TRUE;
     }
+    case PUZZLE_TILE_LEAVES:
+        // A bush in front of the tree, so the way is shut by something that shows.
+        *metatile = METATILE_Forest_Bush;
+        *blocked = TRUE;
+        return TRUE;
     case PUZZLE_TILE_SWITCH:
     case PUZZLE_TILE_FLOWERS:
         *metatile = METATILE_Forest_Flowers;
@@ -4394,12 +4451,7 @@ static void DrawPuzzleRoom(const struct RandomDungeonTheme *theme, const struct 
             bool32 blocked;
 
             tile = GetTile(originX + x, originY + y);
-            if (room->tiles[y][x] == PUZZLE_TILE_LEAVES)
-            {
-                metatile = *tile & MAPGRID_METATILE_ID_MASK;
-                blocked = TRUE;
-            }
-            else if (!GetPuzzleMetatile(theme, room, x, y, (originX + x == playerX && originY + y == playerY), &metatile, &blocked))
+            if (!GetPuzzleMetatile(theme, room, x, y, (originX + x == playerX && originY + y == playerY), &metatile, &blocked))
             {
                 continue;
             }
@@ -5280,42 +5332,81 @@ u32 RandomDungeon_GetEncounterRate(void)
     return sRandomDungeons[dungeon].encounterRate;
 }
 
-bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level)
+// Picks from one of the dungeon's tables, by weight, leaving out what's too
+// deep (minFloor; a fishing table passes the rod instead) or below the level
+// it evolves at.
+static bool32 ChooseFromWildTable(const struct RandomDungeon *data, const struct RandomDungeonWildMon *table, u32 count,
+                                  u32 limit, u16 *species, u8 *level)
 {
-    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
-    const struct RandomDungeon *data;
     struct EvoLookup lookup;
-    u32 i, total = 0, floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR), roll;
+    u32 i, total = 0, roll;
     u8 allowed[64];
 
-    if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].numWildMons == 0)
+    if (count == 0)
         return FALSE;
-    data = &sRandomDungeons[dungeon];
     *level = GetWildLevel(data);
 
     BuildEvoLookup(&lookup);
-    for (i = 0; i < data->numWildMons && i < ARRAY_COUNT(allowed); i++)
+    for (i = 0; i < count && i < ARRAY_COUNT(allowed); i++)
     {
-        allowed[i] = (data->wildMons[i].minFloor <= floor
-                   && GetSpeciesMinLevel(&lookup, data->wildMons[i].species) <= *level);
+        allowed[i] = (table[i].minFloor <= limit
+                   && GetSpeciesMinLevel(&lookup, table[i].species) <= *level);
         if (allowed[i])
-            total += data->wildMons[i].weight;
+            total += table[i].weight;
     }
     FreeEvoLookup(&lookup);
     if (total == 0)
         return FALSE;
 
     roll = Random() % total;
-    for (i = 0; i < data->numWildMons; i++)
+    for (i = 0; i < count; i++)
     {
         if (!allowed[i])
             continue;
-        if (roll < data->wildMons[i].weight)
+        if (roll < table[i].weight)
             break;
-        roll -= data->wildMons[i].weight;
+        roll -= table[i].weight;
     }
-    *species = data->wildMons[i].species;
+    *species = table[i].species;
     return TRUE;
+}
+
+bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return FALSE;
+    return ChooseFromWildTable(&sRandomDungeons[dungeon], sRandomDungeons[dungeon].wildMons, sRandomDungeons[dungeon].numWildMons,
+                               VarGet(VAR_RANDOM_DUNGEON_FLOOR), species, level);
+}
+
+bool32 RandomDungeon_ChooseWaterMon(u16 *species, u8 *level)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return FALSE;
+    return ChooseFromWildTable(&sRandomDungeons[dungeon], sRandomDungeons[dungeon].waterMons, sRandomDungeons[dungeon].numWaterMons,
+                               VarGet(VAR_RANDOM_DUNGEON_FLOOR), species, level);
+}
+
+bool32 RandomDungeon_HasFishingMons(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    return dungeon != RANDOM_DUNGEON_NONE && sRandomDungeons[dungeon].numFishingMons != 0;
+}
+
+// rod: OLD_ROD, GOOD_ROD or SUPER_ROD.
+bool32 RandomDungeon_ChooseFishingMon(u32 rod, u16 *species, u8 *level)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return FALSE;
+    return ChooseFromWildTable(&sRandomDungeons[dungeon], sRandomDungeons[dungeon].fishingMons, sRandomDungeons[dungeon].numFishingMons,
+                               rod, species, level);
 }
 
 // In front of the way in, or of the way down when coming back up.

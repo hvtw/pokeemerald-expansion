@@ -695,19 +695,23 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
             BattleSetup_StartBattlePikeWildBattle();
             return TRUE;
         }
-        // Hack: random dungeons have their own wild Pokémon in tall grass.
+        // Hack: random dungeons have their own wild Pokémon in tall grass, and
+        // on their ponds.
         if (InRandomDungeon())
         {
             u16 species;
             u8 level;
+            bool32 water = MetatileBehavior_IsWaterWildEncounter(curMetatileBehavior);
 
-            if (!MetatileBehavior_IsLandWildEncounter(curMetatileBehavior) || RandomDungeon_GetEncounterRate() == 0)
+            if ((!water && !MetatileBehavior_IsLandWildEncounter(curMetatileBehavior)) || RandomDungeon_GetEncounterRate() == 0)
                 return FALSE;
             if (prevMetatileBehavior != curMetatileBehavior && !AllowWildCheckOnNewMetatile())
                 return FALSE;
             if (WildEncounterCheck(RandomDungeon_GetEncounterRate(), FALSE) != TRUE)
                 return FALSE;
-            if (!RandomDungeon_ChooseWildMon(&species, &level) || !IsWildLevelAllowedByRepel(level))
+            if (water ? !RandomDungeon_ChooseWaterMon(&species, &level) : !RandomDungeon_ChooseWildMon(&species, &level))
+                return FALSE;
+            if (!IsWildLevelAllowedByRepel(level))
                 return FALSE;
             CreateWildMon(species, level);
             BattleSetup_StartWildBattle();
@@ -900,9 +904,16 @@ bool8 SweetScentWildEncounter(void)
             u16 species;
             u8 level;
 
-            if (!MetatileBehavior_IsLandWildEncounter(MapGridGetMetatileBehaviorAt(x, y))
-             || !RandomDungeon_ChooseWildMon(&species, &level))
+            if (MetatileBehavior_IsWaterWildEncounter(MapGridGetMetatileBehaviorAt(x, y)))
+            {
+                if (!RandomDungeon_ChooseWaterMon(&species, &level))
+                    return FALSE;
+            }
+            else if (!MetatileBehavior_IsLandWildEncounter(MapGridGetMetatileBehaviorAt(x, y))
+                  || !RandomDungeon_ChooseWildMon(&species, &level))
+            {
                 return FALSE;
+            }
             CreateWildMon(species, level);
             BattleSetup_StartWildBattle();
             return TRUE;
@@ -972,6 +983,9 @@ bool8 DoesCurrentMapHaveFishingMons(void)
     u32 headerId = GetCurrentMapWildMonHeaderId();
     enum TimeOfDay timeOfDay = GetTimeOfDayForEncounters(headerId, WILD_AREA_FISHING);
 
+    // Hack: random dungeons' ponds have their own fish.
+    if (InRandomDungeon())
+        return RandomDungeon_HasFishingMons();
     if (headerId != HEADER_NONE && gWildMonHeaders[headerId].encounterTypes[timeOfDay].fishingMonsInfo != NULL)
         return TRUE;
     else
@@ -992,6 +1006,15 @@ void FishingWildEncounter(u8 rod)
         u8 level = ChooseWildMonLevel(&gWildFeebas, 0, WILD_AREA_FISHING);
 
         species = gWildFeebas.species;
+        CreateWildMon(species, level);
+    }
+    else if (InRandomDungeon()) // Hack: random dungeons.
+    {
+        u16 dungeonSpecies = SPECIES_NONE;
+        u8 level = 1;
+
+        RandomDungeon_ChooseFishingMon(rod, &dungeonSpecies, &level);
+        species = dungeonSpecies;
         CreateWildMon(species, level);
     }
     else

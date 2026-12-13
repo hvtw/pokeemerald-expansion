@@ -8,6 +8,7 @@
 #include "malloc.h"
 #include "overworld.h"
 #include "pokemon.h"
+#include "metatile_behavior.h"
 #include "data.h"
 #include "random_dungeon.h"
 #include "region_map.h"
@@ -610,7 +611,7 @@ TEST("Random dungeon: trainers' Pokémon too low-level to have evolved appear un
 static void EnterRewardRoom(u32 day)
 {
     VarSet(VAR_RANDOM_DUNGEON_DAY, day);
-    SetWarpDestination(MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST_REWARD), MAP_NUM(MAP_RANDOM_DUNGEON_FOREST_REWARD), WARP_ID_NONE, 12, 16);
+    SetWarpDestination(MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST_REWARD), MAP_NUM(MAP_RANDOM_DUNGEON_FOREST_REWARD), WARP_ID_NONE, 12, 21);
     gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST_REWARD);
     gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_FOREST_REWARD);
     FlagClear(FLAG_TEMP_1);
@@ -1442,6 +1443,65 @@ TEST("Petalburg Woods puzzles can always be solved, need switches, and never shu
     EXPECT_GE(needTwo * 10, total * 9);
 }
 
+// Grass, tall grass and flowers (with or without a tree's leaves over them).
+static bool32 LooksWalkable(u32 id)
+{
+    return id == METATILE_General_Grass || id == METATILE_General_TallGrass
+        || id == METATILE_General_Grass_TreeLeft || id == METATILE_General_Grass_TreeRight
+        || id == METATILE_General_TallGrass_TreeLeft || id == METATILE_General_TallGrass_TreeRight;
+}
+
+TEST("Petalburg Woods: no invisible walls, before or after the puzzles are solved")
+{
+    u32 day, floor, pass;
+
+    for (pass = 0; pass < 2; pass++)
+    {
+        RandomDungeon_ClearRecords();
+        if (pass == 1)
+            SolveAllPuzzles();
+        for (day = 0; day < 4; day++)
+        {
+            for (floor = 0; floor < 4; floor++)
+            {
+                s32 w, h, x, y;
+
+                LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 31 + 4, floor);
+                w = gBackupMapLayout.width - MAP_OFFSET_W;
+                h = gBackupMapLayout.height - MAP_OFFSET_H;
+                for (y = 0; y < h; y++)
+                    for (x = 0; x < w; x++)
+                        if (LooksWalkable(TileAt(x, y)))
+                            EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+            }
+        }
+    }
+}
+
+TEST("Petalburg Woods ponds have their own Pokémon, surfing and fishing")
+{
+    u32 i, rod;
+    u16 species;
+    u8 level;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 5, 1);
+    EXPECT(RandomDungeon_HasFishingMons());
+    for (i = 0; i < 50; i++)
+    {
+        EXPECT(RandomDungeon_ChooseWaterMon(&species, &level));
+        EXPECT(species == SPECIES_LOTAD || species == SPECIES_MARILL || species == SPECIES_SURSKIT || species == SPECIES_GOLDUCK
+            || species == SPECIES_POLIWAG || species == SPECIES_WOOPER || species == SPECIES_LOMBRE);
+        for (rod = OLD_ROD; rod <= SUPER_ROD; rod++)
+        {
+            EXPECT(RandomDungeon_ChooseFishingMon(rod, &species, &level));
+            if (rod == OLD_ROD)
+                EXPECT(species == SPECIES_MAGIKARP || species == SPECIES_GOLDEEN);
+        }
+    }
+}
+
 TEST("Petalburg Woods puzzles: stepping on flowers flips the bushes, and leaving the room puts them back")
 {
     s16 bx, by, switchX = -1, switchY = -1;
@@ -1475,13 +1535,20 @@ TEST("Petalburg Woods puzzles: stepping on flowers flips the bushes, and leaving
         for (x = 0; x < PUZZLE_ROOM; x++)
         {
             u16 now = TileAt(bx + x, by + y);
-            if (before[y][x] == 0x00F) // Bush: sunk into grass.
+            bool32 tallGrass = (before[y][x] == METATILE_General_TallGrass || before[y][x] == METATILE_General_TallGrass_TreeLeft
+                             || before[y][x] == METATILE_General_TallGrass_TreeRight);
+
+            if (before[y][x] == 0x00F && now == 0x00F) // A fixed bush (rock under a tree's leaves).
             {
-                EXPECT_EQ(now, METATILE_General_TallGrass);
+                EXPECT_NE(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
+            }
+            else if (before[y][x] == 0x00F) // Bush: sunk into grass (under leaves, if it's under a tree).
+            {
+                EXPECT(now == METATILE_General_TallGrass || now == METATILE_General_TallGrass_TreeLeft || now == METATILE_General_TallGrass_TreeRight);
                 EXPECT_EQ(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
                 changed++;
             }
-            else if (before[y][x] == METATILE_General_TallGrass && puzzle[y][x]) // Sunken gate: risen.
+            else if (tallGrass && puzzle[y][x]) // Sunken gate: risen.
             {
                 EXPECT_EQ(now, 0x00F);
                 EXPECT_NE(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
@@ -1517,9 +1584,11 @@ TEST("Petalburg Woods puzzles: reaching the way down solves the puzzle, and the 
     EXPECT(stairsX >= bx && stairsX < bx + PUZZLE_ROOM && stairsY >= by && stairsY < by + PUZZLE_ROOM);
     StepOn(stairsX, stairsY + 1);
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day, 1);
+    // Only the fixed bushes in front of trees are left.
     for (y = 0; y < PUZZLE_ROOM; y++)
         for (x = 0; x < PUZZLE_ROOM; x++)
-            EXPECT_NE(TileAt(bx + x, by + y), 0x00F);
+            if (TileAt(bx + x, by + y) == 0x00F)
+                EXPECT(TileAt(bx + x, by + y + 1) != 0x00F && MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + 1 + MAP_OFFSET) != 0);
     RandomDungeon_ClearRecords();
 }
 
@@ -1780,7 +1849,7 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
 {
     static const struct { u16 map; s16 arriveX, arriveY; const u8 *backUp, *exit; } rooms[] =
     {
-        {MAP_RANDOM_DUNGEON_FOREST_REWARD, 12, 16, RandomDungeon_ForestReward_EventScript_BackUp, RandomDungeon_ForestReward_EventScript_Exit},
+        {MAP_RANDOM_DUNGEON_FOREST_REWARD, 12, 21, RandomDungeon_ForestReward_EventScript_BackUp, RandomDungeon_ForestReward_EventScript_Exit},
         {MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD, 12, 16, RandomDungeon_GraniteCaveReward_EventScript_BackUp, RandomDungeon_GraniteCaveReward_EventScript_Exit},
         {MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD, 12, 16, RandomDungeon_FieryPathReward_EventScript_BackUp, RandomDungeon_FieryPathReward_EventScript_Exit},
         {MAP_RANDOM_DUNGEON_DESERT_REWARD, 12, 16, RandomDungeon_DesertReward_EventScript_BackUp, RandomDungeon_DesertReward_EventScript_Exit},
@@ -1854,7 +1923,14 @@ TEST("Random dungeon patches: ponds, rubble and lava pools appear, are walked ro
                         if (!IsPatchTile(maps[m], TileAt(x, y)) || RandomDungeon_IsPuzzleChunkAt(x, y))
                             continue;
                         patchTiles++;
-                        // Blocked, and only patch or open ground round it.
+                        // Blocked (ponds are water a level down: surfed, not walked), and only patch or open ground round it.
+                        if (maps[m] == MAP_RANDOM_DUNGEON_FOREST)
+                        {
+                            EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+                            EXPECT_EQ(MapGridGetElevationAt(x + MAP_OFFSET, y + MAP_OFFSET), 1);
+                            EXPECT(MetatileBehavior_IsSurfableWaterOrUnderwater(MapGridGetMetatileBehaviorAt(x + MAP_OFFSET, y + MAP_OFFSET)));
+                            continue;
+                        }
                         EXPECT_NE(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
                         for (dy = -1; dy <= 1; dy++)
                             for (dx = -1; dx <= 1; dx++)
