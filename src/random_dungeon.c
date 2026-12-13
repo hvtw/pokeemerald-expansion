@@ -59,6 +59,9 @@ struct RandomDungeonTheme
     void (*autotile)(const struct RandomDungeonTheme *theme);
     // (x, y) is the top-left tile of a wall cell, or of a floor cell if stairsOnFloor.
     void (*placeStairs)(s32 x, s32 y);
+    // Optional: the metatile to draw for an object (a crate, a barrier post, a
+    // ladder…) at (x, y), drawn over that tile's floor so its shading stays.
+    u16 (*objectOnFloor)(s32 x, s32 y, u16 metatileId);
     // The way down is a tile on open ground that's stepped onto (a ladder), not
     // a doorway at the foot of a wall that's walked into (a hollow in a tree).
     bool8 stairsOnFloor;
@@ -1094,10 +1097,22 @@ static bool32 Facility_IsFlippableTile(u16 metatileId)
 
 // The piece for a tile, from which tiles round it are wall (the rules
 // New Mauville's own map follows, worked out from it).
+// Whether tile (x, y) is in a wall cell: from walls, or with walls NULL from
+// the map as it is now (a wall cell's top-left tile is always a wall piece).
+static bool32 Facility_IsWallAt(const u8 walls[][RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS], s32 x, s32 y)
+{
+    if (x < 0 || y < 0 || x >= GetFloorWidth() || y >= GetFloorHeight())
+        return TRUE;
+    x /= RANDOM_DUNGEON_CELL_SIZE;
+    y /= RANDOM_DUNGEON_CELL_SIZE;
+    if (walls != NULL)
+        return walls[y][x];
+    return Facility_IsWallTile(*GetTile(x * RANDOM_DUNGEON_CELL_SIZE, y * RANDOM_DUNGEON_CELL_SIZE) & MAPGRID_METATILE_ID_MASK);
+}
+
 static u16 Facility_TileFor(const u8 walls[][RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS], s32 x, s32 y)
 {
-#define WALL(dx, dy) ((x + (dx)) < 0 || (y + (dy)) < 0 || (x + (dx)) >= GetFloorWidth() || (y + (dy)) >= GetFloorHeight() \
-                      ? TRUE : walls[(y + (dy)) / RANDOM_DUNGEON_CELL_SIZE][(x + (dx)) / RANDOM_DUNGEON_CELL_SIZE])
+#define WALL(dx, dy) Facility_IsWallAt(walls, x + (dx), y + (dy))
     if (WALL(0, 0))
     {
         // Faces show wherever floor is right above or below.
@@ -1181,9 +1196,81 @@ static void Facility_Autotile(const struct RandomDungeonTheme *theme)
     }
 }
 
+// Objects drawn over shaded floor (new metatiles: each object over each shade
+// in turn), and raised barrier posts in front of a wall's rim.
+static const u16 sFacilityObjects[] =
+{
+    METATILE_Facility_Barrier_Green, METATILE_Facility_Barrier_Green_Down,
+    METATILE_Facility_Barrier_Blue, METATILE_Facility_Barrier_Blue_Down,
+    METATILE_BikeShop_Button_Green, METATILE_BikeShop_Button_Blue,
+    METATILE_Facility_Crates, METATILE_Facility_Crates2, METATILE_Facility_Crates3, METATILE_Facility_Crates4,
+    METATILE_Facility_Crate, METATILE_Facility_HatchDown, METATILE_Facility_LadderUp,
+};
+
+static const u16 sFacilityShades[] =
+{
+    METATILE_Facility_Floor_ShadeNorthWest, METATILE_Facility_Floor_ShadeNorthEnd, METATILE_Facility_Floor_ShadeNorth,
+    METATILE_Facility_Floor_ShadeWest, METATILE_Facility_Floor_ShadeCorner, METATILE_Facility_Floor_ShadeSouthWest,
+};
+
+static const u16 sFacilityRims[] =
+{
+    METATILE_Facility_Floor_EdgeBelow, METATILE_Facility_Floor_EdgeBelowWest,
+    METATILE_Facility_Floor_EdgeBelowEnd, METATILE_Facility_Floor_EdgeBelowStart,
+};
+
+#define METATILE_Facility_ObjectOnShade(object, shade) (0x305 + (object) * ARRAY_COUNT(sFacilityShades) + (shade))
+#define METATILE_Facility_GreenPostOnRim(rim) (0x353 + (rim))
+#define METATILE_Facility_BluePostOnRim(rim) (0x357 + (rim))
+
+static u16 Facility_ObjectOnFloor(s32 x, s32 y, u16 metatileId)
+{
+    u16 floor = Facility_TileFor(NULL, x, y);
+    u32 object, i;
+
+    for (object = 0; object < ARRAY_COUNT(sFacilityObjects) && sFacilityObjects[object] != metatileId; object++)
+        ;
+    if (object == ARRAY_COUNT(sFacilityObjects))
+        return metatileId;
+    for (i = 0; i < ARRAY_COUNT(sFacilityShades); i++)
+        if (floor == sFacilityShades[i])
+            return METATILE_Facility_ObjectOnShade(object, i);
+    for (i = 0; i < ARRAY_COUNT(sFacilityRims); i++)
+    {
+        if (floor != sFacilityRims[i])
+            continue;
+        // Only barriers stand on a rim (see IsOnRim); sunk, they're out of sight.
+        if (metatileId == METATILE_Facility_Barrier_Green)
+            return METATILE_Facility_GreenPostOnRim(i);
+        if (metatileId == METATILE_Facility_Barrier_Blue)
+            return METATILE_Facility_BluePostOnRim(i);
+        if (metatileId == METATILE_Facility_Barrier_Green_Down || metatileId == METATILE_Facility_Barrier_Blue_Down)
+            return floor;
+    }
+    return metatileId;
+}
+
+// For tests: the object a New Mauville metatile shows, whatever floor it's on.
+u16 RandomDungeon_GetFacilityObject(u16 metatileId)
+{
+    u32 i;
+
+    if (metatileId >= METATILE_Facility_ObjectOnShade(0, 0)
+     && metatileId < METATILE_Facility_ObjectOnShade(ARRAY_COUNT(sFacilityObjects), 0))
+        return sFacilityObjects[(metatileId - METATILE_Facility_ObjectOnShade(0, 0)) / ARRAY_COUNT(sFacilityShades)];
+    for (i = 0; i < ARRAY_COUNT(sFacilityRims); i++)
+    {
+        if (metatileId == METATILE_Facility_GreenPostOnRim(i))
+            return METATILE_Facility_Barrier_Green;
+        if (metatileId == METATILE_Facility_BluePostOnRim(i))
+            return METATILE_Facility_Barrier_Blue;
+    }
+    return metatileId;
+}
+
 static void Facility_PlaceStairs(s32 x, s32 y)
 {
-    *GetTile(x, y) = (FACILITY_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | METATILE_Facility_HatchDown;
+    *GetTile(x, y) = (FACILITY_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | Facility_ObjectOnFloor(x, y, METATILE_Facility_HatchDown);
     sStairsX = x;
     sStairsY = y;
 }
@@ -1210,6 +1297,7 @@ static const struct RandomDungeonTheme sFacilityTheme =
     .isFlippableTile = Facility_IsFlippableTile,
     .autotile = Facility_Autotile,
     .placeStairs = Facility_PlaceStairs,
+    .objectOnFloor = Facility_ObjectOnFloor,
     .stairsOnFloor = TRUE,
     .entranceTiles = sFacilityEntranceTiles,
     .entranceWidth = 1,
@@ -2422,8 +2510,13 @@ static bool32 TryPlaceEntrance(const struct RandomDungeonTheme *theme, u32 chunk
         {
             for (dx = 0; dx < w; dx++)
             {
+                u16 entranceTile = theme->entranceTiles[dy * w + dx];
+
+                if (theme->objectOnFloor != NULL)
+                    entranceTile = (entranceTile & ~MAPGRID_METATILE_ID_MASK)
+                                 | theme->objectOnFloor(x + dx, y + dy, entranceTile & MAPGRID_METATILE_ID_MASK);
                 saved[dy * w + dx] = *GetTile(x + dx, y + dy);
-                *GetTile(x + dx, y + dy) = theme->entranceTiles[dy * w + dx];
+                *GetTile(x + dx, y + dy) = entranceTile;
             }
         }
         // Checking connectivity is the slow part, so only try a few spots per chunk.
@@ -2661,6 +2754,14 @@ static bool32 IsNextToPath(const struct PuzzleRoom *room, s32 x, s32 y)
         if (IsPathTile(room, x + sPuzzleDirs[d][0], y + sPuzzleDirs[d][1]))
             return TRUE;
     return FALSE;
+}
+
+// In New Mauville the top of a wall shows over the floor tile above it (its
+// rim), so only a barrier post can stand there: in front of the rim.
+static bool32 IsOnRim(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room, s32 x, s32 y)
+{
+    return theme->puzzleType == PUZZLE_TYPE_BARRIERS && (y % RANDOM_DUNGEON_CELL_SIZE) == RANDOM_DUNGEON_CELL_SIZE - 1
+        && y + 1 < ROOM_TILES && CellOfTile(room, x, y + 1) == CELL_WALL && CellOfTile(room, x, y) != CELL_WALL;
 }
 
 // In the forest the leaves of a tree hang over the ground above it, so nothing
@@ -2977,7 +3078,8 @@ static void Room_Decorate(const struct RandomDungeonTheme *theme, struct PuzzleR
             u32 d, roll = DungeonRandom() % 100;
             bool32 byWall = FALSE, byPuzzle = FALSE;
 
-            if (CellOfTile(room, x, y) != CELL_PATH || room->tiles[y][x] != PUZZLE_TILE_FLOOR || IsUnderLeaves(theme, room, x, y))
+            if (CellOfTile(room, x, y) != CELL_PATH || room->tiles[y][x] != PUZZLE_TILE_FLOOR || IsUnderLeaves(theme, room, x, y)
+             || IsOnRim(theme, room, x, y))
                 continue;
             for (d = 0; d < 4; d++)
             {
@@ -3278,6 +3380,8 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
                         type = PUZZLE_TILE_FLOOR;
                     else if (cell == goal)
                         type = PUZZLE_TILE_GOAL;
+                    else if (type == PUZZLE_TILE_OBSTACLE && IsOnRim(theme, room, tx, ty))
+                        type = PUZZLE_TILE_FLOOR; // (Barriers can stand there; crates can't.)
                     room->tiles[ty][tx] = type;
                 }
             }
@@ -3301,7 +3405,8 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
             {
                 u32 cell = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
                 if (CellOfTile(room, x, y) != CELL_POCKET || room->tiles[y][x] != PUZZLE_TILE_FLOOR
-                 || cell == goal || (x == room->openX && y == room->openY) || IsUnderLeaves(theme, room, x, y))
+                 || cell == goal || (x == room->openX && y == room->openY) || IsUnderLeaves(theme, room, x, y)
+                 || IsOnRim(theme, room, x, y))
                     continue;
                 if (k < numRings ? (dist[cell] < low || dist[cell] >= high) : FALSE)
                     continue;
@@ -3510,7 +3615,8 @@ static void Gates_PlacePrize(const struct RandomDungeonTheme *theme, struct Puzz
         {
             s32 tx = (goal % ROOM_CELLS) * RANDOM_DUNGEON_CELL_SIZE + x, ty = (goal / ROOM_CELLS) * RANDOM_DUNGEON_CELL_SIZE + y;
             u8 tileDist = dist[ty * ROOM_TILES + tx];
-            if (room->tiles[ty][tx] == PUZZLE_TILE_GOAL && tileDist != 0xFF && tileDist >= best && !IsUnderLeaves(theme, room, tx, ty))
+            if (room->tiles[ty][tx] == PUZZLE_TILE_GOAL && tileDist != 0xFF && tileDist >= best && !IsUnderLeaves(theme, room, tx, ty)
+             && !IsOnRim(theme, room, tx, ty))
             {
                 best = tileDist;
                 room->prizeX = tx;
@@ -5657,6 +5763,14 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         // (Only brown rubble in the cave, so the grey boulder stands out.)
         if (forest)
             *metatile = METATILE_Forest_MossyRock;
+        else if (room->type == PUZZLE_TYPE_BARRIERS && IsOnRim(theme, room, x, y))
+        {
+            // Shut in where no one can get to: left as the rim, as a crate
+            // can't stand there.
+            s32 originX, originY;
+            GetRoomOrigin(room, &originX, &originY);
+            *metatile = Facility_TileFor(NULL, originX + x, originY + y);
+        }
         else if (room->type == PUZZLE_TYPE_BARRIERS)
             *metatile = ((x * 7 + y * 3) & 2) ? METATILE_Facility_Crates : METATILE_Facility_Crates3;
         else if (theme->puzzleType == PUZZLE_TYPE_VENTS)
@@ -5805,6 +5919,8 @@ static void DrawPuzzleRoom(const struct RandomDungeonTheme *theme, const struct 
             {
                 continue;
             }
+            if (theme->objectOnFloor != NULL)
+                metatile = theme->objectOnFloor(originX + x, originY + y, metatile);
             raw = (*tile & ~(MAPGRID_METATILE_ID_MASK | MAPGRID_COLLISION_MASK)) | metatile | (blocked ? PACK_COLLISION(1) : 0);
             if (raw == *tile)
                 continue;

@@ -57,10 +57,17 @@ static bool32 IsPrizeObject(u32 i)
 // switches can get places the player can't without pressing them.
 static bool32 sSwitchesBlock = FALSE;
 
+// Whether the floor loaded is the given dungeon's (metatile ids mean different
+// things in each dungeon's tileset).
+static bool32 IsDungeonLoaded(u16 map)
+{
+    return gMapHeader.mapLayoutId == Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(map), MAP_NUM(map))->mapLayoutId;
+}
+
 static bool32 IsPuzzleLava(s32 x, s32 y)
 {
     u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
-    return RandomDungeon_IsPuzzleTile(x, y)
+    return IsDungeonLoaded(MAP_RANDOM_DUNGEON_FIERY_PATH) && RandomDungeon_IsPuzzleTile(x, y)
         && (id == 0x2BD || id == 0x333 || (id >= 0x32A && id <= 0x32C) || id == 0x332 || id == 0x334
          || (id >= 0x33A && id <= 0x33C) || id == 0x31E || id == 0x31F || id == 0x324 || id == 0x325);
 }
@@ -68,14 +75,14 @@ static bool32 IsPuzzleLava(s32 x, s32 y)
 static bool32 IsVentTile(s32 x, s32 y)
 {
     u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
-    return (id == 0x310 || id == 0x311) && RandomDungeon_IsPuzzleTile(x, y);
+    return (id == 0x310 || id == 0x311) && IsDungeonLoaded(MAP_RANDOM_DUNGEON_FIERY_PATH) && RandomDungeon_IsPuzzleTile(x, y);
 }
 
 // The desert's quicksand and sinkholes.
 static bool32 IsQuicksandTile(s32 x, s32 y)
 {
     u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
-    return id >= 0x39E && id <= 0x3A2 && RandomDungeon_IsPuzzleTile(x, y);
+    return id >= 0x39E && id <= 0x3A2 && IsDungeonLoaded(MAP_RANDOM_DUNGEON_DESERT) && RandomDungeon_IsPuzzleTile(x, y);
 }
 
 static bool32 IsOpen(s32 x, s32 y)
@@ -1267,10 +1274,10 @@ TEST("New Mauville dungeon: every open tile and the hatch down can be reached fr
             EXPECT(stairsReached);
             // Both are stepped onto, with open ground below the ladder up.
             RandomDungeon_GetStairsPosition(&x, &y);
-            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), 0x2F8);
+            EXPECT_EQ(RandomDungeon_GetFacilityObject(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET)), 0x2F8);
             EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
             RandomDungeon_GetEntrancePosition(&x, &y);
-            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), 0x2F9);
+            EXPECT_EQ(RandomDungeon_GetFacilityObject(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET)), 0x2F9);
             EXPECT_EQ(gSaveBlock1Ptr->pos.x, x);
             EXPECT_EQ(gSaveBlock1Ptr->pos.y, y + 1);
         }
@@ -1736,23 +1743,24 @@ TEST("New Mauville puzzles can always be solved, need switches, and never shut t
     EXPECT_GT(rooms, 0);
 }
 
-// Counts New Mauville's puzzle tiles in a chunk: green/blue barriers raised and down, and buttons.
-static void CountBarrierTiles(s32 chunkX, s32 chunkY, u32 counts[6])
+// Marks New Mauville's raised barrier posts in a chunk: bit 0 green, bit 1 blue.
+static void FindRaisedPosts(s32 chunkX, s32 chunkY, u8 raised[16][16])
 {
-    static const u16 ids[6] = {0x301, 0x302, 0x303, 0x304, 0x22E, 0x236};
     s32 x, y;
-    u32 i;
 
-    memset(counts, 0, 6 * sizeof(u32));
-    for (y = chunkY; y < chunkY + 16; y++)
-        for (x = chunkX; x < chunkX + 16; x++)
-            for (i = 0; i < 6; i++)
-                counts[i] += (MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) == ids[i]);
+    for (y = 0; y < 16; y++)
+    {
+        for (x = 0; x < 16; x++)
+        {
+            u16 id = RandomDungeon_GetFacilityObject(MapGridGetMetatileIdAt(chunkX + x + MAP_OFFSET, chunkY + y + MAP_OFFSET));
+            raised[y][x] = (id == 0x301) ? 1 : ((id == 0x303) ? 2 : 0);
+        }
+    }
 }
 
 TEST("New Mauville puzzles: blue and green switches each flip only their own colour of barriers")
 {
-    u32 day, floor, seenGreen = 0, seenBlue = 0, flipped = 0;
+    u32 day, floor, seenGreen = 0, seenBlue = 0, flipped = 0, changed = 0;
 
     RandomDungeon_ClearRecords();
     for (day = 0; day < 6 && flipped < 3; day++)
@@ -1768,8 +1776,9 @@ TEST("New Mauville puzzles: blue and green switches each flip only their own col
             {
                 for (x = 0; x < w; x++)
                 {
-                    u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
-                    u32 before[6], after[6];
+                    u16 id = RandomDungeon_GetFacilityObject(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET));
+                    u8 before[16][16], after[16][16];
+                    s32 tx, ty;
                     struct MapPosition position;
                     bool32 blue = (id == 0x236);
 
@@ -1777,19 +1786,26 @@ TEST("New Mauville puzzles: blue and green switches each flip only their own col
                     seenBlue += (id == 0x303 || id == 0x304);
                     if ((id != 0x236 && id != 0x22E) || !RandomDungeon_IsPuzzleChunkAt(x, y))
                         continue;
-                    CountBarrierTiles(x / 16 * 16, y / 16 * 16, before);
+                    FindRaisedPosts(x / 16 * 16, y / 16 * 16, before);
                     position.x = x + MAP_OFFSET;
                     position.y = y + MAP_OFFSET;
                     RandomDungeon_GetStepScript(&position);
-                    CountBarrierTiles(x / 16 * 16, y / 16 * 16, after);
-                    // The pressed colour's raised and sunken barriers swap; the other colour stays.
-                    EXPECT_EQ(after[blue ? 2 : 0], before[blue ? 3 : 1]);
-                    EXPECT_EQ(after[blue ? 3 : 1], before[blue ? 2 : 0]);
-                    EXPECT_EQ(after[blue ? 0 : 2], before[blue ? 0 : 2]);
-                    EXPECT_EQ(after[blue ? 1 : 3], before[blue ? 1 : 3]);
-                    // The buttons stay buttons.
-                    EXPECT_EQ(after[4], before[4]);
-                    EXPECT_EQ(after[5], before[5]);
+                    FindRaisedPosts(x / 16 * 16, y / 16 * 16, after);
+                    // The pressed colour's raised posts go down (and others of
+                    // that colour may come up); the other colour stays as it was.
+                    for (ty = 0; ty < 16; ty++)
+                    {
+                        for (tx = 0; tx < 16; tx++)
+                        {
+                            if (before[ty][tx] == (blue ? 2 : 1))
+                                EXPECT_EQ(after[ty][tx], 0);
+                            if (before[ty][tx] == (blue ? 1 : 2) || after[ty][tx] == (blue ? 1 : 2))
+                                EXPECT_EQ(after[ty][tx], before[ty][tx]);
+                            changed += (after[ty][tx] != before[ty][tx]);
+                        }
+                    }
+                    EXPECT_GT(changed, 0);
+                    changed = 0;
                     flipped++;
                     y = h; // One per floor (the room is now part-flipped).
                     break;
@@ -2256,6 +2272,66 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
         }
         EXPECT(backUpInFront);
         EXPECT(exitSeen);
+    }
+}
+
+static bool32 IsFacilityObject(u16 id)
+{
+    static const u16 objects[] = {0x301, 0x302, 0x303, 0x304, 0x22E, 0x236, 0x2C0, 0x2C1, 0x2C2, 0x2C3, 0x247, 0x2F8, 0x2F9};
+    u32 i;
+
+    id = RandomDungeon_GetFacilityObject(id);
+    for (i = 0; i < ARRAY_COUNT(objects); i++)
+        if (id == objects[i])
+            return TRUE;
+    return FALSE;
+}
+
+// The pieces New Mauville's walls are drawn with.
+static bool32 IsFacilityWallPiece(u16 id)
+{
+    static const u16 walls[] = {0x208, 0x21F, 0x227, 0x268, 0x26A, 0x270, 0x272, 0x278, 0x27A, 0x280, 0x282, 0x293, 0x294, 0x295, 0x296};
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(walls); i++)
+        if (id == walls[i])
+            return TRUE;
+    return FALSE;
+}
+
+TEST("New Mauville dungeon: nothing stands on a wall's rim but barrier posts, drawn in front of it")
+{
+    u32 day, floor, solved;
+
+    for (solved = 0; solved < 2; solved++)
+    {
+        RandomDungeon_ClearRecords();
+        if (solved)
+            SolveAllPuzzles();
+        for (day = 0; day < 3; day++)
+        {
+            for (floor = 0; floor < 3; floor++)
+            {
+                s32 x, y, w, h;
+
+                LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 19 + 3 + solved, floor);
+                w = gBackupMapLayout.width - MAP_OFFSET_W;
+                h = gBackupMapLayout.height - MAP_OFFSET_H;
+                for (y = 0; y < h - 1; y++)
+                {
+                    for (x = 0; x < w; x++)
+                    {
+                        u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+                        u16 below = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + 1 + MAP_OFFSET);
+                        bool32 wallBelow = IsFacilityWallPiece(below);
+
+                        // Raised posts on a rim have metatiles of their own (0x353-0x35A).
+                        if (IsFacilityObject(id) && !(id >= 0x353 && id <= 0x35A))
+                            EXPECT(!wallBelow);
+                    }
+                }
+            }
+        }
     }
 }
 
