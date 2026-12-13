@@ -1018,6 +1018,13 @@ static const struct RandomDungeonTheme sDesertTheme =
 #define METATILE_Facility_FaceNorthWestTall    0x35D
 #define METATILE_Facility_FaceLeftEndTall      0x35E
 #define METATILE_Facility_FaceRightEndTall     0x35F
+// A wall's side edge reaching the rim of a face below it (new tiles): onto the
+// rim of a wall one cell tall that runs on past it, or on down beside the rim
+// where the wall ends.
+#define METATILE_Facility_SideRightOntoRim     0x364 // Floor to the west.
+#define METATILE_Facility_SideOntoRim          0x365 // Floor to the east.
+#define METATILE_Facility_SideRightBesideRim   0x366
+#define METATILE_Facility_SideBesideRim        0x367
 #define METATILE_Facility_Floor                0x210
 #define METATILE_Facility_Floor_EdgeBelow      0x237 // A wall's top edge along its bottom.
 #define METATILE_Facility_Floor_EdgeBelowWest  0x279
@@ -1078,6 +1085,10 @@ static bool32 Facility_IsWallTile(u16 metatileId)
     case METATILE_Facility_FaceNorthEast:
     case METATILE_Facility_FaceNorthWest:
     case METATILE_Facility_FaceTall:
+    case METATILE_Facility_SideRightOntoRim:
+    case METATILE_Facility_SideOntoRim:
+    case METATILE_Facility_SideRightBesideRim:
+    case METATILE_Facility_SideBesideRim:
     case METATILE_Facility_FaceNorthEastTall:
     case METATILE_Facility_FaceNorthWestTall:
     case METATILE_Facility_FaceLeftEndTall:
@@ -1124,11 +1135,52 @@ static bool32 Facility_IsWallAt(const u8 walls[][RANDOM_DUNGEON_MAX_GRID * RANDO
     return Facility_IsWallTile(*GetTile(x * RANDOM_DUNGEON_CELL_SIZE, y * RANDOM_DUNGEON_CELL_SIZE) & MAPGRID_METATILE_ID_MASK);
 }
 
+// Whether the face whose top row is y (a cell's top row, with floor below the
+// cell) runs along, without a break, to a stretch of wall one cell tall. Such a
+// face is drawn a tile taller (its rim is drawn on the floor above), so the
+// whole face is, wherever wall stands above it too; otherwise a wall joining
+// it from above leaves a notch.
+static bool32 Facility_IsTallFace(const u8 walls[][RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS], s32 x, s32 y)
+{
+    s32 step, dx;
+
+    if (y % RANDOM_DUNGEON_CELL_SIZE != 0)
+        return FALSE;
+    for (step = 1; step >= -1; step -= 2)
+    {
+        for (dx = (step == 1) ? 0 : -1;
+             Facility_IsWallAt(walls, x + dx, y) && Facility_IsWallAt(walls, x + dx, y + 1) && !Facility_IsWallAt(walls, x + dx, y + 2);
+             dx += step)
+        {
+            if (!Facility_IsWallAt(walls, x + dx, y - 1))
+                return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 static u16 Facility_TileFor(const u8 walls[][RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS], s32 x, s32 y)
 {
 #define WALL(dx, dy) Facility_IsWallAt(walls, x + (dx), y + (dy))
     if (WALL(0, 0))
     {
+        // A wall coming down onto a tall face: its rim starts a tile higher, level with the rest.
+        if (WALL(0, -1) && WALL(0, 1) && WALL(0, 2) && !WALL(0, 3) && Facility_IsTallFace(walls, x, y + 1))
+        {
+            if (!WALL(1, 0))
+                return !WALL(1, 1) ? METATILE_Facility_SideBesideRim : METATILE_Facility_SideOntoRim;
+            if (!WALL(-1, 0))
+                return !WALL(-1, 1) ? METATILE_Facility_SideRightBesideRim : METATILE_Facility_SideRightOntoRim;
+            // The end of a shorter wall's face beside it: its side edge comes down onto this rim.
+            if (!WALL(1, 1))
+                return METATILE_Facility_SideOntoRim;
+            if (!WALL(-1, 1))
+                return METATILE_Facility_SideRightOntoRim;
+            return METATILE_Facility_Edge;
+        }
+        if (WALL(0, -1) && WALL(0, 1) && !WALL(0, 2) && Facility_IsTallFace(walls, x, y))
+            return !WALL(1, 0) ? METATILE_Facility_FaceNorthEastTall
+                 : (!WALL(-1, 0) ? METATILE_Facility_FaceNorthWestTall : METATILE_Facility_FaceTall);
         // Faces show wherever floor is right above or below.
         if (!WALL(0, 1))
             return !WALL(1, 0) ? METATILE_Facility_FaceEast : (!WALL(-1, 0) ? METATILE_Facility_FaceWest : METATILE_Facility_Face);
@@ -1140,10 +1192,11 @@ static u16 Facility_TileFor(const u8 walls[][RANDOM_DUNGEON_MAX_GRID * RANDOM_DU
             return !WALL(1, 0) ? METATILE_Facility_FaceNorthEast : (!WALL(-1, 0) ? METATILE_Facility_FaceNorthWest : METATILE_Facility_Face);
         }
         // Thin sides along floor to the east or west.
+        // (Where the wall ends, the side edge runs on down beside its face's rim.)
         if (!WALL(1, 0))
-            return !WALL(1, 1) ? METATILE_Facility_Side : METATILE_Facility_SideEnd;
+            return !WALL(1, 1) ? (!WALL(0, 2) ? METATILE_Facility_SideBesideRim : METATILE_Facility_Side) : METATILE_Facility_SideEnd;
         if (!WALL(-1, 0))
-            return !WALL(-1, 1) ? METATILE_Facility_SideRight : METATILE_Facility_SideRightEnd;
+            return !WALL(-1, 1) ? (!WALL(0, 2) ? METATILE_Facility_SideRightBesideRim : METATILE_Facility_SideRight) : METATILE_Facility_SideRightEnd;
         if (!WALL(1, -1))
             return !WALL(1, 2) ? METATILE_Facility_FaceLeftEndTall : METATILE_Facility_FaceLeftEnd;
         if (!WALL(-1, -1))
