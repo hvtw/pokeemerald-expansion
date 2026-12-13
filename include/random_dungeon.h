@@ -35,6 +35,8 @@ void RandomDungeon_MarkRewardClaimed(void);
 void RandomDungeon_LeaveRewardRoom(void);
 void RandomDungeon_ReturnFromRewardRoom(void);
 void RandomDungeon_ClearRecords(void);
+void RandomDungeon_SetFirstRunsDone(void);
+void RandomDungeon_StartNewDay(enum RandomDungeonId dungeon, u16 day);
 const u8 *RandomDungeon_GetTrainerScript(void);
 void RandomDungeon_OnMapLoad(void);
 u32 RandomDungeon_GetPuzzleCount(void);

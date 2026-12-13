@@ -262,6 +262,27 @@ void RandomDungeon_ClearRecords(void)
     memset(gSaveBlock3Ptr->randomDungeons, 0, sizeof(gSaveBlock3Ptr->randomDungeons));
 }
 
+// A new day clears a dungeon's record, keeping only whether the player's
+// first run there is done.
+void RandomDungeon_StartNewDay(enum RandomDungeonId dungeon, u16 day)
+{
+    struct RandomDungeonRecord *record = GetDungeonRecord(dungeon);
+    bool32 firstRunDone = record->firstRunDone || record->firstRunToday;
+
+    memset(record, 0, sizeof(*record));
+    record->day = day;
+    record->firstRunDone = firstRunDone;
+}
+
+// For tests: as if every dungeon had been cleared on an earlier day, so prizes are rolled.
+void RandomDungeon_SetFirstRunsDone(void)
+{
+    u32 i;
+
+    for (i = 0; i < RANDOM_DUNGEON_COUNT; i++)
+        GetDungeonRecord(i)->firstRunDone = TRUE;
+}
+
 // ---------------------------------------------------------------------------
 // Forest theme (Petalburg Woods): 2x2 trees on the General tileset.
 // ---------------------------------------------------------------------------
@@ -5947,10 +5968,7 @@ void RandomDungeon_Enter(void)
             struct RandomDungeonRecord *record = GetDungeonRecord(i);
 
             if (record->day != (u16)RtcGetLocalDayCount())
-            {
-                memset(record, 0, sizeof(*record));
-                record->day = RtcGetLocalDayCount();
-            }
+                RandomDungeon_StartNewDay(i, RtcGetLocalDayCount());
             VarSet(VAR_RANDOM_DUNGEON_DAY, RtcGetLocalDayCount());
             VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
             sArriveAtExit = FALSE;
@@ -6098,6 +6116,13 @@ static bool32 RollReward(enum RandomDungeonId dungeon, u32 *tier)
 
     SeedReward(dungeon);
     isMon = (DungeonRandom() % 100 < RANDOM_DUNGEON_REWARD_MON_CHANCE && sRandomDungeons[dungeon].numRewardMons > 0);
+    // The player's very first clear of a dungeon always has a Pokémon (all
+    // that day, like any prize; from the next day prizes are rolled).
+    if (!GetDungeonRecord(dungeon)->firstRunDone && sRandomDungeons[dungeon].numRewardMons > 0)
+    {
+        GetDungeonRecord(dungeon)->firstRunToday = TRUE;
+        isMon = TRUE;
+    }
     *tier = RollRewardTier(dungeon);
     return isMon;
 }
@@ -6174,7 +6199,9 @@ void RandomDungeon_MarkRewardClaimed(void)
     enum RandomDungeonId dungeon = GetRewardRoomDungeon();
 
     if (dungeon != RANDOM_DUNGEON_NONE)
+    {
         GetDungeonRecord(dungeon)->rewardClaimed = TRUE;
+    }
 }
 
 // The way the player came into the reward room: back up to the last floor,

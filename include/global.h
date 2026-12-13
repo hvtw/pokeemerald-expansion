@@ -260,7 +260,9 @@ struct RandomDungeonRecord
 {
     u16 day;             // The day the record is for; a new day clears it.
     u8 rewardClaimed:1;
-    u8 padding:7;
+    u8 firstRunToday:1;  // Today's clear is the player's first ever here (its prize is a Pokémon).
+    u8 firstRunDone:1;   // The first clear was on an earlier day (kept when a new day clears the rest).
+    u8 padding:5;
     u8 unused;
     u32 itemsTaken;      // A bit per item slot (floor * 4 + item).
     u32 trainersBeaten;  // A bit per trainer slot (floor * 3 + trainer).

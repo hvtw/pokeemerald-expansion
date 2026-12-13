@@ -96,7 +96,7 @@ enum RandomDungeonPuzzleType
 
 // Clearing a dungeon leads to its reward room, which has a reward item or, this
 // often (percent), a Pokémon to battle and catch.
-#define RANDOM_DUNGEON_REWARD_MON_CHANCE 20
+#define RANDOM_DUNGEON_REWARD_MON_CHANCE 50 // Percent (user's call); always a Pokémon on the player's very first clear of a dungeon.
 // The reward room's Pokémon can be up to this many levels above the dungeon's
 // highest level (so prizes that evolve late, like Magcargo, can turn up).
 #define RANDOM_DUNGEON_REWARD_LEVEL_BONUS 5

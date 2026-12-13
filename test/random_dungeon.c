@@ -620,13 +620,49 @@ static void EnterRewardRoom(u32 day)
     RandomDungeon_SetupRewardRoom();
 }
 
-TEST("Random dungeon: the reward room has an item or, about one time in five, a Pokémon")
+TEST("Random dungeon: the very first clear of a dungeon has a Pokémon, and only that day")
+{
+    u32 day, i;
+    struct RandomDungeonRecord *record = &gSaveBlock3Ptr->randomDungeons[RANDOM_DUNGEON_PETALBURG_WOODS];
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
+    // Whatever the day rolls, the first clear shows a Pokémon, and again if cleared again that day
+    // (knocked out or run from).
+    for (day = 0; day < 20; day++)
+    {
+        RandomDungeon_ClearRecords();
+        for (i = 0; i < 2; i++)
+        {
+            EnterRewardRoom(day * 7 + 1);
+            EXPECT(FlagGet(FLAG_TEMP_1));
+            EXPECT(!FlagGet(FLAG_TEMP_2));
+        }
+        EXPECT(record->firstRunToday);
+    }
+    // Once a later day comes, the first run is done: prizes are rolled, and an item turns up.
+    for (day = 0; day < 40; day++)
+    {
+        RandomDungeon_ClearRecords();
+        EnterRewardRoom(1); // The first run, on an earlier day.
+        RandomDungeon_StartNewDay(RANDOM_DUNGEON_PETALBURG_WOODS, 2);
+        EXPECT(record->firstRunDone);
+        EXPECT(!record->firstRunToday);
+        EnterRewardRoom(day * 7 + 1);
+        if (!FlagGet(FLAG_TEMP_1))
+            break;
+    }
+    EXPECT_LT(day, 40);
+}
+
+TEST("Random dungeon: the reward room has an item or, about half the time, a Pokémon")
 {
     u32 day, mons = 0;
 
     ZeroPlayerPartyMons();
     CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
     RandomDungeon_ClearRecords();
+    RandomDungeon_SetFirstRunsDone();
     for (day = 0; day < 200; day++)
     {
         bool32 itemShown, monShown;
@@ -655,8 +691,8 @@ TEST("Random dungeon: the reward room has an item or, about one time in five, a 
             EXPECT_GE(gSpecialVar_0x8001, 1);
         }
     }
-    EXPECT_GE(mons, 20);
-    EXPECT_LE(mons, 65);
+    EXPECT_GE(mons, 75);
+    EXPECT_LE(mons, 125);
 }
 
 TEST("Random dungeon: the reward is the same all day and can be claimed once")
@@ -666,6 +702,7 @@ TEST("Random dungeon: the reward is the same all day and can be claimed once")
     ZeroPlayerPartyMons();
     CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
     RandomDungeon_ClearRecords();
+    RandomDungeon_SetFirstRunsDone();
     // Find a day with an item.
     for (day = 1; day < 100; day++)
     {
