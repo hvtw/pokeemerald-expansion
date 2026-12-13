@@ -145,6 +145,8 @@ struct RandomDungeonTrainer
     u16 graphicsId;
 };
 
+#define MAX_DUNGEON_TRAINERS 16 // In one dungeon's pool.
+
 struct RandomDungeon
 {
     u16 floorLayout;
@@ -892,6 +894,11 @@ static const u16 sDesertChunks[] =
     LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK12,
 };
 
+static u16 Desert_PatchPiece(u32 sides, s32 x, s32 y, u32 kind)
+{
+    return Cave_PatchPiece(sides, x, y, CAVE_PATCH_RUBBLE);
+}
+
 static const struct RandomDungeonTheme sDesertTheme =
 {
     .chunkLayouts = sDesertChunks,
@@ -907,13 +914,11 @@ static const struct RandomDungeonTheme sDesertTheme =
     .entranceMouthX = 0,
     .floorTile = CAVE_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_NONE, // Quicksand and shifting dunes are still to come.
-    // Piles of sandstone rubble and sand pits.
-    .patchPiece = Cave_PatchPiece,
+    // Piles of sandstone rubble (no dark pits: the user found they don't suit the sand).
+    .patchPiece = Desert_PatchPiece,
     .minPatches = 2,
     .maxPatches = 4,
     .minPatchSize = 2,
-    .numPatchKinds = CAVE_PATCH_COUNT,
-    .patchKindMaxSize = {[CAVE_PATCH_PIT] = 3},
 };
 
 // ---------------------------------------------------------------------------
@@ -5132,32 +5137,57 @@ static bool32 IsTrainerSlotBeaten(u32 slot)
     return (beaten >> slot) & 1;
 }
 
+// How many trainers stand on a floor. Rolled apart from the floor's layout, so
+// the trainers on the floors before it can be counted without building them.
+static u32 GetFloorTrainerCount(const struct RandomDungeon *data, u32 floor)
+{
+    u32 savedState = sRngState, count;
+
+    sRngState = HashU32(GetDungeonSeed(data - sRandomDungeons, VarGet(VAR_RANDOM_DUNGEON_DAY), floor) ^ 0x7EA1C0DE);
+    count = DungeonRandomRange(data->minTrainersPerFloor, data->maxTrainersPerFloor);
+    sRngState = savedState;
+    return min(count, min((u32)RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR, (u32)data->numTrainers));
+}
+
+// The dungeon's trainers shuffled for the day.
+static void GetDayTrainerOrder(const struct RandomDungeon *data, u8 *order)
+{
+    u32 savedState = sRngState, i;
+
+    sRngState = HashU32(GetDungeonSeed(data - sRandomDungeons, VarGet(VAR_RANDOM_DUNGEON_DAY), 0xFFFE));
+    for (i = 0; i < data->numTrainers; i++)
+        order[i] = i;
+    for (i = data->numTrainers - 1; i > 0; i--)
+    {
+        u32 j = DungeonRandom() % (i + 1), t = order[i];
+
+        order[i] = order[j];
+        order[j] = t;
+    }
+    sRngState = savedState;
+}
+
 static void PlaceTrainers(const struct RandomDungeon *data, const struct FloorPlan *plan)
 {
     static const u8 sFacingTypes[] = {MOVEMENT_TYPE_LOOK_AROUND, MOVEMENT_TYPE_FACE_DOWN_AND_UP, MOVEMENT_TYPE_FACE_LEFT_AND_RIGHT};
     u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
-    u32 count, i, j;
-    u8 picked[RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR];
+    u32 count, i, j, start;
+    u8 order[MAX_DUNGEON_TRAINERS];
 
     sNumItemObjects = sNumObjects;
     if (data->numTrainers == 0)
         return;
-    count = DungeonRandomRange(data->minTrainersPerFloor, data->maxTrainersPerFloor);
-    count = min(count, min((u32)RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR, (u32)data->numTrainers));
+    // The day's run goes through the whole pool before anyone comes back: the
+    // pool is shuffled once for the day and handed out floor by floor.
+    GetDayTrainerOrder(data, order);
+    for (start = 0, j = 0; j < floor; j++)
+        start += GetFloorTrainerCount(data, j);
+    count = GetFloorTrainerCount(data, floor);
     for (i = 0; i < count; i++)
     {
         struct ObjectEventTemplate *template;
-        u32 index;
+        u32 index = order[(start + i) % data->numTrainers];
         s16 x, y;
-
-        // No two the same on one floor.
-        do
-        {
-            index = DungeonRandom() % data->numTrainers;
-            for (j = 0; j < i && picked[j] != index; j++)
-                ;
-        } while (j < i);
-        picked[i] = index;
 
         if (!FindObjectSpot(plan, &x, &y))
             continue;
@@ -5452,6 +5482,133 @@ u32 RandomDungeon_GetFloorCount(enum RandomDungeonId dungeon, u32 day)
     return DungeonRandomRange(data->minFloors, data->maxFloors);
 }
 
+// ---------------------------------------------------------------------------
+// Pinwheels: chunks stitched together (and flipped) can line their walls up
+// into a swastika-like shape, a centre with four arms that each bend the same
+// way round. The user saw some, so they're found and broken up.
+// ---------------------------------------------------------------------------
+
+#define PINWHEEL_MIN_SIZE 3
+#define PINWHEEL_MAX_SIZE 10
+#define PINWHEEL_GRID     (RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_CHUNK_CELLS)
+
+static EWRAM_DATA u16 sPinwheelsBroken = 0; // For the tests.
+static EWRAM_DATA u8 sPinwheelWalls[PINWHEEL_GRID][PINWHEEL_GRID] = {0};
+
+// A square of cells reads as a pinwheel (a swastika-like shape) if it looks the
+// same turned a quarter turn but not in a mirror, whichever way the mirror is
+// held. The square is size cells across, with its top-left at (x, y).
+static bool32 IsPinwheelSquare(s32 x, s32 y, s32 size)
+{
+    s32 i, j;
+    bool32 mirrors[4] = {TRUE, TRUE, TRUE, TRUE};
+    u32 walls = 0;
+
+#define W(i, j) sPinwheelWalls[y + (j)][x + (i)]
+    for (j = 0; j < size; j++)
+    {
+        for (i = 0; i < size; i++)
+        {
+            if (W(i, j) != W(size - 1 - j, i))
+                return FALSE;
+            walls += W(i, j);
+            if (W(i, j) != W(size - 1 - i, j))
+                mirrors[0] = FALSE;
+            if (W(i, j) != W(i, size - 1 - j))
+                mirrors[1] = FALSE;
+            if (W(i, j) != W(j, i))
+                mirrors[2] = FALSE;
+            if (W(i, j) != W(size - 1 - j, size - 1 - i))
+                mirrors[3] = FALSE;
+        }
+    }
+#undef W
+    // All wall or all ground mirrors trivially; this is about shapes.
+    return walls != 0 && walls != (u32)(size * size)
+        && !mirrors[0] && !mirrors[1] && !mirrors[2] && !mirrors[3];
+}
+
+static void OpenCell(const struct RandomDungeonTheme *theme, s32 cellX, s32 cellY)
+{
+    SetWallCell(cellX, cellY, theme->floorTile);
+    sPinwheelWalls[cellY][cellX] = FALSE;
+}
+
+// Pinwheels in the floor's walls. Broken up by opening the wall cell farthest
+// from the middle (the tip of an arm): opening ground never cuts anything off,
+// and the floor's outer wall stays shut.
+static u32 FindPinwheels(const struct RandomDungeonTheme *theme, bool32 breakThem)
+{
+    s32 cellsW = GetFloorWidth() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 cellsH = GetFloorHeight() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 x, y, size;
+    u32 count = 0;
+
+    for (y = 0; y < cellsH; y++)
+        for (x = 0; x < cellsW; x++)
+            sPinwheelWalls[y][x] = IsWallCell(theme, x, y);
+    for (size = PINWHEEL_MIN_SIZE; size <= PINWHEEL_MAX_SIZE; size++)
+    {
+        for (y = 0; y + size <= cellsH; y++)
+        {
+            for (x = 0; x + size <= cellsW; x++)
+            {
+                s32 i, j, bestI = -1, bestJ = -1, bestDist = -1;
+
+                if (!IsPinwheelSquare(x, y, size))
+                    continue;
+                count++;
+                if (!breakThem)
+                    continue;
+                for (j = 0; j < size; j++)
+                {
+                    for (i = 0; i < size; i++)
+                    {
+                        // Doubled distance from the middle, so odd sizes stay whole.
+                        s32 dist = max(abs(2 * i - (size - 1)), abs(2 * j - (size - 1)));
+
+                        if (!sPinwheelWalls[y + j][x + i] || dist <= bestDist
+                         || x + i <= 0 || y + j <= 0 || x + i >= cellsW - 1 || y + j >= cellsH - 1)
+                            continue;
+                        bestDist = dist;
+                        bestI = i;
+                        bestJ = j;
+                    }
+                }
+                if (bestI >= 0)
+                {
+                    OpenCell(theme, x + bestI, y + bestJ);
+                    sPinwheelsBroken++;
+                }
+            }
+        }
+    }
+    return count;
+}
+
+// Called before anything is placed on the floor, while it's only walls and ground.
+static void BreakPinwheels(const struct RandomDungeonTheme *theme)
+{
+    u32 tries;
+
+    for (tries = 0; tries < 8 && FindPinwheels(theme, TRUE) != 0; tries++)
+        ;
+}
+
+u32 RandomDungeon_CountPinwheels(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return 0;
+    return FindPinwheels(sRandomDungeons[dungeon].theme, FALSE);
+}
+
+u32 RandomDungeon_GetPinwheelsBroken(void)
+{
+    return sPinwheelsBroken;
+}
+
 void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
 {
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
@@ -5473,6 +5630,7 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
     for (chunk = 0; chunk < (u32)(sGridWidth * sGridHeight); chunk++)
         CopyChunk(theme, chunk);
     CloseUnusedDoors(&plan, wallTile);
+    BreakPinwheels(theme);
     theme->autotile(theme);
     PlaceEntrance(theme, &plan);
     FindExitChunk(&plan);

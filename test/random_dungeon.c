@@ -500,6 +500,36 @@ TEST("Random dungeon: every floor has 1 to 3 trainers, no two the same")
     }
 }
 
+TEST("Random dungeon: a day's run meets every trainer in the pool before any comes back")
+{
+    u32 day;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 6; day++)
+    {
+        u8 names[RANDOM_DUNGEON_MAX_TRAINERS_PER_FLOOR * 5][TRAINER_NAME_LENGTH + 1];
+        u32 floors = RandomDungeon_GetFloorCount(RANDOM_DUNGEON_PETALBURG_WOODS, day * 17 + 3);
+        u32 floor, total = 0, i, j;
+
+        for (floor = 0; floor < floors; floor++)
+        {
+            u32 count;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 17 + 3, floor);
+            count = CountDungeonTrainers();
+            for (i = 0; i < count; i++)
+            {
+                EXPECT(SelectDungeonTrainer(i));
+                StringCopy(names[total++], GetTrainerStructFromId(TRAINER_RANDOM_DUNGEON)->trainerName);
+            }
+        }
+        // The Woods have 10 trainers: any 10 met in a row are all different.
+        for (i = 0; i < total; i++)
+            for (j = i + 1; j < total && j < i + 10; j++)
+                EXPECT_NE(StringCompare(names[i], names[j]), 0);
+    }
+}
+
 TEST("Random dungeon: trainers' levels follow the party within Lv. 7-20")
 {
     u32 partyLevel, floor = 0, expectedTop = 0;
@@ -982,6 +1012,10 @@ TEST("Desert dungeon: every open tile and the ladder down can be reached from th
             s16 x, y;
 
             LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, day * 43 + 9, floor);
+            // No dark pits in the sand (they didn't suit it).
+            for (y = 0; y < gBackupMapLayout.height - MAP_OFFSET_H; y++)
+                for (x = 0; x < gBackupMapLayout.width - MAP_OFFSET_W; x++)
+                    EXPECT_NE(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), METATILE_Cave_CrackedFloor_Hole);
             reached = CountReachable(&stairsReached, &openTiles);
             EXPECT_EQ(reached, openTiles);
             EXPECT(stairsReached);
@@ -1137,6 +1171,41 @@ TEST("Desert dungeon: Flygon can be a reward only from Lv. 42, so for strong par
         }
     }
     EXPECT(flygon);
+}
+
+TEST("Random dungeon: no floor's walls make a swastika-like pinwheel")
+{
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT};
+    // Four bars turning round a centre, in cells (the shape the user saw).
+    static const u8 bars[4][4] =
+    {
+        {1, 1, 0, 1},
+        {0, 0, 0, 1},
+        {1, 0, 0, 0},
+        {1, 0, 1, 1},
+    };
+    u32 m, day;
+    s32 x, y;
+
+    SolveAllPuzzles();
+    for (m = 0; m < ARRAY_COUNT(maps); m++)
+    {
+        for (day = 0; day < 7; day++)
+        {
+            LoadDungeonFloor(maps[m], day * 53 + 11, day % 4);
+            EXPECT_EQ(RandomDungeon_CountPinwheels(), 0);
+        }
+    }
+    // The check does see one: draw it on open sand.
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, 3, 0);
+    for (y = 0; y < 12; y++)
+        for (x = 0; x < 12; x++)
+            MapGridSetMetatileIdAt(4 + x + MAP_OFFSET, 4 + y + MAP_OFFSET, 0x201);
+    for (y = 0; y < 8; y++)
+        for (x = 0; x < 8; x++)
+            if (bars[y / 2][x / 2])
+                MapGridSetMetatileIdAt(8 + x + MAP_OFFSET, 8 + y + MAP_OFFSET, 0x211 | MAPGRID_COLLISION_MASK);
+    EXPECT_GT(RandomDungeon_CountPinwheels(), 0);
 }
 
 TEST("Random dungeon: reward Pokémon can be up to 5 levels above the dungeon's highest level")
@@ -1740,12 +1809,14 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
     }
 }
 
-// Whether a metatile is part of a pond (Woods), rubble or a pit (Granite Cave,
-// the desert) or a lava pool (Fiery Path).
+// Whether a metatile is part of a pond (Woods), rubble or a pit (Granite Cave),
+// rubble (the desert) or a lava pool (Fiery Path).
 static bool32 IsPatchTile(u16 map, u16 id)
 {
-    if (map == MAP_RANDOM_DUNGEON_GRANITE_CAVE || map == MAP_RANDOM_DUNGEON_DESERT)
+    if (map == MAP_RANDOM_DUNGEON_GRANITE_CAVE)
         return id == 0x202 || id == 0x203 || id == 0x206;
+    if (map == MAP_RANDOM_DUNGEON_DESERT)
+        return id == 0x202 || id == 0x203;
     if (map == MAP_RANDOM_DUNGEON_FOREST)
         return id == 0x0A1 || (id >= 0x0B0 && id <= 0x0B2) || id == 0x0B8 || id == 0x0BA || id == 0x0C0 || id == 0x0C2;
     return id == 0x2BD || id == 0x333 || (id >= 0x32A && id <= 0x32C) || id == 0x332 || id == 0x334

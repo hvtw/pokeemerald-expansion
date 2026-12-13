@@ -17,6 +17,8 @@ void RandomDungeon_SetArriveAtExit(bool32 arriveAtExit);
 const u8 *RandomDungeon_GetStepScript(struct MapPosition *position);
 bool32 RandomDungeon_CanDig(void);
 u32 RandomDungeon_GetObjectEventCount(void);
+u32 RandomDungeon_CountPinwheels(void);
+u32 RandomDungeon_GetPinwheelsBroken(void);
 u32 RandomDungeon_GetEncounterRate(void);
 bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level);
 const struct Trainer *GetRandomDungeonTrainer(void);
