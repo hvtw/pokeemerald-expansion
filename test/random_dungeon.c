@@ -2,7 +2,9 @@
 #include "event_data.h"
 #include "event_scripts.h"
 #include "field_control_avatar.h"
+#include "field_specials.h"
 #include "fieldmap.h"
+#include "item.h"
 #include "malloc.h"
 #include "overworld.h"
 #include "pokemon.h"
@@ -1711,4 +1713,83 @@ TEST("Fiery Path puzzles: cooling lava needs both sets of crust, which take turn
         }
     }
     EXPECT_GT(total, 0);
+}
+
+TEST("Granite Cave puzzles: Strength boulder rooms guard side prizes once Strength can be used")
+{
+    u32 day, floor, count, total = 0;
+
+    RandomDungeon_ClearRecords();
+    // Without the Heat Badge and HM04, never.
+    for (day = 0; day < 3; day++)
+    {
+        for (floor = 0; floor < 4; floor++)
+        {
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, day * 31 + 7, floor);
+            EXPECT(RandomDungeon_CheckBoulderPuzzles(&count));
+            EXPECT_EQ(count, 0);
+        }
+    }
+    FlagSet(FLAG_BADGE04_GET);
+    AddBagItem(ITEM_HM04, 1);
+    for (day = 0; day < 4; day++)
+    {
+        for (floor = 0; floor < 4; floor++)
+        {
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, day * 31 + 7, floor);
+            // Only side puzzles, every one solvable, with its boulders there.
+            EXPECT(RandomDungeon_CheckBoulderPuzzles(&count));
+            total += count;
+        }
+    }
+    EXPECT_GT(total, 0);
+}
+
+void SetHiddenItemFlag(void);
+
+TEST("Random dungeon hidden items: 1 or 2 per floor on open ground, found once a day")
+{
+    u32 map, day, floor, total = 0;
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH};
+
+    RandomDungeon_ClearRecords();
+    for (map = 0; map < ARRAY_COUNT(maps); map++)
+    {
+        for (day = 0; day < 2; day++)
+        {
+            for (floor = 0; floor < 3; floor++)
+            {
+                s16 xs[4], ys[4];
+                u32 n, i;
+                struct MapPosition position;
+                const u8 *script;
+
+                LoadDungeonFloor(maps[map], day * 13 + 4, floor);
+                n = RandomDungeon_GetHiddenItems(xs, ys);
+                EXPECT_LE(n, 2);
+                total += n;
+                for (i = 0; i < n; i++)
+                {
+                    EXPECT_EQ(MapGridGetCollisionAt(xs[i] + MAP_OFFSET, ys[i] + MAP_OFFSET), 0);
+                    EXPECT(!RandomDungeon_IsPuzzleChunkAt(xs[i], ys[i]));
+                }
+                if (n == 0)
+                    continue;
+                // Pressing A on the first one finds it...
+                position.x = xs[0] + MAP_OFFSET;
+                position.y = ys[0] + MAP_OFFSET;
+                position.elevation = 3;
+                script = RandomDungeon_GetHiddenItemScript(&position);
+                EXPECT(script == EventScript_HiddenItemScript);
+                EXPECT_NE(gSpecialVar_0x8005, ITEM_NONE);
+                SetHiddenItemFlag();
+                EXPECT(RandomDungeon_GetHiddenItemScript(&position) == NULL);
+                // ...and it's still gone when the floor is entered again.
+                LoadDungeonFloor(maps[map], day * 13 + 4, floor);
+                EXPECT_EQ(RandomDungeon_GetHiddenItems(xs, ys), n - 1);
+                EXPECT(RandomDungeon_GetHiddenItemScript(&position) == NULL);
+            }
+        }
+    }
+    EXPECT_GT(total, 9);
 }

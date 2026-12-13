@@ -10,6 +10,7 @@
 #include "field_effect_helpers.h"
 #include "field_screen_effect.h"
 #include "field_player_avatar.h"
+#include "random_dungeon.h"
 #include "fieldmap.h"
 #include "follower_npc.h"
 #include "menu.h"
@@ -1040,11 +1041,18 @@ static bool8 TryPushBoulder(s16 x, s16 y, enum Direction direction)
 
         if (objectEventId != OBJECT_EVENTS_COUNT && (gObjectEvents[objectEventId].graphicsId == OBJ_EVENT_GFX_PUSHABLE_BOULDER || gObjectEvents[objectEventId].graphicsId == OBJ_EVENT_GFX_PUSHABLE_BOULDER_FRLG))
         {
+            enum BoulderPush dungeonPush;
+
             x = gObjectEvents[objectEventId].currentCoords.x;
             y = gObjectEvents[objectEventId].currentCoords.y;
             MoveCoords(direction, &x, &y);
-            if (GetCollisionAtCoords(&gObjectEvents[objectEventId], x, y, direction) == COLLISION_NONE
-             && MetatileBehavior_IsNonAnimDoor(MapGridGetMetatileBehaviorAt(x, y)) == FALSE)
+            // Hack: random dungeons. Puzzle boulders can go into pits, never out of their room.
+            dungeonPush = RandomDungeon_CheckBoulderPush(&gObjectEvents[objectEventId], x, y);
+            if (dungeonPush == BOULDER_PUSH_DENY)
+                return FALSE;
+            if (dungeonPush == BOULDER_PUSH_ALLOW
+             || (GetCollisionAtCoords(&gObjectEvents[objectEventId], x, y, direction) == COLLISION_NONE
+              && MetatileBehavior_IsNonAnimDoor(MapGridGetMetatileBehaviorAt(x, y)) == FALSE))
             {
                 StartStrengthAnim(objectEventId, direction);
                 return TRUE;
@@ -1861,6 +1869,7 @@ static bool8 PushBoulder_End(struct Task *task, struct ObjectEvent *player, stru
         ObjectEventClearHeldMovementIfFinished(player);
         ObjectEventClearHeldMovementIfFinished(boulder);
         HandleBoulderFallThroughHole(boulder);
+        RandomDungeon_OnBoulderPushed(boulder); // Hack: random dungeons.
         HandleBoulderActivateVictoryRoadSwitch(boulder->currentCoords.x, boulder->currentCoords.y);
         gPlayerAvatar.preventStep = FALSE;
         UnlockPlayerFieldControls();

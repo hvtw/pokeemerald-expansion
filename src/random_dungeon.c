@@ -7,7 +7,10 @@
 #include "battle.h"
 #include "event_data.h"
 #include "event_scripts.h"
+#include "event_object_movement.h"
 #include "field_camera.h"
+#include "field_move.h"
+#include "item.h"
 #include "field_player_avatar.h"
 #include "field_screen_effect.h"
 #include "fieldmap.h"
@@ -214,6 +217,13 @@ static EWRAM_DATA u8 sBattleTrainerSlot = 0;
 static EWRAM_DATA u16 sObjectItems[MAX_ITEM_OBJECTS]; // By local ID - 1.
 static EWRAM_DATA u8 sObjectItemSlots[MAX_ITEM_OBJECTS];
 static EWRAM_DATA u8 sObjectItemQuantities[MAX_ITEM_OBJECTS];
+// Hidden items on the floor (found by pressing A or with the Itemfinder).
+#define MAX_HIDDEN_ITEMS 2
+static EWRAM_DATA u8 sNumHiddenItems = 0;
+static EWRAM_DATA s16 sHiddenX[MAX_HIDDEN_ITEMS] = {0};
+static EWRAM_DATA s16 sHiddenY[MAX_HIDDEN_ITEMS] = {0};
+static EWRAM_DATA u16 sHiddenItems[MAX_HIDDEN_ITEMS] = {0};
+static EWRAM_DATA u8 sFirstBoulderObject = 0; // Boulders come after trainers.
 // Every spot given to an object this floor, including items already taken, so
 // the other objects keep their places once one is gone.
 #define MAX_OBJECT_SPOTS 16
@@ -647,6 +657,7 @@ static const struct RandomDungeonTheme sCaveTheme =
     .entranceMouthX = 0,
     .floorTile = CAVE_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_CRACKED_FLOOR,
+    .puzzleType2 = PUZZLE_TYPE_BOULDERS,
     .patchPiece = Cave_PatchPiece,
     .minPatches = 2,
     .maxPatches = 4,
@@ -1834,6 +1845,7 @@ enum
     PUZZLE_TILE_CRUST_A,  // Cooling lava: hard while the other set is molten (hard at first).
     PUZZLE_TILE_CRUST_B,  // Cooling lava: molten at first.
     PUZZLE_TILE_ISLAND,   // A slab of ground in a crust puzzle's lava, always safe.
+    PUZZLE_TILE_PIT,      // A dark pit: blocked until a boulder is pushed into it.
 };
 
 struct PuzzleRoom
@@ -1846,6 +1858,9 @@ struct PuzzleRoom
     s8 openX, openY;   // In the room: where the puzzle is entered (gates), or the crack's first tile.
     u8 cells[ROOM_CELLS][ROOM_CELLS];   // [y][x]
     u8 tiles[ROOM_TILES][ROOM_TILES];   // [y][x]
+    u8 numBoulders;                     // Boulder puzzles: where each boulder starts (y * ROOM_TILES + x),
+    u8 boulders[3];
+    u8 boulderLocalIds[3];              // and its object.
 };
 
 static EWRAM_DATA struct PuzzleRoom sPuzzleRooms[RANDOM_DUNGEON_MAX_PUZZLES_PER_FLOOR] = {0};
@@ -3570,6 +3585,376 @@ static bool32 Crust_Generate(struct PuzzleRoom *room, u32 minRuns)
     return FALSE;
 }
 
+// --- Strength boulders --------------------------------------------------------
+//
+// A side room (Granite Cave, once the player can use Strength) whose prize is
+// beyond a band of dark pits, two tiles deep. Boulders on the near side have
+// to be pushed into the pits to fill a way across; a boulder in the wrong place
+// can jam, and leaving the room puts everything back. A push that would shut
+// the player in (away from the way in) doesn't budge.
+
+#define BOULDER_NONE       0xFF // A boulder that's fallen into a pit.
+#define BOULDER_MAX_STATES 600
+#define BOULDER_HASH_SIZE  2048
+#define BOULDER_MAX_PITS   32
+
+struct BoulderState
+{
+    u8 boulders[3]; // Sorted; BOULDER_NONE when fallen.
+    u8 player;      // The lowest tile the player can walk to.
+    u32 filled;     // A bit per pit (sBoulderPitIndex).
+};
+
+static EWRAM_DATA u8 sBoulderPitIndex[ROOM_TILES * ROOM_TILES] = {0};
+static EWRAM_DATA u8 sBoulderSeen2[ROOM_TILES * ROOM_TILES] = {0};
+
+static bool32 CanUseStrength(void)
+{
+    return IsFieldMoveUnlocked(FIELD_MOVE_STRENGTH) && CheckBagHasItem(ITEM_HM04, 1);
+}
+
+static void Boulders_IndexPits(const struct PuzzleRoom *room)
+{
+    u32 i, n = 0;
+
+    for (i = 0; i < ROOM_TILES * ROOM_TILES; i++)
+    {
+        sBoulderPitIndex[i] = 0xFF;
+        if (room->tiles[i / ROOM_TILES][i % ROOM_TILES] == PUZZLE_TILE_PIT && n < BOULDER_MAX_PITS)
+            sBoulderPitIndex[i] = n++;
+    }
+}
+
+static bool32 Boulders_HasBoulder(const struct BoulderState *state, u32 pos)
+{
+    return state->boulders[0] == pos || state->boulders[1] == pos || state->boulders[2] == pos;
+}
+
+// Whether a boulder could go to (x, y): an open pit or ground, nothing on it.
+static bool32 Boulders_CanTake(const struct PuzzleRoom *room, const struct BoulderState *state, s32 x, s32 y)
+{
+    u32 tile;
+
+    if (!InRoom(x, y) || CellOfTile(room, x, y) != CELL_POCKET || Boulders_HasBoulder(state, y * ROOM_TILES + x))
+        return FALSE;
+    if (x == room->prizeX && y == room->prizeY)
+        return FALSE;
+    tile = room->tiles[y][x];
+    return tile == PUZZLE_TILE_FLOOR || tile == PUZZLE_TILE_PIT || tile == PUZZLE_TILE_GOAL;
+}
+
+static bool32 Boulders_IsWalkable(const struct PuzzleRoom *room, const struct BoulderState *state, s32 x, s32 y)
+{
+    u32 tile, pit;
+
+    if (!Boulders_CanTake(room, state, x, y))
+        return FALSE;
+    tile = room->tiles[y][x];
+    pit = sBoulderPitIndex[y * ROOM_TILES + x];
+    return tile != PUZZLE_TILE_PIT || (pit != 0xFF && (state->filled & (1u << pit)));
+}
+
+// Marks where the player can walk from start; returns the lowest such tile.
+static u32 Boulders_Flood(const struct PuzzleRoom *room, const struct BoulderState *state, u32 start, u8 *seen)
+{
+    u8 *queue = sCrustQueue;
+    u32 head = 0, tail = 0, lowest = start, d;
+
+    memset(seen, 0, ROOM_TILES * ROOM_TILES);
+    seen[start] = TRUE;
+    queue[tail++] = start;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+
+        lowest = min(lowest, pos);
+        for (d = 0; d < 4; d++)
+        {
+            s32 x = pos % ROOM_TILES + sPuzzleDirs[d][0], y = pos / ROOM_TILES + sPuzzleDirs[d][1];
+            if (!InRoom(x, y) || seen[y * ROOM_TILES + x] || !Boulders_IsWalkable(room, state, x, y))
+                continue;
+            seen[y * ROOM_TILES + x] = TRUE;
+            queue[tail++] = y * ROOM_TILES + x;
+        }
+    }
+    return lowest;
+}
+
+static void Boulders_Sort(struct BoulderState *state)
+{
+    u32 i, j;
+    u8 temp;
+
+    for (i = 0; i < 3; i++)
+        for (j = i + 1; j < 3; j++)
+            if (state->boulders[j] < state->boulders[i])
+                SWAP(state->boulders[i], state->boulders[j], temp);
+}
+
+// Pushes boulder i in direction d, if the player could do it. FALSE if not.
+static bool32 Boulders_Push(const struct PuzzleRoom *room, const struct BoulderState *state, const u8 *seen,
+                            u32 i, u32 d, struct BoulderState *out)
+{
+    u32 pos = state->boulders[i], to, pit;
+    s32 x = pos % ROOM_TILES, y = pos / ROOM_TILES;
+    s32 bx = x - sPuzzleDirs[d][0], by = y - sPuzzleDirs[d][1];
+    s32 tx = x + sPuzzleDirs[d][0], ty = y + sPuzzleDirs[d][1];
+
+    if (pos == BOULDER_NONE || !InRoom(bx, by) || !seen[by * ROOM_TILES + bx] || !Boulders_CanTake(room, state, tx, ty))
+        return FALSE;
+    *out = *state;
+    to = ty * ROOM_TILES + tx;
+    pit = sBoulderPitIndex[to];
+    if (room->tiles[ty][tx] == PUZZLE_TILE_PIT && pit != 0xFF && !(state->filled & (1u << pit)))
+    {
+        out->boulders[i] = BOULDER_NONE;
+        out->filled |= 1u << pit;
+    }
+    else
+    {
+        out->boulders[i] = to;
+    }
+    // The player steps where the boulder was; they must still be able to get out.
+    out->player = Boulders_Flood(room, out, pos, sBoulderSeen2);
+    if (!sBoulderSeen2[room->openY * ROOM_TILES + room->openX])
+        return FALSE;
+    Boulders_Sort(out);
+    return TRUE;
+}
+
+static bool32 Boulders_ReachesGoal(const struct PuzzleRoom *room, const u8 *seen)
+{
+    u32 i;
+
+    for (i = 0; i < ROOM_TILES * ROOM_TILES; i++)
+        if (seen[i] && room->tiles[i / ROOM_TILES][i % ROOM_TILES] == PUZZLE_TILE_GOAL)
+            return TRUE;
+    return FALSE;
+}
+
+// The fewest pushes that get the player to the prize, or -1.
+static s32 Boulders_Solve(const struct PuzzleRoom *room)
+{
+    struct BoulderState *states;
+    u8 *depth;
+    u16 *hash;
+    u32 numStates = 0, head = 0, i;
+    s32 result = -1;
+
+    states = Alloc(BOULDER_MAX_STATES * sizeof(struct BoulderState));
+    depth = Alloc(BOULDER_MAX_STATES);
+    hash = AllocZeroed(BOULDER_HASH_SIZE * sizeof(u16));
+    if (states == NULL || depth == NULL || hash == NULL)
+        goto done;
+    Boulders_IndexPits(room);
+    memset(&states[0], 0, sizeof(states[0]));
+    for (i = 0; i < 3; i++)
+        states[0].boulders[i] = (i < room->numBoulders) ? room->boulders[i] : BOULDER_NONE;
+    Boulders_Sort(&states[0]);
+    states[0].player = Boulders_Flood(room, &states[0], room->openY * ROOM_TILES + room->openX, sCrustSeen);
+    depth[0] = 0;
+    numStates = 1;
+    while (head < numStates)
+    {
+        struct BoulderState *state = &states[head];
+        u32 d;
+
+        Boulders_Flood(room, state, state->player, sCrustSeen);
+        if (Boulders_ReachesGoal(room, sCrustSeen))
+        {
+            result = depth[head];
+            break;
+        }
+        for (i = 0; i < 3; i++)
+        {
+            for (d = 0; d < 4; d++)
+            {
+                struct BoulderState next;
+                u32 h, k;
+
+                if (!Boulders_Push(room, state, sCrustSeen, i, d, &next))
+                    continue;
+                h = (next.boulders[0] * 7 + next.boulders[1] * 131 + next.boulders[2] * 1031 + next.player * 31 + next.filled * 2654435761u) % BOULDER_HASH_SIZE;
+                for (k = 0; k < BOULDER_HASH_SIZE; k++, h = (h + 1) % BOULDER_HASH_SIZE)
+                {
+                    if (hash[h] == 0 || memcmp(&states[hash[h] - 1], &next, sizeof(next)) == 0)
+                        break;
+                }
+                if (hash[h] != 0 || numStates >= BOULDER_MAX_STATES)
+                    continue;
+                states[numStates] = next;
+                depth[numStates] = depth[head] + 1;
+                hash[h] = ++numStates;
+            }
+        }
+        head++;
+    }
+done:
+    Free(states);
+    Free(depth);
+    Free(hash);
+    return result;
+}
+
+static void Boulders_Fill(struct PuzzleRoom *room, u32 entrance, u32 goal, s32 line, bool32 column)
+{
+    u8 near[ROOM_CELLS * ROOM_CELLS] = {0};
+    u8 queue[ROOM_CELLS * ROOM_CELLS];
+    u32 head = 0, tail = 0, i, attempt;
+    s32 x, y;
+
+    // Which cells are on the way in's side of the pits.
+    near[entrance] = TRUE;
+    queue[tail++] = entrance;
+    while (head < tail)
+    {
+        u32 cell = queue[head++], d;
+        for (d = 0; d < 4; d++)
+        {
+            s32 cx = cell % ROOM_CELLS + sPuzzleDirs[d][0], cy = cell / ROOM_CELLS + sPuzzleDirs[d][1];
+            if (cx < 0 || cy < 0 || cx >= ROOM_CELLS || cy >= ROOM_CELLS || near[cy * ROOM_CELLS + cx]
+             || room->cells[cy][cx] != CELL_POCKET || (column ? cx : cy) == line)
+                continue;
+            near[cy * ROOM_CELLS + cx] = TRUE;
+            queue[tail++] = cy * ROOM_CELLS + cx;
+        }
+    }
+    for (y = 0; y < ROOM_TILES; y++)
+    {
+        for (x = 0; x < ROOM_TILES; x++)
+        {
+            u32 cell = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
+            u32 roll = DungeonRandom() % 100;
+
+            if (CellOfTile(room, x, y) != CELL_POCKET)
+                continue;
+            if (cell == entrance)
+                room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+            else if (cell == goal)
+                room->tiles[y][x] = PUZZLE_TILE_GOAL;
+            else if ((column ? (s32)(cell % ROOM_CELLS) : (s32)(cell / ROOM_CELLS)) == line)
+                room->tiles[y][x] = PUZZLE_TILE_PIT;
+            else if (roll < (near[cell] ? 14 : 10))
+                room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
+            else
+                room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+        }
+    }
+    // Two or three boulders on the near side (not in the way in).
+    room->numBoulders = 0;
+    for (attempt = 0; attempt < 40 && room->numBoulders < 2 + (DungeonRandom() % 4 == 0); attempt++)
+    {
+        x = DungeonRandom() % ROOM_TILES;
+        y = DungeonRandom() % ROOM_TILES;
+        i = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
+        if (CellOfTile(room, x, y) != CELL_POCKET || !near[i] || i == entrance || room->tiles[y][x] != PUZZLE_TILE_FLOOR)
+            continue;
+        if ((room->numBoulders > 0 && room->boulders[0] == y * ROOM_TILES + x)
+         || (room->numBoulders > 1 && room->boulders[1] == y * ROOM_TILES + x))
+            continue;
+        room->boulders[room->numBoulders++] = y * ROOM_TILES + x;
+    }
+}
+
+static bool32 Boulders_Generate(struct PuzzleRoom *room, u32 minPushes)
+{
+    u8 dist[ROOM_CELLS * ROOM_CELLS], lines[2 * ROOM_CELLS];
+    u32 entrance, goal, attempt, numLines = 0, i;
+    s32 bestPushes = -1, ex, ey, gx, gy;
+    u8 bestBoulders[3], bestCount = 0;
+
+    if (!Gates_ShapeClearing(room, &entrance, &goal, dist) || dist[goal] < 3 || room->openX < 0)
+        return FALSE;
+    // The pits: a row or column of cells between the way in and the prize.
+    ex = entrance % ROOM_CELLS;
+    ey = entrance / ROOM_CELLS;
+    gx = goal % ROOM_CELLS;
+    gy = goal / ROOM_CELLS;
+    for (i = min(ey, gy) + 1; (s32)i < max(ey, gy); i++)
+        if (Vents_LavaCuts(room, entrance, goal, FALSE, i))
+            lines[numLines++] = i;
+    for (i = min(ex, gx) + 1; (s32)i < max(ex, gx); i++)
+        if (Vents_LavaCuts(room, entrance, goal, TRUE, i))
+            lines[numLines++] = ROOM_CELLS + i;
+    if (numLines == 0)
+        return FALSE;
+    for (attempt = 0; attempt < 12 && bestPushes < (s32)minPushes + 2; attempt++)
+    {
+        u32 line = lines[DungeonRandom() % numLines];
+        s32 pushes;
+
+        Boulders_Fill(room, entrance, goal, line % ROOM_CELLS, line >= ROOM_CELLS);
+        if (room->numBoulders < 2)
+            continue;
+        pushes = Boulders_Solve(room);
+        if (pushes > bestPushes)
+        {
+            bestPushes = pushes;
+            memcpy(sVentBest, room->tiles, sizeof(sVentBest));
+            memcpy(bestBoulders, room->boulders, sizeof(bestBoulders));
+            bestCount = room->numBoulders;
+        }
+    }
+    if (bestPushes < (s32)minPushes)
+        return FALSE;
+    memcpy(room->tiles, sVentBest, sizeof(sVentBest));
+    memcpy(room->boulders, bestBoulders, sizeof(bestBoulders));
+    room->numBoulders = bestCount;
+    return TRUE;
+}
+
+// Where boulder i is now: BOULDER_NONE if it's in a pit (*pit set to where).
+static u32 Boulders_Position(const struct PuzzleRoom *room, u32 i, u32 *pit)
+{
+    const struct RandomDungeonPuzzleProgress *progress = &gSaveBlock3Ptr->randomDungeonPuzzle;
+    const u8 *positions = (const u8 *)&progress->visited[0];
+
+    *pit = BOULDER_NONE;
+    if (progress->chunk != room->chunk || positions[i] == 0)
+        return room->boulders[i];
+    if ((progress->visited[1] >> i) & 1)
+    {
+        *pit = positions[i];
+        return BOULDER_NONE;
+    }
+    return positions[i];
+}
+
+static bool32 Boulders_IsPitFilled(const struct PuzzleRoom *room, s32 x, s32 y)
+{
+    u32 i, pit;
+
+    if (IsPuzzleSolved(room))
+        return TRUE;
+    for (i = 0; i < room->numBoulders; i++)
+        if (Boulders_Position(room, i, &pit) == BOULDER_NONE && pit == (u32)(y * ROOM_TILES + x))
+            return TRUE;
+    return FALSE;
+}
+
+// The boulders' state as the solver sees it.
+static void Boulders_CurrentState(const struct PuzzleRoom *room, struct BoulderState *state)
+{
+    u32 i, pit;
+
+    memset(state, 0, sizeof(*state));
+    Boulders_IndexPits(room);
+    for (i = 0; i < 3; i++)
+    {
+        state->boulders[i] = BOULDER_NONE;
+        if (i >= room->numBoulders)
+            continue;
+        state->boulders[i] = Boulders_Position(room, i, &pit);
+        if (pit != BOULDER_NONE && sBoulderPitIndex[pit] != 0xFF)
+            state->filled |= 1u << sBoulderPitIndex[pit];
+    }
+}
+
+static u32 Boulders_FlagOf(const struct PuzzleRoom *room, u32 i)
+{
+    return FLAG_TEMP_17 + (room->index - 1) * 3 + i;
+}
+
 // --- Setting up a floor's puzzles ------------------------------------------
 
 static void WritePuzzleRoomFrame(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room, u16 wallTile)
@@ -3619,9 +4004,18 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
     room->chunk = chunk;
     room->index = index;
     SeedPuzzleRandom(chunk);
-    room->type = (theme->puzzleType2 != PUZZLE_TYPE_NONE && (DungeonRandom() & 1)) ? theme->puzzleType2 : theme->puzzleType;
+    // Strength puzzles only guard side prizes, and only once Strength can be used.
+    // (Not rolled for at all otherwise, so the other rooms keep their shapes.)
+    room->type = theme->puzzleType;
+    if (theme->puzzleType2 != PUZZLE_TYPE_NONE
+     && !(theme->puzzleType2 == PUZZLE_TYPE_BOULDERS && (index == 0 || !CanUseStrength()))
+     && (DungeonRandom() & 1))
+        room->type = theme->puzzleType2;
     for (shape = 0; shape < 24 && !done; shape++)
     {
+        // A boulder room that won't fit becomes the dungeon's usual puzzle.
+        if (shape == 12 && room->type == PUZZLE_TYPE_BOULDERS)
+            room->type = theme->puzzleType;
         memset(room->tiles, PUZZLE_TILE_FLOOR, sizeof(room->tiles));
         if (!Room_Shape(room, plan->links[chunk], GetPocketSize(theme, index == 0, shape),
                         theme->puzzleType == PUZZLE_TYPE_GATES ? 25 : 40))
@@ -3632,6 +4026,8 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
             done = Vents_Generate(room, (shape < 12) ? minMoves : minMoves - 1);
         else if (room->type == PUZZLE_TYPE_CRUST)
             done = Crust_Generate(room, (shape < 12) ? minRuns : 2);
+        else if (room->type == PUZZLE_TYPE_BOULDERS)
+            done = Boulders_Generate(room, 3 + min(floor, 3u));
         else
             done = Cracked_Generate(room, (shape < 12) ? minCracked : max(minCracked - (shape - 11) * 2, 10u));
     }
@@ -3766,6 +4162,11 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         return TRUE;
     case PUZZLE_TILE_ISLAND:
         *metatile = METATILE_Volcanic_Floor;
+        return TRUE;
+    case PUZZLE_TILE_PIT:
+        // Filled with a boulder: ground again.
+        *blocked = !Boulders_IsPitFilled(room, x, y);
+        *metatile = *blocked ? METATILE_Cave_CrackedFloor_Hole : METATILE_Cave_Floor;
         return TRUE;
     case PUZZLE_TILE_CRUST_A:
     case PUZZLE_TILE_CRUST_B:
@@ -3903,6 +4304,35 @@ static const u8 *Cracked_OnStep(const struct RandomDungeonTheme *theme, const st
     return NULL;
 }
 
+// Puts a boulder room's boulders back where they started.
+static void Boulders_Reset(const struct PuzzleRoom *room)
+{
+    s32 originX, originY;
+    u32 i, j;
+
+    GetRoomOrigin(room, &originX, &originY);
+    for (i = 0; i < room->numBoulders; i++)
+    {
+        s32 x = originX + room->boulders[i] % ROOM_TILES, y = originY + room->boulders[i] / ROOM_TILES;
+        u8 localId = room->boulderLocalIds[i], objectId;
+
+        for (j = 0; j < sNumObjects; j++)
+        {
+            if (gSaveBlock1Ptr->objectEventTemplates[j].localId == localId)
+            {
+                gSaveBlock1Ptr->objectEventTemplates[j].x = x;
+                gSaveBlock1Ptr->objectEventTemplates[j].y = y;
+            }
+        }
+        FlagClear(Boulders_FlagOf(room, i));
+        objectId = GetObjectEventIdByLocalIdAndMap(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+        if (objectId != OBJECT_EVENTS_COUNT)
+            MoveObjectEventToMapCoords(&gObjectEvents[objectId], x + MAP_OFFSET, y + MAP_OFFSET);
+        else
+            TrySpawnObjectEvent(localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+    }
+}
+
 // Called for every step on a floor with puzzles.
 static const u8 *Puzzle_OnStep(const struct RandomDungeonTheme *theme, s32 playerX, s32 playerY)
 {
@@ -3915,6 +4345,8 @@ static const u8 *Puzzle_OnStep(const struct RandomDungeonTheme *theme, s32 playe
     if (progress->chunk != PUZZLE_NONE && progress->chunk != chunk)
     {
         room = GetPuzzleRoom(progress->chunk);
+        if (room != NULL && room->type == PUZZLE_TYPE_BOULDERS && !IsPuzzleSolved(room))
+            Boulders_Reset(room);
         ClearPuzzleProgress();
         if (room != NULL)
             DrawPuzzleRoom(theme, room, playerX, playerY, TRUE);
@@ -4577,7 +5009,7 @@ static s32 GetTrainerIndexOfObject(u32 objectEventId)
     if (objectEventId >= OBJECT_EVENTS_COUNT)
         return -1;
     index = (s32)gObjectEvents[objectEventId].localId - 1 - sNumItemObjects;
-    if (index < 0 || index >= sNumObjects - sNumItemObjects)
+    if (index < 0 || index >= sFirstBoulderObject - sNumItemObjects)
         return -1;
     return index;
 }
@@ -4695,6 +5127,108 @@ bool32 RandomDungeon_ChooseWildMon(u16 *species, u8 *level)
 }
 
 // In front of the way in, or of the way down when coming back up.
+// Open ground outside the puzzle rooms with nothing on it. (Hidden items don't
+// block the way, so unlike FindObjectSpot there's no need to check that.)
+static bool32 FindHiddenItemSpot(const struct FloorPlan *plan, s16 *outX, s16 *outY)
+{
+    u32 numChunks = sGridWidth * sGridHeight;
+    u32 attempt, i;
+
+    for (attempt = 0; attempt < 32; attempt++)
+    {
+        u32 chunk = DungeonRandom() % numChunks;
+        s32 x, y;
+        bool32 taken = FALSE;
+
+        if ((chunk == plan->start && numChunks > 1) || IsPuzzleChunk(chunk))
+            continue;
+        x = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + DungeonRandom() % RANDOM_DUNGEON_CHUNK_SIZE;
+        y = (chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_SIZE + DungeonRandom() % RANDOM_DUNGEON_CHUNK_SIZE;
+        for (i = 0; i < sNumHiddenItems; i++)
+            taken |= (sHiddenX[i] == x && sHiddenY[i] == y);
+        if (taken || !IsOpenTile(x, y) || IsReservedTile(x, y) || IsObjectAt(x, y))
+            continue;
+        *outX = x;
+        *outY = y;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// Hidden items: 1-2 per floor on open ground, rolled as if a floor deeper.
+static void PlaceHiddenItems(const struct RandomDungeon *data, const struct FloorPlan *plan)
+{
+    u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
+    u32 savedRng = sRngState, tier, count, i;
+    u16 taken = GetDungeonRecord(data - sRandomDungeons)->hiddenItemsTaken;
+
+    tier = GetItemTier(data - sRandomDungeons, floor);
+    sRngState = savedRng;
+    tier = min(tier + 1, (u32)ITEM_TIER_LAST_FLOOR);
+    count = DungeonRandomRange(1, MAX_HIDDEN_ITEMS);
+    sNumHiddenItems = 0;
+    for (i = 0; i < count; i++)
+    {
+        u32 itemIndex = PickWeighted(&data->items[0].weights[tier], data->numItems, sizeof(struct RandomDungeonItem), DungeonRandom());
+        s16 x, y;
+
+        // Its flag says whether it's been found (only for this visit; the day record keeps it).
+        if ((taken >> (floor * MAX_HIDDEN_ITEMS + i)) & 1)
+            FlagSet(FLAG_TEMP_1E + i);
+        else
+            FlagClear(FLAG_TEMP_1E + i);
+        if (!FindHiddenItemSpot(plan, &x, &y))
+            continue;
+        sHiddenX[sNumHiddenItems] = x;
+        sHiddenY[sNumHiddenItems] = y;
+        sHiddenItems[sNumHiddenItems] = data->items[itemIndex].item;
+        sNumHiddenItems++;
+    }
+    // (Indexed by place in the list; a missing spot shifts nothing that's saved.)
+    for (i = sNumHiddenItems; i < MAX_HIDDEN_ITEMS; i++)
+        sHiddenItems[i] = ITEM_NONE;
+}
+
+// The Strength boulders of the floor's boulder rooms, where they are now.
+static void PlaceBoulders(void)
+{
+    u32 r, i, pit;
+
+    sFirstBoulderObject = sNumObjects;
+    for (r = 0; r < sNumPuzzleRooms; r++)
+    {
+        struct PuzzleRoom *room = &sPuzzleRooms[r];
+        s32 originX, originY;
+
+        if (room->type != PUZZLE_TYPE_BOULDERS)
+            continue;
+        GetRoomOrigin(room, &originX, &originY);
+        for (i = 0; i < room->numBoulders && sNumObjects < OBJECT_EVENT_TEMPLATES_COUNT; i++)
+        {
+            struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[sNumObjects];
+            u32 pos = Boulders_Position(room, i, &pit);
+
+            room->boulderLocalIds[i] = sNumObjects + 1;
+            template->localId = sNumObjects + 1;
+            template->graphicsId = OBJ_EVENT_GFX_PUSHABLE_BOULDER;
+            template->kind = OBJ_KIND_NORMAL;
+            template->x = originX + (pos == BOULDER_NONE ? room->boulders[i] : pos) % ROOM_TILES;
+            template->y = originY + (pos == BOULDER_NONE ? room->boulders[i] : pos) / ROOM_TILES;
+            template->elevation = 3;
+            template->movementType = MOVEMENT_TYPE_LOOK_AROUND;
+            template->trainerType = TRAINER_TYPE_NONE;
+            template->script = EventScript_StrengthBoulder;
+            template->flagId = Boulders_FlagOf(room, i);
+            // Gone once it's in a pit, or once the puzzle is solved.
+            if (pos == BOULDER_NONE || IsPuzzleSolved(room))
+                FlagSet(template->flagId);
+            else
+                FlagClear(template->flagId);
+            sNumObjects++;
+        }
+    }
+}
+
 static void PlacePlayer(void)
 {
     if (sPuzzleArrive)
@@ -4773,12 +5307,14 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
     PlacePatches(theme);
     PlaceItems(data, &plan);
     PlaceTrainers(data, &plan);
+    PlaceHiddenItems(data, &plan);
     if (!fromSave)
     {
         // A new arrival starts every puzzle afresh.
         ClearPuzzleProgress();
         PlacePlayer();
     }
+    PlaceBoulders();
     DrawPuzzleRooms(theme, FALSE);
     RunOnLoadMapScript();
 }
@@ -5298,6 +5834,145 @@ bool32 RandomDungeon_IsPuzzleChunkAt(s16 x, s16 y)
 }
 
 // Whether every vent puzzle on the floor can be solved and never shuts the player in.
+static struct PuzzleRoom *GetBoulderRoom(const struct ObjectEvent *boulder, u32 *index)
+{
+    struct PuzzleRoom *room;
+    u32 i;
+
+    if (GetCurrentRandomDungeon() == RANDOM_DUNGEON_NONE)
+        return NULL;
+    room = GetPuzzleRoom(GetChunkAt(boulder->currentCoords.x - MAP_OFFSET, boulder->currentCoords.y - MAP_OFFSET));
+    if (room == NULL || room->type != PUZZLE_TYPE_BOULDERS)
+        return NULL;
+    for (i = 0; i < room->numBoulders; i++)
+    {
+        if (room->boulderLocalIds[i] == boulder->localId)
+        {
+            *index = i;
+            return room;
+        }
+    }
+    return NULL;
+}
+
+// From TryPushBoulder: whether a boulder in a puzzle room can be pushed to
+// (toX, toY) (map coordinates). Boulders go into pits and stay in their room,
+// and a push that would shut the player in doesn't budge.
+enum BoulderPush RandomDungeon_CheckBoulderPush(const struct ObjectEvent *boulder, s16 toX, s16 toY)
+{
+    struct BoulderState state, next;
+    struct PuzzleRoom *room;
+    s16 playerX, playerY;
+    s32 originX, originY, x, y, tx, ty;
+    u32 i, d;
+
+    room = GetBoulderRoom(boulder, &i);
+    if (room == NULL)
+        return BOULDER_PUSH_DEFAULT;
+    GetRoomOrigin(room, &originX, &originY);
+    x = boulder->currentCoords.x - MAP_OFFSET - originX;
+    y = boulder->currentCoords.y - MAP_OFFSET - originY;
+    tx = toX - MAP_OFFSET - originX;
+    ty = toY - MAP_OFFSET - originY;
+    for (d = 0; d < 4; d++)
+        if (x + sPuzzleDirs[d][0] == tx && y + sPuzzleDirs[d][1] == ty)
+            break;
+    if (d == 4 || GetObjectEventIdByXY(toX, toY) != OBJECT_EVENTS_COUNT)
+        return BOULDER_PUSH_DENY;
+    PlayerGetDestCoords(&playerX, &playerY);
+    Boulders_CurrentState(room, &state);
+    // (The solver's state, with the boulders in object order.)
+    state.boulders[i] = y * ROOM_TILES + x;
+    memset(sCrustSeen, 0, sizeof(sCrustSeen));
+    if (InRoom(playerX - MAP_OFFSET - originX, playerY - MAP_OFFSET - originY))
+        sCrustSeen[(playerY - MAP_OFFSET - originY) * ROOM_TILES + playerX - MAP_OFFSET - originX] = TRUE;
+    return Boulders_Push(room, &state, sCrustSeen, i, d, &next) ? BOULDER_PUSH_ALLOW : BOULDER_PUSH_DENY;
+}
+
+// From the end of a Strength push: a boulder that lands on a pit fills it.
+void RandomDungeon_OnBoulderPushed(struct ObjectEvent *boulder)
+{
+    struct RandomDungeonPuzzleProgress *progress = &gSaveBlock3Ptr->randomDungeonPuzzle;
+    struct PuzzleRoom *room;
+    u8 *positions = (u8 *)&progress->visited[0];
+    s32 originX, originY, x, y;
+    u32 i;
+
+    room = GetBoulderRoom(boulder, &i);
+    if (room == NULL)
+        return;
+    GetRoomOrigin(room, &originX, &originY);
+    x = boulder->currentCoords.x - MAP_OFFSET - originX;
+    y = boulder->currentCoords.y - MAP_OFFSET - originY;
+    if (progress->chunk != room->chunk)
+    {
+        ClearPuzzleProgress();
+        progress->chunk = room->chunk;
+    }
+    if (room->tiles[y][x] == PUZZLE_TILE_PIT && !Boulders_IsPitFilled(room, x, y))
+    {
+        positions[i] = y * ROOM_TILES + x;
+        progress->visited[1] |= 1u << i;
+        PlaySE(SE_FALL);
+        FlagSet(Boulders_FlagOf(room, i));
+        RemoveObjectEventByLocalIdAndMap(boulder->localId, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+        DrawPuzzleRoom(sRandomDungeons[GetCurrentRandomDungeon()].theme, room, -1, -1, TRUE);
+    }
+    else
+    {
+        positions[i] = y * ROOM_TILES + x;
+        // So it stays put if it goes off screen and comes back.
+        OverrideTemplateCoordsForObjectEvent(boulder);
+    }
+}
+
+// Pressing A facing a hidden item.
+const u8 *RandomDungeon_GetHiddenItemScript(struct MapPosition *position)
+{
+    u32 i;
+
+    if (GetCurrentRandomDungeon() == RANDOM_DUNGEON_NONE)
+        return NULL;
+    for (i = 0; i < sNumHiddenItems; i++)
+    {
+        if (sHiddenX[i] + MAP_OFFSET != position->x || sHiddenY[i] + MAP_OFFSET != position->y || FlagGet(FLAG_TEMP_1E + i))
+            continue;
+        gSpecialVar_0x8004 = FLAG_TEMP_1E + i;
+        gSpecialVar_0x8005 = sHiddenItems[i];
+        gSpecialVar_0x8009 = 1;
+        return EventScript_HiddenItemScript;
+    }
+    return NULL;
+}
+
+// The hidden items still to find on the floor (for the Itemfinder).
+u32 RandomDungeon_GetHiddenItems(s16 *xs, s16 *ys)
+{
+    u32 i, n = 0;
+
+    if (GetCurrentRandomDungeon() == RANDOM_DUNGEON_NONE)
+        return 0;
+    for (i = 0; i < sNumHiddenItems; i++)
+    {
+        if (FlagGet(FLAG_TEMP_1E + i))
+            continue;
+        xs[n] = sHiddenX[i];
+        ys[n] = sHiddenY[i];
+        n++;
+    }
+    return n;
+}
+
+// From SetHiddenItemFlag: a found hidden item stays gone for the rest of the day.
+void RandomDungeon_OnHiddenItemFound(u16 flag)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE || flag < FLAG_TEMP_1E || flag >= FLAG_TEMP_1E + MAX_HIDDEN_ITEMS)
+        return;
+    GetDungeonRecord(dungeon)->hiddenItemsTaken |= 1u << (VarGet(VAR_RANDOM_DUNGEON_FLOOR) * MAX_HIDDEN_ITEMS + flag - FLAG_TEMP_1E);
+}
+
 // Every frame on the overworld: the crust in the player's room hardens and melts.
 void RandomDungeon_OnFrame(void)
 {
@@ -5340,6 +6015,35 @@ void RandomDungeon_SetCrustTimer(u32 frames)
     for (i = 0; i < sNumPuzzleRooms; i++)
         if (sPuzzleRooms[i].type == PUZZLE_TYPE_CRUST)
             DrawPuzzleRoom(sRandomDungeons[GetCurrentRandomDungeon()].theme, &sPuzzleRooms[i], -1, -1, FALSE);
+}
+
+// Whether every boulder puzzle on the floor is a side puzzle that can be
+// solved, with its boulders placed; counts them.
+bool32 RandomDungeon_CheckBoulderPuzzles(u32 *count)
+{
+    u32 i, b, j;
+
+    *count = 0;
+    for (i = 0; i < sNumPuzzleRooms; i++)
+    {
+        const struct PuzzleRoom *room = &sPuzzleRooms[i];
+
+        if (room->type != PUZZLE_TYPE_BOULDERS)
+            continue;
+        if (room->index == 0 || room->numBoulders < 2 || Boulders_Solve(room) < 0)
+            return FALSE;
+        for (b = 0; b < room->numBoulders; b++)
+        {
+            for (j = 0; j < sNumObjects; j++)
+                if (gSaveBlock1Ptr->objectEventTemplates[j].localId == room->boulderLocalIds[b]
+                 && gSaveBlock1Ptr->objectEventTemplates[j].graphicsId == OBJ_EVENT_GFX_PUSHABLE_BOULDER)
+                    break;
+            if (j == sNumObjects)
+                return FALSE;
+        }
+        (*count)++;
+    }
+    return TRUE;
 }
 
 // Whether every crust puzzle on the floor needs both sets and can be crossed; counts them.

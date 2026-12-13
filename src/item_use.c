@@ -1,6 +1,7 @@
 #include "global.h"
 #include "mp.h"
 #include "item_use.h"
+#include "random_dungeon.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_stat_change.h"
@@ -479,6 +480,20 @@ bool8 ItemfinderCheckForHiddenItems(const struct MapEvents *events, u8 taskId)
 
             // Player can see 7 metatiles on either side horizontally
             // and 5 metatiles on either side vertically
+            if (distanceX >= -7 && distanceX <= 7 && distanceY >= -5 && distanceY <= 5)
+                SetDistanceOfClosestHiddenItem(taskId, distanceX, distanceY);
+        }
+    }
+
+    // Hack: random dungeons. Their hidden items aren't map events.
+    {
+        s16 xs[4], ys[4];
+        u32 n = RandomDungeon_GetHiddenItems(xs, ys);
+
+        for (i = 0; i < (s16)n; i++)
+        {
+            distanceX = xs[i] + MAP_OFFSET - playerX;
+            distanceY = ys[i] + MAP_OFFSET - playerY;
             if (distanceX >= -7 && distanceX <= 7 && distanceY >= -5 && distanceY <= 5)
                 SetDistanceOfClosestHiddenItem(taskId, distanceX, distanceY);
         }

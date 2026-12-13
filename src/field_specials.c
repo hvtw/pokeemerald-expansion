@@ -17,6 +17,7 @@
 #include "field_player_avatar.h"
 #include "field_screen_effect.h"
 #include "field_specials.h"
+#include "random_dungeon.h"
 #include "field_weather.h"
 #include "graphics.h"
 #include "international_string_util.h"
@@ -990,6 +991,7 @@ void CableCarWarp(void)
 void SetHiddenItemFlag(void)
 {
     FlagSet(gSpecialVar_0x8004);
+    RandomDungeon_OnHiddenItemFound(gSpecialVar_0x8004); // Hack: random dungeons.
 }
 
 u16 GetWeekCount(void)

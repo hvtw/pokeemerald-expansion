@@ -37,6 +37,20 @@ void RandomDungeon_GetPuzzleOrigin(u32 i, s16 *x, s16 *y, bool32 *full);
 bool32 RandomDungeon_IsPuzzleTile(s16 x, s16 y);
 bool32 RandomDungeon_IsPuzzleChunkAt(s16 x, s16 y);
 bool32 RandomDungeon_CheckGatePuzzles(u32 *fewestPresses);
+enum BoulderPush
+{
+    BOULDER_PUSH_DEFAULT, // Not a dungeon puzzle's boulder: the usual rules.
+    BOULDER_PUSH_ALLOW,
+    BOULDER_PUSH_DENY,
+};
+struct ObjectEvent;
+struct MapPosition;
+enum BoulderPush RandomDungeon_CheckBoulderPush(const struct ObjectEvent *boulder, s16 toX, s16 toY);
+void RandomDungeon_OnBoulderPushed(struct ObjectEvent *boulder);
+const u8 *RandomDungeon_GetHiddenItemScript(struct MapPosition *position);
+u32 RandomDungeon_GetHiddenItems(s16 *xs, s16 *ys);
+void RandomDungeon_OnHiddenItemFound(u16 flag);
+bool32 RandomDungeon_CheckBoulderPuzzles(u32 *count);
 void RandomDungeon_OnFrame(void);
 void RandomDungeon_SetCrustTimer(u32 frames);
 bool32 RandomDungeon_CheckCrustPuzzles(u32 *count);

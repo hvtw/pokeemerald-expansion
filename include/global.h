@@ -266,7 +266,7 @@ struct RandomDungeonRecord
     u32 trainersBeaten;  // A bit per trainer slot (floor * 3 + trainer).
     u32 puzzlesSolved;   // A bit per puzzle room (floor * 3 + puzzle).
     u16 puzzlePrizesTaken; // A bit per side puzzle's prize (floor * 2 + prize).
-    u16 unused2;
+    u16 hiddenItemsTaken;  // A bit per hidden item (floor * 2 + item).
 };
 
 // Hack: the random dungeon puzzle room the player is in, kept in the save so a

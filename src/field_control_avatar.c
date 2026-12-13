@@ -336,6 +336,9 @@ static const u8 *GetInteractionScript(struct MapPosition *position, u8 metatileB
     script = RandomDungeon_GetInteractionScript(position);
     if (script != NULL)
         return script;
+    script = RandomDungeon_GetHiddenItemScript(position);
+    if (script != NULL)
+        return script;
 
     script = GetInteractedMetatileScript(position, metatileBehavior, direction);
     if (script != NULL)
