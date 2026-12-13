@@ -87,6 +87,7 @@ enum {
     JUMP_DISTANCE_IN_PLACE,
     JUMP_DISTANCE_NORMAL,
     JUMP_DISTANCE_FAR,
+    JUMP_DISTANCE_LEAP, // Hack: three tiles (random dungeons).
 };
 
 // Used for storing conditional emotes
@@ -7519,6 +7520,20 @@ bool8 MovementAction_Jump2Right_Step1(struct ObjectEvent *objectEvent, struct Sp
     return FALSE;
 }
 
+// Hack: the ledge jump stretched over three tiles, for random dungeons' blasts over lava.
+bool8 MovementAction_Jump3_Step0(struct ObjectEvent *objectEvent, struct Sprite *sprite)
+{
+    static const u8 sDirs[] = {DIR_SOUTH, DIR_NORTH, DIR_WEST, DIR_EAST};
+
+    InitJumpRegular(objectEvent, sprite, sDirs[objectEvent->movementActionId - MOVEMENT_ACTION_JUMP_3_DOWN], JUMP_DISTANCE_LEAP, JUMP_TYPE_HIGH);
+    return MovementAction_Jump3_Step1(objectEvent, sprite);
+}
+
+bool8 MovementAction_Jump3_Step1(struct ObjectEvent *objectEvent, struct Sprite *sprite)
+{
+    return MovementAction_Jump2Right_Step1(objectEvent, sprite);
+}
+
 static void InitMovementDelay(struct Sprite *sprite, u16 duration)
 {
     sprite->sActionFuncId = 1;
@@ -10825,19 +10840,23 @@ static u8 DoJumpSpriteMovement(struct Sprite *sprite)
         [JUMP_DISTANCE_IN_PLACE] = 16,
         [JUMP_DISTANCE_NORMAL] = 16,
         [JUMP_DISTANCE_FAR] = 32,
+        [JUMP_DISTANCE_LEAP] = 48,
     };
     u8 distanceToShift[] =
     {
         [JUMP_DISTANCE_IN_PLACE] = 0,
         [JUMP_DISTANCE_NORMAL] = 0,
         [JUMP_DISTANCE_FAR] = 1,
+        [JUMP_DISTANCE_LEAP] = 0,
     };
     u8 result = 0;
 
     if (sprite->sDistance != JUMP_DISTANCE_IN_PLACE)
         Step1(sprite, sprite->sDirection);
 
-    if (sprite->sJumpType == JUMP_TYPE_FASTER)
+    if (sprite->sDistance == JUMP_DISTANCE_LEAP) // Hack: the same arc, a third as fast.
+        sprite->y2 = GetJumpY(sprite->sTimer / 3, sprite->sJumpType);
+    else if (sprite->sJumpType == JUMP_TYPE_FASTER)
     {
         Step3(sprite, sprite->sDirection);
         sprite->y2 = GetJumpY(sprite->sTimer >> distanceToShift[sprite->sDistance], JUMP_TYPE_NORMAL);

@@ -804,6 +804,18 @@ static void Volcanic_PlaceStairs(s32 x, s32 y)
          && (*GetTile(x + side, y) & MAPGRID_METATILE_ID_MASK) == METATILE_Volcanic_Rock)
             *GetTile(x + side, y) = VOLCANIC_WALL_RAW(METATILE_Volcanic_Rock_Face);
     }
+    // At the end of a narrow passage the rock beside the face is a corner;
+    // the passage's side walls run on up to the face instead, so the cave
+    // sits in the passage's back wall.
+    for (side = -1; side <= 2; side++)
+    {
+        u16 here = *GetTile(x + side, y + 1) & MAPGRID_METATILE_ID_MASK;
+        u16 below = *GetTile(x + side, y + 2) & MAPGRID_METATILE_ID_MASK;
+
+        if ((here == METATILE_Volcanic_Rock_InnerSouthEast || here == METATILE_Volcanic_Rock_InnerSouthWest)
+         && (below == METATILE_Volcanic_Rock_Left || below == METATILE_Volcanic_Rock_Right))
+            *GetTile(x + side, y + 1) = VOLCANIC_WALL_RAW(below);
+    }
     sStairsX = x;
     sStairsY = y + 1;
 }
@@ -859,7 +871,9 @@ static const struct RandomDungeonTheme sVolcanicTheme =
     .entranceMouthX = 1,
     .floorTile = VOLCANIC_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_VENTS,
-    .puzzleType2 = PUZZLE_TYPE_CRUST,
+    // Cooling lava (PUZZLE_TYPE_CRUST) is switched off: the user found its
+    // blinking crust looked glitchy. Its code stays for a possible overhaul.
+    .puzzleType2 = PUZZLE_TYPE_NONE,
     .patchPiece = Volcanic_PatchPiece,
     .minPatches = 2,
     .maxPatches = 4,
@@ -1675,9 +1689,15 @@ static void PlanFloor(struct FloorPlan *plan)
 
 }
 
-// The way on is in the chunk farthest from the start.
-static void FindExitChunk(struct FloorPlan *plan)
+static u32 FindStairsSpots(const struct RandomDungeonTheme *theme, u32 chunk, u32 pass, u8 *candidates);
+
+// The way on is in the chunk farthest from the start. A cave mouth cut in a
+// rock face goes in the farthest chunk that has rock round a spot for it
+// (else it would hang off the end of a face).
+static void FindExitChunk(const struct RandomDungeonTheme *theme, struct FloorPlan *plan)
 {
+    u8 spots[RANDOM_DUNGEON_CHUNK_CELLS * RANDOM_DUNGEON_CHUNK_CELLS];
+    s32 bestWithFace = -1;
     u8 dist[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
     u8 queue[RANDOM_DUNGEON_MAX_GRID * RANDOM_DUNGEON_MAX_GRID];
     u32 head = 0, tail = 0, side, neighbor;
@@ -1691,6 +1711,9 @@ static void FindExitChunk(struct FloorPlan *plan)
         u32 chunk = queue[head++];
         if (dist[chunk] > dist[plan->exit])
             plan->exit = chunk;
+        if (theme->stairsWidth == 1 && !theme->stairsOnFloor && chunk != plan->start
+         && (bestWithFace < 0 || dist[chunk] > dist[bestWithFace]) && FindStairsSpots(theme, chunk, 1, spots) > 0)
+            bestWithFace = chunk;
         for (side = 0; side < SIDE_COUNT; side++)
         {
             if ((plan->links[chunk] & (1 << side)) && GetNeighborChunk(chunk, side, &neighbor) && dist[neighbor] == 0xFF)
@@ -1700,6 +1723,8 @@ static void FindExitChunk(struct FloorPlan *plan)
             }
         }
     }
+    if (bestWithFace >= 0)
+        plan->exit = bestWithFace;
 }
 
 static bool32 CanFlipChunk(const struct RandomDungeonTheme *theme, const struct MapLayout *layout)
@@ -1817,6 +1842,39 @@ static bool32 IsMidFace(const struct RandomDungeonTheme *theme, s32 cellX, s32 c
     return TRUE;
 }
 
+// Collects the spots in a chunk the way down could go on the given pass
+// (see PlaceStairs); returns how many.
+static u32 FindStairsSpots(const struct RandomDungeonTheme *theme, u32 chunk, u32 pass, u8 *candidates)
+{
+    s32 baseX = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    s32 baseY = (chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    u32 numCandidates = 0;
+    s32 cx, cy;
+
+    for (cy = 0; cy < RANDOM_DUNGEON_CHUNK_CELLS - 1; cy++)
+    {
+        for (cx = 1; cx < RANDOM_DUNGEON_CHUNK_CELLS - 1; cx++)
+        {
+            // (The way in is drawn already; its rock isn't somewhere to dig into.)
+            if (OverlapsEntrance(theme, (baseX + cx) * RANDOM_DUNGEON_CELL_SIZE, (baseY + cy) * RANDOM_DUNGEON_CELL_SIZE,
+                                 RANDOM_DUNGEON_CELL_SIZE, RANDOM_DUNGEON_CELL_SIZE * 2))
+                continue;
+            if (theme->stairsOnFloor)
+            {
+                // Inside the chunk's ring, on open ground the player can stand below.
+                if (cy > 0 && !IsWallCell(theme, baseX + cx, baseY + cy))
+                    candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
+            }
+            else if (IsWallCell(theme, baseX + cx, baseY + cy) && !IsWallCell(theme, baseX + cx, baseY + cy + 1)
+                  && (pass == 2 || theme->stairsWidth != 1 || IsMidFace(theme, baseX + cx, baseY + cy, pass == 0)))
+            {
+                candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
+            }
+        }
+    }
+    return numCandidates;
+}
+
 static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
 {
     s32 baseX = (chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
@@ -1829,30 +1887,7 @@ static void PlaceStairs(const struct RandomDungeonTheme *theme, u32 chunk)
     // A straight face if the chunk has one, else rock round the spot, else any
     // wall above open ground.
     for (pass = 0; pass < 3 && numCandidates == 0; pass++)
-    {
-
-        for (cy = 0; cy < RANDOM_DUNGEON_CHUNK_CELLS - 1; cy++)
-        {
-            for (cx = 1; cx < RANDOM_DUNGEON_CHUNK_CELLS - 1; cx++)
-            {
-                // (The way in is drawn already; its rock isn't somewhere to dig into.)
-                if (OverlapsEntrance(theme, (baseX + cx) * RANDOM_DUNGEON_CELL_SIZE, (baseY + cy) * RANDOM_DUNGEON_CELL_SIZE,
-                                     RANDOM_DUNGEON_CELL_SIZE, RANDOM_DUNGEON_CELL_SIZE * 2))
-                    continue;
-                if (theme->stairsOnFloor)
-                {
-                    // Inside the chunk's ring, on open ground the player can stand below.
-                    if (cy > 0 && !IsWallCell(theme, baseX + cx, baseY + cy))
-                        candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
-                }
-                else if (IsWallCell(theme, baseX + cx, baseY + cy) && !IsWallCell(theme, baseX + cx, baseY + cy + 1)
-                      && (pass == 2 || theme->stairsWidth != 1 || IsMidFace(theme, baseX + cx, baseY + cy, pass == 0)))
-                {
-                    candidates[numCandidates++] = cy * RANDOM_DUNGEON_CHUNK_CELLS + cx;
-                }
-            }
-        }
-    }
+        numCandidates = FindStairsSpots(theme, chunk, pass, candidates);
     if (numCandidates == 0) // Every chunk has wall above open ground, but just in case.
         candidates[numCandidates++] = RANDOM_DUNGEON_DOOR_CELL_START;
 
@@ -3515,17 +3550,51 @@ static const u8 *Vents_OnStep(struct PuzzleRoom *room, s32 x, s32 y)
     static const u8 sDirOfFacing[] = {[DIR_SOUTH] = SIDE_DOWN, [DIR_NORTH] = SIDE_UP, [DIR_WEST] = SIDE_LEFT, [DIR_EAST] = SIDE_RIGHT};
     static const u8 sSlides[] = {[SIDE_UP] = MOVEMENT_ACTION_SLIDE_UP, [SIDE_DOWN] = MOVEMENT_ACTION_SLIDE_DOWN,
                                  [SIDE_LEFT] = MOVEMENT_ACTION_SLIDE_LEFT, [SIDE_RIGHT] = MOVEMENT_ACTION_SLIDE_RIGHT};
-    u32 facing = GetPlayerFacingDirection(), d, end, count, i;
+    static const u8 sJumps2[] = {[SIDE_UP] = MOVEMENT_ACTION_JUMP_2_UP, [SIDE_DOWN] = MOVEMENT_ACTION_JUMP_2_DOWN,
+                                 [SIDE_LEFT] = MOVEMENT_ACTION_JUMP_2_LEFT, [SIDE_RIGHT] = MOVEMENT_ACTION_JUMP_2_RIGHT};
+    static const u8 sJumps3[] = {[SIDE_UP] = MOVEMENT_ACTION_JUMP_3_UP, [SIDE_DOWN] = MOVEMENT_ACTION_JUMP_3_DOWN,
+                                 [SIDE_LEFT] = MOVEMENT_ACTION_JUMP_3_LEFT, [SIDE_RIGHT] = MOVEMENT_ACTION_JUMP_3_RIGHT};
+    u32 facing = GetPlayerFacingDirection(), d, end, count = 0, left;
+    s32 cx, cy;
 
     if (facing < DIR_SOUTH || facing > DIR_EAST)
         return NULL;
     d = sDirOfFacing[facing];
     end = Vents_Slide(room, x, y, d, Vents_PrizeThere(room));
-    count = abs((s32)(end % ROOM_TILES) - x) + abs((s32)(end / ROOM_TILES) - y);
-    if (count == 0)
+    left = abs((s32)(end % ROOM_TILES) - x) + abs((s32)(end / ROOM_TILES) - y);
+    if (left == 0)
         return NULL;
-    for (i = 0; i < count; i++)
-        gRandomDungeonVentMovement[i] = sSlides[d];
+    // A slide per tile, and a leap like a ledge jump over each stretch of lava.
+    cx = x;
+    cy = y;
+    while (left > 0 && count < ARRAY_COUNT(gRandomDungeonVentMovement) - 1)
+    {
+        u32 span = 1;
+
+        while (span < left && Vents_IsLava(room, cx + sPuzzleDirs[d][0] * span, cy + sPuzzleDirs[d][1] * span))
+            span++;
+        if (span == 1)
+        {
+            gRandomDungeonVentMovement[count++] = sSlides[d];
+        }
+        else
+        {
+            // Over and onto the ground beyond: 2 or 3 tiles a jump.
+            u32 jumped = 0;
+            while (jumped < span && count < ARRAY_COUNT(gRandomDungeonVentMovement) - 1)
+            {
+                u32 rest = span - jumped;
+                u32 len = (rest == 2 || rest == 4) ? 2 : 3;
+                if (rest == 1)
+                    len = 1;
+                gRandomDungeonVentMovement[count++] = (len == 1) ? sSlides[d] : (len == 2 ? sJumps2[d] : sJumps3[d]);
+                jumped += len;
+            }
+        }
+        cx += sPuzzleDirs[d][0] * span;
+        cy += sPuzzleDirs[d][1] * span;
+        left -= span;
+    }
     gRandomDungeonVentMovement[count] = MOVEMENT_ACTION_STEP_END;
     if (room->tiles[end / ROOM_TILES][end % ROOM_TILES] == PUZZLE_TILE_GOAL && !IsPuzzleSolved(room))
         SetPuzzleSolved(room);
@@ -3533,6 +3602,8 @@ static const u8 *Vents_OnStep(struct PuzzleRoom *room, s32 x, s32 y)
 }
 
 // --- Cooling lava -----------------------------------------------------------
+//
+// Not used by any dungeon for now (see sVolcanicTheme).
 //
 // The clearing is a pool of lava crossed by a winding line of crust in two
 // sets that take turns: while one is hard (walkable) the other is molten. The
@@ -5709,7 +5780,7 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
     BreakPinwheels(theme);
     theme->autotile(theme);
     PlaceEntrance(theme, &plan);
-    FindExitChunk(&plan);
+    FindExitChunk(theme, &plan);
     SetUpPuzzleRooms(theme, &plan, wallTile);
     if (IsPuzzleChunk(plan.exit))
         PlacePuzzleStairs(theme, GetPuzzleRoom(plan.exit));

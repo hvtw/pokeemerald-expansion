@@ -1330,7 +1330,7 @@ TEST("Random dungeon puzzles: every floor has 1 to 3 puzzle rooms, none where th
     RandomDungeon_ClearRecords();
     for (map = 0; map < ARRAY_COUNT(maps); map++)
     {
-        for (day = 0; day < 4; day++)
+        for (day = 0; day < 3; day++) // (Kept short: the test runner allows a minute.)
         {
             for (floor = 0; floor < 4; floor++)
             {
@@ -1806,14 +1806,22 @@ TEST("Fiery Path puzzles: stepping onto a vent blasts the player on until someth
                 continue;
             for (d = DIR_SOUTH; d <= DIR_EAST; d++)
             {
-                s32 ex = x, ey = y, count = 0;
+                s32 ex = x, ey = y, count = 0, i;
                 const u8 *script;
+                u8 expected[64];
+                u8 slide = (d == DIR_SOUTH) ? MOVEMENT_ACTION_SLIDE_DOWN : (d == DIR_NORTH) ? MOVEMENT_ACTION_SLIDE_UP
+                         : (d == DIR_WEST) ? MOVEMENT_ACTION_SLIDE_LEFT : MOVEMENT_ACTION_SLIDE_RIGHT;
+                u8 jump2 = (d == DIR_SOUTH) ? MOVEMENT_ACTION_JUMP_2_DOWN : (d == DIR_NORTH) ? MOVEMENT_ACTION_JUMP_2_UP
+                         : (d == DIR_WEST) ? MOVEMENT_ACTION_JUMP_2_LEFT : MOVEMENT_ACTION_JUMP_2_RIGHT;
+                u8 jump3 = (d == DIR_SOUTH) ? MOVEMENT_ACTION_JUMP_3_DOWN : (d == DIR_NORTH) ? MOVEMENT_ACTION_JUMP_3_UP
+                         : (d == DIR_WEST) ? MOVEMENT_ACTION_JUMP_3_LEFT : MOVEMENT_ACTION_JUMP_3_RIGHT;
 
                 // Where the blast should end: on over the vents (and over
-                // lava) until the next tile is blocked or plain ground is reached.
+                // lava) until the next tile is blocked or plain ground is
+                // reached. A slide per tile; lava is leapt like a ledge.
                 while (IsVentTile(ex, ey))
                 {
-                    s32 nx = ex + dirs[d][0], ny = ey + dirs[d][1];
+                    s32 nx = ex + dirs[d][0], ny = ey + dirs[d][1], span;
 
                     while (IsPuzzleLava(nx, ny))
                     {
@@ -1822,7 +1830,15 @@ TEST("Fiery Path puzzles: stepping onto a vent blasts the player on until someth
                     }
                     if (!IsOpen(nx, ny) || !RandomDungeon_IsPuzzleTile(nx, ny))
                         break;
-                    count += abs(nx - ex) + abs(ny - ey);
+                    span = abs(nx - ex) + abs(ny - ey);
+                    if (span == 1)
+                        expected[count++] = slide;
+                    else if (span == 2)
+                        expected[count++] = jump2;
+                    else if (span == 3)
+                        expected[count++] = jump3;
+                    else
+                        EXPECT_LE(span, 3); // Lava strips are a cell (2 tiles) wide.
                     ex = nx;
                     ey = ny;
                 }
@@ -1834,10 +1850,9 @@ TEST("Fiery Path puzzles: stepping onto a vent blasts the player on until someth
                     continue;
                 }
                 EXPECT(script == RandomDungeon_EventScript_VentBlast);
+                for (i = 0; i < count; i++)
+                    EXPECT_EQ(gRandomDungeonVentMovement[i], expected[i]);
                 EXPECT_EQ(gRandomDungeonVentMovement[count], MOVEMENT_ACTION_STEP_END);
-                EXPECT_EQ(gRandomDungeonVentMovement[0], (d == DIR_SOUTH) ? MOVEMENT_ACTION_SLIDE_DOWN
-                                                        : (d == DIR_NORTH) ? MOVEMENT_ACTION_SLIDE_UP
-                                                        : (d == DIR_WEST) ? MOVEMENT_ACTION_SLIDE_LEFT : MOVEMENT_ACTION_SLIDE_RIGHT);
                 blasts++;
             }
         }
@@ -1982,64 +1997,29 @@ TEST("Fiery Path puzzles: some vent fields are cut by lava that only a blast can
     EXPECT_GT(withLava, 0);
 }
 
-TEST("Fiery Path puzzles: cooling lava needs both sets of crust, which take turns being hard")
+TEST("Fiery Path puzzles: no cooling lava rooms (switched off) and every way down sits in a straight rock face")
 {
-    u32 day, floor, total = 0, i, count;
+    u32 day, floor, count;
 
     RandomDungeon_ClearRecords();
     for (day = 0; day < 4; day++)
     {
-        for (floor = 0; floor < 5; floor++)
+        for (floor = 0; floor < 6; floor++)
         {
+            s16 sx, sy;
+
             LoadDungeonFloor(MAP_RANDOM_DUNGEON_FIERY_PATH, day * 23 + 5, floor);
             EXPECT(RandomDungeon_CheckCrustPuzzles(&count));
-            total += count;
-            if (count == 0)
-                continue;
-            // Every hard slab now is molten (and blocked) once the other set's turn comes.
-            for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
-            {
-                s16 bx, by;
-                s32 x, y;
-                bool32 full;
-                static bool8 wasHard[PUZZLE_ROOM][PUZZLE_ROOM];
-                u32 hardBefore = 0, hardAfter = 0;
-
-                RandomDungeon_SetCrustTimer(0);
-                RandomDungeon_GetPuzzleOrigin(i, &bx, &by, &full);
-                for (y = 0; y < PUZZLE_ROOM; y++)
-                {
-                    for (x = 0; x < PUZZLE_ROOM; x++)
-                    {
-                        wasHard[y][x] = (MapGridGetMetatileIdAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET) == 0x314);
-                        if (wasHard[y][x])
-                        {
-                            hardBefore++;
-                            EXPECT_EQ(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
-                        }
-                    }
-                }
-                RandomDungeon_SetCrustTimer(150);
-                for (y = 0; y < PUZZLE_ROOM; y++)
-                {
-                    for (x = 0; x < PUZZLE_ROOM; x++)
-                    {
-                        bool32 hard = (MapGridGetMetatileIdAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET) == 0x314);
-                        hardAfter += hard;
-                        if (wasHard[y][x])
-                        {
-                            EXPECT(!hard);
-                            EXPECT_NE(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
-                        }
-                    }
-                }
-                if (hardBefore > 0)
-                    EXPECT_GT(hardAfter, 0);
-            }
-            RandomDungeon_SetCrustTimer(0);
+            EXPECT_EQ(count, 0);
+            // The cave mouth has rock face (or a passage's side wall) beside it, not corners.
+            RandomDungeon_GetStairsPosition(&sx, &sy);
+            EXPECT_EQ(TileAt(sx, sy), METATILE_Lavaridge_CaveEntrance_Bottom);
+            EXPECT(TileAt(sx - 1, sy) == METATILE_Lavaridge_RockWall || TileAt(sx - 1, sy) == 0x307 || TileAt(sx - 1, sy) == 0x271);
+            EXPECT(TileAt(sx + 1, sy) == METATILE_Lavaridge_RockWall);
+            EXPECT(TileAt(sx + 2, sy) != 0x27B && TileAt(sx + 2, sy) != 0x27C);
+            EXPECT(TileAt(sx - 1, sy) != 0x27B && TileAt(sx - 1, sy) != 0x27C);
         }
     }
-    EXPECT_GT(total, 0);
 }
 
 TEST("Granite Cave puzzles: Strength boulder rooms guard side prizes once Strength can be used")
