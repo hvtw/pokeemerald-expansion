@@ -1560,13 +1560,15 @@ TEST("Petalburg Woods ponds have their own Pokémon, surfing and fishing")
     for (i = 0; i < 50; i++)
     {
         EXPECT(RandomDungeon_ChooseWaterMon(&species, &level));
-        EXPECT(species == SPECIES_LOTAD || species == SPECIES_MARILL || species == SPECIES_SURSKIT || species == SPECIES_GOLDUCK
-            || species == SPECIES_POLIWAG || species == SPECIES_WOOPER || species == SPECIES_LOMBRE);
+        // (Lv. 15 or so: nothing that evolves later yet.)
+        EXPECT(species == SPECIES_LOTAD || species == SPECIES_MARILL || species == SPECIES_SURSKIT || species == SPECIES_LOMBRE);
         for (rod = OLD_ROD; rod <= SUPER_ROD; rod++)
         {
             EXPECT(RandomDungeon_ChooseFishingMon(rod, &species, &level));
             if (rod == OLD_ROD)
-                EXPECT(species == SPECIES_MAGIKARP || species == SPECIES_GOLDEEN);
+                EXPECT(species == SPECIES_POLIWAG || species == SPECIES_GOLDEEN);
+            else
+                EXPECT(species == SPECIES_POLIWAG || species == SPECIES_GOLDEEN || species == SPECIES_KRABBY || species == SPECIES_FEEBAS);
         }
     }
 }

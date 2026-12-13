@@ -953,30 +953,27 @@ static const struct RandomDungeonTheme sDesertTheme =
 // ---------------------------------------------------------------------------
 
 // Evolved forms only appear deeper in; Raichu and Shiftry are extremely rare.
-// The Woods' ponds (Claude's draft for the user to tune). Surfing:
+// The Woods' ponds (user's pools; "maybe" ones are rare). Surfing:
 static const struct RandomDungeonWildMon sPetalburgWoodsWaterMons[] =
 {
-    {SPECIES_LOTAD,     30, 0},
-    {SPECIES_MARILL,    20, 0},
-    {SPECIES_SURSKIT,   20, 0},
-    {SPECIES_GOLDUCK,   12, 0}, // The yellow first stage (swapped with Psyduck).
-    {SPECIES_POLIWAG,   10, 0},
-    {SPECIES_WOOPER,     6, 0},
-    {SPECIES_LOMBRE,     5, 0}, // Lv. 13+
-    {SPECIES_POLIWHIRL,  3, 0}, // Lv. 17+
-    {SPECIES_AZUMARILL,  2, 0}, // Lv. 20
-    {SPECIES_MASQUERAIN, 2, 0}, // Lv. 20
+    {SPECIES_SURSKIT,   24, 0},
+    {SPECIES_MARILL,    24, 0},
+    {SPECIES_LOTAD,     24, 0},
+    {SPECIES_LOMBRE,    10, 0}, // Lv. 13+
+    {SPECIES_POLIWHIRL,  8, 0}, // Lv. 17+
+    {SPECIES_MASQUERAIN, 4, 0}, // Lv. 20
+    {SPECIES_AZUMARILL,  4, 0}, // Lv. 20
+    {SPECIES_POLITOED,   1, 0}, // Lv. 20 (maybe)
+    {SPECIES_LUDICOLO,   1, 0}, // Lv. 20 (maybe)
 };
 
 // Fishing: the third number is the worst rod that hooks it.
 static const struct RandomDungeonWildMon sPetalburgWoodsFishingMons[] =
 {
-    {SPECIES_MAGIKARP, 40, OLD_ROD},
-    {SPECIES_GOLDEEN,  30, OLD_ROD},
-    {SPECIES_POLIWAG,  20, GOOD_ROD},
-    {SPECIES_BARBOACH, 20, GOOD_ROD},
-    {SPECIES_CORPHISH, 10, SUPER_ROD},
-    {SPECIES_POLIWHIRL, 5, SUPER_ROD}, // Lv. 17+
+    {SPECIES_POLIWAG, 40, OLD_ROD},
+    {SPECIES_GOLDEEN, 35, OLD_ROD},
+    {SPECIES_KRABBY,  30, GOOD_ROD},
+    {SPECIES_FEEBAS,   5, SUPER_ROD}, // (maybe)
 };
 
 static const struct RandomDungeonWildMon sPetalburgWoodsWildMons[] =
