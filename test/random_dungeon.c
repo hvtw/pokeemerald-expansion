@@ -715,7 +715,6 @@ TEST("Random dungeon: the reward room never gives a common-tier item")
         EXPECT_NE(gSpecialVar_0x8000, ITEM_ULTRA_BALL);
         EXPECT_NE(gSpecialVar_0x8000, ITEM_REVIVE);
         EXPECT_NE(gSpecialVar_0x8000, ITEM_SUPER_ETHER);
-        EXPECT(gSpecialVar_0x8000 != ITEM_RARE_CANDY || gSpecialVar_0x8001 == 2);
     }
     EXPECT_GT(items, 40);
 }

@@ -1069,9 +1069,7 @@ static const struct RandomDungeonRewardItem sPetalburgWoodsRewardItems[] =
     {ITEM_SILVER_POWDER, 1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_SHELL_BELL,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_RARE_CANDY,    2, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_RARE_CANDY,    1, REWARD_TIER_UNCOMMON,  6}, // More in longer dungeons (user: 1 for 3-5 floors, 2 for 4-7, 3+ beyond).
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_LUCKY_EGG,     1, REWARD_TIER_RARE,      1},
     {ITEM_QUICK_CLAW,    1, REWARD_TIER_RARE,      1},
@@ -1192,8 +1190,8 @@ static const struct RandomDungeonRewardItem sGraniteCaveRewardItems[] =
     {ITEM_HARD_STONE,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_SHELL_BELL,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_RARE_CANDY,    2, REWARD_TIER_UNCOMMON,  6}, // More in longer dungeons (user: 1 for 3-5 floors, 2 for 4-7, 3+ beyond).
+    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6}, // Rocky dungeons only.
     {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_METAL_COAT,    1, REWARD_TIER_RARE,      1},
@@ -1293,8 +1291,8 @@ static const struct RandomDungeonRewardItem sFieryPathRewardItems[] =
     {ITEM_HEAT_ROCK,     1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_SHELL_BELL,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_RARE_CANDY,    2, REWARD_TIER_UNCOMMON,  6}, // More in longer dungeons (user: 1 for 3-5 floors, 2 for 4-7, 3+ beyond).
+    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6}, // Rocky dungeons only.
     {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_FIRE_STONE,    1, REWARD_TIER_RARE,      1},
@@ -1387,8 +1385,7 @@ static const struct RandomDungeonRewardItem sDesertRewardItems[] =
     {ITEM_SMOOTH_ROCK,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_SHELL_BELL,    1, REWARD_TIER_UNCOMMON,  6},
-    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_RARE_CANDY,    2, REWARD_TIER_UNCOMMON,  6}, // More in longer dungeons (user: 1 for 3-5 floors, 2 for 4-7, 3+ beyond).
     {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      2}, // PP Min
     {ITEM_ROOT_FOSSIL,   1, REWARD_TIER_RARE,      1},
