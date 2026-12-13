@@ -49,6 +49,7 @@ enum RandomDungeonPuzzleType
     PUZZLE_TYPE_QUICKSAND,     // Quicksand drags the player a tile towards a sinkhole after each step.
     PUZZLE_TYPE_DUNES,         // Sand dunes slide when walked into; they fill the sinkholes they reach.
     PUZZLE_TYPE_BARRIERS,      // Blue and green switches each flip their own colour of barriers.
+    PUZZLE_TYPE_CONVEYORS,     // Conveyor belts carry the player the way they run.
 };
 
 // What blocks each floor's HM side area or shortcut.

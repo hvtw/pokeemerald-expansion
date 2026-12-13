@@ -1040,6 +1040,7 @@ static const struct RandomDungeonTheme sDesertTheme =
 #define METATILE_Facility_Barrier_Green_Down   0x302 // Sunk into the floor.
 #define METATILE_Facility_Barrier_Blue         0x303
 #define METATILE_Facility_Barrier_Blue_Down    0x304
+#define METATILE_Facility_BeltUp               0x360 // Conveyor belts: up, down, left, right (new tiles).
 
 static const u16 sFacilityChunks[] =
 {
@@ -1323,7 +1324,7 @@ static const struct RandomDungeonTheme sFacilityTheme =
     .entranceMouthX = 0,
     .floorTile = FACILITY_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_BARRIERS,
-    .puzzleType2 = PUZZLE_TYPE_NONE, // Conveyor belts come next.
+    .puzzleType2 = PUZZLE_TYPE_CONVEYORS,
     .hmGate = HM_GATE_CRATES, // Left behind when the work stopped.
     .patchPiece = Facility_PatchPiece,
     .minPatches = 1,
@@ -2662,6 +2663,10 @@ enum
     PUZZLE_TILE_GATE_C,   // Two-colour switch puzzles: a second set of gates, raised at first,
     PUZZLE_TILE_GATE_D,   // and sunken at first, flipped by the second colour's switches.
     PUZZLE_TILE_SWITCH_2, // Flips the second set (PUZZLE_TILE_SWITCH flips the first).
+    PUZZLE_TILE_BELT_UP,  // Conveyor belts, in sPuzzleDirs' order.
+    PUZZLE_TILE_BELT_DOWN,
+    PUZZLE_TILE_BELT_LEFT,
+    PUZZLE_TILE_BELT_RIGHT,
 };
 
 struct PuzzleRoom
@@ -2692,6 +2697,11 @@ static EWRAM_DATA bool8 sHasCrust = FALSE;
 
 // Up, down, left, right (the order of the SIDE_* values).
 static const s8 sPuzzleDirs[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+
+static bool32 IsBeltTile(u8 tile)
+{
+    return tile >= PUZZLE_TILE_BELT_UP && tile <= PUZZLE_TILE_BELT_RIGHT;
+}
 
 static u32 GetChunkAt(s32 x, s32 y)
 {
@@ -3535,7 +3545,8 @@ static bool32 Room_IsMidFace(const struct PuzzleRoom *room, s32 cellX, s32 cellY
 // the goal itself rather than in the rock above it.
 static bool32 IsLadderInGoal(const struct PuzzleRoom *room)
 {
-    return room->type == PUZZLE_TYPE_QUICKSAND || room->type == PUZZLE_TYPE_DUNES || room->type == PUZZLE_TYPE_BARRIERS;
+    return room->type == PUZZLE_TYPE_QUICKSAND || room->type == PUZZLE_TYPE_DUNES || room->type == PUZZLE_TYPE_BARRIERS
+        || room->type == PUZZLE_TYPE_CONVEYORS;
 }
 
 static bool32 Gates_ShapeClearing(struct PuzzleRoom *room, u32 *entrance, u32 *goal, u8 *dist)
@@ -3930,7 +3941,7 @@ static bool32 Vents_IsOpen(const struct PuzzleRoom *room, s32 x, s32 y, bool32 p
         return IsPathTile(room, x, y);
     case CELL_POCKET:
         return room->tiles[y][x] == PUZZLE_TILE_VENT || room->tiles[y][x] == PUZZLE_TILE_FLOOR
-            || room->tiles[y][x] == PUZZLE_TILE_GOAL;
+            || room->tiles[y][x] == PUZZLE_TILE_GOAL || IsBeltTile(room->tiles[y][x]);
     default:
         return FALSE;
     }
@@ -3939,6 +3950,33 @@ static bool32 Vents_IsOpen(const struct PuzzleRoom *room, s32 x, s32 y, bool32 p
 static bool32 Vents_IsLava(const struct PuzzleRoom *room, s32 x, s32 y)
 {
     return InRoom(x, y) && CellOfTile(room, x, y) == CELL_POCKET && room->tiles[y][x] == PUZZLE_TILE_LAVA;
+}
+
+// Conveyor belts (New Mauville) are searched like vents: a step onto a belt
+// rides it the way it runs, on along any belts it leads onto, until the next
+// tile is blocked (the player stops on the belt) or is plain floor. Belts are
+// the game's sliding floor, so the ride needs no script.
+#define BELTS_LOOP (-2) // The belts lead round in a circle: never allowed.
+
+static s32 Belts_Ride(const struct PuzzleRoom *room, s32 x, s32 y, bool32 prizeThere)
+{
+    u32 steps = 0;
+
+    while (IsBeltTile(room->tiles[y][x]))
+    {
+        u32 d = room->tiles[y][x] - PUZZLE_TILE_BELT_UP;
+        s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+
+        if (!Vents_IsOpen(room, nx, ny, prizeThere))
+            break;
+        if (CellOfTile(room, nx, ny) != CELL_POCKET)
+            return VENTS_OUT;
+        x = nx;
+        y = ny;
+        if (++steps > ROOM_TILES * ROOM_TILES)
+            return BELTS_LOOP;
+    }
+    return y * ROOM_TILES + x;
 }
 
 // Where the player ends up blasted from a vent at (x, y) in direction d: on
@@ -3974,6 +4012,8 @@ static s32 Vents_Move(const struct PuzzleRoom *room, s32 x, s32 y, u32 d, bool32
         return -1;
     if (CellOfTile(room, nx, ny) != CELL_POCKET)
         return VENTS_OUT;
+    if (room->type == PUZZLE_TYPE_CONVEYORS)
+        return Belts_Ride(room, nx, ny, prizeThere);
     return Vents_Slide(room, nx, ny, d, prizeThere);
 }
 
@@ -4008,7 +4048,7 @@ static s32 Vents_Solve(const struct PuzzleRoom *room, bool32 prizeThere, u8 *dis
         {
             s32 to = Vents_Move(room, pos % ROOM_TILES, pos / ROOM_TILES, d, prizeThere);
             if (to < 0 || to == VENTS_OUT || dist[to] != 0xFF)
-                continue;
+                continue; // (A belt loop is weeded out by Belts_HasLoop.)
             dist[to] = dist[pos] + 1;
             queue[tail++] = to;
         }
@@ -4161,7 +4201,7 @@ static bool32 Vents_WalkReachesGoal(const struct PuzzleRoom *room, bool32 prizeT
         {
             s32 x = pos % ROOM_TILES + sPuzzleDirs[d][0], y = pos / ROOM_TILES + sPuzzleDirs[d][1];
             if (!InRoom(x, y) || seen[y * ROOM_TILES + x] || CellOfTile(room, x, y) != CELL_POCKET
-             || !Vents_IsOpen(room, x, y, prizeThere) || room->tiles[y][x] == PUZZLE_TILE_VENT)
+             || !Vents_IsOpen(room, x, y, prizeThere) || room->tiles[y][x] == PUZZLE_TILE_VENT || IsBeltTile(room->tiles[y][x]))
                 continue;
             seen[y * ROOM_TILES + x] = TRUE;
             queue[tail++] = y * ROOM_TILES + x;
@@ -4243,6 +4283,162 @@ static bool32 Vents_Generate(struct PuzzleRoom *room, u32 minMoves)
     if (bestMoves < (s32)minMoves)
         return FALSE;
     memcpy(room->tiles, sVentBest, sizeof(sVentBest));
+    return TRUE;
+}
+
+// --- Conveyor belts ----------------------------------------------------------
+
+// Whether any belt leads round in a circle (the player would ride forever).
+static bool32 Belts_HasLoop(const struct PuzzleRoom *room)
+{
+    s32 x, y;
+
+    for (y = 0; y < ROOM_TILES; y++)
+        for (x = 0; x < ROOM_TILES; x++)
+            if (IsBeltTile(room->tiles[y][x]) && Belts_Ride(room, x, y, FALSE) == BELTS_LOOP)
+                return TRUE;
+    return FALSE;
+}
+
+// Whether the goal can still be reached (stopping as soon as it is).
+static bool32 Belts_CanReachGoal(const struct PuzzleRoom *room, bool32 prizeThere)
+{
+    u8 *seen = sVentTileDist, queue[ROOM_TILES * ROOM_TILES];
+    u32 head = 0, tail = 0, d;
+
+    memset(seen, 0, ROOM_TILES * ROOM_TILES);
+    seen[room->openY * ROOM_TILES + room->openX] = TRUE;
+    queue[tail++] = room->openY * ROOM_TILES + room->openX;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+
+        if (Vents_IsGoal(room, pos, prizeThere))
+            return TRUE;
+        for (d = 0; d < 4; d++)
+        {
+            s32 to = Vents_Move(room, pos % ROOM_TILES, pos / ROOM_TILES, d, prizeThere);
+            if (to < 0 || to == VENTS_OUT || seen[to])
+                continue;
+            seen[to] = TRUE;
+            queue[tail++] = to;
+        }
+    }
+    return FALSE;
+}
+
+// Lays belts over the clearing in runs of a few tiles, some turning a corner
+// partway, with a few crates; the entrance and the goal are plain floor. Runs
+// go down one at a time, each kept only if the goal can still be reached and
+// no belt leads round in a circle, until the goal can't be walked to.
+static void Belts_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom *room, u32 entrance, u32 goal)
+{
+    u8 starts[ROOM_TILES * ROOM_TILES], laid[8];
+    u32 numTiles = 0, numStarts = 0, numBelts = 0, attempt;
+    bool32 prizeThere = (room->index != 0);
+    s32 x, y;
+
+    for (y = 0; y < ROOM_TILES; y++)
+    {
+        for (x = 0; x < ROOM_TILES; x++)
+        {
+            u32 cell = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
+
+            if (CellOfTile(room, x, y) != CELL_POCKET)
+                continue;
+            if (cell == goal)
+                room->tiles[y][x] = PUZZLE_TILE_GOAL;
+            else if (cell != entrance && !IsOnRim(theme, room, x, y) && DungeonRandom() % 100 < 7)
+                room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
+            else
+                room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+            if (room->tiles[y][x] == PUZZLE_TILE_FLOOR && cell != entrance && !IsOnRim(theme, room, x, y))
+                starts[numStarts++] = y * ROOM_TILES + x;
+            numTiles++;
+        }
+    }
+    if (!Belts_CanReachGoal(room, prizeThere))
+    {
+        // The crates shut the goal off: clear them.
+        for (y = 0; y < ROOM_TILES; y++)
+            for (x = 0; x < ROOM_TILES; x++)
+                if (CellOfTile(room, x, y) == CELL_POCKET && room->tiles[y][x] == PUZZLE_TILE_OBSTACLE)
+                    room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+    }
+    for (attempt = 0; attempt < 45 && numStarts > 0 && numBelts * 100 < numTiles * 55; attempt++)
+    {
+        u32 d = DungeonRandom() % 4, length = DungeonRandomRange(3, 6), turn = DungeonRandomRange(0, 3), i, numLaid = 0;
+        u32 start = starts[DungeonRandom() % numStarts];
+
+        x = start % ROOM_TILES;
+        y = start / ROOM_TILES;
+        for (i = 0; i < length + 3 && numLaid < ARRAY_COUNT(laid); i++)
+        {
+            u32 cell = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
+
+            if (!InRoom(x, y) || CellOfTile(room, x, y) != CELL_POCKET || room->tiles[y][x] != PUZZLE_TILE_FLOOR
+             || cell == entrance || cell == goal || IsOnRim(theme, room, x, y))
+                break;
+            // Partway along, now and then it turns a corner.
+            if (i == turn && turn != 0 && (DungeonRandom() & 1))
+                d = (d < 2) ? 2 + (DungeonRandom() & 1) : (DungeonRandom() & 1);
+            room->tiles[y][x] = PUZZLE_TILE_BELT_UP + d;
+            laid[numLaid++] = y * ROOM_TILES + x;
+            if (i + 1 >= length && (DungeonRandom() & 1))
+                break;
+            x += sPuzzleDirs[d][0];
+            y += sPuzzleDirs[d][1];
+        }
+        if (numLaid == 0)
+            continue;
+        // (A new circle would have to run through the new belts.)
+        for (i = 0; i < numLaid; i++)
+            if (Belts_Ride(room, laid[i] % ROOM_TILES, laid[i] / ROOM_TILES, FALSE) == BELTS_LOOP)
+                break;
+        if (i < numLaid || !Belts_CanReachGoal(room, prizeThere))
+        {
+            while (numLaid > 0)
+            {
+                numLaid--;
+                room->tiles[laid[numLaid] / ROOM_TILES][laid[numLaid] % ROOM_TILES] = PUZZLE_TILE_FLOOR;
+            }
+            continue;
+        }
+        numBelts += numLaid;
+    }
+}
+
+static EWRAM_DATA u8 sBeltBest[ROOM_TILES][ROOM_TILES] = {0};
+
+// Tries random belt fields until one takes at least minMoves steps (a ride
+// counts as one) and can't be walked across without riding, keeping the
+// hardest; the player can always get back out and never rides in a circle.
+static bool32 Belts_Generate(const struct RandomDungeonTheme *theme, struct PuzzleRoom *room, u32 minMoves)
+{
+    u8 dist[ROOM_CELLS * ROOM_CELLS];
+    s32 bestMoves = 0;
+    u32 attempt, entrance, goal;
+
+    if (!Gates_ShapeClearing(room, &entrance, &goal, dist) || dist[goal] < 3)
+        return FALSE;
+    for (attempt = 0; attempt < 12 && bestMoves < (s32)minMoves; attempt++)
+    {
+        s32 moves;
+
+        Belts_Fill(theme, room, entrance, goal);
+        Vents_FillPockets(room);
+        moves = Vents_Solve(room, room->index != 0, sVentTileDist);
+        if (moves > bestMoves && !Vents_WalkReachesGoal(room, room->index != 0)
+         && Vents_CanAlwaysLeave(room, room->index != 0)
+         && (room->index == 0 || Vents_CanAlwaysLeave(room, FALSE)))
+        {
+            memcpy(sBeltBest, room->tiles, sizeof(sBeltBest));
+            bestMoves = moves;
+        }
+    }
+    if (bestMoves < (s32)minMoves)
+        return FALSE;
+    memcpy(room->tiles, sBeltBest, sizeof(sBeltBest));
     return TRUE;
 }
 
@@ -5429,6 +5625,8 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
             done = Gates_Generate(theme, room, (shape < 12) ? 4 : 3);
         else if (room->type == PUZZLE_TYPE_VENTS)
             done = Vents_Generate(room, (shape < 12) ? minMoves : minMoves - 1);
+        else if (room->type == PUZZLE_TYPE_CONVEYORS)
+            done = Belts_Generate(theme, room, (shape < 12) ? minMoves : minMoves - 1);
         else if (room->type == PUZZLE_TYPE_CRUST)
             done = Crust_Generate(room, (shape < 12) ? minRuns : 2);
         else if (room->type == PUZZLE_TYPE_BOULDERS)
@@ -5817,7 +6015,7 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         // (Only brown rubble in the cave, so the grey boulder stands out.)
         if (forest)
             *metatile = METATILE_Forest_MossyRock;
-        else if (room->type == PUZZLE_TYPE_BARRIERS && IsOnRim(theme, room, x, y))
+        else if (theme->puzzleType == PUZZLE_TYPE_BARRIERS && IsOnRim(theme, room, x, y))
         {
             // Shut in where no one can get to: left as the rim, as a crate
             // can't stand there.
@@ -5825,7 +6023,7 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
             GetRoomOrigin(room, &originX, &originY);
             *metatile = Facility_TileFor(NULL, originX + x, originY + y);
         }
-        else if (room->type == PUZZLE_TYPE_BARRIERS)
+        else if (theme->puzzleType == PUZZLE_TYPE_BARRIERS)
             *metatile = ((x * 7 + y * 3) & 2) ? METATILE_Facility_Crates : METATILE_Facility_Crates3;
         else if (theme->puzzleType == PUZZLE_TYPE_VENTS)
             *metatile = METATILE_Volcanic_Boulder;
@@ -5874,6 +6072,12 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         return TRUE;
     case PUZZLE_TILE_SWITCH_2:
         *metatile = METATILE_BikeShop_Button_Green;
+        return TRUE;
+    case PUZZLE_TILE_BELT_UP:
+    case PUZZLE_TILE_BELT_DOWN:
+    case PUZZLE_TILE_BELT_LEFT:
+    case PUZZLE_TILE_BELT_RIGHT:
+        *metatile = METATILE_Facility_BeltUp + tile - PUZZLE_TILE_BELT_UP;
         return TRUE;
     case PUZZLE_TILE_FLOWERS:
         *metatile = METATILE_Forest_Flowers;
@@ -8341,12 +8545,13 @@ bool32 RandomDungeon_CheckVentPuzzles(u32 *fewestMoves)
         u8 dist[ROOM_TILES * ROOM_TILES];
         s32 moves;
 
-        if (room->type != PUZZLE_TYPE_VENTS)
+        if (room->type != PUZZLE_TYPE_VENTS && room->type != PUZZLE_TYPE_CONVEYORS)
             continue;
         if (room->openX < 0)
             return FALSE;
         moves = Vents_Solve(room, room->index != 0, dist);
-        if (moves < 0 || !Vents_CanAlwaysLeave(room, room->index != 0) || !Vents_CanAlwaysLeave(room, FALSE))
+        if (moves < 0 || !Vents_CanAlwaysLeave(room, room->index != 0) || !Vents_CanAlwaysLeave(room, FALSE)
+         || (room->type == PUZZLE_TYPE_CONVEYORS && (Belts_HasLoop(room) || Vents_WalkReachesGoal(room, room->index != 0))))
             return FALSE;
         *fewestMoves = min(*fewestMoves, (u32)moves);
     }
@@ -8364,6 +8569,8 @@ bool32 RandomDungeon_CheckGatePuzzles(u32 *fewestPresses)
         const struct PuzzleRoom *room = &sPuzzleRooms[i];
         s32 presses;
 
+        if (!IsGatePuzzle(room->type))
+            continue;
         if (room->openX < 0)
             return FALSE;
         presses = Gates_Solve(room);

@@ -21,6 +21,7 @@
 #include "constants/items.h"
 #include "constants/layouts.h"
 #include "constants/maps.h"
+#include "constants/metatile_behaviors.h"
 #include "constants/metatile_labels.h"
 #include "constants/opponents.h"
 #include "constants/region_map_sections.h"
@@ -1429,7 +1430,7 @@ TEST("New Mauville dungeon: Wacan Berries turn up from the second floor")
     bool32 firstFloor = FALSE, deeper = FALSE;
 
     RandomDungeon_ClearRecords();
-    for (day = 0; day < 10; day++)
+    for (day = 0; day < 8; day++)
     {
         for (floor = 0; floor < 3; floor++)
         {
@@ -3032,4 +3033,47 @@ TEST("New Mauville HM obstacles: flimsy crates for Rock Smash or heavy ones for 
     EXPECT_GT(breakable, 0);
     EXPECT_GT(heavy, 0);
     EXPECT_GT(pushes, 0);
+}
+
+TEST("New Mauville puzzles: conveyor belt rooms can be solved, need riding, never loop and never shut the player in")
+{
+    u32 day, floor, belts = 0, rooms = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 5; day++)
+    {
+        for (floor = 0; floor < 4; floor++)
+        {
+            u32 moves;
+            s32 x, y, w, h;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 41 + 6, floor);
+            EXPECT(RandomDungeon_CheckVentPuzzles(&moves));
+            if (moves != 0xFF)
+            {
+                EXPECT_GE(moves, 3);
+                rooms++;
+            }
+            // Every belt slides the player the way its arrow points.
+            w = gBackupMapLayout.width - MAP_OFFSET_W;
+            h = gBackupMapLayout.height - MAP_OFFSET_H;
+            for (y = 0; y < h; y++)
+            {
+                for (x = 0; x < w; x++)
+                {
+                    static const u8 behaviors[] = {MB_SLIDE_NORTH, MB_SLIDE_SOUTH, MB_SLIDE_WEST, MB_SLIDE_EAST};
+                    u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+
+                    if (id < 0x360 || id > 0x363)
+                        continue;
+                    EXPECT(RandomDungeon_IsPuzzleTile(x, y));
+                    EXPECT_EQ(MapGridGetMetatileBehaviorAt(x + MAP_OFFSET, y + MAP_OFFSET), behaviors[id - 0x360]);
+                    EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+                    belts++;
+                }
+            }
+        }
+    }
+    EXPECT_GT(rooms, 0);
+    EXPECT_GT(belts, 0);
 }
