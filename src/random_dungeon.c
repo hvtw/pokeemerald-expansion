@@ -1041,11 +1041,18 @@ static const struct RandomDungeonItem sPetalburgWoodsItems[] =
     {ITEM_ULTRA_BALL,    { 0,  1,  5}},
     {ITEM_MIRACLE_SEED,  { 0,  1,  3}},
     {ITEM_LEAF_STONE,    { 0,  1,  2}}, // The Woods' evolution stone.
+    {ITEM_LUM_BERRY,     { 0,  2,  4}},
+    {ITEM_LIECHI_BERRY,  { 0,  1,  2}},
+    {ITEM_GANLON_BERRY,  { 0,  1,  2}},
+    {ITEM_SALAC_BERRY,   { 0,  1,  2}},
+    {ITEM_PETAYA_BERRY,  { 0,  1,  2}},
+    {ITEM_APICOT_BERRY,  { 0,  1,  2}},
 };
 
 // The reward room's item (MP Up, PP Down and Rare Candy are only found here).
 static const struct RandomDungeonRewardItem sPetalburgWoodsRewardItems[] =
 {
+    // Common: side-puzzle prizes only (the reward room never gives these).
     {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
     {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
     {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
@@ -1061,6 +1068,9 @@ static const struct RandomDungeonRewardItem sPetalburgWoodsRewardItems[] =
     {ITEM_MIRACLE_SEED,  1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_SILVER_POWDER, 1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SHELL_BELL,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_RARE_CANDY,    2, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_LUCKY_EGG,     1, REWARD_TIER_RARE,      1},
@@ -1167,6 +1177,7 @@ static const struct RandomDungeonItem sGraniteCaveItems[] =
 
 static const struct RandomDungeonRewardItem sGraniteCaveRewardItems[] =
 {
+    // Common: side-puzzle prizes only (the reward room never gives these).
     {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
     {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
     {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
@@ -1180,6 +1191,9 @@ static const struct RandomDungeonRewardItem sGraniteCaveRewardItems[] =
     {ITEM_CARBOS,        1, REWARD_TIER_UNCOMMON,  1},
     {ITEM_HARD_STONE,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SHELL_BELL,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_METAL_COAT,    1, REWARD_TIER_RARE,      1},
@@ -1263,6 +1277,7 @@ static const struct RandomDungeonItem sFieryPathItems[] =
 
 static const struct RandomDungeonRewardItem sFieryPathRewardItems[] =
 {
+    // Common: side-puzzle prizes only (the reward room never gives these).
     {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
     {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
     {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
@@ -1277,6 +1292,9 @@ static const struct RandomDungeonRewardItem sFieryPathRewardItems[] =
     {ITEM_CHARCOAL,      1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_HEAT_ROCK,     1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SHELL_BELL,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      1}, // PP Min
     {ITEM_FIRE_STONE,    1, REWARD_TIER_RARE,      1},
@@ -1353,6 +1371,7 @@ static const struct RandomDungeonItem sDesertItems[] =
 
 static const struct RandomDungeonRewardItem sDesertRewardItems[] =
 {
+    // Common: side-puzzle prizes only (the reward room never gives these).
     {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
     {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
     {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
@@ -1367,6 +1386,9 @@ static const struct RandomDungeonRewardItem sDesertRewardItems[] =
     {ITEM_SOFT_SAND,     1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_SMOOTH_ROCK,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SCOPE_LENS,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SHELL_BELL,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_KINGS_ROCK,    1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_HYPER_ETHER,   1, REWARD_TIER_UNCOMMON,  6},
     {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      2}, // PP Min
     {ITEM_ROOT_FOSSIL,   1, REWARD_TIER_RARE,      1},
@@ -4696,8 +4718,8 @@ static const u8 *Puzzle_OnStep(const struct RandomDungeonTheme *theme, s32 playe
 }
 
 // The prize of a side puzzle: half the time one of the dungeon's rarest finds
-// (the items that never turn up on its first floor), otherwise one of its reward
-// room's common prizes.
+// (the items that never turn up on its first floor), otherwise one of the
+// common-tier items in its reward table (which the reward room itself never gives).
 static void RollPuzzlePrize(const struct RandomDungeon *data, u16 *item, u8 *quantity)
 {
     u32 i, total = 0, roll;
@@ -6024,7 +6046,9 @@ static void SeedReward(enum RandomDungeonId dungeon)
     sRngState = GetDungeonSeed(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY), 0xFFFE);
 }
 
-static u32 RollRewardTier(enum RandomDungeonId dungeon)
+// An item prize is never from the common tier (the user dropped it: those
+// items are only side-puzzle prizes now); its share goes to the others.
+static u32 RollRewardTier(enum RandomDungeonId dungeon, bool32 forItem)
 {
     const struct RandomDungeon *data = &sRandomDungeons[dungeon];
     u32 rngState = sRngState;
@@ -6035,6 +6059,8 @@ static u32 RollRewardTier(enum RandomDungeonId dungeon)
     sRngState = rngState; // GetFloorCount reseeds.
     for (i = 0; i < REWARD_TIER_COUNT; i++)
         weights[i] = max(0, (s32)sRewardTierWeights[i] + sRewardTierPerFloor[i] * (s32)extraFloors);
+    if (forItem)
+        weights[REWARD_TIER_COMMON] = 0;
     return PickWeighted(weights, REWARD_TIER_COUNT, 1, DungeonRandom());
 }
 
@@ -6123,7 +6149,7 @@ static bool32 RollReward(enum RandomDungeonId dungeon, u32 *tier)
         GetDungeonRecord(dungeon)->firstRunToday = TRUE;
         isMon = TRUE;
     }
-    *tier = RollRewardTier(dungeon);
+    *tier = RollRewardTier(dungeon, !isMon);
     return isMon;
 }
 

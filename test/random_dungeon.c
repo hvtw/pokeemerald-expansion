@@ -695,6 +695,31 @@ TEST("Random dungeon: the reward room has an item or, about half the time, a Pok
     EXPECT_LE(mons, 125);
 }
 
+TEST("Random dungeon: the reward room never gives a common-tier item")
+{
+    u32 day, items = 0;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 15, 0, OTID_STRUCT_PLAYER_ID);
+    RandomDungeon_ClearRecords();
+    RandomDungeon_SetFirstRunsDone();
+    for (day = 0; day < 150; day++)
+    {
+        EnterRewardRoom(day * 5 + 2);
+        if (FlagGet(FLAG_TEMP_1))
+            continue;
+        RandomDungeon_SetRewardItem();
+        items++;
+        EXPECT_NE(gSpecialVar_0x8000, ITEM_ELIXIR);
+        EXPECT_NE(gSpecialVar_0x8000, ITEM_PP_UP);
+        EXPECT_NE(gSpecialVar_0x8000, ITEM_ULTRA_BALL);
+        EXPECT_NE(gSpecialVar_0x8000, ITEM_REVIVE);
+        EXPECT_NE(gSpecialVar_0x8000, ITEM_SUPER_ETHER);
+        EXPECT(gSpecialVar_0x8000 != ITEM_RARE_CANDY || gSpecialVar_0x8001 == 2);
+    }
+    EXPECT_GT(items, 40);
+}
+
 TEST("Random dungeon: the reward is the same all day and can be claimed once")
 {
     u32 day, item, quantity;
