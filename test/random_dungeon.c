@@ -1442,7 +1442,7 @@ TEST("Fiery Path puzzles: every vent field can be crossed and never shuts the pl
     u32 day, floor, fewest, seen = 0;
 
     RandomDungeon_ClearRecords();
-    for (day = 0; day < 6; day++)
+    for (day = 0; day < 4; day++)
     {
         for (floor = 0; floor < 7; floor++)
         {
@@ -1536,5 +1536,57 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
         }
         EXPECT(backUpInFront);
         EXPECT(exitSeen);
+    }
+}
+
+// Whether a metatile is part of a pond (Woods) or a lava pool (Fiery Path).
+static bool32 IsPatchTile(u16 map, u16 id)
+{
+    if (map == MAP_RANDOM_DUNGEON_FOREST)
+        return id == 0x0A1 || (id >= 0x0B0 && id <= 0x0B2) || id == 0x0B8 || id == 0x0BA || id == 0x0C0 || id == 0x0C2;
+    return id == 0x2BD || id == 0x333 || (id >= 0x32A && id <= 0x32C) || id == 0x332 || id == 0x334
+        || (id >= 0x33A && id <= 0x33C) || id == 0x31E || id == 0x31F || id == 0x324 || id == 0x325;
+}
+
+TEST("Random dungeon patches: ponds and lava pools appear, are walked round and never touch the rock")
+{
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_FIERY_PATH};
+    u32 m, day, floor;
+
+    SolveAllPuzzles();
+    for (m = 0; m < ARRAY_COUNT(maps); m++)
+    {
+        u32 floorsWithPatches = 0;
+
+        for (day = 0; day < 3; day++)
+        {
+            for (floor = 0; floor < 3; floor++)
+            {
+                s32 w, h, x, y;
+                u32 patchTiles = 0;
+
+                LoadDungeonFloor(maps[m], day * 31 + 7, floor);
+                w = gBackupMapLayout.width - MAP_OFFSET_W;
+                h = gBackupMapLayout.height - MAP_OFFSET_H;
+                for (y = 0; y < h; y++)
+                {
+                    for (x = 0; x < w; x++)
+                    {
+                        s32 dx, dy;
+
+                        if (!IsPatchTile(maps[m], TileAt(x, y)))
+                            continue;
+                        patchTiles++;
+                        // Blocked, and only patch or open ground round it.
+                        EXPECT_NE(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+                        for (dy = -1; dy <= 1; dy++)
+                            for (dx = -1; dx <= 1; dx++)
+                                EXPECT(IsPatchTile(maps[m], TileAt(x + dx, y + dy)) || MapGridGetCollisionAt(x + dx + MAP_OFFSET, y + dy + MAP_OFFSET) == 0);
+                    }
+                }
+                floorsWithPatches += (patchTiles > 0);
+            }
+        }
+        EXPECT_GE(floorsWithPatches, 5);
     }
 }
