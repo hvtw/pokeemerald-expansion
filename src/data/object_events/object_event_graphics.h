@@ -346,6 +346,9 @@ const u32 gObjectEventPic_MysteryEventDeliveryman[] = INCGFX_U32("graphics/objec
 const u32 gObjectEventPic_UnionRoomAttendant[] = INCGFX_U32("graphics/object_events/pics/people/union_room_attendant.png", ".4bpp", "-mwidth 2 -mheight 4");
 const u32 gObjectEventPic_MovingBox[] = INCGFX_U32("graphics/object_events/pics/misc/moving_box.png", ".4bpp");
 const u16 gObjectEventPal_MovingBox[] = INCGFX_U16("graphics/object_events/palettes/moving_box.pal", ".gbapal");
+// Hack: random dungeons. A sand dune that slides when walked into.
+const u32 gObjectEventPic_SandDune[] = INCGFX_U32("graphics/object_events/pics/misc/sand_dune.png", ".4bpp");
+const u16 gObjectEventPal_SandDune[] = INCGFX_U16("graphics/object_events/palettes/sand_dune.pal", ".gbapal");
 const u16 gObjectEventPal_RedLeaf[] = INCGFX_U16("graphics/object_events/palettes/red_leaf.pal", ".gbapal");
 const u32 gObjectEventPic_Red[] = INCGFX_U32("graphics/object_events/pics/people/red.png", ".4bpp", "-mwidth 2 -mheight 4");
 const u32 gObjectEventPic_Leaf[] = INCGFX_U32("graphics/object_events/pics/people/leaf.png", ".4bpp", "-mwidth 2 -mheight 4");

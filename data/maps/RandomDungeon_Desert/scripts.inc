@@ -85,3 +85,43 @@ RandomDungeon_Desert_Text_TrainerDefeat:
 RandomDungeon_Desert_Text_TrainerPostBattle:
 	.string "These ruins must have stood\n"
 	.string "long before the desert came…$"
+
+@ Quicksand drags the player a tile (gRandomDungeonVentMovement, built by
+@ Quicksand_OnStep in src/random_dungeon.c).
+RandomDungeon_EventScript_QuicksandPull::
+	lockall
+	playse SE_M_SAND_ATTACK
+	applymovement LOCALID_PLAYER, gRandomDungeonVentMovement
+	waitmovement 0
+	releaseall
+	end
+
+@ Dragged into a sinkhole.
+RandomDungeon_EventScript_QuicksandSink::
+	lockall
+	playse SE_M_SAND_ATTACK
+	applymovement LOCALID_PLAYER, gRandomDungeonVentMovement
+	waitmovement 0
+	goto RandomDungeon_EventScript_Sink
+
+@ Walking into a sinkhole: the player sinks and comes up where the room's
+@ field is entered.
+RandomDungeon_EventScript_Sink::
+	lockall
+	delay 8
+	playse SE_M_SAND_TOMB
+	applymovement LOCALID_PLAYER, RandomDungeon_Movement_SetInvisible
+	waitmovement 0
+	delay 40
+	special RandomDungeon_FallThroughFloor
+	waitstate
+	end
+
+RandomDungeon_EventScript_SandDune::
+	msgbox RandomDungeon_Desert_Text_SandDune, MSGBOX_SIGN
+	end
+
+RandomDungeon_Desert_Text_SandDune:
+	.string "A mound of loose, dry sand.\p"
+	.string "It looks like it would slide a long\n"
+	.string "way if someone walked into it.$"

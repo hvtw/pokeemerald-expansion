@@ -939,7 +939,8 @@ static const struct RandomDungeonTheme sDesertTheme =
     .entranceHeight = 1,
     .entranceMouthX = 0,
     .floorTile = CAVE_FLOOR_RAW,
-    .puzzleType = PUZZLE_TYPE_NONE, // Quicksand and shifting dunes are still to come.
+    .puzzleType = PUZZLE_TYPE_QUICKSAND,
+    .puzzleType2 = PUZZLE_TYPE_DUNES,
     // Piles of sandstone rubble.
     .patchPiece = Cave_PatchPiece,
     .minPatches = 2,
@@ -2100,6 +2101,13 @@ static void PlaceEntrance(const struct RandomDungeonTheme *theme, struct FloorPl
 #define METATILE_Cave_Rubble       0x202
 #define METATILE_Cave_Rubble2      0x203
 #define METATILE_Cave_Boulder      0x250
+// The desert's quicksand (Mirage Tower tileset, drawn for its puzzles): the
+// ripples point the way it pulls.
+#define METATILE_Desert_Quicksand_Down  0x39E
+#define METATILE_Desert_Quicksand_Up    0x39F
+#define METATILE_Desert_Quicksand_Left  0x3A0
+#define METATILE_Desert_Quicksand_Right 0x3A1
+#define METATILE_Desert_Sinkhole        0x3A2
 
 enum
 {
@@ -2127,7 +2135,12 @@ enum
     PUZZLE_TILE_CRUST_A,  // Cooling lava: hard while the other set is molten (hard at first).
     PUZZLE_TILE_CRUST_B,  // Cooling lava: molten at first.
     PUZZLE_TILE_ISLAND,   // A slab of ground in a crust puzzle's lava, always safe.
-    PUZZLE_TILE_PIT,      // A dark pit: blocked until a boulder is pushed into it.
+    PUZZLE_TILE_PIT,      // A dark pit: blocked until a boulder is pushed into it (desert: a sinkhole a dune fills).
+    PUZZLE_TILE_SAND_UP,  // Quicksand pulling the player up a tile (then down, left, right: SIDE_* order).
+    PUZZLE_TILE_SAND_DOWN,
+    PUZZLE_TILE_SAND_LEFT,
+    PUZZLE_TILE_SAND_RIGHT,
+    PUZZLE_TILE_SINKHOLE, // The middle of the quicksand: dragged in, the player sinks.
 };
 
 struct PuzzleRoom
@@ -2887,6 +2900,13 @@ static bool32 Room_IsMidFace(const struct PuzzleRoom *room, s32 cellX, s32 cellY
 // entrance) become trees, as does anything cut off from the entrance. Then
 // picks the goal, as far in as possible (for the way down, a cell with a tree
 // above it to hold the hollow). Returns FALSE if the clearing is too small.
+// The desert's puzzles: the way down is a ladder on the floor, so it goes in
+// the goal itself rather than in the rock above it.
+static bool32 IsLadderInGoal(const struct PuzzleRoom *room)
+{
+    return room->type == PUZZLE_TYPE_QUICKSAND || room->type == PUZZLE_TYPE_DUNES;
+}
+
 static bool32 Gates_ShapeClearing(struct PuzzleRoom *room, u32 *entrance, u32 *goal, u8 *dist)
 {
     u8 candidates[ROOM_CELLS * ROOM_CELLS];
@@ -2922,7 +2942,7 @@ static bool32 Gates_ShapeClearing(struct PuzzleRoom *room, u32 *entrance, u32 *g
         y = i / ROOM_CELLS;
         if (room->cells[y][i % ROOM_CELLS] != CELL_POCKET || dist[i] < 3)
             continue;
-        if (room->index == 0 && (y == 0 || room->cells[y - 1][i % ROOM_CELLS] != CELL_WALL))
+        if (room->index == 0 && !IsLadderInGoal(room) && (y == 0 || room->cells[y - 1][i % ROOM_CELLS] != CELL_WALL))
             continue;
         if (room->index == 0 && (room->type == PUZZLE_TYPE_VENTS || room->type == PUZZLE_TYPE_CRUST)
          && !Room_IsMidFace(room, i % ROOM_CELLS, y - 1))
@@ -2940,7 +2960,13 @@ static bool32 Gates_ShapeClearing(struct PuzzleRoom *room, u32 *entrance, u32 *g
     *goal = candidates[DungeonRandom() % numCandidates];
     x = (*goal % ROOM_CELLS) * RANDOM_DUNGEON_CELL_SIZE;
     y = (*goal / ROOM_CELLS) * RANDOM_DUNGEON_CELL_SIZE;
-    if (room->index == 0)
+    if (room->index == 0 && IsLadderInGoal(room))
+    {
+        // The ladder: on the goal's top row, the player arriving below it.
+        room->prizeX = x + (DungeonRandom() & 1);
+        room->prizeY = y;
+    }
+    else if (room->index == 0)
     {
         // The hollow is at the foot of the tree above the goal.
         room->prizeX = x;
@@ -3641,6 +3667,394 @@ static const u8 *Vents_OnStep(struct PuzzleRoom *room, s32 x, s32 y)
     return RandomDungeon_EventScript_VentBlast;
 }
 
+// --- Quicksand --------------------------------------------------------------
+//
+// The desert's field of firm sand cut across by whirlpools of quicksand, each
+// round a sinkhole. The ripples point the way it pulls: after each step onto
+// it the player is dragged a tile that way, round the sinkhole on the outer
+// ring, into it from the middle of the inner ring. Dragged (or stepping) into
+// a sinkhole, they sink and come up where the field is entered. (A whirlpool
+// that only pulled inwards could never be left once stepped on.) The goal
+// (the prize, or the ladder down) is firm ground at the far end.
+
+#define QUICKSAND_SANK 0x7FFF
+
+static EWRAM_DATA u16 sQuicksandQueue[ROOM_TILES * ROOM_TILES * 8] = {0};
+
+static bool32 Quicksand_IsSand(u32 tile)
+{
+    return tile >= PUZZLE_TILE_SAND_UP && tile <= PUZZLE_TILE_SAND_RIGHT;
+}
+
+static bool32 Quicksand_IsOpen(const struct PuzzleRoom *room, s32 x, s32 y, bool32 prizeThere)
+{
+    u32 tile;
+
+    if (!InRoom(x, y) || (prizeThere && x == room->prizeX && y == room->prizeY))
+        return FALSE;
+    switch (CellOfTile(room, x, y))
+    {
+    case CELL_PATH:
+        return IsPathTile(room, x, y);
+    case CELL_POCKET:
+        tile = room->tiles[y][x];
+        return tile == PUZZLE_TILE_FLOOR || tile == PUZZLE_TILE_GOAL || tile == PUZZLE_TILE_SINKHOLE || Quicksand_IsSand(tile);
+    default:
+        return FALSE;
+    }
+}
+
+// Where a step from (x, y) in direction d ends, after the quicksand's pull:
+// -1 if the way is blocked, VENTS_OUT onto the path, QUICKSAND_SANK into a sinkhole.
+static s32 Quicksand_Move(const struct PuzzleRoom *room, s32 x, s32 y, u32 d, bool32 prizeThere)
+{
+    s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+    u32 tile;
+
+    if (!Quicksand_IsOpen(room, nx, ny, prizeThere))
+        return -1;
+    if (CellOfTile(room, nx, ny) != CELL_POCKET)
+        return VENTS_OUT;
+    tile = room->tiles[ny][nx];
+    if (tile == PUZZLE_TILE_SINKHOLE)
+        return QUICKSAND_SANK;
+    if (Quicksand_IsSand(tile))
+    {
+        s32 px = nx + sPuzzleDirs[tile - PUZZLE_TILE_SAND_UP][0], py = ny + sPuzzleDirs[tile - PUZZLE_TILE_SAND_UP][1];
+        if (Quicksand_IsOpen(room, px, py, prizeThere) && CellOfTile(room, px, py) == CELL_POCKET)
+        {
+            if (room->tiles[py][px] == PUZZLE_TILE_SINKHOLE)
+                return QUICKSAND_SANK;
+            return py * ROOM_TILES + px;
+        }
+    }
+    return ny * ROOM_TILES + nx;
+}
+
+// The fewest steps onto quicksand (walking on firm ground is free) that take
+// the player from the field's entrance to the goal, or -1.
+static s32 Quicksand_Solve(const struct PuzzleRoom *room, bool32 prizeThere)
+{
+    u8 cost[ROOM_TILES * ROOM_TILES];
+    u16 *deque = sQuicksandQueue;
+    u32 head = ARRAY_COUNT(sQuicksandQueue) / 2, tail = head, d;
+    u32 start = room->openY * ROOM_TILES + room->openX;
+
+    memset(cost, 0xFF, sizeof(cost));
+    cost[start] = 0;
+    deque[tail++] = start;
+    while (head < tail)
+    {
+        u32 pos = deque[head++];
+        s32 x = pos % ROOM_TILES, y = pos / ROOM_TILES;
+
+        if (Vents_IsGoal(room, pos, prizeThere))
+            return cost[pos];
+        for (d = 0; d < 4; d++)
+        {
+            s32 to = Quicksand_Move(room, x, y, d, prizeThere);
+            u32 step;
+
+            if (to < 0 || to == VENTS_OUT || to == QUICKSAND_SANK)
+                continue;
+            step = Quicksand_IsSand(room->tiles[y + sPuzzleDirs[d][1]][x + sPuzzleDirs[d][0]]);
+            if (cost[to] <= cost[pos] + step)
+                continue;
+            cost[to] = cost[pos] + step;
+            // (A 0-1 search: free steps go to the front.)
+            if (step == 0 && head > 0)
+                deque[--head] = to;
+            else if (tail < ARRAY_COUNT(sQuicksandQueue))
+                deque[tail++] = to;
+        }
+    }
+    return -1;
+}
+
+// Whether the goal can be reached on firm ground alone.
+static bool32 Quicksand_WalkReachesGoal(const struct PuzzleRoom *room, bool32 prizeThere)
+{
+    bool8 seen[ROOM_TILES * ROOM_TILES] = {0};
+    u8 queue[ROOM_TILES * ROOM_TILES];
+    u32 head = 0, tail = 0, d;
+
+    seen[room->openY * ROOM_TILES + room->openX] = TRUE;
+    queue[tail++] = room->openY * ROOM_TILES + room->openX;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+
+        if (Vents_IsGoal(room, pos, prizeThere))
+            return TRUE;
+        for (d = 0; d < 4; d++)
+        {
+            s32 x = pos % ROOM_TILES + sPuzzleDirs[d][0], y = pos / ROOM_TILES + sPuzzleDirs[d][1];
+            if (!InRoom(x, y) || seen[y * ROOM_TILES + x] || CellOfTile(room, x, y) != CELL_POCKET
+             || !Quicksand_IsOpen(room, x, y, prizeThere)
+             || (room->tiles[y][x] != PUZZLE_TILE_FLOOR && room->tiles[y][x] != PUZZLE_TILE_GOAL))
+                continue;
+            seen[y * ROOM_TILES + x] = TRUE;
+            queue[tail++] = y * ROOM_TILES + x;
+        }
+    }
+    return FALSE;
+}
+
+#define QUICKSAND_RADIUS 2 // How far round its sinkhole a whirlpool of quicksand reaches.
+
+// The way a whirlpool's quicksand pulls at (dx, dy) from its sinkhole: round
+// the sinkhole (clockwise or not) on its outer ring and its inner ring's
+// corners, straight in on the rest of the inner ring.
+static u32 Quicksand_Pull(s32 dx, s32 dy, bool32 clockwise)
+{
+    s32 k = max(abs(dx), abs(dy));
+    u32 d;
+
+    if (k == 1 && (dx == 0 || dy == 0))
+        return (dx < 0) ? SIDE_RIGHT : (dx > 0) ? SIDE_LEFT : (dy < 0) ? SIDE_DOWN : SIDE_UP;
+    // Clockwise (with y going down): right along the top, down the right side,
+    // left along the bottom and up the left side.
+    if (dy == -k && dx < k)
+        d = SIDE_RIGHT;
+    else if (dx == k && dy < k)
+        d = SIDE_DOWN;
+    else if (dy == k && dx > -k)
+        d = SIDE_LEFT;
+    else
+        d = SIDE_UP;
+    if (!clockwise)
+    {
+        // The other way round: back along the ring.
+        if (dy == -k && dx > -k)
+            d = SIDE_LEFT;
+        else if (dx == -k && dy < k)
+            d = SIDE_DOWN;
+        else if (dy == k && dx < k)
+            d = SIDE_RIGHT;
+        else
+            d = SIDE_UP;
+    }
+    return d;
+}
+
+// Turns the firm ground round each sinkhole (within QUICKSAND_RADIUS tiles
+// across) into a whirlpool of quicksand. The entrance and the goal stay firm.
+// Each whirlpool turns its own way, from where its sinkhole is.
+static void Quicksand_Flow(struct PuzzleRoom *room, u32 entrance, u32 goal)
+{
+    s32 x, y, sx, sy;
+
+    for (y = 0; y < ROOM_TILES; y++)
+        for (x = 0; x < ROOM_TILES; x++)
+            if (CellOfTile(room, x, y) == CELL_POCKET && Quicksand_IsSand(room->tiles[y][x]))
+                room->tiles[y][x] = PUZZLE_TILE_FLOOR; // (Worked out afresh each time a sinkhole is added.)
+    for (sy = 0; sy < ROOM_TILES; sy++)
+    {
+        for (sx = 0; sx < ROOM_TILES; sx++)
+        {
+            bool32 clockwise = HashU32(sx * 31 + sy * 7) & 1;
+
+            if (CellOfTile(room, sx, sy) != CELL_POCKET || room->tiles[sy][sx] != PUZZLE_TILE_SINKHOLE)
+                continue;
+            for (y = sy - QUICKSAND_RADIUS; y <= sy + QUICKSAND_RADIUS; y++)
+            {
+                for (x = sx - QUICKSAND_RADIUS; x <= sx + QUICKSAND_RADIUS; x++)
+                {
+                    u32 cell = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
+
+                    if (!InRoom(x, y) || CellOfTile(room, x, y) != CELL_POCKET || room->tiles[y][x] != PUZZLE_TILE_FLOOR
+                     || cell == entrance || cell == goal)
+                        continue;
+                    room->tiles[y][x] = PUZZLE_TILE_SAND_UP + Quicksand_Pull(x - sx, y - sy, clockwise);
+                }
+            }
+        }
+    }
+}
+
+// Whether (x, y) is in, or right beside, the given cell.
+static bool32 Quicksand_IsNearCell(s32 x, s32 y, u32 cell)
+{
+    s32 cx = (cell % ROOM_CELLS) * RANDOM_DUNGEON_CELL_SIZE, cy = (cell / ROOM_CELLS) * RANDOM_DUNGEON_CELL_SIZE;
+
+    return x >= cx - 1 && x <= cx + RANDOM_DUNGEON_CELL_SIZE && y >= cy - 1 && y <= cy + RANDOM_DUNGEON_CELL_SIZE;
+}
+
+static bool32 Quicksand_WalkReachesGoal(const struct PuzzleRoom *room, bool32 prizeThere);
+
+// Firm sand with a little rubble and whirlpools of quicksand, each round a
+// sinkhole; the entrance and the goal are firm. Whirlpools are added, mostly
+// on the way over (distIn, distOut: each cell's distance from the entrance
+// and the goal), until it's cut off: the player has to find a way round their
+// edges.
+static void Quicksand_Fill(struct PuzzleRoom *room, u32 entrance, u32 goal, u32 maxSinkholes, const u8 *distIn, const u8 *distOut)
+{
+    u32 attempt, placed, d;
+    s32 x, y, bestX = 0, bestY = 0, bestScore;
+
+    for (y = 0; y < ROOM_TILES; y++)
+    {
+        for (x = 0; x < ROOM_TILES; x++)
+        {
+            u32 cell = (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE;
+
+            if (CellOfTile(room, x, y) != CELL_POCKET)
+                continue;
+            if (cell == goal)
+                room->tiles[y][x] = PUZZLE_TILE_GOAL;
+            else if (cell != entrance && DungeonRandom() % 100 < 8)
+                room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
+            else
+                room->tiles[y][x] = PUZZLE_TILE_FLOOR;
+        }
+    }
+    // Sinkholes away from the entrance and the goal, and from each other.
+    for (placed = 0; placed < maxSinkholes && Quicksand_WalkReachesGoal(room, room->index != 0); placed++)
+    {
+        u8 candidates[ROOM_TILES * ROOM_TILES];
+        u32 numCandidates = 0;
+        bool32 onRoute = (DungeonRandom() % 4 != 0);
+
+        for (y = 0; y < ROOM_TILES; y++)
+        {
+            for (x = 0; x < ROOM_TILES; x++)
+            {
+                bool32 ok = (CellOfTile(room, x, y) == CELL_POCKET && room->tiles[y][x] == PUZZLE_TILE_FLOOR
+                          && !Quicksand_IsNearCell(x, y, entrance) && !Quicksand_IsNearCell(x, y, goal));
+                s32 nx, ny;
+                for (ny = y - 4; ny <= y + 4 && ok; ny++)
+                    for (nx = x - 4; nx <= x + 4 && ok; nx++)
+                        if (InRoom(nx, ny) && room->tiles[ny][nx] == PUZZLE_TILE_SINKHOLE && CellOfTile(room, nx, ny) == CELL_POCKET)
+                            ok = FALSE;
+                if (ok)
+                    candidates[numCandidates++] = y * ROOM_TILES + x;
+            }
+        }
+        if (numCandidates == 0)
+            break;
+        // The best of a few spots: on the way over (or now and then anywhere).
+        bestScore = 0x7FFF;
+        for (attempt = 0; attempt < (onRoute ? 6 : 1); attempt++)
+        {
+            u32 pos = candidates[DungeonRandom() % numCandidates];
+            u32 cell = (pos / ROOM_TILES / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + (pos % ROOM_TILES) / RANDOM_DUNGEON_CELL_SIZE;
+            s32 score = distIn[cell] + distOut[cell];
+            if (score < bestScore)
+            {
+                bestScore = score;
+                bestX = pos % ROOM_TILES;
+                bestY = pos / ROOM_TILES;
+            }
+        }
+        room->tiles[bestY][bestX] = PUZZLE_TILE_SINKHOLE;
+        // (Rubble right beside it would leave a hole in the whirlpool.)
+        for (d = 0; d < 4; d++)
+        {
+            s32 nx = bestX + sPuzzleDirs[d][0], ny = bestY + sPuzzleDirs[d][1];
+            if (InRoom(nx, ny) && CellOfTile(room, nx, ny) == CELL_POCKET && room->tiles[ny][nx] == PUZZLE_TILE_OBSTACLE)
+                room->tiles[ny][nx] = PUZZLE_TILE_FLOOR;
+        }
+        Quicksand_Flow(room, entrance, goal);
+    }
+}
+
+// Field tiles that can't even be reached become rubble.
+static void Quicksand_FillPockets(struct PuzzleRoom *room)
+{
+    bool8 seen[ROOM_TILES * ROOM_TILES] = {0};
+    u8 queue[ROOM_TILES * ROOM_TILES];
+    u32 head = 0, tail = 0, d;
+    s32 x, y;
+
+    seen[room->openY * ROOM_TILES + room->openX] = TRUE;
+    queue[tail++] = room->openY * ROOM_TILES + room->openX;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+        for (d = 0; d < 4; d++)
+        {
+            x = pos % ROOM_TILES + sPuzzleDirs[d][0];
+            y = pos / ROOM_TILES + sPuzzleDirs[d][1];
+            if (!InRoom(x, y) || seen[y * ROOM_TILES + x] || CellOfTile(room, x, y) != CELL_POCKET
+             || !Quicksand_IsOpen(room, x, y, FALSE))
+                continue;
+            seen[y * ROOM_TILES + x] = TRUE;
+            queue[tail++] = y * ROOM_TILES + x;
+        }
+    }
+    for (y = 0; y < ROOM_TILES; y++)
+        for (x = 0; x < ROOM_TILES; x++)
+            if (CellOfTile(room, x, y) == CELL_POCKET && !seen[y * ROOM_TILES + x])
+                room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
+}
+
+// Tries random fields until one takes at least minSteps steps onto quicksand
+// to cross, keeping the hardest.
+static bool32 Quicksand_Generate(struct PuzzleRoom *room, u32 minSteps)
+{
+    u8 dist[ROOM_CELLS * ROOM_CELLS], distOut[ROOM_CELLS * ROOM_CELLS];
+    s32 bestSteps = 0;
+    u32 attempt, entrance, goal, size = 0, i;
+
+    if (!Gates_ShapeClearing(room, &entrance, &goal, dist) || dist[goal] < 3)
+    {
+        return FALSE;
+    }
+    for (i = 0; i < ROOM_CELLS * ROOM_CELLS; i++)
+        size += (room->cells[i / ROOM_CELLS][i % ROOM_CELLS] == CELL_POCKET);
+    Room_PocketDistances(room, goal, distOut);
+    for (attempt = 0; attempt < 16 && bestSteps < (s32)minSteps + 1; attempt++)
+    {
+        s32 steps;
+
+        Quicksand_Fill(room, entrance, goal, 2 + size / 6, dist, distOut);
+        if (Quicksand_WalkReachesGoal(room, room->index != 0))
+            continue;
+        Quicksand_FillPockets(room);
+        steps = Quicksand_Solve(room, room->index != 0);
+        if (steps > bestSteps && !Quicksand_WalkReachesGoal(room, room->index != 0)
+         && (room->index == 0 || Quicksand_Solve(room, FALSE) >= 0))
+        {
+            memcpy(sVentBest, room->tiles, sizeof(sVentBest));
+            bestSteps = steps;
+        }
+    }
+    if (bestSteps < (s32)minSteps)
+        return FALSE;
+    memcpy(room->tiles, sVentBest, sizeof(sVentBest));
+    return TRUE;
+}
+
+// The player stepped onto quicksand (or a sinkhole) at (x, y) in the room.
+static const u8 *Quicksand_OnStep(struct PuzzleRoom *room, s32 x, s32 y)
+{
+    static const u8 sWalks[] = {[SIDE_UP] = MOVEMENT_ACTION_WALK_SLOW_UP, [SIDE_DOWN] = MOVEMENT_ACTION_WALK_SLOW_DOWN,
+                                [SIDE_LEFT] = MOVEMENT_ACTION_WALK_SLOW_LEFT, [SIDE_RIGHT] = MOVEMENT_ACTION_WALK_SLOW_RIGHT};
+    struct RandomDungeonPuzzleProgress *progress = &gSaveBlock3Ptr->randomDungeonPuzzle;
+    u32 tile = room->tiles[y][x], d;
+    s32 originX, originY, nx, ny;
+
+    // Sinking puts the player back where the field is entered.
+    GetRoomOrigin(room, &originX, &originY);
+    progress->returnX = originX + room->openX;
+    progress->returnY = originY + room->openY;
+    if (tile == PUZZLE_TILE_SINKHOLE)
+        return RandomDungeon_EventScript_Sink;
+    d = tile - PUZZLE_TILE_SAND_UP;
+    nx = x + sPuzzleDirs[d][0];
+    ny = y + sPuzzleDirs[d][1];
+    if (!Quicksand_IsOpen(room, nx, ny, Vents_PrizeThere(room)) || CellOfTile(room, nx, ny) != CELL_POCKET)
+        return NULL;
+    // Dragged a tile, still facing the way they were going.
+    gRandomDungeonVentMovement[0] = MOVEMENT_ACTION_LOCK_FACING_DIRECTION;
+    gRandomDungeonVentMovement[1] = sWalks[d];
+    gRandomDungeonVentMovement[2] = MOVEMENT_ACTION_UNLOCK_FACING_DIRECTION;
+    gRandomDungeonVentMovement[3] = MOVEMENT_ACTION_STEP_END;
+    if (room->tiles[ny][nx] == PUZZLE_TILE_SINKHOLE)
+        return RandomDungeon_EventScript_QuicksandSink;
+    return RandomDungeon_EventScript_QuicksandPull;
+}
+
 // --- Cooling lava -----------------------------------------------------------
 //
 // Not used by any dungeon for now (see sVolcanicTheme).
@@ -3933,6 +4347,12 @@ struct BoulderState
 static EWRAM_DATA u8 sBoulderPitIndex[ROOM_TILES * ROOM_TILES] = {0};
 static EWRAM_DATA u8 sBoulderSeen2[ROOM_TILES * ROOM_TILES] = {0};
 
+// Rooms with things to push: Strength boulders, or the desert's sliding dunes.
+static bool32 HasBoulders(const struct PuzzleRoom *room)
+{
+    return room->type == PUZZLE_TYPE_BOULDERS || room->type == PUZZLE_TYPE_DUNES;
+}
+
 static bool32 CanUseStrength(void)
 {
     return IsFieldMoveUnlocked(FIELD_MOVE_STRENGTH) && CheckBagHasItem(ITEM_HM04, 1);
@@ -4028,6 +4448,20 @@ static bool32 Boulders_Push(const struct PuzzleRoom *room, const struct BoulderS
     if (pos == BOULDER_NONE || !InRoom(bx, by) || !seen[by * ROOM_TILES + bx] || !Boulders_CanTake(room, state, tx, ty))
         return FALSE;
     *out = *state;
+    if (room->type == PUZZLE_TYPE_DUNES)
+    {
+        // A dune slides on until something stops it, or it sinks into a sinkhole.
+        for (;;)
+        {
+            pit = sBoulderPitIndex[ty * ROOM_TILES + tx];
+            if (room->tiles[ty][tx] == PUZZLE_TILE_PIT && pit != 0xFF && !(state->filled & (1u << pit)))
+                break;
+            if (!Boulders_CanTake(room, state, tx + sPuzzleDirs[d][0], ty + sPuzzleDirs[d][1]))
+                break;
+            tx += sPuzzleDirs[d][0];
+            ty += sPuzzleDirs[d][1];
+        }
+    }
     to = ty * ROOM_TILES + tx;
     pit = sBoulderPitIndex[to];
     if (room->tiles[ty][tx] == PUZZLE_TILE_PIT && pit != 0xFF && !(state->filled & (1u << pit)))
@@ -4203,7 +4637,10 @@ static bool32 Boulders_Generate(struct PuzzleRoom *room, u32 minPushes)
             lines[numLines++] = ROOM_CELLS + i;
     if (numLines == 0)
         return FALSE;
-    for (attempt = 0; attempt < 12 && bestPushes < (s32)minPushes + 2; attempt++)
+    // (Dune rooms are common, so they settle sooner.)
+    u32 tries = (room->type == PUZZLE_TYPE_DUNES) ? 6 : 12, enough = minPushes + (room->type == PUZZLE_TYPE_DUNES ? 1 : 2);
+
+    for (attempt = 0; attempt < tries && bestPushes < (s32)enough; attempt++)
     {
         u32 line = lines[DungeonRandom() % numLines];
         s32 pushes;
@@ -4277,6 +4714,9 @@ static void Boulders_CurrentState(const struct PuzzleRoom *room, struct BoulderS
 
 static u32 Boulders_FlagOf(const struct PuzzleRoom *room, u32 i)
 {
+    // (Dunes can guard the way down too.)
+    if (room->index == 0)
+        return FLAG_TEMP_4 + i;
     return FLAG_TEMP_17 + (room->index - 1) * 3 + i;
 }
 
@@ -4339,7 +4779,7 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
     for (shape = 0; shape < 24 && !done; shape++)
     {
         // A boulder room that won't fit becomes the dungeon's usual puzzle.
-        if (shape == 12 && room->type == PUZZLE_TYPE_BOULDERS)
+        if (shape == 12 && HasBoulders(room))
             room->type = theme->puzzleType;
         memset(room->tiles, PUZZLE_TILE_FLOOR, sizeof(room->tiles));
         if (!Room_Shape(room, plan->links[chunk], GetPocketSize(theme, index == 0, shape),
@@ -4353,6 +4793,10 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
             done = Crust_Generate(room, (shape < 12) ? minRuns : 2);
         else if (room->type == PUZZLE_TYPE_BOULDERS)
             done = Boulders_Generate(room, 3 + min(floor, 3u));
+        else if (room->type == PUZZLE_TYPE_DUNES)
+            done = Boulders_Generate(room, 2 + min(floor, 3u));
+        else if (room->type == PUZZLE_TYPE_QUICKSAND)
+            done = Quicksand_Generate(room, (shape < 12) ? 2 + (floor >= 2) + (floor >= 4) : 2);
         else
             done = Cracked_Generate(room, (shape < 12) ? minCracked : max(minCracked - (shape - 11) * 2, 10u));
     }
@@ -4500,8 +4944,29 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         return TRUE;
     case PUZZLE_TILE_PIT:
         // Filled with a boulder: ground again.
+        if (room->type == PUZZLE_TYPE_DUNES)
+        {
+            // A sinkhole: walked into, the player sinks (see Puzzle_OnStep).
+            *metatile = Boulders_IsPitFilled(room, x, y) ? METATILE_Cave_Floor : METATILE_Desert_Sinkhole;
+            return TRUE;
+        }
         *blocked = !Boulders_IsPitFilled(room, x, y);
         *metatile = *blocked ? METATILE_Cave_CrackedFloor_Hole : METATILE_Cave_Floor;
+        return TRUE;
+    case PUZZLE_TILE_SAND_UP:
+        *metatile = METATILE_Desert_Quicksand_Up;
+        return TRUE;
+    case PUZZLE_TILE_SAND_DOWN:
+        *metatile = METATILE_Desert_Quicksand_Down;
+        return TRUE;
+    case PUZZLE_TILE_SAND_LEFT:
+        *metatile = METATILE_Desert_Quicksand_Left;
+        return TRUE;
+    case PUZZLE_TILE_SAND_RIGHT:
+        *metatile = METATILE_Desert_Quicksand_Right;
+        return TRUE;
+    case PUZZLE_TILE_SINKHOLE:
+        *metatile = METATILE_Desert_Sinkhole;
         return TRUE;
     case PUZZLE_TILE_CRUST_A:
     case PUZZLE_TILE_CRUST_B:
@@ -4675,7 +5140,7 @@ static const u8 *Puzzle_OnStep(const struct RandomDungeonTheme *theme, s32 playe
     if (progress->chunk != PUZZLE_NONE && progress->chunk != chunk)
     {
         room = GetPuzzleRoom(progress->chunk);
-        if (room != NULL && room->type == PUZZLE_TYPE_BOULDERS && !IsPuzzleSolved(room))
+        if (room != NULL && HasBoulders(room) && !IsPuzzleSolved(room))
             Boulders_Reset(room);
         ClearPuzzleProgress();
         if (room != NULL)
@@ -4694,6 +5159,23 @@ static const u8 *Puzzle_OnStep(const struct RandomDungeonTheme *theme, s32 playe
         return Cracked_OnStep(theme, room, x, y, playerX, playerY);
     case PUZZLE_TILE_VENT:
         return Vents_OnStep(room, x, y);
+    case PUZZLE_TILE_SAND_UP:
+    case PUZZLE_TILE_SAND_DOWN:
+    case PUZZLE_TILE_SAND_LEFT:
+    case PUZZLE_TILE_SAND_RIGHT:
+    case PUZZLE_TILE_SINKHOLE:
+        return Quicksand_OnStep(room, x, y);
+    case PUZZLE_TILE_PIT:
+        // A dune room's sinkholes can be walked into, and sunk in.
+        if (room->type == PUZZLE_TYPE_DUNES && !Boulders_IsPitFilled(room, x, y))
+        {
+            s32 originX, originY;
+            GetRoomOrigin(room, &originX, &originY);
+            progress->returnX = originX + room->openX;
+            progress->returnY = originY + room->openY;
+            return RandomDungeon_EventScript_Sink;
+        }
+        break;
     case PUZZLE_TILE_SWITCH:
         if (!IsPuzzleSolved(room))
         {
@@ -5594,7 +6076,7 @@ static void PlaceBoulders(void)
         struct PuzzleRoom *room = &sPuzzleRooms[r];
         s32 originX, originY;
 
-        if (room->type != PUZZLE_TYPE_BOULDERS)
+        if (!HasBoulders(room))
             continue;
         GetRoomOrigin(room, &originX, &originY);
         for (i = 0; i < room->numBoulders && sNumObjects < OBJECT_EVENT_TEMPLATES_COUNT; i++)
@@ -5604,14 +6086,14 @@ static void PlaceBoulders(void)
 
             room->boulderLocalIds[i] = sNumObjects + 1;
             template->localId = sNumObjects + 1;
-            template->graphicsId = OBJ_EVENT_GFX_PUSHABLE_BOULDER;
+            template->graphicsId = (room->type == PUZZLE_TYPE_DUNES) ? OBJ_EVENT_GFX_SAND_DUNE : OBJ_EVENT_GFX_PUSHABLE_BOULDER;
             template->kind = OBJ_KIND_NORMAL;
             template->x = originX + (pos == BOULDER_NONE ? room->boulders[i] : pos) % ROOM_TILES;
             template->y = originY + (pos == BOULDER_NONE ? room->boulders[i] : pos) / ROOM_TILES;
             template->elevation = 3;
             template->movementType = MOVEMENT_TYPE_LOOK_AROUND;
             template->trainerType = TRAINER_TYPE_NONE;
-            template->script = EventScript_StrengthBoulder;
+            template->script = (room->type == PUZZLE_TYPE_DUNES) ? RandomDungeon_EventScript_SandDune : EventScript_StrengthBoulder;
             template->flagId = Boulders_FlagOf(room, i);
             // Gone once it's in a pit, or once the puzzle is solved.
             if (pos == BOULDER_NONE || IsPuzzleSolved(room))
@@ -6374,7 +6856,7 @@ static struct PuzzleRoom *GetBoulderRoom(const struct ObjectEvent *boulder, u32 
     if (GetCurrentRandomDungeon() == RANDOM_DUNGEON_NONE)
         return NULL;
     room = GetPuzzleRoom(GetChunkAt(boulder->currentCoords.x - MAP_OFFSET, boulder->currentCoords.y - MAP_OFFSET));
-    if (room == NULL || room->type != PUZZLE_TYPE_BOULDERS)
+    if (room == NULL || !HasBoulders(room))
         return NULL;
     for (i = 0; i < room->numBoulders; i++)
     {
@@ -6419,6 +6901,52 @@ enum BoulderPush RandomDungeon_CheckBoulderPush(const struct ObjectEvent *boulde
     if (InRoom(playerX - MAP_OFFSET - originX, playerY - MAP_OFFSET - originY))
         sCrustSeen[(playerY - MAP_OFFSET - originY) * ROOM_TILES + playerX - MAP_OFFSET - originX] = TRUE;
     return Boulders_Push(room, &state, sCrustSeen, i, d, &next) ? BOULDER_PUSH_ALLOW : BOULDER_PUSH_DENY;
+}
+
+// From TryPushBoulder, the player walking into a sand dune: how many tiles it
+// slides (0: it doesn't budge, as it can't move or would shut the player in).
+u32 RandomDungeon_GetDuneSlide(const struct ObjectEvent *dune, u32 direction)
+{
+    static const u8 sSideOfDirection[] = {[DIR_SOUTH] = SIDE_DOWN, [DIR_NORTH] = SIDE_UP, [DIR_WEST] = SIDE_LEFT, [DIR_EAST] = SIDE_RIGHT};
+    struct BoulderState state, next;
+    struct PuzzleRoom *room;
+    s16 playerX, playerY;
+    s32 originX, originY, x, y, px, py;
+    u32 i, d, to;
+
+    room = GetBoulderRoom(dune, &i);
+    if (room == NULL || room->type != PUZZLE_TYPE_DUNES || direction < DIR_SOUTH || direction > DIR_EAST)
+        return 0;
+    d = sSideOfDirection[direction];
+    GetRoomOrigin(room, &originX, &originY);
+    x = dune->currentCoords.x - MAP_OFFSET - originX;
+    y = dune->currentCoords.y - MAP_OFFSET - originY;
+    PlayerGetDestCoords(&playerX, &playerY);
+    px = playerX - MAP_OFFSET - originX;
+    py = playerY - MAP_OFFSET - originY;
+    if (!InRoom(px, py))
+        return 0;
+    Boulders_CurrentState(room, &state);
+    // (The solver's state, with the dunes in object order.)
+    state.boulders[i] = y * ROOM_TILES + x;
+    memset(sCrustSeen, 0, sizeof(sCrustSeen));
+    sCrustSeen[py * ROOM_TILES + px] = TRUE;
+    if (!Boulders_Push(room, &state, sCrustSeen, i, d, &next))
+        return 0;
+    // Where it ends up: on in its slide, or in the sinkhole it filled.
+    to = next.boulders[0];
+    for (d = 0; d < 3; d++)
+        if (!Boulders_HasBoulder(&state, next.boulders[d]))
+            to = next.boulders[d];
+    if (next.filled != state.filled)
+    {
+        u32 pit = 0;
+        while (!((next.filled ^ state.filled) & (1u << pit)))
+            pit++;
+        for (to = 0; to < ROOM_TILES * ROOM_TILES && sBoulderPitIndex[to] != pit; to++)
+            ;
+    }
+    return abs((s32)(to % ROOM_TILES) - x) + abs((s32)(to / ROOM_TILES) - y);
 }
 
 // From the end of a Strength push: a boulder that lands on a pit fills it.
@@ -6549,8 +7077,8 @@ void RandomDungeon_SetCrustTimer(u32 frames)
             DrawPuzzleRoom(sRandomDungeons[GetCurrentRandomDungeon()].theme, &sPuzzleRooms[i], -1, -1, FALSE);
 }
 
-// Whether every boulder puzzle on the floor is a side puzzle that can be
-// solved, with its boulders placed; counts them.
+// Whether every boulder (or dune) puzzle on the floor can be solved, with its
+// boulders placed, and boulder puzzles are side puzzles; counts them.
 bool32 RandomDungeon_CheckBoulderPuzzles(u32 *count)
 {
     u32 i, b, j;
@@ -6559,20 +7087,48 @@ bool32 RandomDungeon_CheckBoulderPuzzles(u32 *count)
     for (i = 0; i < sNumPuzzleRooms; i++)
     {
         const struct PuzzleRoom *room = &sPuzzleRooms[i];
+        u16 graphicsId = (room->type == PUZZLE_TYPE_DUNES) ? OBJ_EVENT_GFX_SAND_DUNE : OBJ_EVENT_GFX_PUSHABLE_BOULDER;
 
-        if (room->type != PUZZLE_TYPE_BOULDERS)
+        if (!HasBoulders(room))
             continue;
-        if (room->index == 0 || room->numBoulders < 2 || Boulders_Solve(room) < 0)
+        if ((room->index == 0 && room->type == PUZZLE_TYPE_BOULDERS) || room->numBoulders < 2 || Boulders_Solve(room) < 0)
             return FALSE;
         for (b = 0; b < room->numBoulders; b++)
         {
             for (j = 0; j < sNumObjects; j++)
                 if (gSaveBlock1Ptr->objectEventTemplates[j].localId == room->boulderLocalIds[b]
-                 && gSaveBlock1Ptr->objectEventTemplates[j].graphicsId == OBJ_EVENT_GFX_PUSHABLE_BOULDER)
+                 && gSaveBlock1Ptr->objectEventTemplates[j].graphicsId == graphicsId)
                     break;
             if (j == sNumObjects)
                 return FALSE;
         }
+        (*count)++;
+    }
+    return TRUE;
+}
+
+// Whether every quicksand field on the floor can be crossed (also once its
+// prize is taken), but not on firm ground alone; counts them and gives the
+// fewest steps onto quicksand any of them takes.
+bool32 RandomDungeon_CheckQuicksandPuzzles(u32 *count, u32 *fewestSteps)
+{
+    u32 i;
+
+    *count = 0;
+    *fewestSteps = 0xFF;
+    for (i = 0; i < sNumPuzzleRooms; i++)
+    {
+        const struct PuzzleRoom *room = &sPuzzleRooms[i];
+        s32 steps;
+
+        if (room->type != PUZZLE_TYPE_QUICKSAND)
+            continue;
+        if (room->openX < 0)
+            return FALSE;
+        steps = Quicksand_Solve(room, room->index != 0);
+        if (steps < 0 || Quicksand_Solve(room, FALSE) < 0 || Quicksand_WalkReachesGoal(room, room->index != 0))
+            return FALSE;
+        *fewestSteps = min(*fewestSteps, (u32)steps);
         (*count)++;
     }
     return TRUE;
@@ -6642,3 +7198,4 @@ bool32 RandomDungeon_CheckGatePuzzles(u32 *fewestPresses)
     }
     return TRUE;
 }
+

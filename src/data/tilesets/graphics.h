@@ -1427,7 +1427,7 @@ const u16 gTilesetPalettes_BattlePyramid[][16] =
     INCGFX_U16("data/tilesets/secondary/battle_pyramid/palettes/15.pal", ".gbapal"),
 };
 
-const u32 gTilesetTiles_MirageTower[] = INCGFX_U32("data/tilesets/secondary/mirage_tower/tiles.png", ".4bpp.fastSmol", "-num_tiles 420 -Wnum_tiles");
+const u32 gTilesetTiles_MirageTower[] = INCGFX_U32("data/tilesets/secondary/mirage_tower/tiles.png", ".4bpp.fastSmol", "-num_tiles 432 -Wnum_tiles");
 
 const u16 gTilesetPalettes_MirageTower[][16] =
 {

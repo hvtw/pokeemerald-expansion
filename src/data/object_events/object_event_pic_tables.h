@@ -461,6 +461,10 @@ static const struct SpriteFrameImage sPicTable_MovingBox[] = {
     obj_frame_tiles(gObjectEventPic_MovingBox),
 };
 
+static const struct SpriteFrameImage sPicTable_SandDune[] = {
+    obj_frame_tiles(gObjectEventPic_SandDune),
+};
+
 static const struct SpriteFrameImage sPicTable_CableCar[] = {
     obj_frame_tiles(gObjectEventPic_CableCar),
 };

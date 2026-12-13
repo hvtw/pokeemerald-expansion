@@ -1035,6 +1035,20 @@ static bool8 ShouldJumpLedge(s16 x, s16 y, enum Direction direction)
 
 static bool8 TryPushBoulder(s16 x, s16 y, enum Direction direction)
 {
+    // Hack: random dungeons. A sand dune slides on when walked into (no Strength needed).
+    u8 duneId = GetObjectEventIdByXY(x, y);
+
+    if (duneId != OBJECT_EVENTS_COUNT && gObjectEvents[duneId].graphicsId == OBJ_EVENT_GFX_SAND_DUNE)
+    {
+        u32 steps = RandomDungeon_GetDuneSlide(&gObjectEvents[duneId], direction);
+
+        if (steps == 0)
+            return FALSE;
+        StartStrengthAnim(duneId, direction);
+        gTasks[FindTaskIdByFunc(Task_PushBoulder)].data[3] = steps;
+        return TRUE;
+    }
+
     if (FlagGet(FLAG_SYS_USE_STRENGTH))
     {
         u8 objectEventId = GetObjectEventIdByXY(x, y);
@@ -1809,6 +1823,7 @@ static void HideShowWarpArrow(struct ObjectEvent *objectEvent)
 #define tState        data[0]
 #define tBoulderObjId data[1]
 #define tDirection    data[2]
+#define tDuneSteps    data[3] // Hack: random dungeons. Tiles a sand dune still has to slide.
 
 static void StartStrengthAnim(u8 objectEventId, enum Direction direction)
 {
@@ -1849,13 +1864,17 @@ static bool8 PushBoulder_Move(struct Task *task, struct ObjectEvent *player, str
         ObjectEventClearHeldMovementIfFinished(player);
         ObjectEventClearHeldMovementIfFinished(boulder);
         ObjectEventSetHeldMovement(player, GetWalkInPlaceNormalMovementAction((u8)task->tDirection));
-        ObjectEventSetHeldMovement(boulder, GetWalkSlowMovementAction((u8)task->tDirection));
+        // Hack: random dungeons. A dune slides off quickly.
+        if (task->tDuneSteps > 0)
+            ObjectEventSetHeldMovement(boulder, GetWalkFastMovementAction((u8)task->tDirection));
+        else
+            ObjectEventSetHeldMovement(boulder, GetWalkSlowMovementAction((u8)task->tDirection));
         gFieldEffectArguments[0] = boulder->currentCoords.x;
         gFieldEffectArguments[1] = boulder->currentCoords.y;
         gFieldEffectArguments[2] = boulder->previousElevation;
         gFieldEffectArguments[3] = gSprites[boulder->spriteId].oam.priority;
         FieldEffectStart(FLDEFF_DUST);
-        PlaySE(SE_M_STRENGTH);
+        PlaySE(task->tDuneSteps > 0 ? SE_M_SAND_ATTACK : SE_M_STRENGTH);
         task->tState++;
     }
     return FALSE;
@@ -1868,6 +1887,18 @@ static bool8 PushBoulder_End(struct Task *task, struct ObjectEvent *player, stru
     {
         ObjectEventClearHeldMovementIfFinished(player);
         ObjectEventClearHeldMovementIfFinished(boulder);
+        // Hack: random dungeons. A dune slides on a tile at a time.
+        if (task->tDuneSteps > 1)
+        {
+            task->tDuneSteps--;
+            ObjectEventSetHeldMovement(boulder, GetWalkFastMovementAction((u8)task->tDirection));
+            gFieldEffectArguments[0] = boulder->currentCoords.x;
+            gFieldEffectArguments[1] = boulder->currentCoords.y;
+            gFieldEffectArguments[2] = boulder->previousElevation;
+            gFieldEffectArguments[3] = gSprites[boulder->spriteId].oam.priority;
+            FieldEffectStart(FLDEFF_DUST);
+            return FALSE;
+        }
         HandleBoulderFallThroughHole(boulder);
         RandomDungeon_OnBoulderPushed(boulder); // Hack: random dungeons.
         HandleBoulderActivateVictoryRoadSwitch(boulder->currentCoords.x, boulder->currentCoords.y);
@@ -1881,6 +1912,7 @@ static bool8 PushBoulder_End(struct Task *task, struct ObjectEvent *player, stru
 #undef tState
 #undef tBoulderObjId
 #undef tDirection
+#undef tDuneSteps
 
 /* Some field effect */
 

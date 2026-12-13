@@ -71,6 +71,13 @@ static bool32 IsVentTile(s32 x, s32 y)
     return (id == 0x310 || id == 0x311) && RandomDungeon_IsPuzzleTile(x, y);
 }
 
+// The desert's quicksand and sinkholes.
+static bool32 IsQuicksandTile(s32 x, s32 y)
+{
+    u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+    return id >= 0x39E && id <= 0x3A2 && RandomDungeon_IsPuzzleTile(x, y);
+}
+
 static bool32 IsOpen(s32 x, s32 y)
 {
     s32 w = gBackupMapLayout.width - MAP_OFFSET_W, h = gBackupMapLayout.height - MAP_OFFSET_H;
@@ -78,8 +85,9 @@ static bool32 IsOpen(s32 x, s32 y)
         return FALSE;
     if (sSwitchesBlock && MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0x004 && RandomDungeon_IsPuzzleTile(x, y)) // Flower switches.
         return FALSE;
-    // Steam vents blast the player on, so walking over them isn't free either.
-    if (sSwitchesBlock && IsVentTile(x, y))
+    // Steam vents blast the player on, so walking over them isn't free either;
+    // nor is quicksand, which drags them.
+    if (sSwitchesBlock && (IsVentTile(x, y) || IsQuicksandTile(x, y)))
         return FALSE;
     // A vent's blast carries the player over a puzzle's lava.
     if (!sSwitchesBlock && IsPuzzleLava(x, y))
@@ -1065,7 +1073,7 @@ TEST("Desert dungeon: every open tile and the ladder down can be reached from th
 {
     u32 day, floor;
 
-    for (day = 0; day < 4; day++)
+    for (day = 0; day < 3; day++) // (Kept short: the test runner allows a minute.)
     {
         for (floor = 0; floor < 7; floor++)
         {
@@ -2111,6 +2119,210 @@ TEST("Granite Cave puzzles: Strength boulder rooms guard side prizes once Streng
         }
     }
     EXPECT_GT(total, 0);
+}
+
+TEST("Desert puzzles: 1 to 3 a floor, quicksand and dune rooms both, each solvable and guarding what's behind it")
+{
+    u32 day, floor, i, quicksand = 0, dunes = 0, fullSeen = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 3; day++) // (Kept short: the test runner allows a minute.)
+    {
+        for (floor = 0; floor < 4; floor++)
+        {
+            u32 count, fewest, openTiles;
+            bool32 stairsReached, full = FALSE;
+            s16 x, y;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, day * 29 + 11, floor);
+            EXPECT_GE(RandomDungeon_GetPuzzleCount(), 1);
+            EXPECT_LE(RandomDungeon_GetPuzzleCount(), RANDOM_DUNGEON_MAX_PUZZLES_PER_FLOOR);
+            RandomDungeon_GetEntrancePosition(&x, &y);
+            EXPECT(!RandomDungeon_IsPuzzleChunkAt(x, y));
+            EXPECT(RandomDungeon_CheckQuicksandPuzzles(&count, &fewest));
+            quicksand += count;
+            if (count > 0)
+                EXPECT_GE(fewest, 2);
+            // Dunes: every room solvable, its dunes there (also for the way down).
+            EXPECT(RandomDungeon_CheckBoulderPuzzles(&count));
+            dunes += count;
+            for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+            {
+                const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+                // Only a side puzzle's own prize and dunes are inside a puzzle room.
+                if (template->graphicsId == OBJ_EVENT_GFX_SAND_DUNE)
+                    EXPECT(InPuzzleBlock(template->x, template->y));
+                else
+                    EXPECT_EQ(RandomDungeon_IsPuzzleChunkAt(template->x, template->y), IsPrizeObject(i));
+            }
+            // Without crossing the quicksand or filling a sinkhole, a way down
+            // behind a puzzle can't be reached.
+            for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
+            {
+                s16 bx, by;
+                bool32 isFull;
+                RandomDungeon_GetPuzzleOrigin(i, &bx, &by, &isFull);
+                full |= isFull;
+            }
+            sSwitchesBlock = TRUE;
+            CountReachable(&stairsReached, &openTiles);
+            sSwitchesBlock = FALSE;
+            EXPECT_EQ(stairsReached, !full);
+            fullSeen += full;
+        }
+    }
+    EXPECT_GT(quicksand, 0);
+    EXPECT_GT(dunes, 0);
+    EXPECT_GT(fullSeen, 0);
+}
+
+TEST("Desert puzzles: quicksand drags the player a tile the way its ripples point, and sinkholes sink them")
+{
+    u32 day, floor, pulls = 0, sinks = 0;
+    s32 x, y;
+
+    RandomDungeon_ClearRecords();
+    for (day = 1; day < 40 && (pulls == 0 || sinks == 0); day++)
+    {
+        for (floor = 0; floor < 3; floor++)
+        {
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, day, floor);
+            for (y = 0; y < gBackupMapLayout.height - MAP_OFFSET_H; y++)
+            {
+                for (x = 0; x < gBackupMapLayout.width - MAP_OFFSET_W; x++)
+                {
+                    struct MapPosition position;
+                    const u8 *script;
+                    u16 id;
+                    s32 dx = 0, dy = 0;
+                    u8 walk;
+
+                    if (!IsQuicksandTile(x, y))
+                        continue;
+                    id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+                    position.x = x + MAP_OFFSET;
+                    position.y = y + MAP_OFFSET;
+                    position.elevation = 3;
+                    script = RandomDungeon_GetStepScript(&position);
+                    if (id == 0x3A2)
+                    {
+                        EXPECT(script == RandomDungeon_EventScript_Sink);
+                        sinks++;
+                        continue;
+                    }
+                    switch (id)
+                    {
+                    case 0x39E: dy = 1;  walk = MOVEMENT_ACTION_WALK_SLOW_DOWN;  break;
+                    case 0x39F: dy = -1; walk = MOVEMENT_ACTION_WALK_SLOW_UP;    break;
+                    case 0x3A0: dx = -1; walk = MOVEMENT_ACTION_WALK_SLOW_LEFT;  break;
+                    default:    dx = 1;  walk = MOVEMENT_ACTION_WALK_SLOW_RIGHT; break;
+                    }
+                    // Rubble in the way stops the pull.
+                    if (MapGridGetMetatileIdAt(x + dx + MAP_OFFSET, y + dy + MAP_OFFSET) == 0x3A2)
+                    {
+                        EXPECT(script == RandomDungeon_EventScript_QuicksandSink);
+                    }
+                    else if (!IsOpen(x + dx, y + dy) || !InPuzzleBlock(x + dx, y + dy))
+                    {
+                        EXPECT(script == NULL);
+                        continue;
+                    }
+                    else
+                    {
+                        EXPECT(script == RandomDungeon_EventScript_QuicksandPull);
+                    }
+                    // Facing the way they walked, the player is dragged a tile.
+                    EXPECT_EQ(gRandomDungeonVentMovement[0], MOVEMENT_ACTION_LOCK_FACING_DIRECTION);
+                    EXPECT_EQ(gRandomDungeonVentMovement[1], walk);
+                    EXPECT_EQ(gRandomDungeonVentMovement[2], MOVEMENT_ACTION_UNLOCK_FACING_DIRECTION);
+                    EXPECT_EQ(gRandomDungeonVentMovement[3], MOVEMENT_ACTION_STEP_END);
+                    pulls++;
+                }
+            }
+        }
+    }
+    EXPECT_GT(pulls, 0);
+    EXPECT_GT(sinks, 0);
+}
+
+static bool32 HasObjectAt(s32 x, s32 y, s32 except)
+{
+    u32 i;
+
+    for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+        if ((s32)i != except && gSaveBlock1Ptr->objectEventTemplates[i].x == x && gSaveBlock1Ptr->objectEventTemplates[i].y == y
+         && !FlagGet(gSaveBlock1Ptr->objectEventTemplates[i].flagId))
+            return TRUE;
+    return FALSE;
+}
+
+TEST("Desert puzzles: a dune walked into slides until something stops it, or into a sinkhole")
+{
+    static const s8 dirs[][2] = {[DIR_SOUTH] = {0, 1}, [DIR_NORTH] = {0, -1}, [DIR_WEST] = {-1, 0}, [DIR_EAST] = {1, 0}};
+    struct ObjectEvent dune;
+    struct Coords16 savedPlayer = gObjectEvents[gPlayerAvatar.objectEventId].currentCoords;
+    u32 day, i, d, slides = 0, stuck = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 1; day < 60 && slides < 8; day++)
+    {
+        LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, day, day % 4);
+        for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+        {
+            const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+
+            if (template->graphicsId != OBJ_EVENT_GFX_SAND_DUNE)
+                continue;
+            memset(&dune, 0, sizeof(dune));
+            dune.localId = template->localId;
+            dune.graphicsId = OBJ_EVENT_GFX_SAND_DUNE;
+            dune.currentCoords.x = template->x + MAP_OFFSET;
+            dune.currentCoords.y = template->y + MAP_OFFSET;
+            for (d = DIR_SOUTH; d <= DIR_EAST; d++)
+            {
+                s32 px = template->x - dirs[d][0], py = template->y - dirs[d][1], x, y, k;
+                u32 steps;
+
+                // The player stands behind it.
+                if (!IsOpen(px, py) || HasObjectAt(px, py, -1) || IsQuicksandTile(px, py))
+                    continue;
+                gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.x = px + MAP_OFFSET;
+                gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.y = py + MAP_OFFSET;
+                steps = RandomDungeon_GetDuneSlide(&dune, d);
+                if (steps == 0)
+                {
+                    stuck++;
+                    continue;
+                }
+                slides++;
+                // Over open sand in the room, no sinkhole on the way...
+                for (k = 1; k <= (s32)steps; k++)
+                {
+                    x = template->x + dirs[d][0] * k;
+                    y = template->y + dirs[d][1] * k;
+                    EXPECT(InPuzzleBlock(x, y));
+                    EXPECT(IsOpen(x, y));
+                    EXPECT(!HasObjectAt(x, y, i));
+                    if (k < (s32)steps)
+                        EXPECT_NE(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), 0x3A2);
+                }
+                // ...to a sinkhole, or until the next tile stops it.
+                x = template->x + dirs[d][0] * steps;
+                y = template->y + dirs[d][1] * steps;
+                if (MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) != 0x3A2)
+                {
+                    s16 sx, sy;
+                    x += dirs[d][0];
+                    y += dirs[d][1];
+                    // (Never onto the ladder down.)
+                    RandomDungeon_GetStairsPosition(&sx, &sy);
+                    EXPECT(!InPuzzleBlock(x, y) || !IsOpen(x, y) || HasObjectAt(x, y, i) || (x == sx && y == sy));
+                }
+            }
+        }
+    }
+    gObjectEvents[gPlayerAvatar.objectEventId].currentCoords = savedPlayer;
+    EXPECT_GT(slides, 0);
 }
 
 void SetHiddenItemFlag(void);

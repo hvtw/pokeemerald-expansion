@@ -53,11 +53,13 @@ enum BoulderPush
 struct ObjectEvent;
 struct MapPosition;
 enum BoulderPush RandomDungeon_CheckBoulderPush(const struct ObjectEvent *boulder, s16 toX, s16 toY);
+u32 RandomDungeon_GetDuneSlide(const struct ObjectEvent *dune, u32 direction);
 void RandomDungeon_OnBoulderPushed(struct ObjectEvent *boulder);
 const u8 *RandomDungeon_GetHiddenItemScript(struct MapPosition *position);
 u32 RandomDungeon_GetHiddenItems(s16 *xs, s16 *ys);
 void RandomDungeon_OnHiddenItemFound(u16 flag);
 bool32 RandomDungeon_CheckBoulderPuzzles(u32 *count);
+bool32 RandomDungeon_CheckQuicksandPuzzles(u32 *count, u32 *fewestSteps);
 void RandomDungeon_OnFrame(void);
 void RandomDungeon_SetCrustTimer(u32 frames);
 bool32 RandomDungeon_CheckCrustPuzzles(u32 *count);
