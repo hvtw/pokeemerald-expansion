@@ -1539,18 +1539,21 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
     }
 }
 
-// Whether a metatile is part of a pond (Woods) or a lava pool (Fiery Path).
+// Whether a metatile is part of a pond (Woods), rubble or a pit (Granite Cave)
+// or a lava pool (Fiery Path).
 static bool32 IsPatchTile(u16 map, u16 id)
 {
+    if (map == MAP_RANDOM_DUNGEON_GRANITE_CAVE)
+        return id == 0x202 || id == 0x203 || id == 0x206;
     if (map == MAP_RANDOM_DUNGEON_FOREST)
         return id == 0x0A1 || (id >= 0x0B0 && id <= 0x0B2) || id == 0x0B8 || id == 0x0BA || id == 0x0C0 || id == 0x0C2;
     return id == 0x2BD || id == 0x333 || (id >= 0x32A && id <= 0x32C) || id == 0x332 || id == 0x334
         || (id >= 0x33A && id <= 0x33C) || id == 0x31E || id == 0x31F || id == 0x324 || id == 0x325;
 }
 
-TEST("Random dungeon patches: ponds and lava pools appear, are walked round and never touch the rock")
+TEST("Random dungeon patches: ponds, rubble, pits and lava pools appear, are walked round and never touch the rock")
 {
-    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_FIERY_PATH};
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH};
     u32 m, day, floor;
 
     SolveAllPuzzles();
@@ -1574,7 +1577,8 @@ TEST("Random dungeon patches: ponds and lava pools appear, are walked round and 
                     {
                         s32 dx, dy;
 
-                        if (!IsPatchTile(maps[m], TileAt(x, y)))
+                        // (Puzzle rooms have rubble of their own.)
+                        if (!IsPatchTile(maps[m], TileAt(x, y)) || RandomDungeon_IsPuzzleChunkAt(x, y))
                             continue;
                         patchTiles++;
                         // Blocked, and only patch or open ground round it.

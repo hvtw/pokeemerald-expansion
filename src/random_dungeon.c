@@ -71,16 +71,20 @@ struct RandomDungeonTheme
     u8 puzzleType;
     // Patches of scenery the player walks round (ponds, lava pools), set on
     // open ground: patchPiece gives the raw tile for a patch tile from which
-    // of its neighbours are patch too (PATCH_* bits). With a flat bottom the
+    // of its neighbours are patch too (PATCH_* bits) and the patch's kind (a
+    // theme can have more than one, each with its own largest size, 0 for the
+    // usual). With a flat bottom the
     // ground below the patch's bottom row becomes patchBankBelow (a pond's
     // bottom bank is drawn on the grass).
-    u16 (*patchPiece)(u32 sides, s32 x, s32 y);
+    u16 (*patchPiece)(u32 sides, s32 x, s32 y, u32 kind);
     u16 patchBankBelow;
     bool8 patchFlatBottom;
     u8 minPatches;
     u8 maxPatches;
     u8 minPatchSize;  // Tiles each way.
     u16 patchGround2; // Another metatile patches may cover, besides floorTile's.
+    u8 numPatchKinds; // 0 means 1.
+    u8 patchKindMaxSize[2];
 };
 
 #define PATCH_N  (1 << 0)
@@ -442,7 +446,7 @@ static const u16 sForestEntranceTiles[] =
 // grass below the pond carries the bottom bank. Blocked so they're walked round.
 #define POND_RAW(id) (0x3000 | PACK_COLLISION(1) | (id))
 
-static u16 Forest_PatchPiece(u32 sides, s32 x, s32 y)
+static u16 Forest_PatchPiece(u32 sides, s32 x, s32 y, u32 kind)
 {
     if (!(sides & PATCH_N) && !(sides & PATCH_W))
         return POND_RAW(0x0B0);
@@ -611,6 +615,21 @@ static const u16 sCaveEntranceTiles[] =
     (CAVE_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | METATILE_Cave_LadderUp,
 };
 
+// Patches: fields of loose rubble and small dark pits, both walked round.
+enum
+{
+    CAVE_PATCH_RUBBLE,
+    CAVE_PATCH_PIT,
+    CAVE_PATCH_COUNT,
+};
+
+static u16 Cave_PatchPiece(u32 sides, s32 x, s32 y, u32 kind)
+{
+    if (kind == CAVE_PATCH_PIT)
+        return 0x3000 | PACK_COLLISION(1) | 0x206; // The hole cracked floor leaves.
+    return 0x3000 | PACK_COLLISION(1) | (((x * 7 + y * 3) & 2) ? 0x203 : 0x202); // Two kinds of rubble.
+}
+
 static const struct RandomDungeonTheme sCaveTheme =
 {
     .chunkLayouts = sCaveChunks,
@@ -626,6 +645,12 @@ static const struct RandomDungeonTheme sCaveTheme =
     .entranceMouthX = 0,
     .floorTile = CAVE_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_CRACKED_FLOOR,
+    .patchPiece = Cave_PatchPiece,
+    .minPatches = 2,
+    .maxPatches = 4,
+    .minPatchSize = 2,
+    .numPatchKinds = CAVE_PATCH_COUNT,
+    .patchKindMaxSize = {[CAVE_PATCH_PIT] = 3},
 };
 
 // ---------------------------------------------------------------------------
@@ -783,7 +808,7 @@ static const u16 sVolcanicEntranceTiles[] =
 // the ground meets it, so they need no help from the ground round them.
 #define LAVA_RAW(id) (0x3000 | PACK_COLLISION(1) | (id))
 
-static u16 Volcanic_PatchPiece(u32 sides, s32 x, s32 y)
+static u16 Volcanic_PatchPiece(u32 sides, s32 x, s32 y, u32 kind)
 {
     bool32 n = sides & PATCH_N, e = sides & PATCH_E, s = sides & PATCH_S, w = sides & PATCH_W;
 
@@ -3677,12 +3702,20 @@ static void PlacePatches(const struct RandomDungeonTheme *theme)
     count = DungeonRandomRange(theme->minPatches, theme->maxPatches);
     for (i = 0; i < count; i++)
     {
+        u32 kind = (theme->numPatchKinds > 1) ? DungeonRandom() % theme->numPatchKinds : 0;
+        s32 maxW = PATCH_MAX_W, maxH = PATCH_MAX_H;
+
+        if (theme->patchKindMaxSize[kind] != 0)
+        {
+            maxW = min(maxW, theme->patchKindMaxSize[kind]);
+            maxH = min(maxH, theme->patchKindMaxSize[kind]);
+        }
         SumPatchGround(theme, sums);
         // Smaller each try that finds nowhere to fit (a floor may have no room).
         for (attempt = 0; attempt < 6; attempt++)
         {
-            s32 w = DungeonRandomRange(theme->minPatchSize, max(theme->minPatchSize, PATCH_MAX_W - 1 - (s32)attempt));
-            s32 h = DungeonRandomRange(theme->minPatchSize, max(theme->minPatchSize, PATCH_MAX_H - 1 - (s32)attempt));
+            s32 w = DungeonRandomRange(theme->minPatchSize, max(theme->minPatchSize, maxW - (s32)attempt));
+            s32 h = DungeonRandomRange(theme->minPatchSize, max(theme->minPatchSize, maxH - (s32)attempt));
             s32 x, y, dx, dy, numSpots = 0, pick;
 
             if (!MakePatchShape(theme, mask, w, h))
@@ -3715,7 +3748,7 @@ static void PlacePatches(const struct RandomDungeonTheme *theme)
                     sides |= InPatch(mask, dx - 1, dy - 1, w, h) ? PATCH_NW : 0;
                     sides |= InPatch(mask, dx + 1, dy + 1, w, h) ? PATCH_SE : 0;
                     sides |= InPatch(mask, dx - 1, dy + 1, w, h) ? PATCH_SW : 0;
-                    *GetTile(x + dx, y + dy) = theme->patchPiece(sides, x + dx, y + dy);
+                    *GetTile(x + dx, y + dy) = theme->patchPiece(sides, x + dx, y + dy, kind);
                 }
             }
             // The ground below a flat-bottomed patch carries its bottom bank.
