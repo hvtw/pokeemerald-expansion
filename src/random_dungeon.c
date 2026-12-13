@@ -4451,7 +4451,23 @@ void RandomDungeon_MarkRewardClaimed(void)
         GetDungeonRecord(dungeon)->rewardClaimed = TRUE;
 }
 
-// The way out of the reward room, back to where the dungeon was entered.
+// The way the player came into the reward room: back up to the last floor,
+// arriving at its way down (the floor number is still the last floor's).
+void RandomDungeon_ReturnFromRewardRoom(void)
+{
+    enum RandomDungeonId dungeon = GetRewardRoomDungeon();
+    const struct RandomDungeon *data;
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return;
+    data = &sRandomDungeons[dungeon];
+    sArriveAtExit = TRUE;
+    SetWarpDestination(data->mapGroup, data->mapNum, WARP_ID_NONE, 0, 0);
+    DoWarp();
+    ResetInitialPlayerAvatarState();
+}
+
+// The reward room's own way out, back to where the dungeon was entered.
 void RandomDungeon_LeaveRewardRoom(void)
 {
     enum RandomDungeonId dungeon = GetRewardRoomDungeon();

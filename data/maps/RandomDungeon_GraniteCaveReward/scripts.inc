@@ -46,6 +46,25 @@ RandomDungeon_GraniteCaveReward_EventScript_MonCaught::
 	release
 	end
 
+@ The way the player came in: back up to the last floor, at its way down.
+RandomDungeon_GraniteCaveReward_EventScript_BackUp::
+	lockall
+	msgbox RandomDungeon_GraniteCaveReward_Text_BackUp, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, RandomDungeon_GraniteCaveReward_EventScript_BackUpCancel
+	closemessage
+	special RandomDungeon_ReturnFromRewardRoom
+	waitstate
+	releaseall
+	end
+
+RandomDungeon_GraniteCaveReward_EventScript_BackUpCancel::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
+
+@ The room's own way out of the dungeon.
 RandomDungeon_GraniteCaveReward_EventScript_Exit::
 	lockall
 	msgbox RandomDungeon_GraniteCaveReward_Text_Exit, MSGBOX_YESNO
@@ -58,7 +77,7 @@ RandomDungeon_GraniteCaveReward_EventScript_Exit::
 
 RandomDungeon_GraniteCaveReward_EventScript_ExitCancel::
 	closemessage
-	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkUp
 	waitmovement 0
 	releaseall
 	end
@@ -71,7 +90,12 @@ RandomDungeon_GraniteCaveReward_Text_MonGone:
 	.string "The {STR_VAR_1} vanished into\n"
 	.string "the tunnels…$"
 
+RandomDungeon_GraniteCaveReward_Text_BackUp:
+	.string "This ladder leads back up into\n"
+	.string "the tunnels.\p"
+	.string "Go back up?$"
+
 RandomDungeon_GraniteCaveReward_Text_Exit:
-	.string "This ladder leads back up to the\n"
+	.string "This passage leads back to the\n"
 	.string "room where Steven was.\p"
 	.string "Leave the tunnels?$"

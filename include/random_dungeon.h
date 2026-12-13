@@ -28,6 +28,7 @@ void RandomDungeon_SetRewardItem(void);
 void RandomDungeon_CreateRewardMon(void);
 void RandomDungeon_MarkRewardClaimed(void);
 void RandomDungeon_LeaveRewardRoom(void);
+void RandomDungeon_ReturnFromRewardRoom(void);
 void RandomDungeon_ClearRecords(void);
 const u8 *RandomDungeon_GetTrainerScript(void);
 void RandomDungeon_OnMapLoad(void);

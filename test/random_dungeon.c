@@ -1506,3 +1506,35 @@ TEST("Fiery Path puzzles: stepping onto a vent blasts the player on until someth
     }
     EXPECT_GT(blasts, 0);
 }
+
+TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separate exit leads out")
+{
+    static const struct { u16 map; s16 arriveX, arriveY; const u8 *backUp, *exit; } rooms[] =
+    {
+        {MAP_RANDOM_DUNGEON_FOREST_REWARD, 12, 16, RandomDungeon_ForestReward_EventScript_BackUp, RandomDungeon_ForestReward_EventScript_Exit},
+        {MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD, 12, 16, RandomDungeon_GraniteCaveReward_EventScript_BackUp, RandomDungeon_GraniteCaveReward_EventScript_Exit},
+        {MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD, 12, 16, RandomDungeon_FieryPathReward_EventScript_BackUp, RandomDungeon_FieryPathReward_EventScript_Exit},
+    };
+    u32 r, i;
+
+    for (r = 0; r < ARRAY_COUNT(rooms); r++)
+    {
+        const struct MapHeader *header = Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(rooms[r].map), MAP_NUM(rooms[r].map));
+        bool32 backUpInFront = FALSE, exitSeen = FALSE;
+
+        for (i = 0; i < header->events->coordEventCount; i++)
+        {
+            const struct CoordEvent *event = &header->events->coordEvents[i];
+            // The way back is the door the player arrives in front of.
+            if (event->script == rooms[r].backUp && event->x == rooms[r].arriveX && event->y == rooms[r].arriveY - 1)
+                backUpInFront = TRUE;
+            if (event->script == rooms[r].exit)
+            {
+                exitSeen = TRUE;
+                EXPECT_GE(abs(event->x - rooms[r].arriveX) + abs(event->y - rooms[r].arriveY), 3);
+            }
+        }
+        EXPECT(backUpInFront);
+        EXPECT(exitSeen);
+    }
+}

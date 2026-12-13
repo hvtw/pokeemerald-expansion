@@ -46,6 +46,25 @@ RandomDungeon_ForestReward_EventScript_MonCaught::
 	release
 	end
 
+@ The way the player came in: back up to the last floor, at its way down.
+RandomDungeon_ForestReward_EventScript_BackUp::
+	lockall
+	msgbox RandomDungeon_ForestReward_Text_BackUp, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, RandomDungeon_ForestReward_EventScript_BackUpCancel
+	closemessage
+	special RandomDungeon_ReturnFromRewardRoom
+	waitstate
+	releaseall
+	end
+
+RandomDungeon_ForestReward_EventScript_BackUpCancel::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
+
+@ The room's own way out of the dungeon.
 RandomDungeon_ForestReward_EventScript_Exit::
 	lockall
 	msgbox RandomDungeon_ForestReward_Text_Exit, MSGBOX_YESNO
@@ -71,6 +90,12 @@ RandomDungeon_ForestReward_Text_MonGone:
 	.string "The {STR_VAR_1} vanished into\n"
 	.string "the trees…$"
 
+RandomDungeon_ForestReward_Text_BackUp:
+	.string "This cave leads back up into\n"
+	.string "the deep woods.\p"
+	.string "Go back up?$"
+
 RandomDungeon_ForestReward_Text_Exit:
-	.string "This cave leads back out of the woods.\p"
+	.string "This path leads out of the\n"
+	.string "woods.\p"
 	.string "Leave the woods?$"

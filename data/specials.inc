@@ -670,3 +670,4 @@ gSpecials::
 	def_special RandomDungeon_FallThroughFloor
 	def_special RandomDungeon_MarkRewardClaimed
 	def_special RandomDungeon_LeaveRewardRoom
+	def_special RandomDungeon_ReturnFromRewardRoom

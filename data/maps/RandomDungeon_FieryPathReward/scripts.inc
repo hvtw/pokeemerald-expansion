@@ -46,6 +46,25 @@ RandomDungeon_FieryPathReward_EventScript_MonCaught::
 	release
 	end
 
+@ The way the player came in: back up to the last floor, at its way down.
+RandomDungeon_FieryPathReward_EventScript_BackUp::
+	lockall
+	msgbox RandomDungeon_FieryPathReward_Text_BackUp, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, RandomDungeon_FieryPathReward_EventScript_BackUpCancel
+	closemessage
+	special RandomDungeon_ReturnFromRewardRoom
+	waitstate
+	releaseall
+	end
+
+RandomDungeon_FieryPathReward_EventScript_BackUpCancel::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
+
+@ The room's own way out of the dungeon.
 RandomDungeon_FieryPathReward_EventScript_Exit::
 	lockall
 	msgbox RandomDungeon_FieryPathReward_Text_Exit, MSGBOX_YESNO
@@ -70,6 +89,11 @@ RandomDungeon_FieryPathReward_Text_Mon:
 RandomDungeon_FieryPathReward_Text_MonGone:
 	.string "The {STR_VAR_1} vanished into\n"
 	.string "the heat haze…$"
+
+RandomDungeon_FieryPathReward_Text_BackUp:
+	.string "This cave leads back up into\n"
+	.string "the tunnels.\p"
+	.string "Go back up?$"
 
 RandomDungeon_FieryPathReward_Text_Exit:
 	.string "This cave leads back up to\n"
