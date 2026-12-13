@@ -2373,3 +2373,21 @@ TEST("Random dungeon hidden items: 1 or 2 per floor on open ground, found once a
     }
     EXPECT_GT(total, 9);
 }
+
+TEST("Random dungeon reward rooms: the reward Pokémon always has at least one perfect IV")
+{
+    u32 i, stat;
+
+    VarSet(VAR_TEMP_2, SPECIES_LINOONE);
+    VarSet(VAR_TEMP_3, 20);
+    VarSet(VAR_TEMP_4, FALSE);
+    for (i = 0; i < 30; i++)
+    {
+        RandomDungeon_CreateRewardMon();
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_LINOONE);
+        for (stat = 0; stat < NUM_STATS; stat++)
+            if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_HP_IV + stat) == MAX_PER_STAT_IVS)
+                break;
+        EXPECT_LT(stat, NUM_STATS);
+    }
+}

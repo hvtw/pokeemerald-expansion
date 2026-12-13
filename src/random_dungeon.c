@@ -6691,11 +6691,23 @@ void RandomDungeon_SetRewardItem(void)
 // Replaces the placeholder from the script's setwildbattle with the reward Pokémon.
 void RandomDungeon_CreateRewardMon(void)
 {
+    struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A][0];
+    u32 stat, perfect = MAX_PER_STAT_IVS;
+
     CreateScriptedWildMon(VarGet(VAR_TEMP_2), VarGet(VAR_TEMP_3), ITEM_NONE);
     if (VarGet(VAR_TEMP_4))
     {
         bool32 shiny = TRUE;
-        SetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_IS_SHINY, &shiny);
+        SetMonData(mon, MON_DATA_IS_SHINY, &shiny);
+    }
+    // At least one perfect IV (user's rule), a random stat if none rolled one.
+    for (stat = 0; stat < NUM_STATS; stat++)
+        if (GetMonData(mon, MON_DATA_HP_IV + stat) == MAX_PER_STAT_IVS)
+            break;
+    if (stat == NUM_STATS)
+    {
+        SetMonData(mon, MON_DATA_HP_IV + Random() % NUM_STATS, &perfect);
+        CalculateMonStats(mon);
     }
 }
 
