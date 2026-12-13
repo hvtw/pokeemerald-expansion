@@ -1263,7 +1263,8 @@ static void InitMapBasedOnPlayerLocation(void)
             x = gSaveBlock1Ptr->escapeWarp.x;
             y = gSaveBlock1Ptr->escapeWarp.y;
             // Hack: random dungeons show their own name (it sits where its entrance's area does).
-            if (gMapHeader.regionMapSectionId == MAPSEC_GRANITE_DEPTHS || gMapHeader.regionMapSectionId == MAPSEC_FIERY_DEPTHS)
+            if (gMapHeader.regionMapSectionId == MAPSEC_GRANITE_DEPTHS || gMapHeader.regionMapSectionId == MAPSEC_FIERY_DEPTHS
+             || gMapHeader.regionMapSectionId == MAPSEC_DESERT_DEPTHS)
                 sRegionMap->mapSecId = gMapHeader.regionMapSectionId;
         }
         else

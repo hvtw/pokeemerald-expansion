@@ -8,6 +8,7 @@ enum RandomDungeonId
     RANDOM_DUNGEON_PETALBURG_WOODS,
     RANDOM_DUNGEON_GRANITE_CAVE,
     RANDOM_DUNGEON_FIERY_PATH,
+    RANDOM_DUNGEON_DESERT,
     RANDOM_DUNGEON_COUNT,
     RANDOM_DUNGEON_NONE = 0xFF,
 };
@@ -77,7 +78,17 @@ enum RandomDungeonPuzzleType
 #define RANDOM_DUNGEON_FIERY_8         27
 #define RANDOM_DUNGEON_FIERY_9         28
 #define RANDOM_DUNGEON_FIERY_10        29
-#define RANDOM_DUNGEON_TRAINERS_COUNT  30
+#define RANDOM_DUNGEON_DESERT_1        30
+#define RANDOM_DUNGEON_DESERT_2        31
+#define RANDOM_DUNGEON_DESERT_3        32
+#define RANDOM_DUNGEON_DESERT_4        33
+#define RANDOM_DUNGEON_DESERT_5        34
+#define RANDOM_DUNGEON_DESERT_6        35
+#define RANDOM_DUNGEON_DESERT_7        36
+#define RANDOM_DUNGEON_DESERT_8        37
+#define RANDOM_DUNGEON_DESERT_9        38
+#define RANDOM_DUNGEON_DESERT_10       39
+#define RANDOM_DUNGEON_TRAINERS_COUNT  40
 
 // In random dungeons no Pokémon appears below the level it evolves at; a stone
 // evolution that doesn't name a level counts as this one.

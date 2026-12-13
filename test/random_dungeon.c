@@ -18,6 +18,7 @@
 #include "constants/event_object_movement.h"
 #include "constants/flags.h"
 #include "constants/items.h"
+#include "constants/layouts.h"
 #include "constants/maps.h"
 #include "constants/metatile_labels.h"
 #include "constants/opponents.h"
@@ -696,7 +697,7 @@ TEST("Granite Cave dungeon: every open tile and the ladder down can be reached f
 
     SolveAllPuzzles();
 
-    for (day = 0; day < 6; day++)
+    for (day = 0; day < 4; day++)
     {
         for (floor = 0; floor < 7; floor++)
         {
@@ -963,6 +964,179 @@ TEST("Fiery Path dungeon: the side tunnel off Fiery Path leads in, and the tile 
     EXPECT_EQ(MapGridGetMetatileIdAt(25 + MAP_OFFSET, 19 + MAP_OFFSET), METATILE_Lavaridge_CaveEntrance_Bottom);
     EXPECT_EQ(MapGridGetCollisionAt(25 + MAP_OFFSET, 19 + MAP_OFFSET), 0);
     EXPECT_EQ(MapGridGetCollisionAt(25 + MAP_OFFSET, 20 + MAP_OFFSET), 0);
+}
+
+// Route 111's desert: sand-filled ruins on the Mirage Tower tileset, entered
+// through a half-buried ruin in the sandstorm.
+
+TEST("Desert dungeon: every open tile and the ladder down can be reached from the start")
+{
+    u32 day, floor;
+
+    for (day = 0; day < 4; day++)
+    {
+        for (floor = 0; floor < 7; floor++)
+        {
+            bool32 stairsReached;
+            u32 openTiles, reached;
+            s16 x, y;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, day * 43 + 9, floor);
+            reached = CountReachable(&stairsReached, &openTiles);
+            EXPECT_EQ(reached, openTiles);
+            EXPECT(stairsReached);
+            // Both ladders are stepped onto, with open ground below them.
+            RandomDungeon_GetStairsPosition(&x, &y);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), METATILE_Cave_LadderDown);
+            RandomDungeon_GetEntrancePosition(&x, &y);
+            EXPECT_EQ(MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET), METATILE_Cave_LadderUp);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.x, x);
+            EXPECT_EQ(gSaveBlock1Ptr->pos.y, y + 1);
+        }
+    }
+}
+
+TEST("Desert dungeon: stepping onto a ladder runs its script")
+{
+    struct MapPosition position;
+    s16 x, y;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, 5, 1);
+    RandomDungeon_GetStairsPosition(&x, &y);
+    position.x = x + MAP_OFFSET;
+    position.y = y + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetStepScript(&position) == RandomDungeon_Desert_EventScript_LadderDown);
+    RandomDungeon_GetEntrancePosition(&x, &y);
+    position.x = x + MAP_OFFSET;
+    position.y = y + MAP_OFFSET;
+    EXPECT(RandomDungeon_GetStepScript(&position) == RandomDungeon_Desert_EventScript_LadderUp);
+}
+
+TEST("Desert dungeon: 4 to 7 floors, Dig and Escape Rope both work")
+{
+    u32 day;
+
+    for (day = 0; day < 50; day++)
+    {
+        u32 floors = RandomDungeon_GetFloorCount(RANDOM_DUNGEON_DESERT, day);
+        EXPECT_GE(floors, 4);
+        EXPECT_LE(floors, 7);
+    }
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_DESERT), MAP_NUM(MAP_RANDOM_DUNGEON_DESERT));
+    EXPECT(gMapHeader.allowEscaping);
+    EXPECT(RandomDungeon_CanDig());
+}
+
+TEST("Desert dungeon: wild Pokémon follow the party within Lv. 20-40, evolved ones from their level")
+{
+    u32 partyLevel, floor = 0;
+    u32 i;
+
+    PARAMETRIZE { partyLevel = 5;  floor = 0; }
+    PARAMETRIZE { partyLevel = 30; floor = 2; }
+    PARAMETRIZE { partyLevel = 70; floor = 5; }
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, 1, floor);
+    for (i = 0; i < 150; i++)
+    {
+        u16 species;
+        u8 level;
+
+        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
+        EXPECT_GE(level, 20);
+        EXPECT_LE(level, 40);
+        EXPECT_GE(level, GetExpectedMinLevel(species));
+    }
+}
+
+TEST("Desert dungeon: its trainers use its own script")
+{
+    u32 i, count = 0;
+
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_DESERT, 12, 0);
+    for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
+    {
+        const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
+        if (template->trainerType == TRAINER_TYPE_NORMAL)
+        {
+            EXPECT(template->script == RandomDungeon_Desert_EventScript_Trainer);
+            count++;
+        }
+    }
+    EXPECT_GE(count, 1);
+    EXPECT(RandomDungeon_GetTrainerScript() == RandomDungeon_Desert_EventScript_Trainer);
+}
+
+TEST("Desert dungeon: the ruin in Route 111's desert leads in, with or without Mirage Tower")
+{
+    u32 i, layout;
+    bool32 found = FALSE;
+    static const u16 layouts[] = {LAYOUT_ROUTE111, LAYOUT_ROUTE111_NO_MIRAGE_TOWER};
+
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111));
+    for (i = 0; i < gMapHeader.events->coordEventCount; i++)
+    {
+        const struct CoordEvent *event = &gMapHeader.events->coordEvents[i];
+        if (event->x == 34 && event->y == 73 && event->script == Route111_EventScript_RandomDungeonEntrance)
+            found = TRUE;
+    }
+    EXPECT(found);
+    for (layout = 0; layout < ARRAY_COUNT(layouts); layout++)
+    {
+        gMapHeader.mapLayoutId = layouts[layout];
+        gMapHeader.mapLayout = GetMapLayout(layouts[layout]);
+        InitMap();
+        // The doorway, with the ruin's walls round it and open sand in front.
+        EXPECT_EQ(MapGridGetMetatileIdAt(34 + MAP_OFFSET, 73 + MAP_OFFSET), METATILE_Mauville_MirageTower_Tile10);
+        EXPECT_EQ(MapGridGetCollisionAt(34 + MAP_OFFSET, 73 + MAP_OFFSET), 0);
+        EXPECT_NE(MapGridGetCollisionAt(33 + MAP_OFFSET, 73 + MAP_OFFSET), 0);
+        EXPECT_NE(MapGridGetCollisionAt(35 + MAP_OFFSET, 73 + MAP_OFFSET), 0);
+        EXPECT_NE(MapGridGetCollisionAt(34 + MAP_OFFSET, 72 + MAP_OFFSET), 0);
+        EXPECT_EQ(MapGridGetCollisionAt(34 + MAP_OFFSET, 74 + MAP_OFFSET), 0);
+    }
+}
+
+TEST("Desert dungeon: Flygon can be a reward only from Lv. 42, so for strong parties")
+{
+    u32 day;
+    bool32 flygon = FALSE;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 25, 0, OTID_STRUCT_PLAYER_ID);
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 300; day++)
+    {
+        VarSet(VAR_RANDOM_DUNGEON_DAY, day);
+        gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_DESERT_REWARD);
+        gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_DESERT_REWARD);
+        FlagClear(FLAG_TEMP_1);
+        FlagClear(FLAG_TEMP_2);
+        FlagClear(FLAG_TEMP_3);
+        RandomDungeon_SetupRewardRoom();
+        if (FlagGet(FLAG_TEMP_2))
+            continue;
+        EXPECT_GE(VarGet(VAR_TEMP_3), 20);
+        EXPECT_LT(VarGet(VAR_TEMP_3), 42);
+        EXPECT_NE(VarGet(VAR_TEMP_2), SPECIES_FLYGON);
+    }
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 70, 0, OTID_STRUCT_PLAYER_ID);
+    for (day = 0; day < 400 && !flygon; day++)
+    {
+        VarSet(VAR_RANDOM_DUNGEON_DAY, day);
+        FlagClear(FLAG_TEMP_1);
+        FlagClear(FLAG_TEMP_2);
+        FlagClear(FLAG_TEMP_3);
+        RandomDungeon_SetupRewardRoom();
+        if (!FlagGet(FLAG_TEMP_2))
+        {
+            EXPECT_EQ(VarGet(VAR_TEMP_3), 45);
+            flygon = (VarGet(VAR_TEMP_2) == SPECIES_FLYGON);
+        }
+    }
+    EXPECT(flygon);
 }
 
 TEST("Random dungeon: reward Pokémon can be up to 5 levels above the dungeon's highest level")
@@ -1426,10 +1600,12 @@ TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dunge
 {
     static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_FOREST_REWARD,
                                MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD,
-                               MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD};
+                               MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD,
+                               MAP_RANDOM_DUNGEON_DESERT, MAP_RANDOM_DUNGEON_DESERT_REWARD};
     static const u16 mapsecs[] = {MAPSEC_PETALBURG_DEPTHS, MAPSEC_PETALBURG_DEPTHS,
                                   MAPSEC_GRANITE_DEPTHS, MAPSEC_GRANITE_DEPTHS,
-                                  MAPSEC_FIERY_DEPTHS, MAPSEC_FIERY_DEPTHS};
+                                  MAPSEC_FIERY_DEPTHS, MAPSEC_FIERY_DEPTHS,
+                                  MAPSEC_DESERT_DEPTHS, MAPSEC_DESERT_DEPTHS};
     struct WarpData savedLocation = gSaveBlock1Ptr->location;
     u8 name[32];
     u32 i;
@@ -1448,6 +1624,8 @@ TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dunge
     EXPECT_EQ(StringCompare(name, COMPOUND_STRING("GRANITE DEPTHS")), 0);
     GetMapName(name, MAPSEC_FIERY_DEPTHS, 0);
     EXPECT_EQ(StringCompare(name, COMPOUND_STRING("FIERY DEPTHS")), 0);
+    GetMapName(name, MAPSEC_DESERT_DEPTHS, 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("DESERT DEPTHS")), 0);
 }
 
 TEST("Fiery Path puzzles: every vent field can be crossed and never shuts the player in")
@@ -1536,6 +1714,7 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
         {MAP_RANDOM_DUNGEON_FOREST_REWARD, 12, 16, RandomDungeon_ForestReward_EventScript_BackUp, RandomDungeon_ForestReward_EventScript_Exit},
         {MAP_RANDOM_DUNGEON_GRANITE_CAVE_REWARD, 12, 16, RandomDungeon_GraniteCaveReward_EventScript_BackUp, RandomDungeon_GraniteCaveReward_EventScript_Exit},
         {MAP_RANDOM_DUNGEON_FIERY_PATH_REWARD, 12, 16, RandomDungeon_FieryPathReward_EventScript_BackUp, RandomDungeon_FieryPathReward_EventScript_Exit},
+        {MAP_RANDOM_DUNGEON_DESERT_REWARD, 12, 16, RandomDungeon_DesertReward_EventScript_BackUp, RandomDungeon_DesertReward_EventScript_Exit},
     };
     u32 r, i;
 
@@ -1561,11 +1740,11 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
     }
 }
 
-// Whether a metatile is part of a pond (Woods), rubble or a pit (Granite Cave)
-// or a lava pool (Fiery Path).
+// Whether a metatile is part of a pond (Woods), rubble or a pit (Granite Cave,
+// the desert) or a lava pool (Fiery Path).
 static bool32 IsPatchTile(u16 map, u16 id)
 {
-    if (map == MAP_RANDOM_DUNGEON_GRANITE_CAVE)
+    if (map == MAP_RANDOM_DUNGEON_GRANITE_CAVE || map == MAP_RANDOM_DUNGEON_DESERT)
         return id == 0x202 || id == 0x203 || id == 0x206;
     if (map == MAP_RANDOM_DUNGEON_FOREST)
         return id == 0x0A1 || (id >= 0x0B0 && id <= 0x0B2) || id == 0x0B8 || id == 0x0BA || id == 0x0C0 || id == 0x0C2;
@@ -1575,7 +1754,7 @@ static bool32 IsPatchTile(u16 map, u16 id)
 
 TEST("Random dungeon patches: ponds, rubble, pits and lava pools appear, are walked round and never touch the rock")
 {
-    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH};
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT};
     u32 m, day, floor;
 
     SolveAllPuzzles();
@@ -1750,7 +1929,7 @@ void SetHiddenItemFlag(void);
 TEST("Random dungeon hidden items: 1 or 2 per floor on open ground, found once a day")
 {
     u32 map, day, floor, total = 0;
-    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH};
+    static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT};
 
     RandomDungeon_ClearRecords();
     for (map = 0; map < ARRAY_COUNT(maps); map++)

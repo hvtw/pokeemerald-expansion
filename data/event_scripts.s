@@ -486,6 +486,8 @@ gStdScripts_End::
 	.include "data/maps/RandomDungeon_GraniteCaveReward/scripts.inc"
 	.include "data/maps/RandomDungeon_FieryPath/scripts.inc"
 	.include "data/maps/RandomDungeon_FieryPathReward/scripts.inc"
+	.include "data/maps/RandomDungeon_Desert/scripts.inc"
+	.include "data/maps/RandomDungeon_DesertReward/scripts.inc"
 	.include "data/scripts/shared_secret_base.inc"
 	.include "data/maps/BattleColosseum_2P/scripts.inc"
 	.include "data/maps/TradeCenter/scripts.inc"

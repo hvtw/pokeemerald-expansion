@@ -715,3 +715,30 @@ Route111_Text_TrainerHillSign:
 	.string "Training shop: TMs, POWER items and\n"
 	.string "EV training battles inside!$"
 
+
+@ Hack: random dungeons. The top of a ruin sticks out of the sand in the desert;
+@ its doorway leads down into ruins that are generated every day
+@ (src/random_dungeon.c). The sandstorm keeps anyone without Go-Goggles away.
+Route111_EventScript_RandomDungeonEntrance::
+	lockall
+	msgbox Route111_Text_RandomDungeonEntrance, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, Route111_EventScript_RandomDungeonStayOut
+	closemessage
+	special RandomDungeon_Enter
+	waitstate
+	releaseall
+	end
+
+Route111_EventScript_RandomDungeonStayOut::
+	closemessage
+	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	waitmovement 0
+	releaseall
+	end
+
+Route111_Text_RandomDungeonEntrance:
+	.string "The top of an old ruin sticks out\n"
+	.string "of the sand. Its doorway leads down…\p"
+	.string "The sand inside shifts every day.\n"
+	.string "It's a randomly generated area!\p"
+	.string "Go in?$"

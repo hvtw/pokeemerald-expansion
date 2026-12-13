@@ -1654,6 +1654,14 @@
       "y": 3,
       "width": 1,
       "height": 1
+    },
+    {
+      "id": "MAPSEC_DESERT_DEPTHS",
+      "name": "DESERT DEPTHS",
+      "x": 8,
+      "y": 3,
+      "width": 1,
+      "height": 1
     }
   ]
 }

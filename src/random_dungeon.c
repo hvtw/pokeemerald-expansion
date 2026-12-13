@@ -869,6 +869,54 @@ static const struct RandomDungeonTheme sVolcanicTheme =
 };
 
 // ---------------------------------------------------------------------------
+// Desert theme (Route 111): sand-filled ruins on the Mirage Tower tileset. That
+// tileset is the Cave tileset recoloured in sand (the same metatiles, with the
+// same behaviours), so the rock is drawn by the cave's rules; the floor plans
+// are the desert's own, more open than the cave's. The way in is a ladder up
+// and the way down a ladder into a hole, both stepped onto.
+// ---------------------------------------------------------------------------
+
+static const u16 sDesertChunks[] =
+{
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK01,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK02,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK03,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK04,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK05,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK06,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK07,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK08,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK09,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK10,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK11,
+    LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK12,
+};
+
+static const struct RandomDungeonTheme sDesertTheme =
+{
+    .chunkLayouts = sDesertChunks,
+    .numChunks = ARRAY_COUNT(sDesertChunks),
+    .isWallTile = Cave_IsWallTile,
+    .isFlippableTile = Cave_IsFlippableTile,
+    .autotile = Cave_Autotile,
+    .placeStairs = Cave_PlaceStairs,
+    .stairsOnFloor = TRUE,
+    .entranceTiles = sCaveEntranceTiles,
+    .entranceWidth = 1,
+    .entranceHeight = 1,
+    .entranceMouthX = 0,
+    .floorTile = CAVE_FLOOR_RAW,
+    .puzzleType = PUZZLE_TYPE_NONE, // Quicksand and shifting dunes are still to come.
+    // Piles of sandstone rubble and sand pits.
+    .patchPiece = Cave_PatchPiece,
+    .minPatches = 2,
+    .maxPatches = 4,
+    .minPatchSize = 2,
+    .numPatchKinds = CAVE_PATCH_COUNT,
+    .patchKindMaxSize = {[CAVE_PATCH_PIT] = 3},
+};
+
+// ---------------------------------------------------------------------------
 // Dungeons
 // ---------------------------------------------------------------------------
 
@@ -1211,6 +1259,91 @@ static const struct RandomDungeonTrainer sFieryPathTrainers[] =
     {RANDOM_DUNGEON_FIERY_10, OBJ_EVENT_GFX_CAMPER},
 };
 
+// Route 111's desert ruins (the user's pool). Evolved forms appear from the
+// level they evolve at.
+static const struct RandomDungeonWildMon sDesertWildMons[] =
+{
+    {SPECIES_TRAPINCH,  14, 0},
+    {SPECIES_SANDSHREW, 14, 0},
+    {SPECIES_CACNEA,    12, 0},
+    {SPECIES_BALTOY,    12, 0},
+    {SPECIES_DUNSPARCE,  6, 0},
+    {SPECIES_SANDSLASH,  5, 0}, // Lv. 24+
+    {SPECIES_VIBRAVA,    4, 0}, // Lv. 21+
+    {SPECIES_CACTURNE,   4, 0}, // Lv. 20+
+};
+
+//                                   First  Middle  Last floor
+static const struct RandomDungeonItem sDesertItems[] =
+{
+    {ITEM_SUPER_POTION,  {14, 10,  6}},
+    {ITEM_GREAT_BALL,    {10,  8,  5}},
+    {ITEM_ETHER,         {10,  6,  3}},
+    {ITEM_STARDUST,      {12,  8,  4}},
+    {ITEM_PARALYZE_HEAL, { 6,  4,  2}},
+    {ITEM_SUPER_REPEL,   { 4,  3,  2}},
+    {ITEM_ESCAPE_ROPE,   { 3,  3,  2}},
+    {ITEM_SUPER_ETHER,   { 4,  8,  8}},
+    {ITEM_HYPER_POTION,  { 0,  4,  6}},
+    {ITEM_ULTRA_BALL,    { 0,  4,  6}},
+    {ITEM_REVIVE,        { 0,  3,  5}},
+    {ITEM_STAR_PIECE,    { 0,  3,  5}},
+    {ITEM_SOFT_SAND,     { 0,  2,  3}},
+    {ITEM_SMOOTH_ROCK,   { 0,  1,  2}},
+    {ITEM_ROOT_FOSSIL,   { 0,  0,  1}},
+    {ITEM_CLAW_FOSSIL,   { 0,  0,  1}},
+};
+
+static const struct RandomDungeonRewardItem sDesertRewardItems[] =
+{
+    {ITEM_RARE_CANDY,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_ELIXIR,        1, REWARD_TIER_COMMON,    6}, // MP Up
+    {ITEM_PP_UP,         1, REWARD_TIER_COMMON,    6}, // PP Down
+    {ITEM_ULTRA_BALL,    3, REWARD_TIER_COMMON,    6},
+    {ITEM_STAR_PIECE,    1, REWARD_TIER_COMMON,    6},
+    {ITEM_HP_UP,         1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_PROTEIN,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_IRON,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CALCIUM,       1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_ZINC,          1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_CARBOS,        1, REWARD_TIER_UNCOMMON,  1},
+    {ITEM_SOFT_SAND,     1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_SMOOTH_ROCK,   1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_MAX_REVIVE,    1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_NUGGET,        1, REWARD_TIER_UNCOMMON,  6},
+    {ITEM_PP_MAX,        1, REWARD_TIER_RARE,      2}, // PP Min
+    {ITEM_ROOT_FOSSIL,   1, REWARD_TIER_RARE,      1},
+    {ITEM_CLAW_FOSSIL,   1, REWARD_TIER_RARE,      1},
+    {ITEM_MAX_ELIXIR,    1, REWARD_TIER_VERY_RARE, 1}, // MP Max
+    {ITEM_LEFTOVERS,     1, REWARD_TIER_VERY_RARE, 1},
+};
+
+// The user's picks (Claydol, Flygon) are the rarer prizes; evolved forms of the
+// dungeon's wild Pokémon fill the common tier.
+static const struct RandomDungeonRewardMon sDesertRewardMons[] =
+{
+    {SPECIES_SANDSLASH, REWARD_TIER_COMMON},   // Lv. 24+
+    {SPECIES_CACTURNE,  REWARD_TIER_COMMON},   // Lv. 20+
+    {SPECIES_VIBRAVA,   REWARD_TIER_COMMON},   // Lv. 21+
+    {SPECIES_DUNSPARCE, REWARD_TIER_COMMON},
+    {SPECIES_CLAYDOL,   REWARD_TIER_UNCOMMON},
+    {SPECIES_FLYGON,    REWARD_TIER_RARE},     // Lv. 42+
+};
+
+static const struct RandomDungeonTrainer sDesertTrainers[] =
+{
+    {RANDOM_DUNGEON_DESERT_1,  OBJ_EVENT_GFX_MANIAC}, // Ruin Maniacs.
+    {RANDOM_DUNGEON_DESERT_2,  OBJ_EVENT_GFX_MANIAC},
+    {RANDOM_DUNGEON_DESERT_3,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_DESERT_4,  OBJ_EVENT_GFX_HIKER},
+    {RANDOM_DUNGEON_DESERT_5,  OBJ_EVENT_GFX_PICNICKER},
+    {RANDOM_DUNGEON_DESERT_6,  OBJ_EVENT_GFX_CAMPER},
+    {RANDOM_DUNGEON_DESERT_7,  OBJ_EVENT_GFX_EXPERT_M},
+    {RANDOM_DUNGEON_DESERT_8,  OBJ_EVENT_GFX_WOMAN_5}, // Parasol Lady.
+    {RANDOM_DUNGEON_DESERT_9,  OBJ_EVENT_GFX_PSYCHIC_M},
+    {RANDOM_DUNGEON_DESERT_10, OBJ_EVENT_GFX_PICNICKER},
+};
+
 static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
 {
     [RANDOM_DUNGEON_PETALBURG_WOODS] =
@@ -1341,6 +1474,50 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .entranceMapNum = MAP_NUM(MAP_FIERY_PATH),
         .exitX = 25,
         .exitY = 20,
+    },
+    [RANDOM_DUNGEON_DESERT] =
+    {
+        .floorLayout = LAYOUT_RANDOM_DUNGEON_DESERT,
+        .mapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_DESERT),
+        .mapNum = MAP_NUM(MAP_RANDOM_DUNGEON_DESERT),
+        .minFloors = 4,
+        .maxFloors = 7,
+        .minGridWidth = 3,
+        .maxGridWidth = 4,
+        .minGridHeight = 2,
+        .maxGridHeight = 3,
+        .theme = &sDesertTheme,
+        .stairsScript = RandomDungeon_Desert_EventScript_LadderDown,
+        .entranceScript = RandomDungeon_Desert_EventScript_LadderUp,
+        .trainerScript = RandomDungeon_Desert_EventScript_Trainer,
+        .allowDig = TRUE,
+        .wildMons = sDesertWildMons,
+        .numWildMons = ARRAY_COUNT(sDesertWildMons),
+        .encounterRate = 10, // Pokémon can be met anywhere on the sand, like in a cave.
+        .minLevel = 20,
+        .maxLevel = 40,
+        .items = sDesertItems,
+        .numItems = ARRAY_COUNT(sDesertItems),
+        .minItemsPerFloor = 2,
+        .maxItemsPerFloor = 4,
+        .trainers = sDesertTrainers,
+        .numTrainers = ARRAY_COUNT(sDesertTrainers),
+        .minTrainersPerFloor = 1,
+        .maxTrainersPerFloor = 3,
+        .rewardMapGroup = MAP_GROUP(MAP_RANDOM_DUNGEON_DESERT_REWARD),
+        .rewardMapNum = MAP_NUM(MAP_RANDOM_DUNGEON_DESERT_REWARD),
+        .rewardX = 12,
+        .rewardY = 16,
+        .rewardItems = sDesertRewardItems,
+        .numRewardItems = ARRAY_COUNT(sDesertRewardItems),
+        .rewardMons = sDesertRewardMons,
+        .numRewardMons = ARRAY_COUNT(sDesertRewardMons),
+        // The half-buried ruin in Route 111's desert (the sandstorm keeps
+        // everyone without Go-Goggles out).
+        .entranceMapGroup = MAP_GROUP(MAP_ROUTE111),
+        .entranceMapNum = MAP_NUM(MAP_ROUTE111),
+        .exitX = 34,
+        .exitY = 74,
     },
 };
 

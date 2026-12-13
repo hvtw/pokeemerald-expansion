@@ -9818,6 +9818,160 @@
       "border_filepath": "data/layouts/RandomDungeon_VolcanicChunk12/border.bin",
       "blockdata_filepath": "data/layouts/RandomDungeon_VolcanicChunk12/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT",
+      "name": "RandomDungeon_Desert_Layout",
+      "width": 64,
+      "height": 64,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_Desert/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_Desert/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_REWARD",
+      "name": "RandomDungeon_DesertReward_Layout",
+      "width": 24,
+      "height": 20,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertReward/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertReward/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK01",
+      "name": "RandomDungeon_DesertChunk01_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk01/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk01/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK02",
+      "name": "RandomDungeon_DesertChunk02_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk02/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk02/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK03",
+      "name": "RandomDungeon_DesertChunk03_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk03/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk03/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK04",
+      "name": "RandomDungeon_DesertChunk04_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk04/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk04/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK05",
+      "name": "RandomDungeon_DesertChunk05_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk05/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk05/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK06",
+      "name": "RandomDungeon_DesertChunk06_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk06/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk06/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK07",
+      "name": "RandomDungeon_DesertChunk07_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk07/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk07/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK08",
+      "name": "RandomDungeon_DesertChunk08_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk08/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk08/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK09",
+      "name": "RandomDungeon_DesertChunk09_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk09/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk09/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK10",
+      "name": "RandomDungeon_DesertChunk10_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk10/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk10/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK11",
+      "name": "RandomDungeon_DesertChunk11_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk11/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk11/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK12",
+      "name": "RandomDungeon_DesertChunk12_Layout",
+      "width": 16,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_MirageTower",
+      "border_filepath": "data/layouts/RandomDungeon_DesertChunk12/border.bin",
+      "blockdata_filepath": "data/layouts/RandomDungeon_DesertChunk12/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }
