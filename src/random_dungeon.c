@@ -3113,7 +3113,7 @@ static void Room_Decorate(const struct RandomDungeonTheme *theme, struct PuzzleR
             {
                 room->tiles[y][x] = PUZZLE_TILE_GRASS;
             }
-            else if (roll < 22 && byWall && !byPuzzle)
+            else if (roll < (theme->puzzleType == PUZZLE_TYPE_BARRIERS ? 8 : 22) && byWall && !byPuzzle)
             {
                 room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
                 if (!Room_PathHoldsTogether(room))
@@ -3318,12 +3318,16 @@ static bool32 Gates_CanAlwaysLeave(const struct PuzzleRoom *room)
 // dist is each cell's distance from the entrance.
 static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom *room, u32 entrance, u32 goal, const u8 *dist)
 {
-    u8 rings[3], ringTypes[3], ringColours[3], candidates[ROOM_TILES * ROOM_TILES];
+    u8 rings[4], ringTypes[4], ringColours[4], candidates[ROOM_TILES * ROOM_TILES];
     u32 numRings, goalDist = dist[goal], slack, i, k, numCandidates, state = 0;
     bool32 twoColours = (room->type == PUZZLE_TYPE_BARRIERS);
     s32 cx, cy, x, y;
 
     numRings = (goalDist >= 6) ? DungeonRandomRange(2, 3) : ((goalDist >= 4) ? 2 : 1);
+    if (twoColours && goalDist >= 8)
+        numRings = DungeonRandomRange(3, 4);
+    else if (twoColours && goalDist >= 6)
+        numRings = 3;
     // Ring k at 1 + 2k plus some slack, so each stretch is at least a cell deep.
     slack = goalDist - 2 * numRings;
     for (k = 0; k < numRings; k++)
@@ -3368,8 +3372,9 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
             roll = DungeonRandom() % 100;
             if (!ring && cell != entrance && cell != goal)
             {
-                // Half a cell of rock or of a stray gate now and then.
-                if (roll < 15)
+                // Half a cell of rock or of a stray gate now and then (fewer
+                // crates in switch rooms, so they don't feel cramped).
+                if (roll < (twoColours ? 6 : 15))
                     typeB = PUZZLE_TILE_OBSTACLE;
                 else if (roll < 30 && twoColours)
                     typeB = (roll % 4 == 0) ? PUZZLE_TILE_GATE_A : (roll % 4 == 1) ? PUZZLE_TILE_GATE_B
@@ -3437,6 +3442,27 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
 
             i = candidates[DungeonRandom() % numCandidates];
             room->tiles[i / ROOM_TILES][i % ROOM_TILES] = (colour == 0) ? PUZZLE_TILE_SWITCH : PUZZLE_TILE_SWITCH_2;
+        }
+    }
+
+    // Two colours: a decoy button or two anywhere, which may shut a way already
+    // opened. (The search still decides whether the room is hard enough.)
+    if (twoColours)
+    {
+        u32 decoys = DungeonRandomRange(1, 2);
+
+        numCandidates = 0;
+        for (y = 0; y < ROOM_TILES; y++)
+            for (x = 0; x < ROOM_TILES; x++)
+                if (CellOfTile(room, x, y) == CELL_POCKET && room->tiles[y][x] == PUZZLE_TILE_FLOOR
+                 && (y / RANDOM_DUNGEON_CELL_SIZE) * ROOM_CELLS + x / RANDOM_DUNGEON_CELL_SIZE != goal
+                 && !(x == room->openX && y == room->openY) && !IsOnRim(theme, room, x, y))
+                    candidates[numCandidates++] = y * ROOM_TILES + x;
+        while (decoys-- > 0 && numCandidates > 0)
+        {
+            i = candidates[DungeonRandom() % numCandidates];
+            if (room->tiles[i / ROOM_TILES][i % ROOM_TILES] == PUZZLE_TILE_FLOOR)
+                room->tiles[i / ROOM_TILES][i % ROOM_TILES] = (DungeonRandom() & 1) ? PUZZLE_TILE_SWITCH : PUZZLE_TILE_SWITCH_2;
         }
     }
 }
@@ -3654,7 +3680,12 @@ static bool32 Gates_Generate(const struct RandomDungeonTheme *theme, struct Puzz
     if (!Gates_ShapeClearing(room, &entrance, &goal, dist) || dist[goal] < minGoalDist)
         return FALSE;
     wanted = (dist[goal] >= 4) ? 2 : 1;
-    for (attempt = 0; attempt < 24 && bestPresses < wanted; attempt++)
+    // Switch rooms: more presses the deeper the floor.
+    if (room->type == PUZZLE_TYPE_BARRIERS && dist[goal] >= 6)
+        wanted = 3 + (VarGet(VAR_RANDOM_DUNGEON_FLOOR) >= 3);
+    else if (room->type == PUZZLE_TYPE_BARRIERS && dist[goal] >= 4)
+        wanted = 3;
+    for (attempt = 0; attempt < (room->type == PUZZLE_TYPE_BARRIERS ? 28 : 24) && bestPresses < wanted; attempt++)
     {
         s32 presses;
 
@@ -5355,7 +5386,11 @@ static void WritePuzzleRoomFrame(const struct RandomDungeonTheme *theme, const s
 static u32 GetPocketSize(const struct RandomDungeonTheme *theme, bool32 full, u32 shape)
 {
     u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
-    u32 size = (IsGatePuzzle(theme->puzzleType) ? 9 : 11) + min(floor, 3u) + (full ? 2 : 0);
+    u32 size = (theme->puzzleType == PUZZLE_TYPE_GATES ? 9 : 11) + min(floor, 3u) + (full ? 2 : 0);
+
+    // Switch rooms are walled off from their path, so they start out bigger.
+    if (theme->puzzleType == PUZZLE_TYPE_BARRIERS)
+        size += 6;
 
     // Rooms that won't fit one try smaller.
     return (shape / 4 >= size - 5) ? 5 : size - shape / 4;
@@ -5388,7 +5423,7 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
             room->type = theme->puzzleType;
         memset(room->tiles, PUZZLE_TILE_FLOOR, sizeof(room->tiles));
         if (!Room_Shape(room, plan->links[chunk], GetPocketSize(theme, index == 0, shape),
-                        IsGatePuzzle(theme->puzzleType) ? 25 : 40))
+                        theme->puzzleType == PUZZLE_TYPE_GATES ? 25 : 40))
             continue;
         if (IsGatePuzzle(room->type))
             done = Gates_Generate(theme, room, (shape < 12) ? 4 : 3);

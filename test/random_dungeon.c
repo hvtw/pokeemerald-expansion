@@ -1725,7 +1725,7 @@ TEST("Petalburg Woods puzzles can always be solved, need switches, and never shu
 
 TEST("New Mauville puzzles can always be solved, need switches, and never shut the player in")
 {
-    u32 day, floor, rooms = 0;
+    u32 day, floor, rooms = 0, hard = 0, floors = 0;
 
     RandomDungeon_ClearRecords();
     for (day = 0; day < 6; day++)
@@ -1736,11 +1736,15 @@ TEST("New Mauville puzzles can always be solved, need switches, and never shut t
 
             LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 37 + 2, floor);
             EXPECT(RandomDungeon_CheckGatePuzzles(&presses));
-            EXPECT_GE(presses, 1);
+            EXPECT_GE(presses, 2);
+            hard += (presses >= 3);
+            floors++;
             rooms += RandomDungeon_GetPuzzleCount();
         }
     }
     EXPECT_GT(rooms, 0);
+    // On most floors even the easiest room takes three presses or more.
+    EXPECT_GE(hard * 3, floors * 2);
 }
 
 // Marks New Mauville's raised barrier posts in a chunk: bit 0 green, bit 1 blue.
