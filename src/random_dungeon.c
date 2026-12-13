@@ -629,18 +629,10 @@ static const u16 sCaveEntranceTiles[] =
     (CAVE_FLOOR_RAW & ~MAPGRID_METATILE_ID_MASK) | METATILE_Cave_LadderUp,
 };
 
-// Patches: fields of loose rubble and small dark pits, both walked round.
-enum
-{
-    CAVE_PATCH_RUBBLE,
-    CAVE_PATCH_PIT,
-    CAVE_PATCH_COUNT,
-};
-
+// Patches: fields of loose rubble, walked round (no dark pits: the user
+// didn't want holes that look like they could be fallen through).
 static u16 Cave_PatchPiece(u32 sides, s32 x, s32 y, u32 kind)
 {
-    if (kind == CAVE_PATCH_PIT)
-        return 0x3000 | PACK_COLLISION(1) | 0x206; // The hole cracked floor leaves.
     return 0x3000 | PACK_COLLISION(1) | (((x * 7 + y * 3) & 2) ? 0x203 : 0x202); // Two kinds of rubble.
 }
 
@@ -664,8 +656,6 @@ static const struct RandomDungeonTheme sCaveTheme =
     .minPatches = 2,
     .maxPatches = 4,
     .minPatchSize = 2,
-    .numPatchKinds = CAVE_PATCH_COUNT,
-    .patchKindMaxSize = {[CAVE_PATCH_PIT] = 3},
 };
 
 // ---------------------------------------------------------------------------
@@ -894,11 +884,6 @@ static const u16 sDesertChunks[] =
     LAYOUT_RANDOM_DUNGEON_DESERT_CHUNK12,
 };
 
-static u16 Desert_PatchPiece(u32 sides, s32 x, s32 y, u32 kind)
-{
-    return Cave_PatchPiece(sides, x, y, CAVE_PATCH_RUBBLE);
-}
-
 static const struct RandomDungeonTheme sDesertTheme =
 {
     .chunkLayouts = sDesertChunks,
@@ -914,8 +899,8 @@ static const struct RandomDungeonTheme sDesertTheme =
     .entranceMouthX = 0,
     .floorTile = CAVE_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_NONE, // Quicksand and shifting dunes are still to come.
-    // Piles of sandstone rubble (no dark pits: the user found they don't suit the sand).
-    .patchPiece = Desert_PatchPiece,
+    // Piles of sandstone rubble.
+    .patchPiece = Cave_PatchPiece,
     .minPatches = 2,
     .maxPatches = 4,
     .minPatchSize = 2,

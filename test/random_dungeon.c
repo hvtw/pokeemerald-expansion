@@ -1809,13 +1809,11 @@ TEST("Random dungeon reward rooms: the way in leads back up a floor, and a separ
     }
 }
 
-// Whether a metatile is part of a pond (Woods), rubble or a pit (Granite Cave),
-// rubble (the desert) or a lava pool (Fiery Path).
+// Whether a metatile is part of a pond (Woods), rubble (Granite Cave, the
+// desert) or a lava pool (Fiery Path).
 static bool32 IsPatchTile(u16 map, u16 id)
 {
-    if (map == MAP_RANDOM_DUNGEON_GRANITE_CAVE)
-        return id == 0x202 || id == 0x203 || id == 0x206;
-    if (map == MAP_RANDOM_DUNGEON_DESERT)
+    if (map == MAP_RANDOM_DUNGEON_GRANITE_CAVE || map == MAP_RANDOM_DUNGEON_DESERT)
         return id == 0x202 || id == 0x203;
     if (map == MAP_RANDOM_DUNGEON_FOREST)
         return id == 0x0A1 || (id >= 0x0B0 && id <= 0x0B2) || id == 0x0B8 || id == 0x0BA || id == 0x0C0 || id == 0x0C2;
@@ -1823,7 +1821,7 @@ static bool32 IsPatchTile(u16 map, u16 id)
         || (id >= 0x33A && id <= 0x33C) || id == 0x31E || id == 0x31F || id == 0x324 || id == 0x325;
 }
 
-TEST("Random dungeon patches: ponds, rubble, pits and lava pools appear, are walked round and never touch the rock")
+TEST("Random dungeon patches: ponds, rubble and lava pools appear, are walked round and never touch the rock")
 {
     static const u16 maps[] = {MAP_RANDOM_DUNGEON_FOREST, MAP_RANDOM_DUNGEON_GRANITE_CAVE, MAP_RANDOM_DUNGEON_FIERY_PATH, MAP_RANDOM_DUNGEON_DESERT};
     u32 m, day, floor;
@@ -1849,6 +1847,9 @@ TEST("Random dungeon patches: ponds, rubble, pits and lava pools appear, are wal
                     {
                         s32 dx, dy;
 
+                        // No dark pits outside puzzle rooms (the user didn't want them).
+                        if (!RandomDungeon_IsPuzzleChunkAt(x, y))
+                            EXPECT_NE(TileAt(x, y), METATILE_Cave_CrackedFloor_Hole);
                         // (Puzzle rooms have rubble of their own.)
                         if (!IsPatchTile(maps[m], TileAt(x, y)) || RandomDungeon_IsPuzzleChunkAt(x, y))
                             continue;
