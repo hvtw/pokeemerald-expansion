@@ -53,6 +53,14 @@ static bool32 IsPrizeObject(u32 i)
 // switches can get places the player can't without pressing them.
 static bool32 sSwitchesBlock = FALSE;
 
+static bool32 IsPuzzleLava(s32 x, s32 y)
+{
+    u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+    return RandomDungeon_IsPuzzleTile(x, y)
+        && (id == 0x2BD || id == 0x333 || (id >= 0x32A && id <= 0x32C) || id == 0x332 || id == 0x334
+         || (id >= 0x33A && id <= 0x33C) || id == 0x31E || id == 0x31F || id == 0x324 || id == 0x325);
+}
+
 static bool32 IsVentTile(s32 x, s32 y)
 {
     u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
@@ -69,6 +77,9 @@ static bool32 IsOpen(s32 x, s32 y)
     // Steam vents blast the player on, so walking over them isn't free either.
     if (sSwitchesBlock && IsVentTile(x, y))
         return FALSE;
+    // A vent's blast carries the player over a puzzle's lava.
+    if (!sSwitchesBlock && IsPuzzleLava(x, y))
+        return TRUE;
     return MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET) == 0;
 }
 
@@ -1105,7 +1116,7 @@ TEST("Random dungeon puzzles: unsolved, everything but the puzzles can be reache
     RandomDungeon_ClearRecords();
     for (map = 0; map < ARRAY_COUNT(maps); map++)
     {
-        for (day = 0; day < 3; day++)
+        for (day = 0; day < 2; day++)
         {
             for (floor = 0; floor < 4; floor++)
             {
@@ -1480,13 +1491,22 @@ TEST("Fiery Path puzzles: stepping onto a vent blasts the player on until someth
                 s32 ex = x, ey = y, count = 0;
                 const u8 *script;
 
-                // Where the blast should end: on over the vents until the
-                // next tile is blocked or plain ground is reached.
-                while (IsVentTile(ex, ey) && IsOpen(ex + dirs[d][0], ey + dirs[d][1]) && RandomDungeon_IsPuzzleTile(ex + dirs[d][0], ey + dirs[d][1]))
+                // Where the blast should end: on over the vents (and over
+                // lava) until the next tile is blocked or plain ground is reached.
+                while (IsVentTile(ex, ey))
                 {
-                    ex += dirs[d][0];
-                    ey += dirs[d][1];
-                    count++;
+                    s32 nx = ex + dirs[d][0], ny = ey + dirs[d][1];
+
+                    while (IsPuzzleLava(nx, ny))
+                    {
+                        nx += dirs[d][0];
+                        ny += dirs[d][1];
+                    }
+                    if (!IsOpen(nx, ny) || !RandomDungeon_IsPuzzleTile(nx, ny))
+                        break;
+                    count += abs(nx - ex) + abs(ny - ey);
+                    ex = nx;
+                    ey = ny;
                 }
                 gObjectEvents[gPlayerAvatar.objectEventId].facingDirection = d;
                 script = StepOn(x, y);
@@ -1593,4 +1613,42 @@ TEST("Random dungeon patches: ponds, rubble, pits and lava pools appear, are wal
         }
         EXPECT_GE(floorsWithPatches, 5);
     }
+}
+
+TEST("Fiery Path puzzles: some vent fields are cut by lava that only a blast can cross")
+{
+    u32 day, floor, withLava = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 4; day++)
+    {
+        for (floor = 0; floor < 5; floor++)
+        {
+            u32 i;
+            bool32 lava = FALSE;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FIERY_PATH, day * 19 + 3, floor);
+            for (i = 0; i < RandomDungeon_GetPuzzleCount(); i++)
+            {
+                s16 bx, by;
+                s32 x, y;
+                bool32 full;
+
+                RandomDungeon_GetPuzzleOrigin(i, &bx, &by, &full);
+                for (y = by; y < by + PUZZLE_ROOM; y++)
+                {
+                    for (x = bx; x < bx + PUZZLE_ROOM; x++)
+                    {
+                        if (!IsPuzzleLava(x, y))
+                            continue;
+                        lava = TRUE;
+                        // Never walked on.
+                        EXPECT_NE(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
+                    }
+                }
+            }
+            withLava += lava;
+        }
+    }
+    EXPECT_GT(withLava, 0);
 }

@@ -1826,6 +1826,7 @@ enum
     PUZZLE_TILE_GRASS,    // Decoration on the path (tall grass).
     PUZZLE_TILE_LEAVES,   // Shut by a tree's low leaves (drawn as they are).
     PUZZLE_TILE_VENT,     // A steam vent: stepping onto one blasts the player along.
+    PUZZLE_TILE_LAVA,     // Can't be walked on, but a vent's blast carries the player over it.
 };
 
 struct PuzzleRoom
@@ -2927,6 +2928,7 @@ static bool32 Cracked_Generate(struct PuzzleRoom *room, u32 minLength)
 // --- Steam vents ------------------------------------------------------------
 
 #define VENTS_OUT  (ROOM_TILES * ROOM_TILES) // Stepped out onto the path.
+#define VENTS_LAVA_CHANCE 60 // Percent of vent fields cut by a strip of lava.
 
 // The way the player is blasted, for the vent script (a slide per tile).
 EWRAM_DATA u8 gRandomDungeonVentMovement[ROOM_TILES + 1] = {0};
@@ -2956,13 +2958,26 @@ static bool32 Vents_IsOpen(const struct PuzzleRoom *room, s32 x, s32 y, bool32 p
     }
 }
 
+static bool32 Vents_IsLava(const struct PuzzleRoom *room, s32 x, s32 y)
+{
+    return InRoom(x, y) && CellOfTile(room, x, y) == CELL_POCKET && room->tiles[y][x] == PUZZLE_TILE_LAVA;
+}
+
 // Where the player ends up blasted from a vent at (x, y) in direction d: on
 // along the vents until the next tile is blocked or they reach plain ground.
+// A blast carries them over lava to the ground beyond (sliding on if they
+// land on a vent), unless there's nowhere to land: then it stops at the edge.
 static u32 Vents_Slide(const struct PuzzleRoom *room, s32 x, s32 y, u32 d, bool32 prizeThere)
 {
     while (room->tiles[y][x] == PUZZLE_TILE_VENT)
     {
         s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
+
+        while (Vents_IsLava(room, nx, ny))
+        {
+            nx += sPuzzleDirs[d][0];
+            ny += sPuzzleDirs[d][1];
+        }
         if (!Vents_IsOpen(room, nx, ny, prizeThere) || CellOfTile(room, nx, ny) != CELL_POCKET)
             break;
         x = nx;
@@ -3023,15 +3038,23 @@ static s32 Vents_Solve(const struct PuzzleRoom *room, bool32 prizeThere, u8 *dis
     return best;
 }
 
+// Where each move from each tile ends, for Vents_CanAlwaysLeave.
+static EWRAM_DATA s16 sVentMoves[ROOM_TILES * ROOM_TILES * 4] = {0};
+
 // Whether the player can get back out from everywhere they can reach.
 static bool32 Vents_CanAlwaysLeave(const struct PuzzleRoom *room, bool32 prizeThere)
 {
     u8 dist[ROOM_TILES * ROOM_TILES];
     bool8 canLeave[ROOM_TILES * ROOM_TILES] = {0};
+    s16 *moves = sVentMoves;
     bool32 changed = TRUE;
     u32 pos, d;
 
     Vents_Solve(room, prizeThere, dist);
+    // Blasts are worked out once; the passes below only look them up.
+    for (pos = 0; pos < ROOM_TILES * ROOM_TILES; pos++)
+        for (d = 0; d < 4; d++)
+            moves[pos * 4 + d] = (dist[pos] == 0xFF) ? -1 : Vents_Move(room, pos % ROOM_TILES, pos / ROOM_TILES, d, prizeThere);
     while (changed)
     {
         changed = FALSE;
@@ -3041,7 +3064,7 @@ static bool32 Vents_CanAlwaysLeave(const struct PuzzleRoom *room, bool32 prizeTh
                 continue;
             for (d = 0; d < 4; d++)
             {
-                s32 to = Vents_Move(room, pos % ROOM_TILES, pos / ROOM_TILES, d, prizeThere);
+                s32 to = moves[pos * 4 + d];
                 if (to == VENTS_OUT || (to >= 0 && canLeave[to]))
                 {
                     canLeave[pos] = TRUE;
@@ -3059,9 +3082,62 @@ static bool32 Vents_CanAlwaysLeave(const struct PuzzleRoom *room, bool32 prizeTh
 
 // Covers the clearing in vents, with boulders to stop the player and now and
 // then a patch of plain ground; the entrance and the goal are plain ground.
-static void Vents_Fill(struct PuzzleRoom *room, u32 entrance, u32 goal)
+// Whether lava along a row (or column) of cells cuts the goal off from the
+// entrance for someone walking.
+static bool32 Vents_LavaCuts(const struct PuzzleRoom *room, u32 entrance, u32 goal, bool32 column, s32 line)
 {
-    s32 x, y;
+    bool8 seen[ROOM_CELLS * ROOM_CELLS] = {0};
+    u8 queue[ROOM_CELLS * ROOM_CELLS];
+    u32 head = 0, tail = 0, d;
+
+    seen[entrance] = TRUE;
+    queue[tail++] = entrance;
+    while (head < tail)
+    {
+        u32 cell = queue[head++];
+        if (cell == goal)
+            return FALSE;
+        for (d = 0; d < 4; d++)
+        {
+            s32 cx = cell % ROOM_CELLS + sPuzzleDirs[d][0], cy = cell / ROOM_CELLS + sPuzzleDirs[d][1];
+            if (cx < 0 || cy < 0 || cx >= ROOM_CELLS || cy >= ROOM_CELLS || seen[cy * ROOM_CELLS + cx]
+             || room->cells[cy][cx] != CELL_POCKET || (column ? cx : cy) == line)
+                continue;
+            seen[cy * ROOM_CELLS + cx] = TRUE;
+            queue[tail++] = cy * ROOM_CELLS + cx;
+        }
+    }
+    return TRUE;
+}
+
+// With lava, a straight strip of it (a row or column of cells between the
+// entrance and the goal) cuts the clearing in two, so the far side is only
+// reached by a blast over it.
+static void Vents_Fill(struct PuzzleRoom *room, u32 entrance, u32 goal, const u8 *dist, bool32 lava)
+{
+    s32 x, y, lavaLine = -1;
+    bool32 lavaColumn = FALSE;
+
+    if (lava)
+    {
+        u8 lines[2 * ROOM_CELLS];
+        u32 numLines = 0, i;
+        s32 ex = entrance % ROOM_CELLS, ey = entrance / ROOM_CELLS, gx = goal % ROOM_CELLS, gy = goal / ROOM_CELLS;
+
+        // Rows (and columns, +ROOM_CELLS) strictly between them that cut them apart.
+        for (i = min(ey, gy) + 1; (s32)i < max(ey, gy); i++)
+            if (Vents_LavaCuts(room, entrance, goal, FALSE, i))
+                lines[numLines++] = i;
+        for (i = min(ex, gx) + 1; (s32)i < max(ex, gx); i++)
+            if (Vents_LavaCuts(room, entrance, goal, TRUE, i))
+                lines[numLines++] = ROOM_CELLS + i;
+        if (numLines > 0)
+        {
+            i = lines[DungeonRandom() % numLines];
+            lavaColumn = (i >= ROOM_CELLS);
+            lavaLine = i % ROOM_CELLS;
+        }
+    }
 
     for (y = 0; y < ROOM_TILES; y++)
     {
@@ -3076,6 +3152,8 @@ static void Vents_Fill(struct PuzzleRoom *room, u32 entrance, u32 goal)
                 room->tiles[y][x] = PUZZLE_TILE_FLOOR;
             else if (cell == goal)
                 room->tiles[y][x] = PUZZLE_TILE_GOAL;
+            else if ((lavaColumn ? (s32)(cell % ROOM_CELLS) : (s32)(cell / ROOM_CELLS)) == lavaLine)
+                room->tiles[y][x] = PUZZLE_TILE_LAVA;
             else if (roll < 16)
                 room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
             else if (roll < 19)
@@ -3084,6 +3162,34 @@ static void Vents_Fill(struct PuzzleRoom *room, u32 entrance, u32 goal)
                 room->tiles[y][x] = PUZZLE_TILE_VENT;
         }
     }
+}
+
+// Whether the goal can be reached without stepping on a single vent.
+static bool32 Vents_WalkReachesGoal(const struct PuzzleRoom *room, bool32 prizeThere)
+{
+    bool8 seen[ROOM_TILES * ROOM_TILES] = {0};
+    u8 queue[ROOM_TILES * ROOM_TILES];
+    u32 head = 0, tail = 0, d;
+
+    seen[room->openY * ROOM_TILES + room->openX] = TRUE;
+    queue[tail++] = room->openY * ROOM_TILES + room->openX;
+    while (head < tail)
+    {
+        u32 pos = queue[head++];
+
+        if (Vents_IsGoal(room, pos, prizeThere))
+            return TRUE;
+        for (d = 0; d < 4; d++)
+        {
+            s32 x = pos % ROOM_TILES + sPuzzleDirs[d][0], y = pos / ROOM_TILES + sPuzzleDirs[d][1];
+            if (!InRoom(x, y) || seen[y * ROOM_TILES + x] || CellOfTile(room, x, y) != CELL_POCKET
+             || !Vents_IsOpen(room, x, y, prizeThere) || room->tiles[y][x] == PUZZLE_TILE_VENT)
+                continue;
+            seen[y * ROOM_TILES + x] = TRUE;
+            queue[tail++] = y * ROOM_TILES + x;
+        }
+    }
+    return FALSE;
 }
 
 // Field tiles that can't even be walked to become boulders.
@@ -3103,8 +3209,9 @@ static void Vents_FillPockets(struct PuzzleRoom *room)
         {
             x = pos % ROOM_TILES + sPuzzleDirs[d][0];
             y = pos / ROOM_TILES + sPuzzleDirs[d][1];
+            // (Blasts cross lava, so it doesn't cut anything off here.)
             if (!InRoom(x, y) || seen[y * ROOM_TILES + x] || CellOfTile(room, x, y) != CELL_POCKET
-             || !Vents_IsOpen(room, x, y, room->index != 0))
+             || !(Vents_IsOpen(room, x, y, room->index != 0) || Vents_IsLava(room, x, y)))
                 continue;
             seen[y * ROOM_TILES + x] = TRUE;
             queue[tail++] = y * ROOM_TILES + x;
@@ -3113,6 +3220,7 @@ static void Vents_FillPockets(struct PuzzleRoom *room)
     for (y = 0; y < ROOM_TILES; y++)
         for (x = 0; x < ROOM_TILES; x++)
             if (CellOfTile(room, x, y) == CELL_POCKET && !seen[y * ROOM_TILES + x]
+             && room->tiles[y][x] != PUZZLE_TILE_LAVA
              && !(room->index != 0 && x == room->prizeX && y == room->prizeY))
                 room->tiles[y][x] = PUZZLE_TILE_OBSTACLE;
 }
@@ -3126,16 +3234,24 @@ static bool32 Vents_Generate(struct PuzzleRoom *room, u32 minMoves)
     s32 bestMoves = 0;
     u32 attempt, entrance, goal;
 
+    bool32 lava;
+
     if (!Gates_ShapeClearing(room, &entrance, &goal, dist) || dist[goal] < 3)
         return FALSE;
-    for (attempt = 0; attempt < 30 && bestMoves < (s32)minMoves + 3; attempt++)
+    lava = (DungeonRandom() % 100 < VENTS_LAVA_CHANCE);
+    // Lava fields first if this one has lava (they fit less often), then plain ones.
+    for (attempt = 0; attempt < 30 && bestMoves < (s32)minMoves + 2; attempt++)
     {
         s32 moves;
 
-        Vents_Fill(room, entrance, goal);
+        if (lava && attempt == 15 && bestMoves < (s32)minMoves)
+            lava = FALSE;
+        Vents_Fill(room, entrance, goal, dist, lava);
         Vents_FillPockets(room);
         moves = Vents_Solve(room, room->index != 0, tileDist);
-        if (moves > bestMoves && Vents_CanAlwaysLeave(room, room->index != 0)
+        // (A field that can be walked across without a blast isn't a puzzle.)
+        if (moves > bestMoves && !Vents_WalkReachesGoal(room, room->index != 0)
+         && Vents_CanAlwaysLeave(room, room->index != 0)
          && (room->index == 0 || Vents_CanAlwaysLeave(room, FALSE)))
         {
             memcpy(best, room->tiles, sizeof(best));
@@ -3356,6 +3472,22 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
     case PUZZLE_TILE_GRASS:
         *metatile = METATILE_General_TallGrass;
         return TRUE;
+    case PUZZLE_TILE_LAVA:
+    {
+        u32 sides = 0;
+        sides |= Vents_IsLava(room, x, y - 1) ? PATCH_N : 0;
+        sides |= Vents_IsLava(room, x + 1, y) ? PATCH_E : 0;
+        sides |= Vents_IsLava(room, x, y + 1) ? PATCH_S : 0;
+        sides |= Vents_IsLava(room, x - 1, y) ? PATCH_W : 0;
+        sides |= Vents_IsLava(room, x + 1, y - 1) ? PATCH_NE : 0;
+        sides |= Vents_IsLava(room, x - 1, y - 1) ? PATCH_NW : 0;
+        sides |= Vents_IsLava(room, x + 1, y + 1) ? PATCH_SE : 0;
+        sides |= Vents_IsLava(room, x - 1, y + 1) ? PATCH_SW : 0;
+        // The same pieces as the lava pools on the floor.
+        *metatile = Volcanic_PatchPiece(sides, x, y, 0) & MAPGRID_METATILE_ID_MASK;
+        *blocked = TRUE;
+        return TRUE;
+    }
     case PUZZLE_TILE_VENT:
         // Two puffs out of step with each other, so the field doesn't pulse as one.
         *metatile = (HashU32(x * 31 + y * 17) & 1) ? METATILE_Volcanic_Floor_Steam : METATILE_Volcanic_Floor_Steam2;
