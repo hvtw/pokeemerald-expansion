@@ -1251,6 +1251,8 @@ TEST("New Mauville dungeon: every open tile and the hatch down can be reached fr
 {
     u32 day, floor;
 
+    SolveAllPuzzles(); // (The puzzles' own tests check they can be solved.)
+
     for (day = 0; day < 3; day++) // (Kept short: the test runner allows a minute.)
     {
         for (floor = 0; floor < 7; floor++)
@@ -1292,7 +1294,10 @@ TEST("New Mauville dungeon: walls are drawn New Mauville's way, faces wherever f
             bool32 floorLeft = MapGridGetCollisionAt(x - 1 + MAP_OFFSET, y + MAP_OFFSET) == 0;
             bool32 floorRight = MapGridGetCollisionAt(x + 1 + MAP_OFFSET, y + MAP_OFFSET) == 0;
 
-            // (Crates, items and the like are objects or patches; only bare walls are checked.)
+            // (Crates, items and the like are objects or patches, and puzzle rooms
+            // have barriers; only bare walls are checked.)
+            if (RandomDungeon_IsPuzzleChunkAt(x, y))
+                continue;
             if (wall && floorBelow && !floorLeft && !floorRight
              && id != 0x2C0 && id != 0x2C1 && id != 0x2C2 && id != 0x2C3 && id != 0x247)
                 EXPECT_EQ(id, 0x227);
@@ -1709,6 +1714,92 @@ TEST("Petalburg Woods puzzles can always be solved, need switches, and never shu
     }
     // Almost all need at least two presses.
     EXPECT_GE(needTwo * 10, total * 9);
+}
+
+TEST("New Mauville puzzles can always be solved, need switches, and never shut the player in")
+{
+    u32 day, floor, rooms = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 4; floor++)
+        {
+            u32 presses;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 37 + 2, floor);
+            EXPECT(RandomDungeon_CheckGatePuzzles(&presses));
+            EXPECT_GE(presses, 1);
+            rooms += RandomDungeon_GetPuzzleCount();
+        }
+    }
+    EXPECT_GT(rooms, 0);
+}
+
+// Counts New Mauville's puzzle tiles in a chunk: green/blue barriers raised and down, and buttons.
+static void CountBarrierTiles(s32 chunkX, s32 chunkY, u32 counts[6])
+{
+    static const u16 ids[6] = {0x301, 0x302, 0x303, 0x304, 0x22E, 0x236};
+    s32 x, y;
+    u32 i;
+
+    memset(counts, 0, 6 * sizeof(u32));
+    for (y = chunkY; y < chunkY + 16; y++)
+        for (x = chunkX; x < chunkX + 16; x++)
+            for (i = 0; i < 6; i++)
+                counts[i] += (MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET) == ids[i]);
+}
+
+TEST("New Mauville puzzles: blue and green switches each flip only their own colour of barriers")
+{
+    u32 day, floor, seenGreen = 0, seenBlue = 0, flipped = 0;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 6 && flipped < 3; day++)
+    {
+        for (floor = 0; floor < 3; floor++)
+        {
+            s32 w, h, x, y;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 13 + 1, floor);
+            w = gBackupMapLayout.width - MAP_OFFSET_W;
+            h = gBackupMapLayout.height - MAP_OFFSET_H;
+            for (y = 0; y < h; y++)
+            {
+                for (x = 0; x < w; x++)
+                {
+                    u16 id = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
+                    u32 before[6], after[6];
+                    struct MapPosition position;
+                    bool32 blue = (id == 0x236);
+
+                    seenGreen += (id == 0x301 || id == 0x302);
+                    seenBlue += (id == 0x303 || id == 0x304);
+                    if ((id != 0x236 && id != 0x22E) || !RandomDungeon_IsPuzzleChunkAt(x, y))
+                        continue;
+                    CountBarrierTiles(x / 16 * 16, y / 16 * 16, before);
+                    position.x = x + MAP_OFFSET;
+                    position.y = y + MAP_OFFSET;
+                    RandomDungeon_GetStepScript(&position);
+                    CountBarrierTiles(x / 16 * 16, y / 16 * 16, after);
+                    // The pressed colour's raised and sunken barriers swap; the other colour stays.
+                    EXPECT_EQ(after[blue ? 2 : 0], before[blue ? 3 : 1]);
+                    EXPECT_EQ(after[blue ? 3 : 1], before[blue ? 2 : 0]);
+                    EXPECT_EQ(after[blue ? 0 : 2], before[blue ? 0 : 2]);
+                    EXPECT_EQ(after[blue ? 1 : 3], before[blue ? 1 : 3]);
+                    // The buttons stay buttons.
+                    EXPECT_EQ(after[4], before[4]);
+                    EXPECT_EQ(after[5], before[5]);
+                    flipped++;
+                    y = h; // One per floor (the room is now part-flipped).
+                    break;
+                }
+            }
+        }
+    }
+    EXPECT_GT(flipped, 0);
+    EXPECT_GT(seenGreen, 0);
+    EXPECT_GT(seenBlue, 0);
 }
 
 // Grass, tall grass and flowers (with or without a tree's leaves over them).

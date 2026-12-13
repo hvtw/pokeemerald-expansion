@@ -1025,6 +1025,10 @@ static const struct RandomDungeonTheme sDesertTheme =
 #define METATILE_Facility_Crates3              0x2C2
 #define METATILE_Facility_Crates4              0x2C3
 #define METATILE_Facility_Crate                0x247
+#define METATILE_Facility_Barrier_Green        0x301 // A puzzle's barrier post, raised (new tiles).
+#define METATILE_Facility_Barrier_Green_Down   0x302 // Sunk into the floor.
+#define METATILE_Facility_Barrier_Blue         0x303
+#define METATILE_Facility_Barrier_Blue_Down    0x304
 
 static const u16 sFacilityChunks[] =
 {
@@ -1212,8 +1216,8 @@ static const struct RandomDungeonTheme sFacilityTheme =
     .entranceHeight = 1,
     .entranceMouthX = 0,
     .floorTile = FACILITY_FLOOR_RAW,
-    .puzzleType = PUZZLE_TYPE_NONE, // Switches and barriers, then conveyor belts, come next.
-    .puzzleType2 = PUZZLE_TYPE_NONE,
+    .puzzleType = PUZZLE_TYPE_BARRIERS,
+    .puzzleType2 = PUZZLE_TYPE_NONE, // Conveyor belts come next.
     .hmGate = HM_GATE_ROCK_SMASH, // Rubble from a cave-in.
     .patchPiece = Facility_PatchPiece,
     .minPatches = 1,
@@ -2544,6 +2548,9 @@ enum
     PUZZLE_TILE_SAND_LEFT,
     PUZZLE_TILE_SAND_RIGHT,
     PUZZLE_TILE_SINKHOLE, // The middle of the quicksand: dragged in, the player sinks.
+    PUZZLE_TILE_GATE_C,   // Two-colour switch puzzles: a second set of gates, raised at first,
+    PUZZLE_TILE_GATE_D,   // and sunken at first, flipped by the second colour's switches.
+    PUZZLE_TILE_SWITCH_2, // Flips the second set (PUZZLE_TILE_SWITCH flips the first).
 };
 
 struct PuzzleRoom
@@ -2998,14 +3005,42 @@ static void Room_Decorate(const struct RandomDungeonTheme *theme, struct PuzzleR
 
 // --- Gates ------------------------------------------------------------------
 
-#define GATE_NODE(x, y, flipped) ((((y) * ROOM_TILES) + (x)) * 2 + (flipped))
-#define GATE_NODES (ROOM_TILES * ROOM_TILES * 2)
+// A gate puzzle's state is a bit per set of gates: bit 0 flips with the
+// switches of the first set (the forest's only set; New Mauville's blue
+// barriers), bit 1 with the second (New Mauville's green ones).
+#define GATE_STATES 4
+#define GATE_NODE(x, y, state) ((((y) * ROOM_TILES) + (x)) * GATE_STATES + (state))
+#define GATE_NODE_POS(node) ((node) / GATE_STATES)
+#define GATE_NODE_STATE(node) ((node) % GATE_STATES)
+#define GATE_NODES (ROOM_TILES * ROOM_TILES * GATE_STATES)
 
 static EWRAM_DATA u8 sGateDist[GATE_NODES] = {0};
 static EWRAM_DATA u16 sGateQueue[GATE_NODES] = {0};
 static EWRAM_DATA u16 sGateNext[GATE_NODES] = {0};
 
-static bool32 Gates_IsPassable(const struct PuzzleRoom *room, s32 x, s32 y, u32 flipped)
+// Whether a room's puzzle is made of gates and switches.
+static bool32 IsGatePuzzle(u32 type)
+{
+    return type == PUZZLE_TYPE_GATES || type == PUZZLE_TYPE_BARRIERS;
+}
+
+// Whether a gate tile is down in the given state.
+static bool32 Gates_IsGateOpen(u8 tile, u32 state)
+{
+    switch (tile)
+    {
+    case PUZZLE_TILE_GATE_A:
+        return (state & 1);
+    case PUZZLE_TILE_GATE_B:
+        return !(state & 1);
+    case PUZZLE_TILE_GATE_C:
+        return (state & 2) != 0;
+    default:
+        return !(state & 2);
+    }
+}
+
+static bool32 Gates_IsPassable(const struct PuzzleRoom *room, s32 x, s32 y, u32 state)
 {
     if (CellOfTile(room, x, y) != CELL_POCKET)
         return FALSE;
@@ -3013,15 +3048,38 @@ static bool32 Gates_IsPassable(const struct PuzzleRoom *room, s32 x, s32 y, u32 
     {
     case PUZZLE_TILE_FLOOR:
     case PUZZLE_TILE_SWITCH:
+    case PUZZLE_TILE_SWITCH_2:
     case PUZZLE_TILE_GOAL:
         return TRUE;
     case PUZZLE_TILE_GATE_A:
-        return flipped;
     case PUZZLE_TILE_GATE_B:
-        return !flipped;
+    case PUZZLE_TILE_GATE_C:
+    case PUZZLE_TILE_GATE_D:
+        return Gates_IsGateOpen(room->tiles[y][x], state);
     default:
         return FALSE;
     }
+}
+
+// Passable in any state: somewhere the player might get to.
+static bool32 Gates_IsEverPassable(const struct PuzzleRoom *room, s32 x, s32 y)
+{
+    u32 state;
+
+    for (state = 0; state < GATE_STATES; state++)
+        if (Gates_IsPassable(room, x, y, state))
+            return TRUE;
+    return FALSE;
+}
+
+// The gates a switch tile flips (as state bits).
+static u32 Gates_SwitchMask(u8 tile)
+{
+    if (tile == PUZZLE_TILE_SWITCH)
+        return 1;
+    if (tile == PUZZLE_TILE_SWITCH_2)
+        return 2;
+    return 0;
 }
 
 // Searches the puzzle from its entrance (gates as they start). Returns the
@@ -3043,21 +3101,21 @@ static s32 Gates_Solve(const struct PuzzleRoom *room)
         for (head = 0; head < tail; head++)
         {
             u32 node = sGateQueue[head];
-            s32 x = (node >> 1) % ROOM_TILES, y = (node >> 1) / ROOM_TILES;
-            u32 flipped = node & 1;
+            s32 x = GATE_NODE_POS(node) % ROOM_TILES, y = GATE_NODE_POS(node) / ROOM_TILES;
+            u32 state = GATE_NODE_STATE(node);
 
             if (sGateDist[node] != level)
                 continue;
             for (d = 0; d < 4; d++)
             {
                 s32 nx = x + sPuzzleDirs[d][0], ny = y + sPuzzleDirs[d][1];
-                bool32 press;
+                u32 press;
                 u32 to;
 
-                if (!Gates_IsPassable(room, nx, ny, flipped))
+                if (!Gates_IsPassable(room, nx, ny, state))
                     continue;
-                press = (room->tiles[ny][nx] == PUZZLE_TILE_SWITCH);
-                to = GATE_NODE(nx, ny, flipped ^ press);
+                press = Gates_SwitchMask(room->tiles[ny][nx]);
+                to = GATE_NODE(nx, ny, state ^ press);
                 if (!press && sGateDist[to] > level)
                 {
                     sGateDist[to] = level;
@@ -3076,7 +3134,7 @@ static s32 Gates_Solve(const struct PuzzleRoom *room)
 
     for (i = 0; i < GATE_NODES; i++)
     {
-        if (sGateDist[i] != 0xFF && room->tiles[(i >> 1) / ROOM_TILES][(i >> 1) % ROOM_TILES] == PUZZLE_TILE_GOAL
+        if (sGateDist[i] != 0xFF && room->tiles[GATE_NODE_POS(i) / ROOM_TILES][GATE_NODE_POS(i) % ROOM_TILES] == PUZZLE_TILE_GOAL
          && (best < 0 || sGateDist[i] < best))
             best = sGateDist[i];
     }
@@ -3089,32 +3147,33 @@ static bool32 Gates_CanAlwaysLeave(const struct PuzzleRoom *room)
 {
     bool8 *canReturn = (bool8 *)sGateNext; // Free once the search is done.
     u16 *queue = sGateQueue;
-    u32 head, tail, i, d;
+    u32 head, tail = 0, i, d, state;
     s32 openX = room->openX, openY = room->openY;
 
     // Backwards from the entrance.
     memset(canReturn, FALSE, GATE_NODES);
-    canReturn[GATE_NODE(openX, openY, 0)] = canReturn[GATE_NODE(openX, openY, 1)] = TRUE;
-    queue[0] = GATE_NODE(openX, openY, 0);
-    queue[1] = GATE_NODE(openX, openY, 1);
-    tail = 2;
+    for (state = 0; state < GATE_STATES; state++)
+    {
+        canReturn[GATE_NODE(openX, openY, state)] = TRUE;
+        queue[tail++] = GATE_NODE(openX, openY, state);
+    }
     for (head = 0; head < tail; head++)
     {
         u32 node = queue[head];
-        s32 x = (node >> 1) % ROOM_TILES, y = (node >> 1) / ROOM_TILES;
+        s32 x = GATE_NODE_POS(node) % ROOM_TILES, y = GATE_NODE_POS(node) / ROOM_TILES;
         // The state before stepping here.
-        u32 flipped = (node & 1) ^ (room->tiles[y][x] == PUZZLE_TILE_SWITCH);
+        state = GATE_NODE_STATE(node) ^ Gates_SwitchMask(room->tiles[y][x]);
 
-        if (!Gates_IsPassable(room, x, y, flipped))
+        if (!Gates_IsPassable(room, x, y, state))
             continue;
         for (d = 0; d < 4; d++)
         {
             s32 px = x + sPuzzleDirs[d][0], py = y + sPuzzleDirs[d][1];
             u32 from;
 
-            if (!Gates_IsPassable(room, px, py, flipped))
+            if (!Gates_IsPassable(room, px, py, state))
                 continue;
-            from = GATE_NODE(px, py, flipped);
+            from = GATE_NODE(px, py, state);
             if (!canReturn[from])
             {
                 canReturn[from] = TRUE;
@@ -3139,8 +3198,9 @@ static bool32 Gates_CanAlwaysLeave(const struct PuzzleRoom *room)
 // dist is each cell's distance from the entrance.
 static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom *room, u32 entrance, u32 goal, const u8 *dist)
 {
-    u8 rings[3], candidates[ROOM_TILES * ROOM_TILES];
-    u32 numRings, goalDist = dist[goal], slack, i, k, numCandidates;
+    u8 rings[3], ringTypes[3], ringColours[3], candidates[ROOM_TILES * ROOM_TILES];
+    u32 numRings, goalDist = dist[goal], slack, i, k, numCandidates, state = 0;
+    bool32 twoColours = (room->type == PUZZLE_TYPE_BARRIERS);
     s32 cx, cy, x, y;
 
     numRings = (goalDist >= 6) ? DungeonRandomRange(2, 3) : ((goalDist >= 4) ? 2 : 1);
@@ -3153,6 +3213,19 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
             SWAP(rings[i], rings[i - 1], x);
     for (k = 0; k < numRings; k++)
         rings[k] += 1 + 2 * k;
+    // Each ring is a set of gates that the switch before it opens (closing any
+    // of that set already open). The forest has one set, so its rings take
+    // turns: raised first, then sunken. With two colours each ring's colour is
+    // random, and its gates are whichever of that colour the press opens.
+    for (k = 0; k < numRings; k++)
+    {
+        ringColours[k] = twoColours ? (DungeonRandom() & 1) : 0;
+        state ^= 1 << ringColours[k];
+        if (ringColours[k] == 0)
+            ringTypes[k] = (state & 1) ? PUZZLE_TILE_GATE_A : PUZZLE_TILE_GATE_B;
+        else
+            ringTypes[k] = (state & 2) ? PUZZLE_TILE_GATE_C : PUZZLE_TILE_GATE_D;
+    }
 
     for (cy = 0; cy < ROOM_CELLS; cy++)
     {
@@ -3167,7 +3240,7 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
             {
                 if (dist[cell] == rings[k])
                 {
-                    typeA = (k % 2 == 0) ? PUZZLE_TILE_GATE_A : PUZZLE_TILE_GATE_B;
+                    typeA = ringTypes[k];
                     ring = TRUE;
                 }
             }
@@ -3178,6 +3251,9 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
                 // Half a cell of rock or of a stray gate now and then.
                 if (roll < 15)
                     typeB = PUZZLE_TILE_OBSTACLE;
+                else if (roll < 30 && twoColours)
+                    typeB = (roll % 4 == 0) ? PUZZLE_TILE_GATE_A : (roll % 4 == 1) ? PUZZLE_TILE_GATE_B
+                          : (roll % 4 == 2) ? PUZZLE_TILE_GATE_C : PUZZLE_TILE_GATE_D;
                 else if (roll < 30)
                     typeB = (roll & 1) ? PUZZLE_TILE_GATE_A : PUZZLE_TILE_GATE_B;
             }
@@ -3234,8 +3310,10 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
         }
         if (numCandidates > 0)
         {
+            u32 colour = (k < numRings) ? ringColours[k] : (twoColours ? (DungeonRandom() & 1) : 0);
+
             i = candidates[DungeonRandom() % numCandidates];
-            room->tiles[i / ROOM_TILES][i % ROOM_TILES] = PUZZLE_TILE_SWITCH;
+            room->tiles[i / ROOM_TILES][i % ROOM_TILES] = (colour == 0) ? PUZZLE_TILE_SWITCH : PUZZLE_TILE_SWITCH_2;
         }
     }
 }
@@ -3259,7 +3337,7 @@ static void Gates_FillPockets(const struct RandomDungeonTheme *theme, struct Puz
             y = pos / ROOM_TILES + sPuzzleDirs[d][1];
             if (!InRoom(x, y) || seen[y * ROOM_TILES + x])
                 continue;
-            if (Gates_IsPassable(room, x, y, 0) || Gates_IsPassable(room, x, y, 1))
+            if (Gates_IsEverPassable(room, x, y))
             {
                 seen[y * ROOM_TILES + x] = TRUE;
                 queue[tail++] = y * ROOM_TILES + x;
@@ -3272,7 +3350,8 @@ static void Gates_FillPockets(const struct RandomDungeonTheme *theme, struct Puz
         {
             u8 tile = room->tiles[y][x];
             if (CellOfTile(room, x, y) == CELL_POCKET && !seen[y * ROOM_TILES + x]
-             && (tile == PUZZLE_TILE_FLOOR || tile == PUZZLE_TILE_GATE_A || tile == PUZZLE_TILE_GATE_B || tile == PUZZLE_TILE_SWITCH)
+             && (tile == PUZZLE_TILE_FLOOR || tile == PUZZLE_TILE_GATE_A || tile == PUZZLE_TILE_GATE_B || tile == PUZZLE_TILE_SWITCH
+              || tile == PUZZLE_TILE_GATE_C || tile == PUZZLE_TILE_GATE_D || tile == PUZZLE_TILE_SWITCH_2)
              && !(x == room->prizeX && y == room->prizeY && room->index != 0))
                 room->tiles[y][x] = IsUnderLeaves(theme, room, x, y) ? PUZZLE_TILE_LEAVES : PUZZLE_TILE_OBSTACLE;
         }
@@ -3307,7 +3386,7 @@ static bool32 Room_IsMidFace(const struct PuzzleRoom *room, s32 cellX, s32 cellY
 // the goal itself rather than in the rock above it.
 static bool32 IsLadderInGoal(const struct PuzzleRoom *room)
 {
-    return room->type == PUZZLE_TYPE_QUICKSAND || room->type == PUZZLE_TYPE_DUNES;
+    return room->type == PUZZLE_TYPE_QUICKSAND || room->type == PUZZLE_TYPE_DUNES || room->type == PUZZLE_TYPE_BARRIERS;
 }
 
 static bool32 Gates_ShapeClearing(struct PuzzleRoom *room, u32 *entrance, u32 *goal, u8 *dist)
@@ -3418,8 +3497,7 @@ static void Gates_PlacePrize(const struct RandomDungeonTheme *theme, struct Puzz
             x = pos % ROOM_TILES + sPuzzleDirs[d][0];
             y = pos / ROOM_TILES + sPuzzleDirs[d][1];
             if (!InRoom(x, y) || dist[y * ROOM_TILES + x] != 0xFF
-             || !(Gates_IsPassable(room, x, y, 0) || Gates_IsPassable(room, x, y, 1)
-                  || (x == room->prizeX && y == room->prizeY)))
+             || !(Gates_IsEverPassable(room, x, y) || (x == room->prizeX && y == room->prizeY)))
                 continue;
             dist[y * ROOM_TILES + x] = dist[pos] + 1;
             queue[tail++] = y * ROOM_TILES + x;
@@ -5153,7 +5231,7 @@ static void WritePuzzleRoomFrame(const struct RandomDungeonTheme *theme, const s
 static u32 GetPocketSize(const struct RandomDungeonTheme *theme, bool32 full, u32 shape)
 {
     u32 floor = VarGet(VAR_RANDOM_DUNGEON_FLOOR);
-    u32 size = (theme->puzzleType == PUZZLE_TYPE_GATES ? 9 : 11) + min(floor, 3u) + (full ? 2 : 0);
+    u32 size = (IsGatePuzzle(theme->puzzleType) ? 9 : 11) + min(floor, 3u) + (full ? 2 : 0);
 
     // Rooms that won't fit one try smaller.
     return (shape / 4 >= size - 5) ? 5 : size - shape / 4;
@@ -5186,9 +5264,9 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
             room->type = theme->puzzleType;
         memset(room->tiles, PUZZLE_TILE_FLOOR, sizeof(room->tiles));
         if (!Room_Shape(room, plan->links[chunk], GetPocketSize(theme, index == 0, shape),
-                        theme->puzzleType == PUZZLE_TYPE_GATES ? 25 : 40))
+                        IsGatePuzzle(theme->puzzleType) ? 25 : 40))
             continue;
-        if (room->type == PUZZLE_TYPE_GATES)
+        if (IsGatePuzzle(room->type))
             done = Gates_Generate(theme, room, (shape < 12) ? 4 : 3);
         else if (room->type == PUZZLE_TYPE_VENTS)
             done = Vents_Generate(room, (shape < 12) ? minMoves : minMoves - 1);
@@ -5579,6 +5657,8 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         // (Only brown rubble in the cave, so the grey boulder stands out.)
         if (forest)
             *metatile = METATILE_Forest_MossyRock;
+        else if (room->type == PUZZLE_TYPE_BARRIERS)
+            *metatile = ((x * 7 + y * 3) & 2) ? METATILE_Facility_Crates : METATILE_Facility_Crates3;
         else if (theme->puzzleType == PUZZLE_TYPE_VENTS)
             *metatile = METATILE_Volcanic_Boulder;
         else
@@ -5593,10 +5673,21 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
     }
     case PUZZLE_TILE_GATE_A:
     case PUZZLE_TILE_GATE_B:
+    case PUZZLE_TILE_GATE_C:
+    case PUZZLE_TILE_GATE_D:
     {
-        bool32 flipped = active && progress->gatesFlipped;
-        bool32 raised = !solved && ((tile == PUZZLE_TILE_GATE_A) != flipped);
-        if (raised)
+        u32 state = active ? progress->gatesFlipped : 0;
+        bool32 raised = !solved && !Gates_IsGateOpen(tile, state);
+        if (room->type == PUZZLE_TYPE_BARRIERS)
+        {
+            // Blue barriers (the first set) and green ones, sunk into the floor when down.
+            bool32 blue = (tile == PUZZLE_TILE_GATE_A || tile == PUZZLE_TILE_GATE_B);
+            if (blue)
+                *metatile = raised ? METATILE_Facility_Barrier_Blue : METATILE_Facility_Barrier_Blue_Down;
+            else
+                *metatile = raised ? METATILE_Facility_Barrier_Green : METATILE_Facility_Barrier_Green_Down;
+        }
+        else if (raised)
             *metatile = METATILE_Forest_Bush;
         else if (IsUnderLeaves(theme, room, x, y))
             *metatile = (x % 2 == 0) ? METATILE_General_TallGrass_TreeLeft : METATILE_General_TallGrass_TreeRight;
@@ -5611,6 +5702,11 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
         *blocked = TRUE;
         return TRUE;
     case PUZZLE_TILE_SWITCH:
+        *metatile = (room->type == PUZZLE_TYPE_BARRIERS) ? METATILE_BikeShop_Button_Blue : METATILE_Forest_Flowers;
+        return TRUE;
+    case PUZZLE_TILE_SWITCH_2:
+        *metatile = METATILE_BikeShop_Button_Green;
+        return TRUE;
     case PUZZLE_TILE_FLOWERS:
         *metatile = METATILE_Forest_Flowers;
         return TRUE;
@@ -5855,9 +5951,10 @@ static const u8 *Puzzle_OnStep(const struct RandomDungeonTheme *theme, s32 playe
         }
         break;
     case PUZZLE_TILE_SWITCH:
+    case PUZZLE_TILE_SWITCH_2:
         if (!IsPuzzleSolved(room))
         {
-            progress->gatesFlipped ^= 1;
+            progress->gatesFlipped ^= Gates_SwitchMask(room->tiles[y][x]);
             PlaySE(SE_SWITCH);
         }
         break;
