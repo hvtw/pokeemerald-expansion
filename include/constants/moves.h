@@ -932,6 +932,7 @@ enum __attribute__((packed)) Move
     MOVE_FIERY_TERRAIN, // Hack: tracker terrains.
     MOVE_SANDY_TERRAIN,
     MOVE_WATERY_TERRAIN,
+    MOVE_THUNDERSTORM, // Hack: tracker weathers.
     MOVES_COUNT_CUSTOM,
 
     MOVES_COUNT = MOVES_COUNT_CUSTOM,
@@ -1041,5 +1042,8 @@ enum __attribute__((packed)) Move
 #define MOVE_DEFAULT     0x3FFF // Used when creating a mon to be replaced by a level-up move (needs to be less than that 0x4000 because of VarGet)
 #define MOVE_RANDOM_TEACHABLE      (MOVES_COUNT_ALL + 1)
 #define MOVE_UNAVAILABLE 0xFFFF // Used for checks for moves affected by Disable, Mimic, etc.
+
+// Hack: tracker weathers. Hail is the tracker's Snowstorm, so the tracker's move ID matches.
+#define MOVE_SNOWSTORM   MOVE_HAIL
 
 #endif  // GUARD_CONSTANTS_MOVES_H

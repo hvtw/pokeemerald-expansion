@@ -15,10 +15,10 @@ SINGLE_BATTLE_TEST("Drought sets up sun for 5 turns (Gen6+)")
         TURN {}
     } SCENE {
         ABILITY_POPUP(player, ABILITY_DROUGHT);
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
         MESSAGE("The sunlight faded.");
     }
 }
@@ -41,13 +41,13 @@ SINGLE_BATTLE_TEST("Drought sets up sun for 8 turns with Heat Rock (Gen6+)")
         TURN {}
     } SCENE {
         ABILITY_POPUP(player, ABILITY_DROUGHT);
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
         MESSAGE("The sunlight faded.");
     }
 }
@@ -70,15 +70,15 @@ SINGLE_BATTLE_TEST("Drought sets up permanent sun (Gen3-5)")
         TURN {}
     } SCENE {
         ABILITY_POPUP(player, ABILITY_DROUGHT);
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
         NOT MESSAGE("The sunlight faded.");
     }
 }

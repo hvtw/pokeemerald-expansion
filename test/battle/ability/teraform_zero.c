@@ -12,7 +12,7 @@ DOUBLE_BATTLE_TEST("Teraform Zero clears weather and terrain upon activation")
         TURN { MOVE(playerLeft, MOVE_CELEBRATE, gimmick: GIMMICK_TERA); }
     } SCENE {
         ABILITY_POPUP(playerLeft, ABILITY_TERAFORM_ZERO);
-        MESSAGE("The rain stopped.");
+        MESSAGE("The heavy rain stopped.");
         MESSAGE("The electricity disappeared from the battlefield.");
     }
 }
@@ -30,7 +30,7 @@ DOUBLE_BATTLE_TEST("Teraform Zero can be supressed")
     } SCENE {
         ABILITY_POPUP(playerRight, ABILITY_NEUTRALIZING_GAS);
         NONE_OF {
-            MESSAGE("The rain stopped.");
+            MESSAGE("The heavy rain stopped.");
             MESSAGE("The electricity disappeared from the battlefield.");
         }
     }
@@ -131,11 +131,11 @@ SINGLE_BATTLE_TEST("Teraform Zero doesn't reactivate when Terapagos-Stellar swit
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_TERA_CHARGE, player);
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_TERA_ACTIVATE, player);
         ABILITY_POPUP(player, ABILITY_TERAFORM_ZERO);
-        MESSAGE("The rain stopped.");
+        MESSAGE("The heavy rain stopped.");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_RAIN_DANCE, opponent);
         NONE_OF {
             ABILITY_POPUP(player, ABILITY_TERAFORM_ZERO);
-            MESSAGE("The rain stopped.");
+            MESSAGE("The heavy rain stopped.");
         }
     }
 }

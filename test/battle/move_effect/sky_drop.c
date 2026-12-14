@@ -223,7 +223,7 @@ SINGLE_BATTLE_TEST("Sky Drop: If target was locked into a move that would confus
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SKY_DROP, opponent);
         HP_BAR(player);
         ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, player);
-        MESSAGE("The sunlight is strong.");
+        MESSAGE("The sunlight is harsh.");
     }
 }
 

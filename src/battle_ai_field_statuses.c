@@ -36,6 +36,7 @@ static enum FieldEffectOutcome BenefitsFromSun(enum BattlerId battler);
 static enum FieldEffectOutcome BenefitsFromSandstorm(enum BattlerId battler);
 static enum FieldEffectOutcome BenefitsFromHailOrSnow(enum BattlerId battler, u32 weather);
 static enum FieldEffectOutcome BenefitsFromRain(enum BattlerId battler);
+static enum FieldEffectOutcome BenefitsFromThunderstorm(enum BattlerId battler);
 // The following functions all feed into FieldStatusChecker, which is then called by ShouldSetFieldStatus and ShouldClearFieldStatus.
 // They work approximately the same as the weather functions.
 static enum FieldEffectOutcome BenefitsFromElectricTerrain(enum BattlerId battler);
@@ -85,6 +86,8 @@ bool32 WeatherChecker(enum BattlerId battler, u32 weather, enum FieldEffectOutco
             result[sideBattlers] = BenefitsFromSandstorm(battlerIndex);
         else if (weather & B_WEATHER_ICY_ANY)
             result[sideBattlers] = BenefitsFromHailOrSnow(battlerIndex, weather);
+        else if (weather & B_WEATHER_THUNDERSTORM) // Hack: tracker weathers.
+            result[sideBattlers] = BenefitsFromThunderstorm(battlerIndex);
 
         sideBattlers = PARTNER;
     }
@@ -327,6 +330,22 @@ static enum FieldEffectOutcome BenefitsFromRain(enum BattlerId battler)
         return FIELD_EFFECT_NEGATIVE;
 
     if (HasMoveWithFlag(GetBattlerLeftFoe(battler), MoveAlwaysHitsInRain))
+        return FIELD_EFFECT_NEGATIVE;
+
+    return FIELD_EFFECT_NEUTRAL;
+}
+
+// Hack: tracker weathers. A Thunderstorm powers up Electric moves and makes Thunder, Thunderbolt and
+// Electric moves against Steel-types never miss.
+static enum FieldEffectOutcome BenefitsFromThunderstorm(enum BattlerId battler)
+{
+    if (HasDamagingMoveOfType(battler, TYPE_ELECTRIC) || HasMoveWithEffect(battler, EFFECT_WEATHER_BALL))
+        return FIELD_EFFECT_POSITIVE;
+
+    if (HasLightSensitiveMove(battler))
+        return FIELD_EFFECT_NEGATIVE;
+
+    if (HasDamagingMoveOfType(GetBattlerLeftFoe(battler), TYPE_ELECTRIC))
         return FIELD_EFFECT_NEGATIVE;
 
     return FIELD_EFFECT_NEUTRAL;
@@ -594,6 +613,17 @@ s32 CalcWeatherScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum 
             if (HasMoveWithEffect(battlerDef, EFFECT_MORNING_SUN)
              || HasMoveWithEffect(battlerDef, EFFECT_SYNTHESIS)
              || HasMoveWithEffect(battlerDef, EFFECT_MOONLIGHT))
+                score += WEAK_EFFECT;
+        }
+        break;
+    case BATTLE_WEATHER_THUNDERSTORM: // Hack: tracker weathers.
+        if (ShouldSetWeather(battlerAtk, B_WEATHER_THUNDERSTORM))
+        {
+            score += DECENT_EFFECT;
+
+            if (HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_WEATHER_BALL))
+                score += WEAK_EFFECT;
+            if (HasMove(battlerAtk, MOVE_THUNDER))
                 score += WEAK_EFFECT;
         }
         break;

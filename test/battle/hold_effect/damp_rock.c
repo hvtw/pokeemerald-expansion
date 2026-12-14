@@ -24,14 +24,14 @@ SINGLE_BATTLE_TEST("Damp Rock extends rain created by Rain Dance to 8 turns")
         TURN {}
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_RAIN_DANCE, player);
-        MESSAGE("It started to rain!");
-        MESSAGE("Rain continues to fall.");
-        MESSAGE("Rain continues to fall.");
-        MESSAGE("Rain continues to fall.");
-        MESSAGE("Rain continues to fall.");
-        MESSAGE("Rain continues to fall.");
-        MESSAGE("Rain continues to fall.");
-        MESSAGE("Rain continues to fall.");
-        MESSAGE("The rain stopped.");
+        MESSAGE("A heavy rain began to fall!");
+        MESSAGE("The heavy rain continues.");
+        MESSAGE("The heavy rain continues.");
+        MESSAGE("The heavy rain continues.");
+        MESSAGE("The heavy rain continues.");
+        MESSAGE("The heavy rain continues.");
+        MESSAGE("The heavy rain continues.");
+        MESSAGE("The heavy rain continues.");
+        MESSAGE("The heavy rain stopped.");
     }
 }

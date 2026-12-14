@@ -33,7 +33,7 @@ SINGLE_BATTLE_TEST("SetStartingStatus starts a chosen weather at the beginning o
             MESSAGE("The sunlight turned harsh!");
             break;
         case STARTING_STATUS_WEATHER_RAIN:
-            MESSAGE("It started to rain!");
+            MESSAGE("A heavy rain began to fall!");
             break;
         case STARTING_STATUS_WEATHER_SANDSTORM:
             MESSAGE("A sandstorm kicked up!");
@@ -42,18 +42,18 @@ SINGLE_BATTLE_TEST("SetStartingStatus starts a chosen weather at the beginning o
             MESSAGE("It started to hail!");
             break;
         case STARTING_STATUS_WEATHER_SNOW_TEMPORARY:
-            MESSAGE("It started to snow!");
+            MESSAGE("A snowstorm began to rage!");
             break;
         }
         if (weather != STARTING_STATUS_WEATHER_SNOW_TEMPORARY) {
             NONE_OF {
                 MESSAGE("The sunlight faded.");
-                MESSAGE("The rain stopped.");
+                MESSAGE("The heavy rain stopped.");
                 MESSAGE("The sandstorm subsided.");
                 MESSAGE("The hail stopped.");
             }
         } else {
-            MESSAGE("The snow stopped.");
+            MESSAGE("The snowstorm stopped.");
         }
     } THEN {
         ResetStartingStatuses();
@@ -89,10 +89,10 @@ SINGLE_BATTLE_TEST("Weather started after the one which started the battle lasts
         if (viaMove) {
             MESSAGE("Politoed used Rain Dance!");
             ANIMATION(ANIM_TYPE_MOVE, MOVE_RAIN_DANCE, player);
-            MESSAGE("It started to rain!");
+            MESSAGE("A heavy rain began to fall!");
         } else {
             ABILITY_POPUP(player, ABILITY_DRIZZLE);
-            MESSAGE("It started to rain!");
+            MESSAGE("A heavy rain began to fall!");
         }
 
         // 5 turns
@@ -105,7 +105,7 @@ SINGLE_BATTLE_TEST("Weather started after the one which started the battle lasts
         MESSAGE("Politoed used Celebrate!");
         MESSAGE("The opposing Wobbuffet used Celebrate!");
 
-        MESSAGE("The rain stopped.");
+        MESSAGE("The heavy rain stopped.");
     } THEN {
         ResetStartingStatuses();
     }
@@ -122,7 +122,7 @@ SINGLE_BATTLE_TEST("StartingStatus weather activates weather-reliant abilities")
     } WHEN {
         TURN {}
     } SCENE {
-        MESSAGE("It started to rain!");
+        MESSAGE("A heavy rain began to fall!");
         ABILITY_POPUP(player, ABILITY_HYDRATION);
         MESSAGE("Swanna's burn was cured!");
         STATUS_ICON(player, none: TRUE);
@@ -152,11 +152,11 @@ SINGLE_BATTLE_TEST("Overworld weather cannot be overridden (Gen9)")
             MESSAGE("Politoed used Rain Dance!");
             NONE_OF {
                 ANIMATION(ANIM_TYPE_MOVE, MOVE_RAIN_DANCE, player);
-                MESSAGE("It started to rain!");
+                MESSAGE("A heavy rain began to fall!");
             }
         } else {
             ABILITY_POPUP(player, ABILITY_DRIZZLE);
-            NOT MESSAGE("It started to rain!");
+            NOT MESSAGE("A heavy rain began to fall!");
         }
     } THEN {
         ResetStartingStatuses();

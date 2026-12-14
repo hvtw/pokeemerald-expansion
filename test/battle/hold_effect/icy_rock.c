@@ -80,15 +80,15 @@ SINGLE_BATTLE_TEST("Icy Rock extends snow created by compatible moves to 8 turns
         TURN {}
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, move, player);
-        MESSAGE("It started to snow!");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("The snow stopped.");
+        MESSAGE("A snowstorm began to rage!");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm stopped.");
     }
 }
 #endif

@@ -101,11 +101,11 @@ SINGLE_BATTLE_TEST("Snow Warning sets up snow for 5 turns (Gen9+)")
         TURN {}
     } SCENE {
         ABILITY_POPUP(player, ABILITY_SNOW_WARNING);
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("The snow stopped.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm stopped.");
     }
 }
 
@@ -128,13 +128,13 @@ SINGLE_BATTLE_TEST("Snow Warning sets up snow for 8 turns with Icy Rock (Gen9+)"
         TURN {}
     } SCENE {
         ABILITY_POPUP(player, ABILITY_SNOW_WARNING);
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("Snow continues to fall.");
-        MESSAGE("The snow stopped.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm rages on.");
+        MESSAGE("The snowstorm stopped.");
     }
 }

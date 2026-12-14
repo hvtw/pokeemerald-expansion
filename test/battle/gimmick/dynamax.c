@@ -848,7 +848,7 @@ SINGLE_BATTLE_TEST("Dynamax: Max Geyser sets up heavy rain")
         TURN { MOVE(player, MOVE_WATER_GUN, gimmick: GIMMICK_DYNAMAX); MOVE(opponent, MOVE_CELEBRATE); }
     } SCENE {
         MESSAGE("Wobbuffet used Max Geyser!");
-        MESSAGE("It started to rain!");
+        MESSAGE("A heavy rain began to fall!");
         MESSAGE("The opposing Wobbuffet used Celebrate!");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_RAIN_CONTINUES);
     }
@@ -869,7 +869,7 @@ SINGLE_BATTLE_TEST("Dynamax: Max Hailstorm sets up hail")
     } SCENE {
         MESSAGE("Wobbuffet used Max Hailstorm!");
 #if B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_SNOW
-        MESSAGE("It started to snow!");
+        MESSAGE("A snowstorm began to rage!");
         MESSAGE("The opposing Wobbuffet used Celebrate!");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_SNOW_CONTINUES);
 #else

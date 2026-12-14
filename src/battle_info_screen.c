@@ -288,21 +288,23 @@ static const u8 *GetInfoWeatherName(void)
     if (weather & B_WEATHER_RAIN_PRIMAL)
         return COMPOUND_STRING("Heavy rain");
     if (weather & B_WEATHER_RAIN)
-        return COMPOUND_STRING("Rain");
+        return COMPOUND_STRING("Heavy Rain"); // Hack: tracker weather names.
     if (weather & B_WEATHER_SUN_PRIMAL)
         return COMPOUND_STRING("Extremely harsh sun");
     if (weather & B_WEATHER_SUN)
-        return COMPOUND_STRING("Harsh sunlight");
+        return COMPOUND_STRING("Harsh Sunlight");
     if (weather & B_WEATHER_SANDSTORM)
         return COMPOUND_STRING("Sandstorm");
     if (weather & B_WEATHER_HAIL)
         return COMPOUND_STRING("Hail");
     if (weather & B_WEATHER_SNOW)
-        return COMPOUND_STRING("Snow");
+        return COMPOUND_STRING("Snowstorm");
     if (weather & B_WEATHER_FOG)
         return COMPOUND_STRING("Fog");
     if (weather & B_WEATHER_STRONG_WINDS)
         return COMPOUND_STRING("Strong winds");
+    if (weather & B_WEATHER_THUNDERSTORM)
+        return COMPOUND_STRING("Thunderstorm");
     return NULL;
 }
 

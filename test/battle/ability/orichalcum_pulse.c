@@ -16,10 +16,10 @@ SINGLE_BATTLE_TEST("Orichalcum Pulse sets up sun for 5 turns")
         ABILITY_POPUP(player, ABILITY_ORICHALCUM_PULSE);
         MESSAGE("The sunlight turned harsh!");
         MESSAGE("Koraidon turned the sunlight harsh, sending its ancient pulse into a frenzy!");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
         MESSAGE("The sunlight faded.");
     }
 }
@@ -43,13 +43,13 @@ SINGLE_BATTLE_TEST("Orichalcum Pulse sets up sun for 8 turns with Heat Rock")
         ABILITY_POPUP(player, ABILITY_ORICHALCUM_PULSE);
         MESSAGE("The sunlight turned harsh!");
         MESSAGE("Koraidon turned the sunlight harsh, sending its ancient pulse into a frenzy!");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
-        MESSAGE("The sunlight is strong.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
+        MESSAGE("The sunlight is harsh.");
         MESSAGE("The sunlight faded.");
     }
 }

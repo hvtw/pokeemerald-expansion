@@ -28705,6 +28705,40 @@ gBattleAnimGeneral_Snow::
 gBattleAnimGeneral_Fog::
 	goto gBattleAnimMove_Haze
 
+@ Hack: tracker weathers. A Thunderstorm darkens the sky and flashes with lightning (no rain for now).
+gBattleAnimGeneral_Thunderstorm::
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, (F_PAL_BG | F_PAL_BATTLERS_2), 2, 0, 6, RGB_BLACK
+	waitforvisualfinish
+	call ThunderstormFlashes
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, (F_PAL_BG | F_PAL_BATTLERS_2), 2, 6, 0, RGB_BLACK
+	waitforvisualfinish
+	end
+
+ThunderstormFlashes:
+	playsewithpan SE_THUNDER, 0
+	invert_screen_color scenery=1 | 2 | 4
+	delay 3
+	invert_screen_color scenery=1 | 2 | 4
+	delay 6
+	invert_screen_color scenery=1 | 2 | 4
+	delay 2
+	invert_screen_color scenery=1 | 2 | 4
+	delay 30
+	return
+
+gBattleAnimMove_Thunderstorm::
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, (F_PAL_BG | F_PAL_BATTLERS_2), 2, 0, 6, RGB_BLACK
+	waitforvisualfinish
+	call ThunderstormFlashes
+	playsewithpan SE_THUNDER2, 0
+	invert_screen_color scenery=1 | 2 | 4
+	delay 2
+	invert_screen_color scenery=1 | 2 | 4
+	delay 30
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, (F_PAL_BG | F_PAL_BATTLERS_2), 2, 6, 0, RGB_BLACK
+	waitforvisualfinish
+	end
+
 gBattleAnimGeneral_LeechSeedDrain::
 	createvisualtask AnimTask_GetBattlersFromArg, 5
 	delay 0

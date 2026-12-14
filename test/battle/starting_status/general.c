@@ -102,7 +102,7 @@ SINGLE_BATTLE_TEST("SetStartingStatus messages work as intended")
             MESSAGE("The sunlight turned harsh!");
             break;
         case STARTING_STATUS_WEATHER_RAIN_TEMPORARY:
-            MESSAGE("It started to rain!");
+            MESSAGE("A heavy rain began to fall!");
             break;
         case STARTING_STATUS_WEATHER_SANDSTORM_TEMPORARY:
             MESSAGE("A sandstorm kicked up!");
@@ -111,7 +111,7 @@ SINGLE_BATTLE_TEST("SetStartingStatus messages work as intended")
             MESSAGE("It started to hail!");
             break;
         case STARTING_STATUS_WEATHER_SNOW_TEMPORARY:
-            MESSAGE("It started to snow!");
+            MESSAGE("A snowstorm began to rage!");
             break;
         case STARTING_STATUS_WEATHER_FOG_TEMPORARY:
             MESSAGE("Fog crept up as thick as soup!");
@@ -125,10 +125,10 @@ SINGLE_BATTLE_TEST("SetStartingStatus messages work as intended")
             MESSAGE("The opposing Wobbuffet was hurt by the sea of fire!");
             break;
         case STARTING_STATUS_WEATHER_SUN_TEMPORARY:
-            MESSAGE("The sunlight is strong.");
+            MESSAGE("The sunlight is harsh.");
             break;
         case STARTING_STATUS_WEATHER_RAIN_TEMPORARY:
-            MESSAGE("Rain continues to fall.");
+            MESSAGE("The heavy rain continues.");
             break;
         case STARTING_STATUS_WEATHER_SANDSTORM_TEMPORARY:
             MESSAGE("The sandstorm is raging.");
@@ -137,7 +137,7 @@ SINGLE_BATTLE_TEST("SetStartingStatus messages work as intended")
             MESSAGE("The hail is crashing down.");
             break;
         case STARTING_STATUS_WEATHER_SNOW_TEMPORARY: 
-            MESSAGE("Snow continues to fall.");
+            MESSAGE("The snowstorm rages on.");
             break;
         case STARTING_STATUS_WEATHER_FOG_TEMPORARY: 
             MESSAGE("The fog is deep…");
@@ -200,7 +200,7 @@ SINGLE_BATTLE_TEST("SetStartingStatus messages work as intended")
             MESSAGE("The sunlight faded.");
             break;
         case STARTING_STATUS_WEATHER_RAIN_TEMPORARY:
-            MESSAGE("The rain stopped.");
+            MESSAGE("The heavy rain stopped.");
             break;
         case STARTING_STATUS_WEATHER_SANDSTORM_TEMPORARY:
             MESSAGE("The sandstorm subsided.");
@@ -209,7 +209,7 @@ SINGLE_BATTLE_TEST("SetStartingStatus messages work as intended")
             MESSAGE("The hail stopped.");
             break;
         case STARTING_STATUS_WEATHER_SNOW_TEMPORARY: 
-            MESSAGE("The snow stopped.");
+            MESSAGE("The snowstorm stopped.");
             break;
         case STARTING_STATUS_WEATHER_FOG_TEMPORARY: 
             MESSAGE("The fog lifted.");

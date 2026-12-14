@@ -7055,13 +7055,13 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .validApprenticeMove = TRUE,
     },
 
-    [MOVE_HAIL] =
+    [MOVE_HAIL] = // Hack: tracker weathers. Hail is the tracker's Snowstorm (MOVE_SNOWSTORM).
     {
-        .name = COMPOUND_STRING("Hail"),
+        .name = COMPOUND_STRING("Snowstorm"),
         .description = COMPOUND_STRING(
         #if B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_SNOW
-            "Boosts the Defense of Ice-\n"
-            "type Pokémon for 5 turns."),
+            "A 5-turn snowstorm raises\n"
+            "Ice-types' Defense."),
         #else
             "Summons a hailstorm that\n"
             "strikes every turn."),
@@ -7071,6 +7071,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .type = TYPE_ICE,
         .accuracy = 0,
         .pp = 10,
+        .mpCost = 100,
         .target = TARGET_FIELD,
         .priority = 0,
         .category = DAMAGE_CATEGORY_STATUS,
@@ -22720,6 +22721,27 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .mirrorMoveBanned = TRUE,
         .skyBattleBanned = TRUE,
         .battleAnimScript = gBattleAnimMove_RainDance,
+    },
+
+    [MOVE_THUNDERSTORM] = // Hack: tracker weathers.
+    {
+        .name = COMPOUND_STRING("Thunderstorm"),
+        .description = COMPOUND_STRING(
+            "A thunderstorm powers up\n"
+            "Electric moves for 5 turns."),
+        .effect = EFFECT_WEATHER,
+        .power = 0,
+        .type = TYPE_ELECTRIC,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 100,
+        .target = TARGET_FIELD,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .argument = { .weatherType = BATTLE_WEATHER_THUNDERSTORM },
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_Thunderstorm,
     },
 
     // Z-Moves

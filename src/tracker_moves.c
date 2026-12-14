@@ -9,6 +9,7 @@
 #include "pokemon.h"
 #include "tracker_moves.h"
 #include "terrain.h"
+#include "tracker_weather.h"
 #include "constants/battle.h"
 #include "constants/hold_effects.h"
 #include "constants/abilities.h"
@@ -124,6 +125,9 @@ bool32 TrackerMoveAlwaysHits(enum BattlerId battlerAtk, enum BattlerId battlerDe
         return TRUE;
     // Wildfire never misses in harsh sunlight.
     if (move == MOVE_WILDFIRE && (weather & B_WEATHER_SUN))
+        return TRUE;
+    // Hack: tracker weathers. Thunder and Thunderbolt in a Thunderstorm; Electric moves against Steel-types.
+    if (DoesTrackerWeatherMakeMoveHit(battlerDef, move, weather))
         return TRUE;
     return FALSE;
 }

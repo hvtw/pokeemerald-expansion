@@ -1,5 +1,6 @@
 #include "global.h"
 #include "terrain.h"
+#include "tracker_weather.h"
 #include "ability_slots.h"
 #include "battle.h"
 #include "tracker_moves.h"
@@ -286,6 +287,19 @@ const struct BattleWeatherInfo gBattleWeatherInfo[BATTLE_WEATHER_COUNT] = {
         .continuesMessage = B_MSG_WEATHER_TURN_STRONG_WINDS,
         .animation = B_ANIM_STRONG_WINDS,
         .type = BATTLE_WEATHER_STRONG_WINDS,
+    },
+
+    // Hack: tracker weathers. A Thunderstorm (no rain for now) powers up Electric moves.
+    [BATTLE_WEATHER_THUNDERSTORM] =
+    {
+        .flag = B_WEATHER_THUNDERSTORM,
+        .rock = HOLD_EFFECT_NONE,
+        .abilityStartMessage = B_MSG_STARTED_THUNDER_WARNING,
+        .moveStartMessage = B_MSG_STARTED_THUNDERSTORM,
+        .endMessage = B_MSG_WEATHER_END_THUNDERSTORM,
+        .continuesMessage = B_MSG_WEATHER_TURN_THUNDERSTORM,
+        .animation = B_ANIM_THUNDERSTORM_CONTINUES,
+        .type = BATTLE_WEATHER_THUNDERSTORM,
     },
 };
 
@@ -7707,6 +7721,8 @@ static inline u32 CalcDefenseStat(struct DamageContext *ctx)
 	 && IS_BATTLER_OF_TYPE(battlerDef, TYPE_ICE)
 	 && usesDefStat)
         modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+    // Hack: tracker weathers. Heavy Rain and Harsh Sunlight raise Grass-types' Defense / Sp. Def.
+    modifier = uq4_12_multiply_half_down(modifier, GetTrackerWeatherDefenseModifier(battlerDef, usesDefStat, attackerWeather));
 
     modifier = ApplyDefensiveBadgeBoost(modifier, battlerDef, move);
 
@@ -7775,6 +7791,8 @@ static uq4_12_t GetWeatherDamageModifier(struct DamageContext *ctx)
         return UQ_4_12(1.0);// This early exit helps limit AI thinking time
     if (GetMoveEffect(ctx->move) == EFFECT_HYDRO_STEAM && (attackerWeather & B_WEATHER_SUN))
         return UQ_4_12(1.5);
+    if (attackerWeather & B_WEATHER_THUNDERSTORM) // Hack: tracker weathers. Electric moves x1.5.
+        return GetTrackerWeatherPowerModifier(ctx->moveType, attackerWeather);
     if (ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_UTILITY_UMBRELLA)
         return UQ_4_12(1.0);
 

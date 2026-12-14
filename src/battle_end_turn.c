@@ -144,6 +144,7 @@ static bool32 HandleEndTurnWeatherDamage(enum BattlerId battler)
     {
     case BATTLE_WEATHER_FOG:
     case BATTLE_WEATHER_STRONG_WINDS:
+    case BATTLE_WEATHER_THUNDERSTORM: // Hack: tracker weathers. Overcharge comes with the weather abilities.
         break;
     case BATTLE_WEATHER_RAIN:
     case BATTLE_WEATHER_RAIN_PRIMAL:
@@ -183,6 +184,7 @@ static bool32 HandleEndTurnWeatherDamage(enum BattlerId battler)
     case BATTLE_WEATHER_HAIL:
     case BATTLE_WEATHER_SNOW:
         // Hack: Ice Body no longer heals in hail (it now gives attackers frostbite on contact).
+        // Hack: tracker weathers. The Snowstorm (snow) never hurts; hail is only reachable through configs.
         if (currBattleWeather == BATTLE_WEATHER_HAIL)
         {
             if (!BattlerHasAbility(battler, ABILITY_SNOW_CLOAK)

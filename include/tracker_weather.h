@@ -1,0 +1,16 @@
+#ifndef GUARD_TRACKER_WEATHER_H
+#define GUARD_TRACKER_WEATHER_H
+
+// Hack: weathers follow the Pokémon Tracker (data/effects.json). Rain is Heavy Rain, sun is Harsh Sunlight,
+// snow is a Snowstorm (it replaces hail) and the Thunderstorm is new. Engine code calls into these with
+// small "Hack: tracker weathers" hooks.
+//   Heavy Rain:     Water moves x1.5, Fire moves x0.5, Grass-types' Defense x1.25.
+//   Harsh Sunlight: Fire moves x1.5, Water moves x0.5, Grass-types' Sp. Def x1.25.
+//   Snowstorm:      Ice-types' Defense x1.5, no damage.
+//   Thunderstorm:   Electric moves x1.5; Thunder and Thunderbolt never miss; Electric moves never miss Steel-types.
+
+uq4_12_t GetTrackerWeatherDefenseModifier(enum BattlerId battlerDef, bool32 usesDefStat, u32 weather);
+uq4_12_t GetTrackerWeatherPowerModifier(enum Type moveType, u32 weather);
+bool32 DoesTrackerWeatherMakeMoveHit(enum BattlerId battlerDef, enum Move move, u32 weather);
+
+#endif // GUARD_TRACKER_WEATHER_H

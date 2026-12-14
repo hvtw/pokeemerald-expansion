@@ -23,7 +23,7 @@ SINGLE_BATTLE_TEST("Chilly Reception sets up snow and switches the user out")
 #if B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_HAIL
         MESSAGE("It started to hail!");
 #else
-        MESSAGE("It started to snow!");
+        MESSAGE("A snowstorm began to rage!");
 #endif
         MESSAGE("Slowking went back to 1!");
         SEND_IN_MESSAGE("Slowpoke");
@@ -51,7 +51,7 @@ SINGLE_BATTLE_TEST("Chilly Reception switches the user out, even if the weather 
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CHILLY_RECEPTION, player);
         MESSAGE("Slowking went back to 1!");
         SEND_IN_MESSAGE("Slowpoke");
-        MESSAGE("Rain continues to fall.");
+        MESSAGE("The heavy rain continues.");
     }
 }
 
@@ -65,7 +65,7 @@ SINGLE_BATTLE_TEST("Chilly Reception does not switch the user out if no replacem
     } SCENE {
         MESSAGE("Slowking is preparing to tell a chillingly bad joke!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CHILLY_RECEPTION, player);
-        MESSAGE("It started to snow!");
+        MESSAGE("A snowstorm began to rage!");
         NOT MESSAGE("Slowking went back to 1!");
     }
 }
@@ -81,7 +81,7 @@ SINGLE_BATTLE_TEST("Chilly Reception does not switch the user out if replacement
     } SCENE {
         MESSAGE("Slowking is preparing to tell a chillingly bad joke!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CHILLY_RECEPTION, player);
-        MESSAGE("It started to snow!");
+        MESSAGE("A snowstorm began to rage!");
         NOT MESSAGE("Slowking went back to 1!");
     }
 }
@@ -99,7 +99,7 @@ SINGLE_BATTLE_TEST("Chilly Reception changes the weather, even if the user canno
 #if B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_HAIL
         MESSAGE("It started to hail!");
 #else
-        MESSAGE("It started to snow!");
+        MESSAGE("A snowstorm began to rage!");
 #endif
         NOT MESSAGE("Slowking went back to 1!");
     }
@@ -151,7 +151,7 @@ SINGLE_BATTLE_TEST("Chilly Reception doesn't announce its move if it's called by
 #if B_PREFERRED_ICE_WEATHER == B_ICE_WEATHER_HAIL
         MESSAGE("It started to hail!");
 #else
-        MESSAGE("It started to snow!");
+        MESSAGE("A snowstorm began to rage!");
 #endif
         MESSAGE("Slowking went back to 1!");
         SEND_IN_MESSAGE("Wobbuffet");

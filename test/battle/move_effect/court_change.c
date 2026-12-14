@@ -162,7 +162,7 @@ DOUBLE_BATTLE_TEST("Court Change used by the opponent swaps Mist, Safeguard, Aur
         MESSAGE("The opposing Wynaut used Court Change!");
         MESSAGE("The opposing Wynaut swapped the battle effects affecting each side of the field!");
         // The effects now end for the player side.
-        MESSAGE("The snow stopped.");
+        MESSAGE("The snowstorm stopped.");
         MESSAGE("The opposing side is no longer protected by the mystical veil!");
         MESSAGE("The opposing side's Mist wore off!");
         MESSAGE("The opposing side's Reflect wore off!");

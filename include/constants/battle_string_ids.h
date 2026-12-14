@@ -759,6 +759,9 @@ enum StringID
     STRINGID_TERRAINWOKEUP,
     STRINGID_TERRAINTHAWED,
     STRINGID_TERRAINPROTECTSSTATUS,
+    STRINGID_STARTEDTHUNDERSTORM, // Hack: tracker weathers.
+    STRINGID_THUNDERSTORMCONTINUES,
+    STRINGID_THUNDERSTORMSTOPPED,
     STRINGID_COUNT
 };
 
@@ -807,6 +810,7 @@ enum MoveWeatherChangeStringID
     B_MSG_STARTED_HAIL,
     B_MSG_STARTED_SNOW,
     B_MSG_STARTED_FOG,
+    B_MSG_STARTED_THUNDERSTORM, // Hack: tracker weathers.
 };
 
 // gAbilityWeatherChangeStringId
@@ -820,6 +824,7 @@ enum AbilityWeatherChangeStringID
     B_MSG_STARTED_DESOLATE_LAND,
     B_MSG_STARTED_PRIMORDIAL_SEA,
     B_MSG_STARTED_STRONG_WINDS,
+    B_MSG_STARTED_THUNDER_WARNING, // Hack: tracker weathers.
 };
 
 // gWeatherEndsStringIds
@@ -834,6 +839,7 @@ enum WeatherEndStringID
     B_MSG_WEATHER_END_EXTREMELY_HARSH_SUNLIGHT,
     B_MSG_WEATHER_END_HEAVY_RAIN,
     B_MSG_WEATHER_END_STRONG_WINDS,
+    B_MSG_WEATHER_END_THUNDERSTORM, // Hack: tracker weathers.
     B_MSG_WEATHER_END_COUNT
 };
 
@@ -848,6 +854,7 @@ enum WeatherTurnStringID
     B_MSG_WEATHER_TURN_SNOW,
     B_MSG_WEATHER_TURN_FOG,
     B_MSG_WEATHER_TURN_STRONG_WINDS,
+    B_MSG_WEATHER_TURN_THUNDERSTORM, // Hack: tracker weathers.
 };
 
 // gSandStormHailSnowContinuesStringIds / gSandStormHailDmgStringIds/ gSandStormHailSnowEndStringIds
