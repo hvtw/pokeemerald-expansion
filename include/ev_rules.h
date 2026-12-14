@@ -16,10 +16,13 @@ void SetMonEVsFromTrainerData(struct Pokemon *mon, const u16 *ev);
 u32 GetMonEVCap(struct Pokemon *mon, enum Stat stat);
 u32 GetEVCapForHeldItem(enum Item heldItem, enum Stat stat);
 
-// Wild Pokémon have 0 to WILD_MON_MAX_RANDOM_EVS EVs in each stat. A species whose
+// Wild Pokémon have 0 to WILD_MON_EVS_PER_LEVEL × level EVs in each stat, at most
+// WILD_MON_MAX_RANDOM_EVS (reached at Lv. 50), so low-level Pokémon have few. A species whose
 // evolution needed a maxed stat (IF_MAX_EV, e.g. Machamp's Attack) has that stat at
 // MAX_PER_STAT_EVS, as it must have had them to evolve.
 #define WILD_MON_MAX_RANDOM_EVS 100
+#define WILD_MON_EVS_PER_LEVEL 2
+u32 GetWildMonMaxRandomEVs(u32 level);
 void GiveWildMonEVs(struct Pokemon *mon);
 u32 GetEvolutionMaxedEVStats(enum Species species);
 

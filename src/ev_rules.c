@@ -83,9 +83,15 @@ u32 GetEvolutionMaxedEVStats(enum Species species)
     return stats;
 }
 
+u32 GetWildMonMaxRandomEVs(u32 level)
+{
+    return min(level * WILD_MON_EVS_PER_LEVEL, WILD_MON_MAX_RANDOM_EVS);
+}
+
 void GiveWildMonEVs(struct Pokemon *mon)
 {
     u32 maxedStats = GetEvolutionMaxedEVStats(GetMonData(mon, MON_DATA_SPECIES));
+    u32 maxRandom = GetWildMonMaxRandomEVs(GetMonData(mon, MON_DATA_LEVEL));
     enum Stat stat;
 
     for (stat = STAT_HP; stat < NUM_STATS; stat++)
@@ -93,7 +99,7 @@ void GiveWildMonEVs(struct Pokemon *mon)
         if (maxedStats & (1u << stat))
             SetMonEV(mon, stat, MAX_PER_STAT_EVS);
         else
-            SetMonEV(mon, stat, Random() % (WILD_MON_MAX_RANDOM_EVS + 1));
+            SetMonEV(mon, stat, Random() % (maxRandom + 1));
     }
     CalculateMonStats(mon);
 }

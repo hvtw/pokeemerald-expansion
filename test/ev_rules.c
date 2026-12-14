@@ -96,15 +96,21 @@ TEST("EV rules: trainer Pokémon can have up to 300 EVs in a stat")
     EXPECT_EQ(GetMonData(&mon, MON_DATA_SPDEF_EV), 256);
 }
 
-TEST("EV rules: wild Pokémon have 0 to 100 EVs in each stat")
+TEST("EV rules: wild Pokémon have up to 2 EVs per level in each stat, at most 100")
 {
     struct Pokemon mon;
+    u32 level, cap;
+    PARAMETRIZE { level = 5;   cap = 10; }
+    PARAMETRIZE { level = 25;  cap = 50; }
+    PARAMETRIZE { level = 50;  cap = 100; }
+    PARAMETRIZE { level = 100; cap = 100; }
+    EXPECT_EQ(GetWildMonMaxRandomEVs(level), cap);
     for (u32 n = 0; n < 50; n++)
     {
-        CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+        CreateMon(&mon, SPECIES_WOBBUFFET, level, 0, OTID_STRUCT_PLAYER_ID);
         GiveWildMonEVs(&mon);
         for (enum Stat stat = STAT_HP; stat < NUM_STATS; stat++)
-            EXPECT_LE(GetMonData(&mon, MON_DATA_HP_EV + stat), WILD_MON_MAX_RANDOM_EVS);
+            EXPECT_LE(GetMonData(&mon, MON_DATA_HP_EV + stat), cap);
     }
 }
 
