@@ -8836,7 +8836,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         )
         .levelUpLearnset = sKadabraLevelUpLearnset,
         .teachableLearnset = sKadabraTeachableLearnset,
-        .evolutions = EVOLUTION({EVO_LEVEL, 0, SPECIES_ALAKAZAM, CONDITIONS({IF_MIN_FRIENDSHIP, FRIENDSHIP_EVO_THRESHOLD}, {IF_MAX_EV, STAT_SPATK})}),
+        .evolutions = EVOLUTION({EVO_LEVEL, 0, SPECIES_ALAKAZAM, CONDITIONS({IF_MAX_EV, STAT_SPATK})}),
     },
 
 #if P_UPDATED_STATS >= GEN_6
