@@ -664,7 +664,6 @@ extern const u8 RandomDungeon_EventScript_QuicksandPull[];
 extern const u8 RandomDungeon_EventScript_QuicksandSink[];
 extern const u8 RandomDungeon_EventScript_Sink[];
 extern const u8 RandomDungeon_EventScript_SandDune[];
-extern const u8 RandomDungeon_EventScript_BreakableCrate[];
 extern const u8 RandomDungeon_EventScript_HeavyCrate[];
 extern const u8 RandomDungeon_EventScript_CrackedFloorSolved[];
 extern const u8 PetalburgWoods_EventScript_RandomDungeonEntrance[];

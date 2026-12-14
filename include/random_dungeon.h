@@ -40,6 +40,7 @@ void RandomDungeon_StartNewDay(enum RandomDungeonId dungeon, u16 day);
 const u8 *RandomDungeon_GetTrainerScript(void);
 void RandomDungeon_OnMapLoad(void);
 u32 RandomDungeon_GetPuzzleCount(void);
+u32 RandomDungeon_CountWallSteps(void);
 void RandomDungeon_GetPuzzleOrigin(u32 i, s16 *x, s16 *y, bool32 *full);
 bool32 RandomDungeon_IsPuzzleTile(s16 x, s16 y);
 bool32 RandomDungeon_IsPuzzleChunkAt(s16 x, s16 y);

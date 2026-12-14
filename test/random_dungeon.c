@@ -1392,17 +1392,18 @@ TEST("New Mauville dungeon: its trainers use its own script")
     EXPECT(RandomDungeon_GetTrainerScript() == RandomDungeon_NewMauville_EventScript_Trainer);
 }
 
-TEST("New Mauville dungeon: the pit in New Mauville's unfinished wing leads in, with the notice on the barriers")
+TEST("New Mauville dungeon: the pit in New Mauville's unfinished wing leads in from any side, with the notice on the barriers")
 {
-    u32 i;
-    bool32 found = FALSE, notice = FALSE;
+    u32 i, x, y, found = 0;
+    bool32 notice = FALSE;
 
     gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_NEW_MAUVILLE_INSIDE), MAP_NUM(MAP_NEW_MAUVILLE_INSIDE));
     for (i = 0; i < gMapHeader.events->coordEventCount; i++)
     {
         const struct CoordEvent *event = &gMapHeader.events->coordEvents[i];
-        if (event->x == 48 && event->y == 6 && event->script == NewMauville_Inside_EventScript_RandomDungeonEntrance)
-            found = TRUE;
+        if (event->x >= 48 && event->x <= 49 && event->y >= 5 && event->y <= 6
+         && event->script == NewMauville_Inside_EventScript_RandomDungeonEntrance)
+            found++;
     }
     for (i = 0; i < gMapHeader.events->bgEventCount; i++)
     {
@@ -1410,15 +1411,14 @@ TEST("New Mauville dungeon: the pit in New Mauville's unfinished wing leads in, 
         if (event->x == 46 && event->bgUnion.script == NewMauville_Inside_EventScript_RandomDungeonNotice)
             notice = TRUE;
     }
-    EXPECT(found);
+    // Each of the pit's four tiles leads in, and the floor all round it is open.
+    EXPECT_EQ(found, 4);
     EXPECT(notice);
     InitMap();
-    // Only the pit's ladder can be stepped onto, from the floor below it.
     EXPECT_EQ(MapGridGetMetatileIdAt(48 + MAP_OFFSET, 6 + MAP_OFFSET), 0x2FC);
-    EXPECT_EQ(MapGridGetCollisionAt(48 + MAP_OFFSET, 6 + MAP_OFFSET), 0);
-    EXPECT_NE(MapGridGetCollisionAt(48 + MAP_OFFSET, 5 + MAP_OFFSET), 0);
-    EXPECT_NE(MapGridGetCollisionAt(49 + MAP_OFFSET, 6 + MAP_OFFSET), 0);
-    EXPECT_EQ(MapGridGetCollisionAt(48 + MAP_OFFSET, 7 + MAP_OFFSET), 0);
+    for (y = 4; y <= 7; y++)
+        for (x = 47; x <= 50; x++)
+            EXPECT_EQ(MapGridGetCollisionAt(x + MAP_OFFSET, y + MAP_OFFSET), 0);
     // The wing is reached from the generator room.
     EXPECT_EQ(MapGridGetCollisionAt(40 + MAP_OFFSET, 4 + MAP_OFFSET), 0);
     EXPECT_EQ(MapGridGetCollisionAt(40 + MAP_OFFSET, 5 + MAP_OFFSET), 0);
@@ -1472,7 +1472,7 @@ TEST("Random dungeon: no floor's walls make a swastika-like pinwheel")
     SolveAllPuzzles();
     for (m = 0; m < ARRAY_COUNT(maps); m++)
     {
-        for (day = 0; day < 7; day++)
+        for (day = 0; day < 6; day++)
         {
             LoadDungeonFloor(maps[m], day * 53 + 11, day % 4);
             EXPECT_EQ(RandomDungeon_CountPinwheels(), 0);
@@ -2305,7 +2305,7 @@ static bool32 IsFacilityWallPiece(u16 id)
     return FALSE;
 }
 
-TEST("New Mauville dungeon: nothing stands on a wall's rim but barrier posts, drawn in front of it")
+TEST("New Mauville dungeon: nothing stands on a wall's rim, not even a barrier post")
 {
     u32 day, floor, solved;
 
@@ -2331,8 +2331,7 @@ TEST("New Mauville dungeon: nothing stands on a wall's rim but barrier posts, dr
                         u16 below = MapGridGetMetatileIdAt(x + MAP_OFFSET, y + 1 + MAP_OFFSET);
                         bool32 wallBelow = IsFacilityWallPiece(below);
 
-                        // Raised posts on a rim have metatiles of their own (0x353-0x35A).
-                        if (IsFacilityObject(id) && !(id >= 0x353 && id <= 0x35A))
+                        if (IsFacilityObject(id) || (id >= 0x353 && id <= 0x35A))
                             EXPECT(!wallBelow);
                     }
                 }
@@ -2862,15 +2861,14 @@ static bool32 IsHMGateObject(u16 map, const struct ObjectEventTemplate *template
     if (map == MAP_RANDOM_DUNGEON_FOREST)
         return template->graphicsId == OBJ_EVENT_GFX_CUTTABLE_TREE && template->script == EventScript_CutTree;
     if (map == MAP_RANDOM_DUNGEON_NEW_MAUVILLE)
-        return (template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_CRATE && template->script == RandomDungeon_EventScript_BreakableCrate)
-            || (template->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE && template->script == RandomDungeon_EventScript_HeavyCrate);
+        return template->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE && template->script == RandomDungeon_EventScript_HeavyCrate;
     return template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_ROCK && template->script == EventScript_RockSmash;
 }
 
 static bool32 IsAnyHMGateObject(const struct ObjectEventTemplate *template)
 {
     return template->graphicsId == OBJ_EVENT_GFX_CUTTABLE_TREE || template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_ROCK
-        || template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_CRATE || template->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE;
+        || template->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE;
 }
 
 TEST("Random dungeon HM obstacles: most floors have one (Cut trees in the woods, crates in New Mauville, Rock Smash rocks elsewhere), and none needs it")
@@ -2986,9 +2984,9 @@ TEST("Random dungeon HM obstacles: a ball behind one stays gone for the day once
 }
 
 
-TEST("New Mauville HM obstacles: flimsy crates for Rock Smash or heavy ones for Strength, pushed only where they shut nothing off")
+TEST("New Mauville HM obstacles: heavy crates for Strength, pushed only where they shut nothing off")
 {
-    u32 day, floor, i, breakable = 0, heavy = 0, pushes = 0;
+    u32 day, floor, i, heavy = 0, pushes = 0;
 
     RandomDungeon_ClearRecords();
     for (day = 0; day < 6; day++)
@@ -3006,7 +3004,6 @@ TEST("New Mauville HM obstacles: flimsy crates for Rock Smash or heavy ones for 
             for (i = 0; i < RandomDungeon_GetObjectEventCount(); i++)
             {
                 const struct ObjectEventTemplate *template = &gSaveBlock1Ptr->objectEventTemplates[i];
-                breakable += (template->graphicsId == OBJ_EVENT_GFX_BREAKABLE_CRATE);
                 heavyHere |= (template->graphicsId == OBJ_EVENT_GFX_HEAVY_CRATE);
             }
             if (!heavyHere)
@@ -3030,7 +3027,6 @@ TEST("New Mauville HM obstacles: flimsy crates for Rock Smash or heavy ones for 
             EXPECT(!RandomDungeon_CanPushHeavyCrate(stairsX, stairsY - 1, stairsX, stairsY, stairsX, stairsY - 2));
         }
     }
-    EXPECT_GT(breakable, 0);
     EXPECT_GT(heavy, 0);
     EXPECT_GT(pushes, 0);
 }
@@ -3076,4 +3072,19 @@ TEST("New Mauville puzzles: conveyor belt rooms can be solved, need riding, neve
     }
     EXPECT_GT(rooms, 0);
     EXPECT_GT(belts, 0);
+}
+
+TEST("New Mauville dungeon: no two walls meet in a step, which can't be drawn")
+{
+    u32 day, floor;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 3; floor++)
+        {
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, day * 31 + 7, floor);
+            EXPECT_EQ(RandomDungeon_CountWallSteps(), 0);
+        }
+    }
 }

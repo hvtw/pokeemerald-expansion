@@ -414,7 +414,6 @@ enum
     OBJ_EVENT_GFX_CUTTABLE_TREE_FRLG,
     OBJ_EVENT_GFX_BREAKABLE_ROCK_FRLG,
     OBJ_EVENT_GFX_SAND_DUNE, // Hack: random dungeons (sliding dune puzzles).
-    OBJ_EVENT_GFX_BREAKABLE_CRATE, // Hack: random dungeons (a crate Rock Smash breaks).
     OBJ_EVENT_GFX_HEAVY_CRATE,     // Hack: random dungeons (a crate Strength pushes).
     NUM_OBJ_EVENT_GFX,
 };

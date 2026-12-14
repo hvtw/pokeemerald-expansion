@@ -277,12 +277,55 @@ NewMauville_Inside_EventScript_RandomDungeonEntrance::
 	releaseall
 	end
 
+@ The pit can be walked into from any side; staying out steps back the way the player came.
 NewMauville_Inside_EventScript_RandomDungeonStayOut::
 	closemessage
-	applymovement OBJ_EVENT_ID_PLAYER, Common_Movement_WalkDown
+	specialvar VAR_RESULT, GetPlayerFacingDirection
+	goto_if_eq VAR_RESULT, DIR_NORTH, NewMauville_Inside_EventScript_RandomDungeonBackDown
+	goto_if_eq VAR_RESULT, DIR_WEST, NewMauville_Inside_EventScript_RandomDungeonBackRight
+	goto_if_eq VAR_RESULT, DIR_EAST, NewMauville_Inside_EventScript_RandomDungeonBackLeft
+	applymovement OBJ_EVENT_ID_PLAYER, NewMauville_Inside_Movement_BackUp
+	goto NewMauville_Inside_EventScript_RandomDungeonBackDone
+
+NewMauville_Inside_EventScript_RandomDungeonBackDown::
+	applymovement OBJ_EVENT_ID_PLAYER, NewMauville_Inside_Movement_BackDown
+	goto NewMauville_Inside_EventScript_RandomDungeonBackDone
+
+NewMauville_Inside_EventScript_RandomDungeonBackRight::
+	applymovement OBJ_EVENT_ID_PLAYER, NewMauville_Inside_Movement_BackRight
+	goto NewMauville_Inside_EventScript_RandomDungeonBackDone
+
+NewMauville_Inside_EventScript_RandomDungeonBackLeft::
+	applymovement OBJ_EVENT_ID_PLAYER, NewMauville_Inside_Movement_BackLeft
+NewMauville_Inside_EventScript_RandomDungeonBackDone::
 	waitmovement 0
 	releaseall
 	end
+
+@ Steps back out of the pit, still facing it.
+NewMauville_Inside_Movement_BackUp:
+	lock_facing_direction
+	walk_up
+	unlock_facing_direction
+	step_end
+
+NewMauville_Inside_Movement_BackDown:
+	lock_facing_direction
+	walk_down
+	unlock_facing_direction
+	step_end
+
+NewMauville_Inside_Movement_BackRight:
+	lock_facing_direction
+	walk_right
+	unlock_facing_direction
+	step_end
+
+NewMauville_Inside_Movement_BackLeft:
+	lock_facing_direction
+	walk_left
+	unlock_facing_direction
+	step_end
 
 NewMauville_Inside_EventScript_RandomDungeonNotice::
 	msgbox NewMauville_Inside_Text_RandomDungeonNotice, MSGBOX_SIGN

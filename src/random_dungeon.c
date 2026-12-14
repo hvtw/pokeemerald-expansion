@@ -78,6 +78,7 @@ struct RandomDungeonTheme
     u8 puzzleType;
     u8 puzzleType2; // A second kind of puzzle room, picked half the time (PUZZLE_TYPE_NONE: only the first).
     u8 hmGate;      // What blocks the floor's side area or shortcut (HM_GATE_*).
+    bool8 noWallSteps; // Its walls can't be drawn in a step (see FindWallStep): such steps are opened up.
     // Patches of scenery the player walks round (ponds, lava pools), set on
     // open ground: patchPiece gives the raw tile for a patch tile from which
     // of its neighbours are patch too (PATCH_* bits) and the patch's kind (a
@@ -254,7 +255,6 @@ enum
     GATE_SHORTCUT,
 };
 static EWRAM_DATA u8 sGateKind = GATE_NONE;
-static EWRAM_DATA bool8 sGateStrength = FALSE; // HM_GATE_CRATES: heavy crates (Strength), not flimsy ones.
 static EWRAM_DATA s16 sGateX[HM_GATE_OBJECTS] = {0};
 static EWRAM_DATA s16 sGateY[HM_GATE_OBJECTS] = {0};
 static EWRAM_DATA s16 sGapX = 0; // The gap's tiles.
@@ -1378,7 +1378,8 @@ static const struct RandomDungeonTheme sFacilityTheme =
     .floorTile = FACILITY_FLOOR_RAW,
     .puzzleType = PUZZLE_TYPE_BARRIERS,
     .puzzleType2 = PUZZLE_TYPE_CONVEYORS,
-    .hmGate = HM_GATE_CRATES, // Left behind when the work stopped.
+    .hmGate = HM_GATE_CRATES,
+    .noWallSteps = TRUE, // Left behind when the work stopped.
     .patchPiece = Facility_PatchPiece,
     .minPatches = 1,
     .maxPatches = 3,
@@ -3466,8 +3467,16 @@ static void Gates_Fill(const struct RandomDungeonTheme *theme, struct PuzzleRoom
                         type = PUZZLE_TILE_FLOOR;
                     else if (cell == goal)
                         type = PUZZLE_TILE_GOAL;
-                    else if (type == PUZZLE_TILE_OBSTACLE && IsOnRim(theme, room, tx, ty))
-                        type = PUZZLE_TILE_FLOOR; // (Barriers can stand there; crates can't.)
+                    else if (IsOnRim(theme, room, tx, ty))
+                    {
+                        // Nothing stands on a wall's rim: anything there would be
+                        // drawn over the face below. A barrier there becomes part
+                        // of the rim (solid, so its ring stays shut), a crate floor.
+                        if (type == PUZZLE_TILE_OBSTACLE)
+                            type = PUZZLE_TILE_FLOOR;
+                        else if (type != PUZZLE_TILE_FLOOR)
+                            type = PUZZLE_TILE_OBSTACLE;
+                    }
                     room->tiles[ty][tx] = type;
                 }
             }
@@ -5645,6 +5654,82 @@ static u32 GetPocketSize(const struct RandomDungeonTheme *theme, bool32 full, u3
     return (shape / 4 >= size - 5) ? 5 : size - shape / 4;
 }
 
+// New Mauville's walls can't be drawn where two walls meet in a step (one
+// wall's corner beside another's, overlapping by a cell, like a Z): the bottom
+// face of one and the top face of the other fall in the same rows. Whether
+// there's a step with its top-left at cell (x, y): upright ones span 2x3
+// cells and sideways ones 3x2. mid gets the step's two middle cells.
+static bool32 FindWallStep(bool32 (*isWall)(s32 x, s32 y), s32 x, s32 y, s32 mid[2][2])
+{
+    // Upright: wall (x,y),(x,y+1),(x+1,y+1),(x+1,y+2); floor (x+1,y),(x,y+2). Or mirrored.
+    if (isWall(x, y + 1) && isWall(x + 1, y + 1)
+     && ((isWall(x, y) && isWall(x + 1, y + 2) && !isWall(x + 1, y) && !isWall(x, y + 2))
+      || (isWall(x + 1, y) && isWall(x, y + 2) && !isWall(x, y) && !isWall(x + 1, y + 2))))
+    {
+        mid[0][0] = x;     mid[0][1] = y + 1;
+        mid[1][0] = x + 1; mid[1][1] = y + 1;
+        return TRUE;
+    }
+    // Sideways: wall (x,y),(x+1,y),(x+1,y+1),(x+2,y+1); floor (x,y+1),(x+2,y). Or mirrored.
+    if (isWall(x + 1, y) && isWall(x + 1, y + 1)
+     && ((isWall(x, y) && isWall(x + 2, y + 1) && !isWall(x, y + 1) && !isWall(x + 2, y))
+      || (isWall(x + 2, y) && isWall(x, y + 1) && !isWall(x, y) && !isWall(x + 2, y + 1))))
+    {
+        mid[0][0] = x + 1; mid[0][1] = y;
+        mid[1][0] = x + 1; mid[1][1] = y + 1;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static const struct RandomDungeonTheme *sStepTheme;
+
+static bool32 IsFloorWallCell(s32 x, s32 y)
+{
+    return IsWallCell(sStepTheme, x, y);
+}
+
+// Whether a room's walls would make a step (see FindWallStep), with each
+// other or with the walls round the chunk.
+static const struct PuzzleRoom *sStepRoom;
+
+static bool32 IsRoomWallCell(s32 x, s32 y)
+{
+    s32 baseX = (sStepRoom->chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    s32 baseY = (sStepRoom->chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+
+    u32 i;
+
+    if (x >= baseX && y >= baseY && x < baseX + ROOM_CELLS && y < baseY + ROOM_CELLS)
+        return sStepRoom->cells[y - baseY][x - baseX] == CELL_WALL;
+    // A room laid out before this one isn't on the map yet.
+    for (i = 0; i < sNumPuzzleRooms; i++)
+    {
+        const struct PuzzleRoom *other = &sPuzzleRooms[i];
+        s32 otherX = (other->chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+        s32 otherY = (other->chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+
+        if (other != sStepRoom && x >= otherX && y >= otherY && x < otherX + ROOM_CELLS && y < otherY + ROOM_CELLS)
+            return other->cells[y - otherY][x - otherX] == CELL_WALL;
+    }
+    return IsWallCell(sStepTheme, x, y);
+}
+
+static bool32 Room_HasWallStep(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room)
+{
+    s32 baseX = (room->chunk % sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    s32 baseY = (room->chunk / sGridWidth) * RANDOM_DUNGEON_CHUNK_CELLS;
+    s32 x, y, mid[2][2];
+
+    sStepTheme = theme;
+    sStepRoom = room;
+    for (y = baseY - 2; y < baseY + ROOM_CELLS; y++)
+        for (x = baseX - 2; x < baseX + ROOM_CELLS; x++)
+            if (FindWallStep(IsRoomWallCell, x, y, mid))
+                return TRUE;
+    return FALSE;
+}
+
 static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct FloorPlan *plan, u32 chunk, u32 index)
 {
     struct PuzzleRoom *room = &sPuzzleRooms[sNumPuzzleRooms++];
@@ -5674,6 +5759,8 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
         if (!Room_Shape(room, plan->links[chunk], GetPocketSize(theme, index == 0, shape),
                         theme->puzzleType == PUZZLE_TYPE_GATES ? 25 : 40))
             continue;
+        if (theme->noWallSteps && Room_HasWallStep(theme, room))
+            continue;
         if (IsGatePuzzle(room->type))
             done = Gates_Generate(theme, room, (shape < 12) ? 4 : 3);
         else if (room->type == PUZZLE_TYPE_VENTS)
@@ -5690,6 +5777,9 @@ static void AddPuzzleRoom(const struct RandomDungeonTheme *theme, const struct F
             done = Quicksand_Generate(room, (shape < 12) ? 2 + (floor >= 2) + (floor >= 4) : 2);
         else
             done = Cracked_Generate(room, (shape < 12) ? minCracked : max(minCracked - (shape - 11) * 2, 10u));
+        // (Checked once the puzzle is laid out: some reshape the clearing.)
+        if (done && theme->noWallSteps && Room_HasWallStep(theme, room))
+            done = FALSE;
     }
     if (!done)
     {
@@ -5985,7 +6075,6 @@ static bool32 SetUpHMGate(const struct RandomDungeonTheme *theme, const struct F
         placed = TryGateNook(theme, plan, wallTile) || TryGateShortcut(theme, plan);
     else
         placed = TryGateShortcut(theme, plan) || TryGateNook(theme, plan, wallTile);
-    sGateStrength = (theme->hmGate == HM_GATE_CRATES && (DungeonRandom() & 1));
     sRngState = savedRng;
     return placed;
 }
@@ -6070,8 +6159,7 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
             *metatile = METATILE_Forest_MossyRock;
         else if (theme->puzzleType == PUZZLE_TYPE_BARRIERS && IsOnRim(theme, room, x, y))
         {
-            // Shut in where no one can get to: left as the rim, as a crate
-            // can't stand there.
+            // A barrier's place on a rim: left as the rim, still solid.
             s32 originX, originY;
             GetRoomOrigin(room, &originX, &originY);
             *metatile = Facility_TileFor(NULL, originX + x, originY + y);
@@ -7407,7 +7495,7 @@ static void PlaceGateObjects(const struct RandomDungeonTheme *theme)
         if (theme->hmGate == HM_GATE_CUT)
             template->graphicsId = OBJ_EVENT_GFX_CUTTABLE_TREE;
         else if (theme->hmGate == HM_GATE_CRATES)
-            template->graphicsId = sGateStrength ? OBJ_EVENT_GFX_HEAVY_CRATE : OBJ_EVENT_GFX_BREAKABLE_CRATE;
+            template->graphicsId = OBJ_EVENT_GFX_HEAVY_CRATE;
         else
             template->graphicsId = OBJ_EVENT_GFX_BREAKABLE_ROCK;
         template->kind = OBJ_KIND_NORMAL;
@@ -7419,7 +7507,7 @@ static void PlaceGateObjects(const struct RandomDungeonTheme *theme)
         if (theme->hmGate == HM_GATE_CUT)
             template->script = EventScript_CutTree;
         else if (theme->hmGate == HM_GATE_CRATES)
-            template->script = sGateStrength ? RandomDungeon_EventScript_HeavyCrate : RandomDungeon_EventScript_BreakableCrate;
+            template->script = RandomDungeon_EventScript_HeavyCrate;
         else
             template->script = EventScript_RockSmash;
         template->flagId = FLAG_TEMP_7 + i;
@@ -7577,6 +7665,59 @@ static u32 FindPinwheels(const struct RandomDungeonTheme *theme, bool32 breakThe
     return count;
 }
 
+// Opens one of the middle cells of every step (one not on the floor's edge),
+// leaving two separate walls.
+static void BreakWallSteps(const struct RandomDungeonTheme *theme)
+{
+    s32 cellsW = GetFloorWidth() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 cellsH = GetFloorHeight() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 x, y, i, mid[2][2];
+    u32 tries;
+    bool32 found = TRUE;
+
+    if (!theme->noWallSteps)
+        return;
+    sStepTheme = theme;
+    for (tries = 0; tries < 8 && found; tries++)
+    {
+        found = FALSE;
+        for (y = -1; y < cellsH; y++)
+        {
+            for (x = -1; x < cellsW; x++)
+            {
+                if (!FindWallStep(IsFloorWallCell, x, y, mid))
+                    continue;
+                found = TRUE;
+                for (i = 0; i < 2; i++)
+                {
+                    if (mid[i][0] > 0 && mid[i][1] > 0 && mid[i][0] < cellsW - 1 && mid[i][1] < cellsH - 1)
+                    {
+                        OpenCell(theme, mid[i][0], mid[i][1]);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+u32 RandomDungeon_CountWallSteps(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+    s32 cellsW = GetFloorWidth() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 cellsH = GetFloorHeight() / RANDOM_DUNGEON_CELL_SIZE;
+    s32 x, y, mid[2][2];
+    u32 count = 0;
+
+    if (dungeon == RANDOM_DUNGEON_NONE)
+        return 0;
+    sStepTheme = sRandomDungeons[dungeon].theme;
+    for (y = -1; y < cellsH; y++)
+        for (x = -1; x < cellsW; x++)
+            count += FindWallStep(IsFloorWallCell, x, y, mid);
+    return count;
+}
+
 // Called before anything is placed on the floor, while it's only walls and ground.
 static void BreakPinwheels(const struct RandomDungeonTheme *theme)
 {
@@ -7622,6 +7763,7 @@ void GenerateRandomDungeonFloor(u16 *backupMapData, bool32 fromSave)
         CopyChunk(theme, chunk);
     CloseUnusedDoors(&plan, wallTile);
     BreakPinwheels(theme);
+    BreakWallSteps(theme);
     theme->autotile(theme);
     PlaceEntrance(theme, &plan);
     FindExitChunk(theme, &plan);

@@ -465,9 +465,6 @@ static const struct SpriteFrameImage sPicTable_SandDune[] = {
     obj_frame_tiles(gObjectEventPic_SandDune),
 };
 
-static const struct SpriteFrameImage sPicTable_BreakableCrate[] = {
-    overworld_ascending_frames(gObjectEventPic_BreakableCrate, 2, 2),
-};
 
 static const struct SpriteFrameImage sPicTable_HeavyCrate[] = {
     obj_frame_tiles(gObjectEventPic_HeavyCrate),

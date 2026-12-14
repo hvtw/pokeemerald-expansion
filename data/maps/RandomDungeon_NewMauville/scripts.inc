@@ -85,25 +85,7 @@ RandomDungeon_NewMauville_Text_TrainerPostBattle:
 	.string "No wonder they stopped building\n"
 	.string "up top. Who knows how deep it goes…$"
 
-@ HM obstacles: a flimsy crate Rock Smash breaks, or a heavy one Strength pushes.
-RandomDungeon_EventScript_BreakableCrate::
-	lockall
-	checkfieldmove FIELD_MOVE_ROCK_SMASH, TRUE
-	goto_if_eq VAR_RESULT, PARTY_SIZE, RandomDungeon_EventScript_CantBreakCrate
-	setfieldeffectargument 0, VAR_RESULT
-	bufferpartymonnick STR_VAR_1, VAR_RESULT
-	buffermovename STR_VAR_2, MOVE_ROCK_SMASH
-	msgbox RandomDungeon_Text_WantToBreakCrate, MSGBOX_YESNO
-	goto_if_eq VAR_RESULT, NO, EventScript_CancelSmash
-	msgbox RandomDungeon_Text_MonUsedFieldMove, MSGBOX_DEFAULT
-	closemessage
-	goto EventScript_RockSmashCommon
-
-RandomDungeon_EventScript_CantBreakCrate::
-	msgbox RandomDungeon_Text_CantBreakCrate, MSGBOX_DEFAULT
-	releaseall
-	end
-
+@ HM obstacles: heavy crates Strength pushes.
 RandomDungeon_EventScript_HeavyCrate::
 	lockall
 	goto_if_set FLAG_SYS_USE_STRENGTH, RandomDungeon_EventScript_HeavyCrateStrengthOn
@@ -126,17 +108,6 @@ RandomDungeon_EventScript_HeavyCrateStrengthOn::
 	msgbox RandomDungeon_Text_StrengthOnCrate, MSGBOX_DEFAULT
 	releaseall
 	end
-
-RandomDungeon_Text_WantToBreakCrate:
-	.string "This old crate looks flimsy.\n"
-	.string "Would you like to use ROCK SMASH?$"
-
-RandomDungeon_Text_MonUsedFieldMove:
-	.string "{STR_VAR_1} used {STR_VAR_2}!$"
-
-RandomDungeon_Text_CantBreakCrate:
-	.string "It's a flimsy old crate. A POKéMON\n"
-	.string "may be able to smash it.$"
 
 RandomDungeon_Text_WantToPushCrate:
 	.string "It's a heavy steel crate, but a\n"

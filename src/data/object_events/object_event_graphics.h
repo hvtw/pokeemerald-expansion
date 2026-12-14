@@ -350,7 +350,6 @@ const u16 gObjectEventPal_MovingBox[] = INCGFX_U16("graphics/object_events/palet
 const u32 gObjectEventPic_SandDune[] = INCGFX_U32("graphics/object_events/pics/misc/sand_dune.png", ".4bpp");
 const u16 gObjectEventPal_SandDune[] = INCGFX_U16("graphics/object_events/palettes/sand_dune.pal", ".gbapal");
 // Hack: random dungeons. Crates in New Mauville Depths' HM gaps.
-const u32 gObjectEventPic_BreakableCrate[] = INCGFX_U32("graphics/object_events/pics/misc/breakable_crate.png", ".4bpp");
 const u32 gObjectEventPic_HeavyCrate[] = INCGFX_U32("graphics/object_events/pics/misc/heavy_crate.png", ".4bpp");
 const u16 gObjectEventPal_Crates[] = INCGFX_U16("graphics/object_events/palettes/crates.pal", ".gbapal");
 const u16 gObjectEventPal_RedLeaf[] = INCGFX_U16("graphics/object_events/palettes/red_leaf.pal", ".gbapal");
