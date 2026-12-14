@@ -2,6 +2,7 @@
 #include "ev_rules.h"
 #include "item.h"
 #include "pokemon.h"
+#include "random.h"
 #include "constants/hold_effects.h"
 
 // Hack: EV rules. Each stat's EVs stop at EV_UNBRACED_CAP unless the Pokémon holds the
@@ -46,4 +47,53 @@ void SetMonEVsFromTrainerData(struct Pokemon *mon, const u16 *ev)
     SetMonEV(mon, STAT_SPATK, ev[3]);
     SetMonEV(mon, STAT_SPDEF, ev[4]);
     SetMonEV(mon, STAT_SPEED, ev[5]);
+}
+
+// Returns a bit per stat (1 << STAT_*) for every stat some evolution on the way to
+// this species required to be maxed (IF_MAX_EV), counting every earlier stage.
+u32 GetEvolutionMaxedEVStats(enum Species species)
+{
+    u32 stats = 0;
+    u32 steps;
+
+    // The step limit guards against evolution loops in the data.
+    for (steps = 0; steps < 4; steps++)
+    {
+        enum Species preEvo = GetSpeciesPreEvolution(species);
+        const struct Evolution *evolutions;
+        u32 i, j;
+
+        if (preEvo == SPECIES_NONE)
+            break;
+        evolutions = GetSpeciesEvolutions(preEvo);
+        for (i = 0; evolutions != NULL && evolutions[i].method != EVOLUTIONS_END; i++)
+        {
+            const struct EvolutionParam *params = evolutions[i].params;
+
+            if (SanitizeSpeciesId(evolutions[i].targetSpecies) != species)
+                continue;
+            for (j = 0; params != NULL && params[j].condition != CONDITIONS_END; j++)
+            {
+                if (params[j].condition == IF_MAX_EV)
+                    stats |= 1u << params[j].arg1;
+            }
+        }
+        species = preEvo;
+    }
+    return stats;
+}
+
+void GiveWildMonEVs(struct Pokemon *mon)
+{
+    u32 maxedStats = GetEvolutionMaxedEVStats(GetMonData(mon, MON_DATA_SPECIES));
+    enum Stat stat;
+
+    for (stat = STAT_HP; stat < NUM_STATS; stat++)
+    {
+        if (maxedStats & (1u << stat))
+            SetMonEV(mon, stat, MAX_PER_STAT_EVS);
+        else
+            SetMonEV(mon, stat, Random() % (WILD_MON_MAX_RANDOM_EVS + 1));
+    }
+    CalculateMonStats(mon);
 }

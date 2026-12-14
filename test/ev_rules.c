@@ -95,3 +95,42 @@ TEST("EV rules: trainer Pokémon can have up to 300 EVs in a stat")
     EXPECT_EQ(GetMonData(&mon, MON_DATA_SPATK_EV), 0);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_SPDEF_EV), 256);
 }
+
+TEST("EV rules: wild Pokémon have 0 to 100 EVs in each stat")
+{
+    struct Pokemon mon;
+    for (u32 n = 0; n < 50; n++)
+    {
+        CreateMon(&mon, SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+        GiveWildMonEVs(&mon);
+        for (enum Stat stat = STAT_HP; stat < NUM_STATS; stat++)
+            EXPECT_LE(GetMonData(&mon, MON_DATA_HP_EV + stat), WILD_MON_MAX_RANDOM_EVS);
+    }
+}
+
+TEST("EV rules: wild Pokémon that evolved by maxing a stat have it maxed")
+{
+    struct Pokemon mon;
+    enum Species species;
+    enum Stat maxed;
+    PARAMETRIZE { species = SPECIES_MACHAMP;  maxed = STAT_ATK; }
+    PARAMETRIZE { species = SPECIES_ALAKAZAM; maxed = STAT_SPATK; }
+    PARAMETRIZE { species = SPECIES_AGGRON;   maxed = STAT_DEF; }
+    ASSUME(GetEvolutionMaxedEVStats(species) == (1u << maxed));
+    CreateMon(&mon, species, 50, 0, OTID_STRUCT_PLAYER_ID);
+    GiveWildMonEVs(&mon);
+    for (enum Stat stat = STAT_HP; stat < NUM_STATS; stat++)
+    {
+        if (stat == maxed)
+            EXPECT_EQ(GetMonData(&mon, MON_DATA_HP_EV + stat), MAX_PER_STAT_EVS);
+        else
+            EXPECT_LE(GetMonData(&mon, MON_DATA_HP_EV + stat), WILD_MON_MAX_RANDOM_EVS);
+    }
+}
+
+TEST("EV rules: wild Pokémon before a max-EV evolution don't have the stat maxed")
+{
+    EXPECT_EQ(GetEvolutionMaxedEVStats(SPECIES_MACHOKE), 0);
+    EXPECT_EQ(GetEvolutionMaxedEVStats(SPECIES_KADABRA), 0);
+    EXPECT_EQ(GetEvolutionMaxedEVStats(SPECIES_LAIRON), 0);
+}
