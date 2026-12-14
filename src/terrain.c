@@ -77,31 +77,90 @@ static bool32 IsPlayerOnMap(u32 map)
     return gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(map) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(map);
 }
 
-// Terrain that some places always have: Underwater Terrain when battling underwater, and Icy Terrain in
-// Regice's cave (Island Cave) and Shoal Cave.
+// Terrain that some places always have (it lasts the whole battle, but moves and abilities can replace it):
+// Underwater Terrain when battling underwater (permanent), Icy Terrain in icy caves, Watery Terrain on water,
+// Grassy Terrain in forests, Electric Terrain in New Mauville and the Power Plant, and Sandy Terrain in the
+// Route 111 desert. Each random dungeon has its theme's terrain, reward room included.
+struct MapTerrain
+{
+    u16 map;
+    u8 terrain;
+};
+
+static const struct MapTerrain sMapTerrains[] =
+{
+    // Icy places come before water, so surfing in them is still icy.
+    { MAP_ISLAND_CAVE,                          B_TERRAIN_ICY },
+    { MAP_SHOAL_CAVE_LOW_TIDE_ENTRANCE_ROOM,    B_TERRAIN_ICY },
+    { MAP_SHOAL_CAVE_LOW_TIDE_INNER_ROOM,       B_TERRAIN_ICY },
+    { MAP_SHOAL_CAVE_LOW_TIDE_STAIRS_ROOM,      B_TERRAIN_ICY },
+    { MAP_SHOAL_CAVE_LOW_TIDE_LOWER_ROOM,       B_TERRAIN_ICY },
+    { MAP_SHOAL_CAVE_LOW_TIDE_ICE_ROOM,         B_TERRAIN_ICY },
+    { MAP_SHOAL_CAVE_HIGH_TIDE_ENTRANCE_ROOM,   B_TERRAIN_ICY },
+    { MAP_SHOAL_CAVE_HIGH_TIDE_INNER_ROOM,      B_TERRAIN_ICY },
+    { MAP_FOUR_ISLAND_ICEFALL_CAVE_ENTRANCE,    B_TERRAIN_ICY },
+    { MAP_FOUR_ISLAND_ICEFALL_CAVE_1F,          B_TERRAIN_ICY },
+    { MAP_FOUR_ISLAND_ICEFALL_CAVE_B1F,         B_TERRAIN_ICY },
+    { MAP_FOUR_ISLAND_ICEFALL_CAVE_BACK,        B_TERRAIN_ICY },
+    { MAP_SEAFOAM_ISLANDS_1F,                   B_TERRAIN_ICY },
+    { MAP_SEAFOAM_ISLANDS_B1F,                  B_TERRAIN_ICY },
+    { MAP_SEAFOAM_ISLANDS_B2F,                  B_TERRAIN_ICY },
+    { MAP_SEAFOAM_ISLANDS_B3F,                  B_TERRAIN_ICY },
+    { MAP_SEAFOAM_ISLANDS_B4F,                  B_TERRAIN_ICY },
+};
+
+static const struct MapTerrain sLandMapTerrains[] =
+{
+    { MAP_PETALBURG_WOODS,                      B_TERRAIN_GRASSY },
+    { MAP_RANDOM_DUNGEON_FOREST,                B_TERRAIN_GRASSY },
+    { MAP_RANDOM_DUNGEON_FOREST_REWARD,         B_TERRAIN_GRASSY },
+    { MAP_VIRIDIAN_FOREST,                      B_TERRAIN_GRASSY },
+    { MAP_THREE_ISLAND_BERRY_FOREST,            B_TERRAIN_GRASSY },
+    { MAP_SIX_ISLAND_PATTERN_BUSH,              B_TERRAIN_GRASSY },
+    { MAP_NEW_MAUVILLE_ENTRANCE,                B_TERRAIN_ELECTRIC },
+    { MAP_NEW_MAUVILLE_INSIDE,                  B_TERRAIN_ELECTRIC },
+    { MAP_RANDOM_DUNGEON_NEW_MAUVILLE,          B_TERRAIN_ELECTRIC },
+    { MAP_RANDOM_DUNGEON_NEW_MAUVILLE_REWARD,   B_TERRAIN_ELECTRIC },
+    { MAP_POWER_PLANT,                          B_TERRAIN_ELECTRIC },
+    { MAP_MIRAGE_TOWER_1F,                      B_TERRAIN_SANDY },
+    { MAP_MIRAGE_TOWER_2F,                      B_TERRAIN_SANDY },
+    { MAP_MIRAGE_TOWER_3F,                      B_TERRAIN_SANDY },
+    { MAP_MIRAGE_TOWER_4F,                      B_TERRAIN_SANDY },
+    { MAP_DESERT_UNDERPASS,                     B_TERRAIN_SANDY },
+    { MAP_RANDOM_DUNGEON_DESERT,                B_TERRAIN_SANDY },
+    { MAP_RANDOM_DUNGEON_DESERT_REWARD,         B_TERRAIN_SANDY },
+};
+
+static enum BattleTerrain FindMapTerrain(const struct MapTerrain *table, u32 count)
+{
+    for (u32 i = 0; i < count; i++)
+    {
+        if (IsPlayerOnMap(table[i].map))
+            return table[i].terrain;
+    }
+    return B_TERRAIN_NONE;
+}
+
 enum BattleTerrain GetMapTerrain(void)
 {
-    static const u16 sIcyMaps[] =
-    {
-        MAP_ISLAND_CAVE,
-        MAP_SHOAL_CAVE_LOW_TIDE_ENTRANCE_ROOM,
-        MAP_SHOAL_CAVE_LOW_TIDE_INNER_ROOM,
-        MAP_SHOAL_CAVE_LOW_TIDE_STAIRS_ROOM,
-        MAP_SHOAL_CAVE_LOW_TIDE_LOWER_ROOM,
-        MAP_SHOAL_CAVE_LOW_TIDE_ICE_ROOM,
-        MAP_SHOAL_CAVE_HIGH_TIDE_ENTRANCE_ROOM,
-        MAP_SHOAL_CAVE_HIGH_TIDE_INNER_ROOM,
-    };
+    enum BattleTerrain terrain;
 
     if (gBattleEnvironment == BATTLE_ENVIRONMENT_UNDERWATER)
         return B_TERRAIN_UNDERWATER;
     if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED_LINK))
         return B_TERRAIN_NONE;
-    for (u32 i = 0; i < ARRAY_COUNT(sIcyMaps); i++)
-    {
-        if (IsPlayerOnMap(sIcyMaps[i]))
-            return B_TERRAIN_ICY;
-    }
+    terrain = FindMapTerrain(sMapTerrains, ARRAY_COUNT(sMapTerrains));
+    if (terrain != B_TERRAIN_NONE)
+        return terrain;
+    // Battles on water: surfing, fishing, or Pokémon met in the water.
+    if (gBattleEnvironment == BATTLE_ENVIRONMENT_WATER || gBattleEnvironment == BATTLE_ENVIRONMENT_POND)
+        return B_TERRAIN_WATERY;
+    terrain = FindMapTerrain(sLandMapTerrains, ARRAY_COUNT(sLandMapTerrains));
+    if (terrain != B_TERRAIN_NONE)
+        return terrain;
+    // The desert part of Route 111 (its sand), not the grassy ends.
+    if (IsPlayerOnMap(MAP_ROUTE111) && gBattleEnvironment == BATTLE_ENVIRONMENT_SAND)
+        return B_TERRAIN_SANDY;
     return B_TERRAIN_NONE;
 }
 

@@ -1363,7 +1363,8 @@ void DrawTerrainTypeBattleBackground(void)
     const struct TerrainInfo *info = &gBattleTerrainInfo[gFieldTimers.terrain];
 
     // Hack: terrains. Some terrains show a battle environment's background, or keep the normal one.
-    if (gFieldTimers.terrain == B_TERRAIN_NONE || info->keepBattleBackground)
+    // A place's own terrain (a forest's Grassy Terrain, a pond's Watery Terrain...) keeps the place's background.
+    if (gFieldTimers.terrain == B_TERRAIN_NONE || info->keepBattleBackground || gFieldTimers.terrain == GetMapTerrain())
         DrawMainBattleBackground();
     else if (info->useEnvironmentBackground)
         LoadBattleEnvironmentGfx(info->environmentBackground);

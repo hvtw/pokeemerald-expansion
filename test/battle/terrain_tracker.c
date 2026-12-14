@@ -2,6 +2,8 @@
 #include "test/battle.h"
 #include "ability_slots.h"
 #include "battle_environment.h"
+#include "terrain.h"
+#include "constants/map_groups.h"
 
 // Hack: terrains follow the Pokémon Tracker (src/terrain.c).
 
@@ -952,4 +954,54 @@ SINGLE_BATTLE_TEST("Terrain moves: the Camouflage move takes the terrain's type,
     } THEN {
         EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].types[0], type);
     }
+}
+
+static enum BattleTerrain MapTerrainAt(u32 map, u32 environment)
+{
+    struct WarpData saved = gSaveBlock1Ptr->location;
+    u32 savedEnvironment = gBattleEnvironment;
+    u32 savedFlags = gBattleTypeFlags;
+    enum BattleTerrain terrain;
+
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(map);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(map);
+    gBattleEnvironment = environment;
+    gBattleTypeFlags = 0;
+    terrain = GetMapTerrain();
+    gSaveBlock1Ptr->location = saved;
+    gBattleEnvironment = savedEnvironment;
+    gBattleTypeFlags = savedFlags;
+    return terrain;
+}
+
+TEST("Terrain: some places have their own terrain")
+{
+    EXPECT_EQ(MapTerrainAt(MAP_PETALBURG_WOODS, BATTLE_ENVIRONMENT_GRASS), B_TERRAIN_GRASSY);
+    EXPECT_EQ(MapTerrainAt(MAP_RANDOM_DUNGEON_FOREST, BATTLE_ENVIRONMENT_GRASS), B_TERRAIN_GRASSY);
+    EXPECT_EQ(MapTerrainAt(MAP_VIRIDIAN_FOREST, BATTLE_ENVIRONMENT_GRASS), B_TERRAIN_GRASSY);
+    EXPECT_EQ(MapTerrainAt(MAP_NEW_MAUVILLE_INSIDE, BATTLE_ENVIRONMENT_BUILDING), B_TERRAIN_ELECTRIC);
+    EXPECT_EQ(MapTerrainAt(MAP_RANDOM_DUNGEON_NEW_MAUVILLE, BATTLE_ENVIRONMENT_BUILDING), B_TERRAIN_ELECTRIC);
+    EXPECT_EQ(MapTerrainAt(MAP_POWER_PLANT, BATTLE_ENVIRONMENT_BUILDING), B_TERRAIN_ELECTRIC);
+    EXPECT_EQ(MapTerrainAt(MAP_ROUTE111, BATTLE_ENVIRONMENT_SAND), B_TERRAIN_SANDY);
+    EXPECT_EQ(MapTerrainAt(MAP_MIRAGE_TOWER_1F, BATTLE_ENVIRONMENT_SAND), B_TERRAIN_SANDY);
+    EXPECT_EQ(MapTerrainAt(MAP_RANDOM_DUNGEON_DESERT, BATTLE_ENVIRONMENT_CAVE), B_TERRAIN_SANDY);
+    EXPECT_EQ(MapTerrainAt(MAP_SHOAL_CAVE_LOW_TIDE_ICE_ROOM, BATTLE_ENVIRONMENT_CAVE), B_TERRAIN_ICY);
+    EXPECT_EQ(MapTerrainAt(MAP_FOUR_ISLAND_ICEFALL_CAVE_1F, BATTLE_ENVIRONMENT_CAVE), B_TERRAIN_ICY);
+    EXPECT_EQ(MapTerrainAt(MAP_ROUTE110, BATTLE_ENVIRONMENT_WATER), B_TERRAIN_WATERY);
+    EXPECT_EQ(MapTerrainAt(MAP_GRANITE_CAVE_B2F, BATTLE_ENVIRONMENT_POND), B_TERRAIN_WATERY);
+    EXPECT_EQ(MapTerrainAt(MAP_ROUTE124, BATTLE_ENVIRONMENT_UNDERWATER), B_TERRAIN_UNDERWATER);
+}
+
+TEST("Terrain: places without their own terrain have none")
+{
+    // Route 111's grassy ends aren't desert, and beaches elsewhere aren't either.
+    EXPECT_EQ(MapTerrainAt(MAP_ROUTE111, BATTLE_ENVIRONMENT_GRASS), B_TERRAIN_NONE);
+    EXPECT_EQ(MapTerrainAt(MAP_ROUTE109, BATTLE_ENVIRONMENT_SAND), B_TERRAIN_NONE);
+    EXPECT_EQ(MapTerrainAt(MAP_ROUTE101, BATTLE_ENVIRONMENT_GRASS), B_TERRAIN_NONE);
+    EXPECT_EQ(MapTerrainAt(MAP_GRANITE_CAVE_1F, BATTLE_ENVIRONMENT_CAVE), B_TERRAIN_NONE);
+}
+
+TEST("Terrain: surfing in an icy cave is still Icy Terrain")
+{
+    EXPECT_EQ(MapTerrainAt(MAP_SHOAL_CAVE_HIGH_TIDE_ENTRANCE_ROOM, BATTLE_ENVIRONMENT_POND), B_TERRAIN_ICY);
 }
