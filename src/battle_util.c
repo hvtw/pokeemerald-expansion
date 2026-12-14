@@ -3095,13 +3095,13 @@ bool32 TryFieldEffects(enum FieldEffectCases caseId)
         }
         break;
     case FIELD_EFFECT_OVERWORLD_TERRAIN:   // terrain starting from overworld weather
-        // Hack: terrains. Underwater battles and some caves always have a terrain.
+        // Hack: terrains. Some places always have a terrain (GetMapTerrain).
         if (GetMapTerrain() != B_TERRAIN_NONE && gFieldTimers.terrain != GetMapTerrain())
         {
             gFieldTimers.terrain = GetMapTerrain();
             gFieldTimers.terrainTimer = 0;
             gBattleCommunication[MULTISTRING_CHOOSER] = gBattleTerrainInfo[gFieldTimers.terrain].startMessage;
-            BattleScriptPushCursorAndCallback(BattleScript_OverworldTerrain);
+            BattleScriptPushCursorAndCallback(BattleScript_MapTerrain); // Hack: terrains. No background fade.
             effect = TRUE;
         }
         else if (B_THUNDERSTORM_TERRAIN == TRUE

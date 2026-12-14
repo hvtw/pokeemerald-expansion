@@ -3290,6 +3290,13 @@ BattleScript_OverworldTerrain::
 	call BattleScript_ActivateTerrainEffects
 	end3
 
+@ Hack: terrains. A place's own terrain keeps the place's background, so there's no background fade.
+BattleScript_MapTerrain::
+	printfromtable gTerrainStartsStringIds
+	waitmessage B_WAIT_TIME_LONG
+	call BattleScript_ActivateTerrainEffects
+	end3
+
 BattleScript_OverworldHazard::
 	printfromtable gStartingStatusStringIds
 	waitmessage B_WAIT_TIME_LONG
