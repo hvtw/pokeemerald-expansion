@@ -2,6 +2,7 @@
 #include "ability_slots.h"
 #include "battle.h"
 #include "tracker_moves.h"
+#include "terrain.h"
 #include "battle_arena.h"
 #include "battle_environment.h"
 #include "battle_hold_effects.h"
@@ -1366,6 +1367,9 @@ static enum CancelerResult CancelerMoveFailure(struct BattleCalcValues *cv)
         break;
     }
 
+    if (DoesTerrainMakeMoveFail(cv->move)) // Hack: terrains. Surf fails in Underwater Terrain.
+        battleScript = BattleScript_ButItFailed;
+
     if (battleScript != NULL)
     {
         gBattlescriptCurrInstr = battleScript;
@@ -1733,6 +1737,9 @@ static bool32 IsBattlerWeatherAffectedTemp(enum HoldEffect holdEffect, u32 weath
 
 static bool32 CanTwoTurnMoveFireThisTurn(struct BattleCalcValues *cv, bool32 *showAbilityPopUp)
 {
+    if (DoesTerrainSkipCharge(cv->move)) // Hack: terrains. Dive and Dig complete in one turn in their terrain.
+        return TRUE;
+
     if (cv->moveEffect == EFFECT_GEOMANCY || gBattleMoveEffects[cv->moveEffect].semiInvulnerableEffect)
         return FALSE;
 

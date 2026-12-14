@@ -1,6 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 #include "ability_slots.h"
+#include "battle_environment.h"
 
 // Hack: terrains follow the Pokémon Tracker (src/terrain.c).
 
@@ -777,5 +778,178 @@ AI_SINGLE_BATTLE_TEST("Terrain moves: AI sees Nature Power's terrain type and po
         OPPONENT(SPECIES_KECLEON) { Moves(MOVE_NATURE_POWER, MOVE_HEADBUTT); }
     } WHEN {
         TURN { EXPECT_MOVE(opponent, expectedMove); }
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Surf is 50% stronger in Watery Terrain", s16 damage)
+{
+    enum Move terrainMove = MOVE_NONE;
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE; }
+    PARAMETRIZE { terrainMove = MOVE_WATERY_TERRAIN; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, terrainMove); }
+        TURN { MOVE(player, MOVE_SURF, hit: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SURF, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        // 1.5x from the terrain's Water boost and 1.5x from Surf's own power-up.
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.25), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Surf can't miss in Watery Terrain")
+{
+    GIVEN {
+        ASSUME(GetMoveAccuracy(MOVE_SURF) < 100);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_WATERY_TERRAIN); }
+        TURN { MOVE(player, MOVE_SURF, hit: FALSE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SURF, player);
+        HP_BAR(opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Surf fails in Underwater Terrain")
+{
+    GIVEN {
+        Environment(BATTLE_ENVIRONMENT_UNDERWATER);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_SURF); }
+    } SCENE {
+        MESSAGE("Wobbuffet used Surf!");
+        MESSAGE("But it failed!");
+        NONE_OF { ANIMATION(ANIM_TYPE_MOVE, MOVE_SURF, player); HP_BAR(opponent); }
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Dive and Dig hit in one turn in their terrain")
+{
+    enum Move terrainMove = MOVE_NONE, move = MOVE_NONE;
+    u32 environment = BATTLE_ENVIRONMENT_PLAIN;
+    PARAMETRIZE { terrainMove = MOVE_WATERY_TERRAIN; move = MOVE_DIVE; }
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE;      move = MOVE_DIVE; environment = BATTLE_ENVIRONMENT_UNDERWATER; }
+    PARAMETRIZE { terrainMove = MOVE_SANDY_TERRAIN;  move = MOVE_DIG; }
+    GIVEN {
+        Environment(environment);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, terrainMove); }
+        TURN { MOVE(player, move); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, move, player);
+        HP_BAR(opponent);
+    } THEN {
+        EXPECT_EQ((u32)gBattleMons[B_POSITION_PLAYER_LEFT].volatiles.multipleTurns, FALSE);
+        EXPECT_EQ((u32)gBattleMons[B_POSITION_PLAYER_LEFT].volatiles.semiInvulnerable, STATE_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Dive and Dig are 50% stronger in Watery and Sandy Terrain", s16 damage)
+{
+    enum Move terrainMove = MOVE_NONE, move = MOVE_NONE;
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE;      move = MOVE_DIVE; }
+    PARAMETRIZE { terrainMove = MOVE_WATERY_TERRAIN; move = MOVE_DIVE; }
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE;      move = MOVE_DIG; }
+    PARAMETRIZE { terrainMove = MOVE_SANDY_TERRAIN;  move = MOVE_DIG; }
+    GIVEN {
+        // A Power Herb makes them hit in one turn without terrain too.
+        ASSUME(GetItemHoldEffect(ITEM_POWER_HERB) == HOLD_EFFECT_POWER_HERB);
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_POWER_HERB); }
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, terrainMove); }
+        TURN { MOVE(player, move); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, move, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        // 1.5x from the terrain's type boost and 1.5x from the move's own power-up.
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.25), results[1].damage);
+        EXPECT_MUL_EQ(results[2].damage, Q_4_12(2.25), results[3].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Dive isn't powered up in Underwater Terrain beyond the terrain's boost", s16 damage)
+{
+    u32 environment;
+    PARAMETRIZE { environment = BATTLE_ENVIRONMENT_PLAIN; }
+    PARAMETRIZE { environment = BATTLE_ENVIRONMENT_UNDERWATER; }
+    GIVEN {
+        Environment(environment);
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_POWER_HERB); }
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_DIVE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_DIVE, player);
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.5), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Ingrain heals 1/8 of max HP per turn in Grassy Terrain")
+{
+    enum Move terrainMove = MOVE_NONE;
+    u32 divisor = 0;
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE;      divisor = 16; }
+    PARAMETRIZE { terrainMove = MOVE_GRASSY_TERRAIN; divisor = 8; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { HP(1); MaxHP(160); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, terrainMove); MOVE(player, MOVE_INGRAIN); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_INGRAIN, player);
+        HP_BAR(player, damage: -(160 / divisor));
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: Growth raises Sp. Atk by 2 in Grassy Terrain")
+{
+    enum Move terrainMove = MOVE_NONE;
+    s32 spAtkStages = 0;
+    PARAMETRIZE { terrainMove = MOVE_CELEBRATE;      spAtkStages = 1; }
+    PARAMETRIZE { terrainMove = MOVE_GRASSY_TERRAIN; spAtkStages = 2; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, terrainMove); MOVE(player, MOVE_GROWTH); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_GROWTH, player);
+    } THEN {
+        EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].statStages[STAT_SPATK], DEFAULT_STAT_STAGE + spAtkStages);
+    }
+}
+
+SINGLE_BATTLE_TEST("Terrain moves: the Camouflage move takes the terrain's type, except Misty and Psychic Terrain's")
+{
+    enum Move terrainMove = MOVE_NONE;
+    enum Type type = TYPE_NONE;
+    PARAMETRIZE { terrainMove = MOVE_FIERY_TERRAIN; type = TYPE_FIRE; }
+    PARAMETRIZE { terrainMove = MOVE_SANDY_TERRAIN; type = TYPE_GROUND; }
+    PARAMETRIZE { terrainMove = MOVE_MISTY_TERRAIN; type = gBattleEnvironmentInfo[BATTLE_ENVIRONMENT_PLAIN].camouflageType; }
+    GIVEN {
+        Environment(BATTLE_ENVIRONMENT_PLAIN);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, terrainMove); MOVE(player, MOVE_CAMOUFLAGE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_CAMOUFLAGE, player);
+    } THEN {
+        EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].types[0], type);
     }
 }

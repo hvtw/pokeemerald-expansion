@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_util.h"
+#include "battle_environment.h"
 #include "ability_slots.h"
 #include "random.h"
 #include "battle_controllers.h"
@@ -312,18 +313,56 @@ bool32 IsMoveBoostedByTerrain(enum Move move)
     case MOVE_FIRE_SPIN:
         return IsTerrainUp(B_TERRAIN_FIERY);
     case MOVE_SAND_TOMB:
+    case MOVE_DIG:
         return IsTerrainUp(B_TERRAIN_SANDY);
     case MOVE_WHIRLPOOL:
         return IsWaterTerrainUp();
+    case MOVE_SURF:
+    case MOVE_DIVE:
+        // Dive completes in one turn in Underwater Terrain too, but isn't powered up there.
+        return IsTerrainUp(B_TERRAIN_WATERY);
     default:
         return FALSE;
     }
 }
 
+static bool32 IsTerrainTrapMove(enum Move move)
+{
+    return move == MOVE_FIRE_SPIN || move == MOVE_SAND_TOMB || move == MOVE_WHIRLPOOL;
+}
+
 // In their terrain, Fire Spin, Sand Tomb and Whirlpool hit both foes, and their trap deals 1/6 of max HP per turn.
 bool32 DoesTerrainTrapMoveHitBothFoes(enum Move move)
 {
-    return move != MOVE_HEAT_WAVE && IsMoveBoostedByTerrain(move);
+    return IsTerrainTrapMove(move) && IsMoveBoostedByTerrain(move);
+}
+
+// Heat Wave, Surf and the trapping moves can't miss in their terrain.
+bool32 DoesTerrainMoveNeverMiss(enum Move move)
+{
+    return move != MOVE_DIVE && move != MOVE_DIG && IsMoveBoostedByTerrain(move);
+}
+
+// Dive completes in one turn in Watery and Underwater Terrain, Dig in Sandy Terrain.
+bool32 DoesTerrainSkipCharge(enum Move move)
+{
+    if (move == MOVE_DIVE)
+        return IsWaterTerrainUp();
+    if (move == MOVE_DIG)
+        return IsTerrainUp(B_TERRAIN_SANDY);
+    return FALSE;
+}
+
+// Surf fails in Underwater Terrain.
+bool32 DoesTerrainMakeMoveFail(enum Move move)
+{
+    return move == MOVE_SURF && IsTerrainUp(B_TERRAIN_UNDERWATER);
+}
+
+// Ingrain heals 1/8 of max HP per turn in Grassy Terrain instead of 1/16.
+u32 GetIngrainHealDivisor(void)
+{
+    return IsTerrainUp(B_TERRAIN_GRASSY) ? 8 : 16;
 }
 
 // Nature Power is a 50-power Normal move with no terrain. In Grassy, Electric, Fiery, Sandy, Watery, Icy or
@@ -347,7 +386,18 @@ enum Type GetNaturePowerTerrainType(void)
     }
 }
 
-// In their terrain, the trapping moves have double power and Heat Wave 50% more (on top of the terrain's own boost).
+// The Camouflage move takes the type of a terrain with effects (not Misty or Psychic Terrain), or else the
+// battle environment's.
+enum Type GetCamouflageType(void)
+{
+    enum Type type = GetNaturePowerTerrainType();
+    if (type != TYPE_NONE)
+        return type;
+    return gBattleEnvironmentInfo[gBattleEnvironment].camouflageType;
+}
+
+// In their terrain, the trapping moves have double power and Heat Wave, Surf, Dive and Dig 50% more (on top of the
+// terrain's own boost).
 // Nature Power has double power in any terrain that changes its type.
 u32 TerrainMoveBasePower(enum Move move, u32 basePower)
 {
@@ -355,7 +405,7 @@ u32 TerrainMoveBasePower(enum Move move, u32 basePower)
         return GetNaturePowerTerrainType() != TYPE_NONE ? basePower * 2 : basePower;
     if (!IsMoveBoostedByTerrain(move))
         return basePower;
-    if (move == MOVE_HEAT_WAVE)
-        return basePower * 3 / 2;
-    return basePower * 2;
+    if (IsTerrainTrapMove(move))
+        return basePower * 2;
+    return basePower * 3 / 2;
 }

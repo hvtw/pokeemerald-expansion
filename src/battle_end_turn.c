@@ -488,7 +488,7 @@ static bool32 HandleEndTurnIngrain(enum BattlerId battler)
      && !IsBattlerAtMaxHp(battler)
      && IsBattlerPresent(battler))
     {
-        SetHealAmount(battler, GetDrainedBigRootHp(battler, GetNonDynamaxMaxHP(battler) / 16));
+        SetHealAmount(battler, GetDrainedBigRootHp(battler, GetNonDynamaxMaxHP(battler) / GetIngrainHealDivisor())); // Hack: terrains.
         BattleScriptCall(BattleScript_IngrainTurnHeal);
         effect = TRUE;
     }

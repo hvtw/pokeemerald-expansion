@@ -119,8 +119,8 @@ bool32 TrackerMoveAlwaysHits(enum BattlerId battlerAtk, enum BattlerId battlerDe
     // Dream Eater and Nightmare never miss a sleeping target.
     if ((move == MOVE_DREAM_EATER || move == MOVE_NIGHTMARE) && (gBattleMons[battlerDef].status1 & STATUS1_SLEEP))
         return TRUE;
-    // Hack: terrains. Heat Wave, Fire Spin, Sand Tomb and Whirlpool never miss in their terrain.
-    if (IsMoveBoostedByTerrain(move))
+    // Hack: terrains. Heat Wave, Surf, Fire Spin, Sand Tomb and Whirlpool never miss in their terrain.
+    if (DoesTerrainMoveNeverMiss(move))
         return TRUE;
     // Wildfire never misses in harsh sunlight.
     if (move == MOVE_WILDFIRE && (weather & B_WEATHER_SUN))
@@ -267,7 +267,7 @@ enum Stat TrackerRedirectAttackingStatDrop(enum Move move, enum BattlerId battle
 // Growth raises Sp. Atk by 2 instead of 1 in harsh sunlight or while the user's Overgrow is active.
 bool32 TrackerGrowthBoosted(enum BattlerId battler, bool32 sunny)
 {
-    if (sunny)
+    if (sunny || IsTerrainUp(B_TERRAIN_GRASSY)) // Hack: terrains. Grassy Terrain too.
         return TRUE;
     return BattlerHasAbility(battler, ABILITY_OVERGROW) && gBattleMons[battler].hp <= gBattleMons[battler].maxHP / 3;
 }

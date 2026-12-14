@@ -7762,7 +7762,7 @@ static void Cmd_tryrecycleitem(void)
 
 bool32 CanCamouflage(enum BattlerId battler)
 {
-    if (IS_BATTLER_OF_TYPE(battler, gBattleEnvironmentInfo[gBattleEnvironment].camouflageType))
+    if (IS_BATTLER_OF_TYPE(battler, GetCamouflageType())) // Hack: terrains.
         return FALSE;
     return TRUE;
 }
@@ -7771,12 +7771,7 @@ static void Cmd_settypetoenvironment(void)
 {
     CMD_ARGS(const u8 *failInstr);
 
-    u8 environmentType;
-
-    if (gFieldTimers.terrain != B_TERRAIN_NONE)
-        environmentType = gBattleTerrainInfo[gFieldTimers.terrain].type;
-    else
-        environmentType = gBattleEnvironmentInfo[gBattleEnvironment].camouflageType;
+    u8 environmentType = GetCamouflageType(); // Hack: terrains. Misty and Psychic Terrain have no effect on it.
 
     if (!IS_BATTLER_OF_TYPE(gBattlerAttacker, environmentType) && GetActiveGimmick(gBattlerAttacker) != GIMMICK_TERA)
     {

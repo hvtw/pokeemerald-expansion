@@ -59,7 +59,8 @@ SINGLE_BATTLE_TEST("Camouflage changes the type of the user to Electric if Elect
     }
 }
 
-SINGLE_BATTLE_TEST("Camouflage changes the type of the user to Psychic if Psychic Terrain is active")
+// Hack: terrains. Psychic Terrain has no effects, so Camouflage uses the environment.
+SINGLE_BATTLE_TEST("Camouflage ignores Psychic Terrain")
 {
     GIVEN {
         PLAYER(SPECIES_EKANS) { Speed(1); }
@@ -70,13 +71,14 @@ SINGLE_BATTLE_TEST("Camouflage changes the type of the user to Psychic if Psychi
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CAMOUFLAGE, player);
     } THEN {
-        EXPECT_EQ(player->types[0], TYPE_PSYCHIC);
-        EXPECT_EQ(player->types[1], TYPE_PSYCHIC);
+        EXPECT_EQ(player->types[0], gBattleEnvironmentInfo[BATTLE_ENVIRONMENT_BUILDING].camouflageType);
+        EXPECT_EQ(player->types[1], gBattleEnvironmentInfo[BATTLE_ENVIRONMENT_BUILDING].camouflageType);
         EXPECT_EQ(player->types[2], TYPE_MYSTERY);
     }
 }
 
-SINGLE_BATTLE_TEST("Camouflage changes the type of the user to Fairy if Misty Terrain is active")
+// Hack: terrains. Misty Terrain has no effects, so Camouflage uses the environment.
+SINGLE_BATTLE_TEST("Camouflage ignores Misty Terrain")
 {
     GIVEN {
         PLAYER(SPECIES_EKANS) { Speed(1); }
@@ -87,8 +89,8 @@ SINGLE_BATTLE_TEST("Camouflage changes the type of the user to Fairy if Misty Te
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CAMOUFLAGE, player);
     } THEN {
-        EXPECT_EQ(player->types[0], TYPE_FAIRY);
-        EXPECT_EQ(player->types[1], TYPE_FAIRY);
+        EXPECT_EQ(player->types[0], gBattleEnvironmentInfo[BATTLE_ENVIRONMENT_BUILDING].camouflageType);
+        EXPECT_EQ(player->types[1], gBattleEnvironmentInfo[BATTLE_ENVIRONMENT_BUILDING].camouflageType);
         EXPECT_EQ(player->types[2], TYPE_MYSTERY);
     }
 }
