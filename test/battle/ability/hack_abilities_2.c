@@ -199,7 +199,7 @@ SINGLE_BATTLE_TEST("Headache doesn't attack before the third turn")
     }
 }
 
-SINGLE_BATTLE_TEST("Calming Scent lowers the Attack of every Pokémon in harsh sunlight")
+SINGLE_BATTLE_TEST("Calming Scent lowers the Attack of every other Pokémon in harsh sunlight")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_DROUGHT); }
@@ -211,7 +211,7 @@ SINGLE_BATTLE_TEST("Calming Scent lowers the Attack of every Pokémon in harsh s
         ABILITY_POPUP(opponent, ABILITY_CALMING_SCENT);
     } THEN {
         EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 1);
-        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
     }
 }
 

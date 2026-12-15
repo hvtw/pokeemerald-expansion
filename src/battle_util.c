@@ -2609,8 +2609,8 @@ static s32 CalcHeadacheDamage(enum BattlerId battlerAtk, enum BattlerId battlerD
     return damage > 0 ? damage : 1;
 }
 
-// Hack: Calming Scent lowers the Attack of every Pokémon on the field (itself included)
-// by one stage while the sun is harsh. It activates once per period of harsh sunlight.
+// Hack: Calming Scent lowers the Attack of every other Pokémon on the field (not its own,
+// user's call) by one stage while the sun is harsh. It activates once per period of harsh sunlight.
 static bool32 TryActivateCalmingScent(enum BattlerId battler)
 {
     if (!(GetWeather() & B_WEATHER_SUN) || gBattleMons[battler].volatiles.calmingScentDone)
@@ -2619,7 +2619,7 @@ static bool32 TryActivateCalmingScent(enum BattlerId battler)
     gBattleMons[battler].volatiles.calmingScentDone = TRUE;
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
     {
-        if (IsBattlerAlive(i))
+        if (i != battler && IsBattlerAlive(i))
             SetStatChange(i, STAT_ATK, -1);
     }
     gEffectBattler = gBattlerAbility = battler;
