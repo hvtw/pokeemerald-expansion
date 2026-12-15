@@ -2539,11 +2539,9 @@ void Ability_(u32 sourceLine, enum Ability ability)
             break;
         }
     }
-    // Store forced ability to be set when the battle starts if invalid.
-    if (i == NUM_ABILITY_SLOTS)
-    {
-        DATA.forcedAbilities[DATA.battlerParty][DATA.currentPartyIndex] = ability;
-    }
+    // Ability slots: every slot is active, so the forced ability is always
+    // set when the battle starts, to give the Pokémon only that one ability.
+    DATA.forcedAbilities[DATA.battlerParty][DATA.currentPartyIndex] = ability;
 }
 
 void Level_(u32 sourceLine, u32 level)
