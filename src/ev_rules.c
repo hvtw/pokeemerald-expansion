@@ -4,6 +4,7 @@
 #include "pokemon.h"
 #include "random.h"
 #include "constants/hold_effects.h"
+#include "tail_bundle.h"
 
 // Hack: EV rules. Each stat's EVs stop at EV_UNBRACED_CAP unless the Pokémon holds the
 // Power item for that stat (Power Weight = HP, Bracer = Attack, Belt = Defense,
@@ -16,9 +17,22 @@ u32 GetEVCapForHeldItem(enum Item heldItem, enum Stat stat)
     return EV_UNBRACED_CAP;
 }
 
+// Hack: Tail Bundle. The Pokémon's Power item for this stat in any held item slot,
+// or its slot I item if it has none.
+enum Item GetMonPowerItemForStat(struct Pokemon *mon, enum Stat stat)
+{
+    for (u32 slot = 0; slot < MAX_HELD_ITEMS; slot++)
+    {
+        enum Item item = GetMonHeldItemInSlot(mon, slot);
+        if (GetItemHoldEffect(item) == HOLD_EFFECT_POWER_ITEM && GetItemSecondaryId(item) == stat)
+            return item;
+    }
+    return GetMonData(mon, MON_DATA_HELD_ITEM);
+}
+
 u32 GetMonEVCap(struct Pokemon *mon, enum Stat stat)
 {
-    return GetEVCapForHeldItem(GetMonData(mon, MON_DATA_HELD_ITEM), stat);
+    return GetEVCapForHeldItem(GetMonPowerItemForStat(mon, stat), stat);
 }
 
 void SetBoxMonEV(struct BoxPokemon *boxMon, enum Stat stat, u32 value)

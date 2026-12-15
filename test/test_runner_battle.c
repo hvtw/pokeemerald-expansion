@@ -2671,6 +2671,13 @@ void SpeedIV_(u32 sourceLine, u32 speedIV)
     SetMonData(DATA.currentMon, MON_DATA_SPEED_IV, &speedIV);
 }
 
+void ExtraItem_(u32 sourceLine, u32 slot, u32 item)
+{
+    INVALID_IF(!DATA.currentMon, "Item outside of PLAYER/OPPONENT");
+    INVALID_IF(item >= ITEMS_COUNT, "Illegal item: %d", item);
+    SetMonData(DATA.currentMon, slot == 1 ? MON_DATA_HELD_ITEM_2 : MON_DATA_HELD_ITEM_3, &item);
+}
+
 void Item_(u32 sourceLine, u32 item)
 {
     INVALID_IF(!DATA.currentMon, "Item outside of PLAYER/OPPONENT");

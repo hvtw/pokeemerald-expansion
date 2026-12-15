@@ -299,6 +299,7 @@ const struct OamData gOamData_BattleSpritePlayerSide =
 static const s8 sCenterToCornerVecXs[8] ={-32, -16, -16, -32, -32};
 
 #include "data/types_info.h"
+#include "tail_bundle.h"
 
 // [TRAINER_CLASS_XYZ] = { _("name"), <money=5>, <ball=BALL_POKE> }
 const struct TrainerClass gTrainerClasses[TRAINER_CLASS_COUNT] =
@@ -3150,6 +3151,7 @@ static void DoBattleIntro(void)
                 gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
                 gBattleMons[battler].types[2] = TYPE_MYSTERY;
                 SetBattlerAbilitiesFromSpecies(battler, gBattleMons[battler].species); // Ability slots
+                CompactBattlerItems(battler); // Hack: Tail Bundle.
                 gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
                 memset(&gBattleMons[battler].volatiles, 0, sizeof(struct Volatiles));
                 for (i = 0; i < NUM_BATTLE_STATS; i++)
@@ -3707,7 +3709,7 @@ u8 IsRunningFromBattleImpossible(enum BattlerId battler)
         return BATTLE_RUN_FORBIDDEN;
     }
 
-    if (holdEffect == HOLD_EFFECT_CAN_ALWAYS_RUN)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_CAN_ALWAYS_RUN)) // Hack: Tail Bundle.
         return BATTLE_RUN_SUCCESS;
     if (GetConfig(B_GHOSTS_ESCAPE) >= GEN_6 && IS_BATTLER_OF_TYPE(battler, TYPE_GHOST))
         return BATTLE_RUN_SUCCESS;
@@ -3961,7 +3963,7 @@ static void HandleTurnActionSelectionState(void)
                     gBattleStruct->battlerPartyIndexes[battler] = gBattlerPartyIndexes[battler];
                     if (gBattleTypeFlags & BATTLE_TYPE_ARENA
                         || gBattleStruct->battlerState[battler].commanderSpecies != SPECIES_NONE
-                        || (!CanBattlerEscape(battler) && GetBattlerHoldEffect(battler) != HOLD_EFFECT_SHED_SHELL))
+                        || (!CanBattlerEscape(battler) && !BattlerHasHoldEffect(battler, HOLD_EFFECT_SHED_SHELL)))
                     {
                         BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, PARTY_ACTION_CANT_SWITCH, PARTY_SIZE, ABILITY_NONE, 0, gBattleStruct->battlerPartyOrders[battler]);
                     }
@@ -4136,7 +4138,7 @@ static void HandleTurnActionSelectionState(void)
                             gBattleStruct->moveTarget[battler] = gBattleResources->bufferB[battler][3];
                             if (IsBattleMoveStatus(gChosenMoveByBattler[battler]) && GetBattlerAbility(battler) == ABILITY_MYCELIUM_MIGHT)
                                 gProtectStructs[battler].myceliumMight = TRUE;
-                            if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_LAGGING_TAIL)
+                            if (BattlerHasHoldEffect(battler, HOLD_EFFECT_LAGGING_TAIL))
                                 gProtectStructs[battler].laggingTail = TRUE;
 
                             // Check to see if any gimmicks need to be prepared.
@@ -4430,13 +4432,14 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
     }
 
     // item effects
-    if (holdEffect == HOLD_EFFECT_MACHO_BRACE || holdEffect == HOLD_EFFECT_POWER_ITEM)
+    // Hack: Tail Bundle. Each held item counts; the same one twice doesn't stack.
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_MACHO_BRACE) || HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_POWER_ITEM))
         speed /= 2;
-    else if (holdEffect == HOLD_EFFECT_IRON_BALL)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_IRON_BALL))
         speed /= 2;
-    else if (holdEffect == HOLD_EFFECT_CHOICE_SCARF && GetActiveGimmick(battler) != GIMMICK_DYNAMAX)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_CHOICE_SCARF) && GetActiveGimmick(battler) != GIMMICK_DYNAMAX)
         speed = (speed * 150) / 100;
-    else if (holdEffect == HOLD_EFFECT_QUICK_POWDER && gBattleMons[battler].species == SPECIES_DITTO && !(gBattleMons[battler].volatiles.transformed))
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_QUICK_POWDER) && gBattleMons[battler].species == SPECIES_DITTO && !(gBattleMons[battler].volatiles.transformed))
         speed *= 2;
 
     // various effects
@@ -4733,7 +4736,7 @@ static void SetActionsAndBattlersTurnOrder(void)
                 {
                     gActionsByTurnOrder[turnOrderId] = gChosenActionByBattler[battler];
                     gBattlerByTurnOrder[turnOrderId] = battler;
-                    quickClawRandom[battler] = RandomPercentage(RNG_QUICK_CLAW, GetBattlerHoldEffectParam(battler));
+                    quickClawRandom[battler] = RandomPercentage(RNG_QUICK_CLAW, GetBattlerHoldEffectParamFor(battler, HOLD_EFFECT_QUICK_CLAW)); // Hack: Tail Bundle.
                     quickDrawRandom[battler] = RandomPercentage(RNG_QUICK_DRAW, 30);
                     turnOrderId++;
                 }
@@ -4967,7 +4970,7 @@ static void TryChangingTurnOrderEffects(struct BattleCalcValues *calcValues, u32
         gProtectStructs[battler1].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     if (!gProtectStructs[battler1].quickDraw
-     && ((holdEffectBattler1 == HOLD_EFFECT_QUICK_CLAW && quickClawRandom[battler1])
+     && ((HAS_HOLD_EFFECT(battler1, holdEffectBattler1, HOLD_EFFECT_QUICK_CLAW) && quickClawRandom[battler1])
      || (holdEffectBattler1 == HOLD_EFFECT_CUSTAP_BERRY && HasEnoughHpToEatBerry(battler1, ability1, 4, gBattleMons[battler1].item))))
         gProtectStructs[battler1].usedCustapBerry = TRUE;
 
@@ -4977,7 +4980,7 @@ static void TryChangingTurnOrderEffects(struct BattleCalcValues *calcValues, u32
         gProtectStructs[battler2].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     if (!gProtectStructs[battler2].quickDraw
-     && ((holdEffectBattler2 == HOLD_EFFECT_QUICK_CLAW && quickClawRandom[battler2])
+     && ((HAS_HOLD_EFFECT(battler2, holdEffectBattler2, HOLD_EFFECT_QUICK_CLAW) && quickClawRandom[battler2])
      || (holdEffectBattler2 == HOLD_EFFECT_CUSTAP_BERRY && HasEnoughHpToEatBerry(battler2, ability2, 4, gBattleMons[battler2].item))))
         gProtectStructs[battler2].usedCustapBerry = TRUE;
 }
@@ -5001,6 +5004,12 @@ static void CheckChangingTurnOrderEffects(void)
             {
                 if (gProtectStructs[battler].usedCustapBerry)
                 {
+                    // Hack: Tail Bundle. Put the item that activated in slot I (a Custap
+                    // Berry that can be eaten comes before a Quick Claw).
+                    enum Item custap = GetBattlerItemWithHoldEffect(battler, HOLD_EFFECT_CUSTAP_BERRY);
+                    if (!(custap != ITEM_NONE && HasEnoughHpToEatBerry(battler, GetBattlerAbility(battler), 4, custap)
+                       && BringHoldEffectToFront(battler, HOLD_EFFECT_CUSTAP_BERRY)))
+                        BringHoldEffectToFront(battler, HOLD_EFFECT_QUICK_CLAW);
                     gLastUsedItem = gBattleMons[battler].item;
                     PREPARE_ITEM_BUFFER(gBattleTextBuff1, gLastUsedItem);
                     if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_CUSTAP_BERRY)

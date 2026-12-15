@@ -23,6 +23,7 @@
 #include "random.h"
 #include "string_util.h"
 #include "config/battle.h"
+#include "tail_bundle.h"
 
 static inline bool32 IgnoreTargetingForMoveEffect(enum MoveEffect moveEffect);
 static bool32 DoesSubstituteBlockMoveEffectOnTarget(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum MoveEffect moveEffect);
@@ -474,7 +475,7 @@ static void HandleSetEffectIncinerate(struct BattleCalcValues *cv, struct SetEff
 
 static void HandleSetEffectBugBite(struct BattleCalcValues *cv, struct SetEffect *se)
 {
-    if (GetBattlerHoldEffect(se->effectBattler) == HOLD_EFFECT_JABOCA_BERRY || gSpecialStatuses[se->effectBattler].berryReduced)
+    if (BattlerHasHoldEffect(se->effectBattler, HOLD_EFFECT_JABOCA_BERRY) || gSpecialStatuses[se->effectBattler].berryReduced)
     {
         // jaboca berry / resist berries trigger instead of being stolen
         gBattlescriptCurrInstr = se->script;
@@ -1061,7 +1062,7 @@ static void HandleSetEffectAuroraVeil(struct BattleCalcValues *cv, struct SetEff
     if (!(gSideStatuses[side] & SIDE_STATUS_AURORA_VEIL))
     {
         gSideStatuses[side] |= SIDE_STATUS_AURORA_VEIL;
-        if (GetBattlerHoldEffect(se->effectBattler) == HOLD_EFFECT_LIGHT_CLAY)
+        if (BattlerHasHoldEffect(se->effectBattler, HOLD_EFFECT_LIGHT_CLAY))
             gSideTimers[side].auroraVeilTimer = 8;
         else
             gSideTimers[side].auroraVeilTimer = 5;

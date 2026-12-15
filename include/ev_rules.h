@@ -14,6 +14,7 @@ void SetBoxMonEV(struct BoxPokemon *boxMon, enum Stat stat, u32 value);
 // Sets all six EVs from trainer data, which is in Showdown order (HP, Atk, Def, SpA, SpD, Spe).
 void SetMonEVsFromTrainerData(struct Pokemon *mon, const u16 *ev);
 u32 GetMonEVCap(struct Pokemon *mon, enum Stat stat);
+enum Item GetMonPowerItemForStat(struct Pokemon *mon, enum Stat stat);
 u32 GetEVCapForHeldItem(enum Item heldItem, enum Stat stat);
 
 // Wild Pokémon have 0 to WILD_MON_EVS_PER_LEVEL × level EVs in each stat, at most

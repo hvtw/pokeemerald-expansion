@@ -12,6 +12,7 @@
 #include "string_util.h"
 #include "data/hold_effects.h"
 #include "constants/berry.h"
+#include "tail_bundle.h"
 
 bool32 IsOnSwitchInActivation(enum HoldEffect holdEffect)          { return gHoldEffectsInfo[holdEffect].onSwitchIn; }
 bool32 IsMirrorHerbActivation(enum HoldEffect holdEffect)          { return gHoldEffectsInfo[holdEffect].mirrorHerb; }
@@ -1025,7 +1026,43 @@ static enum ItemEffect TrySetMicleBerry(enum BattlerId battler, enum Item itemId
     return effect;
 }
 
+static enum ItemEffect ItemBattleEffectsInSlotI(enum BattlerId itemBattler, enum BattlerId battler, enum HoldEffect holdEffect, ActivationTiming timing);
+
+// Hack: Tail Bundle. Each held item gets its chance to activate, slot I first. The
+// item that activates is put in slot I, so the scripts that use it up or remove it
+// act on it. Only one item activates per call; the same item twice doesn't stack.
 enum ItemEffect ItemBattleEffects(enum BattlerId itemBattler, enum BattlerId battler, enum HoldEffect holdEffect, ActivationTiming timing)
+{
+    enum ItemEffect effect = ItemBattleEffectsInSlotI(itemBattler, battler, holdEffect, timing);
+
+    if (effect != ITEM_NO_EFFECT || timing == IsOnBerryActivation || timing == IsOnFlingActivation)
+        return effect;
+
+    for (u32 slot = 1; slot < MAX_HELD_ITEMS; slot++)
+    {
+        enum Item item = gBattleMons[itemBattler].items[slot];
+        bool32 tried = FALSE;
+
+        if (item == ITEM_NONE)
+            continue;
+        for (u32 earlier = 0; earlier < slot; earlier++)
+        {
+            if (gBattleMons[itemBattler].items[earlier] == item)
+                tried = TRUE;
+        }
+        if (tried)
+            continue;
+
+        MoveBattlerItemToFront(itemBattler, slot);
+        effect = ItemBattleEffectsInSlotI(itemBattler, battler, GetBattlerHoldEffect(itemBattler), timing);
+        if (effect != ITEM_NO_EFFECT)
+            return effect;
+        MoveBattlerItemBackFromFront(itemBattler, slot);
+    }
+    return ITEM_NO_EFFECT;
+}
+
+static enum ItemEffect ItemBattleEffectsInSlotI(enum BattlerId itemBattler, enum BattlerId battler, enum HoldEffect holdEffect, ActivationTiming timing)
 {
     enum ItemEffect effect = ITEM_NO_EFFECT;
     enum Item item;

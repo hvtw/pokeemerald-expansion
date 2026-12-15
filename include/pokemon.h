@@ -140,6 +140,8 @@ enum MonData {
     MON_DATA_HELD_ITEM_3,
 };
 
+#define MAX_HELD_ITEMS 3 // Hack: Tail Bundle (see include/tail_bundle.h).
+
 #define BLOCK_AI_DYNAMAX 15 // Used as dynamax level value by the AI to indicate this mon shouldn't dynamax
 
 struct PokemonSubstruct0
@@ -387,7 +389,12 @@ struct BattlePokemon
     u16 maxHP;
     u16 mp;
     u16 maxMP;
-    enum Item item;
+    // Hack: Tail Bundle. `item` is slot I; a Pokémon with Tail Bundle can hold
+    // two more (see include/tail_bundle.h). Filled slots always come first.
+    union {
+        enum Item item;
+        enum Item items[MAX_HELD_ITEMS];
+    };
     u8 nickname[POKEMON_NAME_LENGTH + 1];
     u8 ppBonuses;
     u8 otName[PLAYER_NAME_LENGTH + 1];

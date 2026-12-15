@@ -493,6 +493,7 @@ const struct NatureInfo gNaturesInfo[NUM_NATURES] =
 #include "data/object_events/object_event_pic_tables_followers.h"
 
 #include "data/pokemon/species_info.h"
+#include "tail_bundle.h"
 
 #define PP_UP_SHIFTS(val)           val,        (val) << 2,        (val) << 4,        (val) << 6
 #define PP_UP_SHIFTS_INV(val) (u8)~(val), (u8)~((val) << 2), (u8)~((val) << 4), (u8)~((val) << 6)
@@ -3497,6 +3498,8 @@ void PokemonToBattleMon(struct Pokemon *src, struct BattlePokemon *dst)
 
     dst->species = GetMonData(src, MON_DATA_SPECIES);
     dst->item = GetMonData(src, MON_DATA_HELD_ITEM);
+    dst->items[1] = GetMonData(src, MON_DATA_HELD_ITEM_2); // Hack: Tail Bundle.
+    dst->items[2] = GetMonData(src, MON_DATA_HELD_ITEM_3);
     dst->ppBonuses = GetMonData(src, MON_DATA_PP_BONUSES);
     dst->friendship = GetMonData(src, MON_DATA_FRIENDSHIP);
     dst->experience = GetMonData(src, MON_DATA_EXP);
@@ -5093,7 +5096,7 @@ s32 CalculateFriendshipBonuses(struct Pokemon *mon, s32 modifier, enum HoldEffec
 {
     s32 bonus = 0;
 
-    if ((modifier > 0) && (itemHoldEffect == HOLD_EFFECT_FRIENDSHIP_UP))
+    if ((modifier > 0) && (itemHoldEffect == HOLD_EFFECT_FRIENDSHIP_UP || MonHasHeldItemEffect(mon, HOLD_EFFECT_FRIENDSHIP_UP))) // Hack: Tail Bundle.
         bonus += 150 * modifier / 100;
     else
         bonus += modifier;
@@ -5145,6 +5148,12 @@ void MonGainEVs(struct Pokemon *mon, enum Species defeatedSpecies)
         else
             multiplier = 1;
 
+        // Hack: Tail Bundle. A Power item for this stat in any held item slot counts.
+        enum Item statItem = GetMonPowerItemForStat(mon, i);
+        holdEffect = GetItemHoldEffect(statItem);
+        stat = GetItemSecondaryId(statItem);
+        bonus = GetItemHoldEffectParam(statItem);
+
         switch (i)
         {
         case STAT_HP:
@@ -5187,17 +5196,17 @@ void MonGainEVs(struct Pokemon *mon, enum Species defeatedSpecies)
             break;
         }
 
-        if (holdEffect == HOLD_EFFECT_MACHO_BRACE)
+        if (MonHasHeldItemEffect(mon, HOLD_EFFECT_MACHO_BRACE)) // Hack: Tail Bundle (any slot).
             evIncrease *= 2;
 
         if (totalEVs + (s16)evIncrease > currentEVCap)
             evIncrease = ((s16)evIncrease + currentEVCap) - (totalEVs + evIncrease);
 
         // Hack: the stat's EV cap depends on holding its Power item (include/ev_rules.h).
-        if (evs[i] >= GetEVCapForHeldItem(heldItem, i))
+        if (evs[i] >= GetEVCapForHeldItem(statItem, i))
             evIncrease = 0;
-        else if (evs[i] + evIncrease > GetEVCapForHeldItem(heldItem, i))
-            evIncrease = GetEVCapForHeldItem(heldItem, i) - evs[i];
+        else if (evs[i] + evIncrease > GetEVCapForHeldItem(statItem, i))
+            evIncrease = GetEVCapForHeldItem(statItem, i) - evs[i];
 
         evs[i] += evIncrease;
         totalEVs += evIncrease;

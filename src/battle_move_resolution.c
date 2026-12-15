@@ -22,6 +22,7 @@
 #include "test_runner.h"
 #include "constants/battle_move_resolution.h"
 #include "constants/songs.h"
+#include "tail_bundle.h"
 
 static void ValidateBattlers(void);
 static enum Move GetOriginallyUsedMove(enum Move chosenMove);
@@ -538,7 +539,7 @@ static enum CancelerResult CancelerChoiceLock(struct BattleCalcValues *cv)
 
     if (gChosenMove != MOVE_STRUGGLE
      && (*choicedMoveAtk == MOVE_NONE || *choicedMoveAtk == MOVE_UNAVAILABLE)
-     && (IsHoldEffectChoice(holdEffect) || cv->abilities[cv->battlerAtk] == ABILITY_GORILLA_TACTICS))
+     && (HAS_CHOICE_ITEM(cv->battlerAtk, holdEffect) || cv->abilities[cv->battlerAtk] == ABILITY_GORILLA_TACTICS)) // Hack: Tail Bundle.
         *choicedMoveAtk = gChosenMove;
 
     u32 moveIndex;
@@ -1901,7 +1902,7 @@ static enum CancelerResult CancelerCharging(struct BattleCalcValues *cv)
                 result = CANCELER_RESULT_SUCCESS;
             }
         }
-        else if (cv->holdEffects[cv->battlerAtk] == HOLD_EFFECT_POWER_HERB)
+        else if (HAS_HOLD_EFFECT(cv->battlerAtk, cv->holdEffects[cv->battlerAtk], HOLD_EFFECT_POWER_HERB))
         {
             gBattleScripting.animTurn = 1;
             gBattleScripting.animTargetsHit = 0;
@@ -2447,7 +2448,7 @@ static enum CancelerResult CancelerMultihitMoves(struct BattleCalcValues *cv)
     else if (GetMoveStrikeCount(cv->move) > 1)
     {
         if (GetMoveEffect(cv->move) == EFFECT_POPULATION_BOMB
-         && cv->holdEffects[cv->battlerAtk] == HOLD_EFFECT_LOADED_DICE
+         && HAS_HOLD_EFFECT(cv->battlerAtk, cv->holdEffects[cv->battlerAtk], HOLD_EFFECT_LOADED_DICE)
          && !HAS_ABILITY(cv->battlerAtk, cv->abilities[cv->battlerAtk], ABILITY_SKILL_LINK))
         {
             gMultiHitCounter = RandomUniform(RNG_LOADED_DICE, 4, 10);
@@ -2608,7 +2609,7 @@ static enum CancelerResult CancelerAccuracyCheck(struct BattleCalcValues *cv)
         {
             gBattleStruct->moveResultFlags[cv->battlerDef] |= MOVE_RESULT_MISSED;
 
-            if (cv->holdEffects[cv->battlerAtk] == HOLD_EFFECT_BLUNDER_POLICY
+            if (HAS_HOLD_EFFECT(cv->battlerAtk, cv->holdEffects[cv->battlerAtk], HOLD_EFFECT_BLUNDER_POLICY)
              && cv->moveEffect != EFFECT_OHKO
              && !isMultiHitOn)
                 gBattleStruct->blunderPolicy = TRUE;
@@ -4878,19 +4879,11 @@ static enum MoveEndResult MoveEndCardButton(struct BattleCalcValues *cv)
         if (battler == gBattlerAttacker)
             continue;
 
-        switch (cv->holdEffects[battler])
-        {
-        case HOLD_EFFECT_EJECT_BUTTON:
-            if (TryEjectButton(cv->battlerAtk, battler, cv->moveEffect))
-                return MOVEEND_RESULT_RUN_SCRIPT;
-            break;
-        case HOLD_EFFECT_RED_CARD:
-            if (TryRedCard(cv->battlerAtk, battler, cv->moveEffect))
-                return MOVEEND_RESULT_RUN_SCRIPT;
-            break;
-        default:
-            break;
-        }
+        // Hack: Tail Bundle. The item that activates goes to slot I.
+        if (BringHoldEffectToFront(battler, HOLD_EFFECT_EJECT_BUTTON) && TryEjectButton(cv->battlerAtk, battler, cv->moveEffect))
+            return MOVEEND_RESULT_RUN_SCRIPT;
+        if (BringHoldEffectToFront(battler, HOLD_EFFECT_RED_CARD) && TryRedCard(cv->battlerAtk, battler, cv->moveEffect))
+            return MOVEEND_RESULT_RUN_SCRIPT;
     }
 
     gBattleStruct->redCardActivated = FALSE;
@@ -5252,23 +5245,13 @@ static enum MoveEndResult MoveEndItemOnStatChange(struct BattleCalcValues *cv)
     {
         enum BattlerId battler = gBattlersByRawSpeed[gBattleStruct->eventState.moveEndBattler++];
 
-        switch (cv->holdEffects[battler])
-        {
-        case HOLD_EFFECT_WHITE_HERB:
-            if (ItemBattleEffects(battler, 0, cv->holdEffects[battler], IsWhiteHerbActivation))
-                return MOVEEND_RESULT_RUN_SCRIPT;
-            break;
-        case HOLD_EFFECT_EJECT_PACK:
-            if (TryEjectPack(cv->battlerAtk, battler))
-                return MOVEEND_RESULT_RUN_SCRIPT;
-            break;
-        case HOLD_EFFECT_MIRROR_HERB:
-            if (ItemBattleEffects(battler, 0, cv->holdEffects[battler], IsMirrorHerbActivation))
-                return MOVEEND_RESULT_RUN_SCRIPT;
-            break;
-        default:
-            break;
-        }
+        // Hack: Tail Bundle. The item that activates goes to slot I.
+        if (BringHoldEffectToFront(battler, HOLD_EFFECT_WHITE_HERB) && ItemBattleEffects(battler, 0, HOLD_EFFECT_WHITE_HERB, IsWhiteHerbActivation))
+            return MOVEEND_RESULT_RUN_SCRIPT;
+        if (BringHoldEffectToFront(battler, HOLD_EFFECT_EJECT_PACK) && TryEjectPack(cv->battlerAtk, battler))
+            return MOVEEND_RESULT_RUN_SCRIPT;
+        if (BringHoldEffectToFront(battler, HOLD_EFFECT_MIRROR_HERB) && ItemBattleEffects(battler, 0, HOLD_EFFECT_MIRROR_HERB, IsMirrorHerbActivation))
+            return MOVEEND_RESULT_RUN_SCRIPT;
     }
 
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
@@ -5758,7 +5741,7 @@ static enum MoveResult StatChangeAccuracy(struct BattleCalcValues *cv)
         cv->battlerDef = battler;
         if (DoesMoveMissTarget(cv))
         {
-            if (cv->holdEffects[cv->battlerAtk] == HOLD_EFFECT_BLUNDER_POLICY)
+            if (HAS_HOLD_EFFECT(cv->battlerAtk, cv->holdEffects[cv->battlerAtk], HOLD_EFFECT_BLUNDER_POLICY))
                 gBattleStruct->blunderPolicy = TRUE;
             gBattleStruct->moveResultFlags[battler] = MOVE_RESULT_MISSED;
         }

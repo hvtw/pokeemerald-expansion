@@ -1184,6 +1184,7 @@ static bool8 TryGetRandomWildMonIndexByType(const struct WildPokemon *wildMon, e
 }
 
 #include "data.h"
+#include "tail_bundle.h"
 
 static u8 GetMaxLevelOfSpeciesInWildTable(const struct WildPokemon *wildMon, enum Species species, enum WildPokemonArea area)
 {
@@ -1245,8 +1246,7 @@ static void ApplyFluteEncounterRateMod(u32 *encRate)
 
 static void ApplyCleanseTagEncounterRateMod(u32 *encRate)
 {
-    enum Item heldItem = GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM);
-    if (gItemsInfo[heldItem].holdEffect == HOLD_EFFECT_REPEL)
+    if (MonHasHeldItemEffect(&gParties[B_TRAINER_PLAYER][0], HOLD_EFFECT_REPEL)) // Hack: Tail Bundle (any slot).
         *encRate = *encRate * 2 / 3;
 }
 

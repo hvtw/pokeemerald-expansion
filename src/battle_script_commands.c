@@ -85,6 +85,7 @@
 #include "test/battle.h"
 #include "follower_npc.h"
 #include "load_save.h"
+#include "tail_bundle.h"
 
 // Helper for accessing command arguments and advancing gBattlescriptCurrInstr.
 //
@@ -1633,7 +1634,7 @@ bool32 TrySetReflect(enum BattlerId battler)
     if (!(gSideStatuses[side] & SIDE_STATUS_REFLECT))
     {
         gSideStatuses[side] |= SIDE_STATUS_REFLECT;
-        if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_LIGHT_CLAY)
+        if (BattlerHasHoldEffect(battler, HOLD_EFFECT_LIGHT_CLAY))
             gSideTimers[side].reflectTimer = 8;
         else
             gSideTimers[side].reflectTimer = 5;
@@ -1654,7 +1655,7 @@ bool32 TrySetLightScreen(enum BattlerId battler)
     if (!(gSideStatuses[side] & SIDE_STATUS_LIGHTSCREEN))
     {
         gSideStatuses[side] |= SIDE_STATUS_LIGHTSCREEN;
-        if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_LIGHT_CLAY)
+        if (BattlerHasHoldEffect(battler, HOLD_EFFECT_LIGHT_CLAY))
             gSideTimers[side].lightscreenTimer = 8;
         else
             gSideTimers[side].lightscreenTimer = 5;
@@ -2216,6 +2217,8 @@ static void Cmd_getexp(void)
                     viaSentIn++;
 
                 holdEffect = GetMonHoldEffect(&gParties[B_TRAINER_PLAYER][i]);
+                if (MonHasHeldItemEffect(&gParties[B_TRAINER_PLAYER][i], HOLD_EFFECT_EXP_SHARE)) // Hack: Tail Bundle.
+                    holdEffect = HOLD_EFFECT_EXP_SHARE;
                 if (holdEffect == HOLD_EFFECT_EXP_SHARE || IsGen6ExpShareEnabled())
                 {
                     expShareBits |= 1u << i;
@@ -2284,6 +2287,8 @@ static void Cmd_getexp(void)
         {
             bool32 wasSentOut = (gBattleStruct->expSentInMons & (1u << *expMonId)) != 0;
             holdEffect = GetMonHoldEffect(&gParties[B_TRAINER_PLAYER][*expMonId]);
+            if (MonHasHeldItemEffect(&gParties[B_TRAINER_PLAYER][*expMonId], HOLD_EFFECT_EXP_SHARE)) // Hack: Tail Bundle.
+                holdEffect = HOLD_EFFECT_EXP_SHARE;
 
             if ((holdEffect != HOLD_EFFECT_EXP_SHARE && !wasSentOut && !IsGen6ExpShareEnabled())
              || GetMonData(&gParties[B_TRAINER_PLAYER][*expMonId], MON_DATA_SPECIES_OR_EGG) == SPECIES_EGG)
@@ -3292,6 +3297,7 @@ static void Cmd_switchindataupdate(void)
     gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
     SetBattlerAbilitiesFromSpecies(battler, gBattleMons[battler].species); // Ability slots
+    CompactBattlerItems(battler); // Hack: Tail Bundle.
     gBattleStruct->rolePlayNextSlot[battler] = 0; // Ability slots: Role Play starts again from slot I.
     #if TESTING
     if (gTestRunnerEnabled)
@@ -3306,6 +3312,7 @@ static void Cmd_switchindataupdate(void)
     if (GetBattlerPartyState(battler)->isKnockedOff)
     {
         gBattleMons[battler].item = ITEM_NONE;
+        CompactBattlerItems(battler); // Hack: Tail Bundle.
     }
 
     if (GetMoveEffect(gCurrentMove) == EFFECT_BATON_PASS)
@@ -3393,7 +3400,7 @@ static void Cmd_jumpifcantswitch(void)
     CMD_ARGS(u8 battler:7, u8 ignoreEscapePrevention:1, const u8 *jumpInstr);
 
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
-    if (!cmd->ignoreEscapePrevention && !CanBattlerEscape(battler) && GetBattlerHoldEffect(battler) != HOLD_EFFECT_SHED_SHELL)
+    if (!cmd->ignoreEscapePrevention && !CanBattlerEscape(battler) && !BattlerHasHoldEffect(battler, HOLD_EFFECT_SHED_SHELL))
     {
         gBattlescriptCurrInstr = cmd->jumpInstr;
     }
@@ -4477,7 +4484,7 @@ static void Cmd_removeitem(void)
 
     // Popped Air Balloon cannot be restored by any means.
     // Corroded items cannot be restored either.
-    if (GetBattlerHoldEffect(battler) != HOLD_EFFECT_AIR_BALLOON
+    if (!BattlerHasHoldEffect(battler, HOLD_EFFECT_AIR_BALLOON)
      && GetMoveEffect(gCurrentMove) != EFFECT_CORROSIVE_GAS)
         GetBattlerPartyState(battler)->usedHeldItem = itemId; // Remember if switched out
 
@@ -6840,7 +6847,7 @@ static void Cmd_recoverbasedonsunlight(void)
                 if (ability == ABILITY_MEGA_SOL && !(weather & B_WEATHER_SUN))
                     isAffectedByMegaSol = TRUE;
             }
-            else if (!(healingWeather & B_WEATHER_ANY) || GetBattlerHoldEffect(gBattlerAttacker) == HOLD_EFFECT_UTILITY_UMBRELLA)
+            else if (!(healingWeather & B_WEATHER_ANY) || BattlerHasHoldEffect(gBattlerAttacker, HOLD_EFFECT_UTILITY_UMBRELLA))
                 recoverAmount = healingModifier * GetNonDynamaxMaxHP(gBattlerAttacker) / 4;
             else // not sunny weather
                 recoverAmount = healingModifier * GetNonDynamaxMaxHP(gBattlerAttacker) / 8;
@@ -7151,7 +7158,7 @@ static void Cmd_tryswapitems(void)
 
 static bool32 CanAbilityShieldActivateForBattler(enum BattlerId battler)
 {
-    if (GetBattlerHoldEffectIgnoreAbility(battler) != HOLD_EFFECT_ABILITY_SHIELD)
+    if (!BattlerHasHoldEffectIgnoreAbility(battler, HOLD_EFFECT_ABILITY_SHIELD))
         return FALSE;
 
     RecordItemEffectBattle(battler, HOLD_EFFECT_ABILITY_SHIELD);
@@ -7268,7 +7275,7 @@ static void Cmd_setgastroacid(void)
     {
         gBattlescriptCurrInstr = cmd->failInstr;
     }
-    else if (GetBattlerHoldEffectIgnoreAbility(gBattlerTarget) == HOLD_EFFECT_ABILITY_SHIELD)
+    else if (BattlerHasHoldEffectIgnoreAbility(gBattlerTarget, HOLD_EFFECT_ABILITY_SHIELD))
     {
         RecordItemEffectBattle(gBattlerTarget, HOLD_EFFECT_ABILITY_SHIELD);
         gBattlescriptCurrInstr = cmd->failInstr;
@@ -9325,7 +9332,7 @@ void ApplyExperienceMultipliers(s32 *expAmount, u8 expGetterMonId, u8 faintedBat
 
     if (IsTradedMon(&gParties[B_TRAINER_PLAYER][expGetterMonId]))
         *expAmount = (*expAmount * 150) / 100;
-    if (holdEffect == HOLD_EFFECT_LUCKY_EGG)
+    if (holdEffect == HOLD_EFFECT_LUCKY_EGG || MonHasHeldItemEffect(&gParties[B_TRAINER_PLAYER][expGetterMonId], HOLD_EFFECT_LUCKY_EGG)) // Hack: Tail Bundle.
         *expAmount = (*expAmount * 150) / 100;
     if (GetConfig(B_UNEVOLVED_EXP_MULTIPLIER) >= GEN_6 && IsMonPastEvolutionLevel(&gParties[B_TRAINER_PLAYER][expGetterMonId]))
         *expAmount = (*expAmount * 4915) / 4096;
@@ -10456,7 +10463,7 @@ void BS_JumpIfAbilityCantBeReactivated(void)
         return;
     }
 
-    if (GetBattlerHoldEffectIgnoreAbility(battler) == HOLD_EFFECT_ABILITY_SHIELD)
+    if (BattlerHasHoldEffectIgnoreAbility(battler, HOLD_EFFECT_ABILITY_SHIELD))
     {
         gBattlescriptCurrInstr = cmd->jumpInstr;
         return;
@@ -11171,7 +11178,7 @@ void BS_TryActivateReceiver(void)
 
     if (IsBattlerAlive(receiverBattler)
      && (receiverAbility == ABILITY_RECEIVER || receiverAbility == ABILITY_POWER_OF_ALCHEMY)
-     && GetBattlerHoldEffectIgnoreAbility(receiverBattler) != HOLD_EFFECT_ABILITY_SHIELD
+     && !BattlerHasHoldEffectIgnoreAbility(receiverBattler, HOLD_EFFECT_ABILITY_SHIELD)
      && !gAbilitiesInfo[gBattleMons[faintedBattler].ability].cantBeCopied)
     {
         gBattlerAbility = receiverBattler;
@@ -11846,7 +11853,7 @@ void BS_SetAuroraVeil(void)
     else
     {
         gSideStatuses[side] |= SIDE_STATUS_AURORA_VEIL;
-        if (GetBattlerHoldEffect(gBattlerAttacker) == HOLD_EFFECT_LIGHT_CLAY)
+        if (BattlerHasHoldEffect(gBattlerAttacker, HOLD_EFFECT_LIGHT_CLAY))
             gSideTimers[GetBattlerSide(gBattlerAttacker)].auroraVeilTimer = 8;
         else
             gSideTimers[GetBattlerSide(gBattlerAttacker)].auroraVeilTimer = 5;
@@ -12175,8 +12182,8 @@ void BS_TryActivateAbilityWithAbilityShield(void)
 
     if (cmd->switchedItems)
     {
-        bool32 attackerHasAbilityShield = GetBattlerHoldEffectIgnoreAbility(gBattlerAttacker) == HOLD_EFFECT_ABILITY_SHIELD;
-        bool32 targetHasAbilityShield = GetBattlerHoldEffectIgnoreAbility(gBattlerTarget) == HOLD_EFFECT_ABILITY_SHIELD;
+        bool32 attackerHasAbilityShield = BattlerHasHoldEffectIgnoreAbility(gBattlerAttacker, HOLD_EFFECT_ABILITY_SHIELD);
+        bool32 targetHasAbilityShield = BattlerHasHoldEffectIgnoreAbility(gBattlerTarget, HOLD_EFFECT_ABILITY_SHIELD);
 
         if (attackerHasAbilityShield == targetHasAbilityShield) // both or neither has Ability Shield
             return;
@@ -12188,7 +12195,7 @@ void BS_TryActivateAbilityWithAbilityShield(void)
     }
     else
     {
-        if (GetBattlerHoldEffectIgnoreAbility(battler) != HOLD_EFFECT_ABILITY_SHIELD)
+        if (!BattlerHasHoldEffectIgnoreAbility(battler, HOLD_EFFECT_ABILITY_SHIELD))
             return;
     }
 

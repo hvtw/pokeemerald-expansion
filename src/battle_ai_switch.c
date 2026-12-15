@@ -23,6 +23,7 @@
 #include "constants/battle_move_effects.h"
 #include "constants/items.h"
 #include "constants/moves.h"
+#include "tail_bundle.h"
 
 // this file's functions
 struct IncomingHealInfo
@@ -960,7 +961,7 @@ static bool32 CanIntimidateLowerOpponentAtk(enum BattlerId battler, enum Battler
     if (gBattleMons[opposingBattler].volatiles.substitute)
         return FALSE;
 
-    if (gAiLogicData->holdEffects[opposingBattler] == HOLD_EFFECT_CLEAR_AMULET)
+    if (HAS_HOLD_EFFECT(opposingBattler, gAiLogicData->holdEffects[opposingBattler], HOLD_EFFECT_CLEAR_AMULET))
         return FALSE;
 
     if (gSideStatuses[GetBattlerSide(opposingBattler)] & SIDE_STATUS_MIST)
@@ -2961,11 +2962,11 @@ static void SetBattlerVolatilesForSwitchin(enum BattlerId battler, u32 weather, 
             gBattleMons[battler].volatiles.beadsOfRuin = TRUE;
             break;
         case ABILITY_QUARK_DRIVE:
-            if (gFieldTimers.terrain == B_TERRAIN_ELECTRIC || gAiLogicData->holdEffects[battler] == HOLD_EFFECT_BOOSTER_ENERGY)
+            if (gFieldTimers.terrain == B_TERRAIN_ELECTRIC || HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_BOOSTER_ENERGY))
                 gBattleMons[battler].volatiles.boosterEnergyActivated = TRUE;
             break;
         case ABILITY_PROTOSYNTHESIS:
-            if ((weather & B_WEATHER_SUN) || gAiLogicData->holdEffects[battler] == HOLD_EFFECT_BOOSTER_ENERGY)
+            if ((weather & B_WEATHER_SUN) || HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_BOOSTER_ENERGY))
                 gBattleMons[battler].volatiles.boosterEnergyActivated = TRUE;
             break;
         case ABILITY_WIND_POWER:

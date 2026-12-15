@@ -21,6 +21,7 @@
 #include "constants/battle_move_effects.h"
 #include "constants/items.h"
 #include "constants/moves.h"
+#include "tail_bundle.h"
 
 // this file's functions
 static bool32 AI_ShouldHeal(enum BattlerId battler, u32 healAmount);
@@ -149,7 +150,7 @@ bool32 ShouldUseItem(enum BattlerId battler)
 
                 if (AI_BattlerHasAbility(battler, ABILITY_SUPER_LUCK)
                  || AI_BattlerHasAbility(battler, ABILITY_SNIPER)
-                 || gAiLogicData->holdEffects[battler] == HOLD_EFFECT_SCOPE_LENS
+                 || HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_SCOPE_LENS)
                  || HasMoveWithFlag(battler, GetMoveCriticalHitStage))
                     shouldUse = TRUE;
             }

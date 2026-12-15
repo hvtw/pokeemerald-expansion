@@ -37,6 +37,7 @@
 #include "constants/songs.h"
 #include "test/battle.h"
 #include "test/test.h"
+#include "tail_bundle.h"
 
 static EWRAM_DATA u8 sLinkSendTaskId = 0;
 static EWRAM_DATA u8 sLinkReceiveTaskId = 0;
@@ -1482,6 +1483,8 @@ static u32 GetBattlerMonData(enum BattlerId battler, struct Pokemon *party, u32 
     case REQUEST_ALL_BATTLE:
         battleMon.species = GetMonData(&party[monId], MON_DATA_SPECIES);
         battleMon.item = GetMonData(&party[monId], MON_DATA_HELD_ITEM);
+        battleMon.items[1] = GetMonData(&party[monId], MON_DATA_HELD_ITEM_2); // Hack: Tail Bundle.
+        battleMon.items[2] = GetMonData(&party[monId], MON_DATA_HELD_ITEM_3);
         for (size = 0; size < MAX_MON_MOVES; size++)
         {
             battleMon.moves[size] = GetMonData(&party[monId], MON_DATA_MOVE1 + size);
@@ -1806,6 +1809,8 @@ static void SetBattlerMonData(enum BattlerId battler, struct Pokemon *party, u32
 
             SetMonData(&party[monId], MON_DATA_SPECIES, &battlePokemon->species);
             SetMonData(&party[monId], MON_DATA_HELD_ITEM, &battlePokemon->item);
+            SetMonData(&party[monId], MON_DATA_HELD_ITEM_2, &battlePokemon->items[1]); // Hack: Tail Bundle.
+            SetMonData(&party[monId], MON_DATA_HELD_ITEM_3, &battlePokemon->items[2]);
             for (i = 0; i < MAX_MON_MOVES; i++)
             {
                 SetMonData(&party[monId], MON_DATA_MOVE1 + i, &battlePokemon->moves[i]);
@@ -1844,6 +1849,22 @@ static void SetBattlerMonData(enum BattlerId battler, struct Pokemon *party, u32
         break;
     case REQUEST_HELDITEM_BATTLE:
         SetMonData(&party[monId], MON_DATA_HELD_ITEM, &gBattleResources->bufferA[battler][3]);
+        // Hack: Tail Bundle. The request only carries slot I; the other slots come
+        // from the battler, as items move between slots when one is used up.
+        // Only when the request is for the Pokémon on the field (not one picked from
+        // the party, like a U-turn user that already left), and while the battler is
+        // still that Pokémon.
+        if (gBattleResources->bufferA[battler][2] == 0
+         && monId == gBattlerPartyIndexes[battler]
+         && gBattleMons[battler].personality == GetMonData(&party[monId], MON_DATA_PERSONALITY)
+         && gBattleMons[battler].species == GetMonData(&party[monId], MON_DATA_SPECIES))
+        {
+            // An item removed from slot I may have been replaced by the next one.
+            if (gBattleResources->bufferA[battler][3] == ITEM_NONE && gBattleResources->bufferA[battler][4] == ITEM_NONE)
+                SetMonData(&party[monId], MON_DATA_HELD_ITEM, &gBattleMons[battler].items[0]);
+            SetMonData(&party[monId], MON_DATA_HELD_ITEM_2, &gBattleMons[battler].items[1]);
+            SetMonData(&party[monId], MON_DATA_HELD_ITEM_3, &gBattleMons[battler].items[2]);
+        }
         break;
     case REQUEST_MOVES_PP_BATTLE:
         for (i = 0; i < MAX_MON_MOVES; i++)

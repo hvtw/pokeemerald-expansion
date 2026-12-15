@@ -27,6 +27,7 @@
 #include "constants/battle_move_effects.h"
 #include "constants/moves.h"
 #include "constants/items.h"
+#include "tail_bundle.h"
 
 static u32 GetAIEffectGroup(enum BattleMoveEffects effect);
 static u32 GetAIEffectGroupFromMove(enum BattlerId battler, enum Move move);
@@ -667,7 +668,7 @@ bool32 IsDamageMoveUnusable(struct DamageContext *ctx)
 
 bool32 IsAdditionalEffectBlocked(enum BattlerId battlerAtk, enum Ability abilityAtk, enum BattlerId battlerDef, enum Ability abilityDef, enum Move move)
 {
-    if (gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_COVERT_CLOAK)
+    if (HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_COVERT_CLOAK))
         return TRUE;
 
     if (HAS_ABILITY(battlerDef, abilityDef, ABILITY_SHIELD_DUST) && !IsMoldBreakerTypeAbility(battlerAtk, abilityAtk, move))
@@ -771,7 +772,7 @@ static inline void CalcDynamicMoveDamage(struct DamageContext *ctx, struct Simul
             GetMultiHitRange(ctx->move, &minHits, &maxHits);
             if (HAS_ABILITY(ctx->battlerAtk, ctx->abilities[ctx->battlerAtk], ABILITY_SKILL_LINK))
                 minHits = maxHits;
-            else if (ctx->holdEffects[ctx->battlerAtk] == HOLD_EFFECT_LOADED_DICE)
+            else if (HAS_HOLD_EFFECT(ctx->battlerAtk, ctx->holdEffects[ctx->battlerAtk], HOLD_EFFECT_LOADED_DICE))
                 minHits = maxHits - 1;
             median = median * (minHits + maxHits) / 2;
             minimum *= minHits;
@@ -1164,7 +1165,7 @@ static bool32 AI_IsMoveEffectInMinus(enum BattlerId battlerAtk, enum BattlerId b
     {
         if (AI_MoveMakesContact(battlerAtk, battlerDef, abilityAtk, gAiLogicData->holdEffects[battlerAtk], move)
          && !AI_BattlerHasAbility(battlerAtk, ABILITY_MAGIC_GUARD)
-         && (gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_ROCKY_HELMET || AI_BattlerHasAbility(battlerDef, ABILITY_IRON_BARBS)))
+         && (HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_ROCKY_HELMET) || AI_BattlerHasAbility(battlerDef, ABILITY_IRON_BARBS)))
         {
             return TRUE;
         }
@@ -1187,7 +1188,7 @@ static bool32 AI_IsMoveEffectInMinus(enum BattlerId battlerAtk, enum BattlerId b
     case EFFECT_SEMI_INVULNERABLE:
         if (AI_BattlerHasAbility(battlerAtk, ABILITY_NO_GUARD) || AI_BattlerHasAbility(battlerDef, ABILITY_NO_GUARD))
         {
-            if (gAiLogicData->holdEffects[battlerAtk] != HOLD_EFFECT_POWER_HERB)
+            if (!HAS_HOLD_EFFECT(battlerAtk, gAiLogicData->holdEffects[battlerAtk], HOLD_EFFECT_POWER_HERB))
                 return TRUE;
         }
         break;
@@ -1260,8 +1261,8 @@ enum MoveComparisonResult CompareMoveEffects(enum Move move1, enum Move move2, e
     bool32 effect1minus, effect1plus, effect2minus, effect2plus;
 
     // Check if physical moves hurt.
-    if (gAiLogicData->holdEffects[battlerAtk] != HOLD_EFFECT_PROTECTIVE_PADS && !AI_BattlerHasAbility(battlerAtk, ABILITY_LONG_REACH)
-        && (gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_ROCKY_HELMET
+    if (!HAS_HOLD_EFFECT(battlerAtk, gAiLogicData->holdEffects[battlerAtk], HOLD_EFFECT_PROTECTIVE_PADS) && !AI_BattlerHasAbility(battlerAtk, ABILITY_LONG_REACH)
+        && (HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_ROCKY_HELMET)
         || AI_BattlerHasAbility(battlerDef, ABILITY_IRON_BARBS) || AI_BattlerHasAbility(battlerDef, ABILITY_ROUGH_SKIN)))
     {
         bool32 moveContact1 = MoveMakesContact(move1);
@@ -1454,7 +1455,7 @@ bool32 CanEndureHit(enum BattlerId battler, enum BattlerId battlerTarget, enum M
     if (GetMoveStrikeCount(move) > 1 && !DragonDartsHitsBothTargets(battler, battlerTarget, move))
         return FALSE;
 
-    if (gAiLogicData->holdEffects[battlerTarget] == HOLD_EFFECT_FOCUS_SASH)
+    if (HAS_HOLD_EFFECT(battlerTarget, gAiLogicData->holdEffects[battlerTarget], HOLD_EFFECT_FOCUS_SASH))
         return TRUE;
 
     if (!DoesBattlerIgnoreAbilityChecks(battler, gAiLogicData->abilities[battler], move))
@@ -2265,7 +2266,7 @@ static bool32 ShouldAvoidProtectingAgainstPartnerMove(enum BattlerId battler, en
             }
         }
 
-        if (gAiLogicData->holdEffects[battler] == HOLD_EFFECT_WEAKNESS_POLICY
+        if (HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_WEAKNESS_POLICY)
          && gAiLogicData->effectiveness[partner][battler][gAiBattleData->chosenMoveIndex[partner]] >= UQ_4_12(2.0))
         {
             return TRUE;
@@ -2340,7 +2341,7 @@ bool32 CanLowerStat(enum BattlerId battlerAtk, enum BattlerId battlerDef, struct
     if (gBattleMons[battlerDef].statStages[stat] == MIN_STAT_STAGE)
         return FALSE;
 
-    if (aiData->holdEffects[battlerDef] == HOLD_EFFECT_CLEAR_AMULET)
+    if (HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_CLEAR_AMULET))
         return FALSE;
 
     enum Move move = gAiThinkingStruct->moveConsidered;
@@ -3303,7 +3304,7 @@ bool32 IsTwoTurnNotSemiInvulnerableMove(enum BattlerId battlerAtk, enum Move mov
         bool32 isAffectedByWeather = ((attackerWeather != B_WEATHER_NONE)
                                    && ((weatherType == moveAffectedByWeather) || (attackerWeatherType == moveAffectedByWeather)));
 
-        return !(isAffectedByWeather || gAiLogicData->holdEffects[battlerAtk] == HOLD_EFFECT_POWER_HERB);
+        return !(isAffectedByWeather || HAS_HOLD_EFFECT(battlerAtk, gAiLogicData->holdEffects[battlerAtk], HOLD_EFFECT_POWER_HERB));
     }
     default:
         return FALSE;
@@ -3475,7 +3476,7 @@ u32 GetBattlerSecondaryDamage(enum BattlerId battlerId)
 
 bool32 BattlerWillFaintFromWeather(enum BattlerId battler, enum Ability ability)
 {
-    if (gAiLogicData->holdEffects[battler] == HOLD_EFFECT_SAFETY_GOGGLES)
+    if (HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_SAFETY_GOGGLES))
         return FALSE;
 
     if ((DoesBattlerTakeSandstormDamage(battler, ability) || DoesBattlerTakeHailDamage(battler, ability))
@@ -3526,7 +3527,7 @@ bool32 BattlerHasMaxHPProtection(enum BattlerId battler)
 {
     if (!AI_BattlerAtMaxHp(battler))
         return FALSE;
-    if (gAiLogicData->holdEffects[battler] == HOLD_EFFECT_FOCUS_SASH)
+    if (HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_FOCUS_SASH))
         return TRUE;
     if (GetConfig(B_STURDY) >= GEN_5 && AI_BattlerHasAbility(battler, ABILITY_STURDY))
         return TRUE;
@@ -3798,7 +3799,7 @@ bool32 ShouldTryToFlinch(enum BattlerId battlerAtk, enum BattlerId battlerDef, e
 {
     enum Move predictedMove = GetPredictedMove(battlerAtk, battlerDef, gAiLogicData);
     if (((!IsMoldBreakerTypeAbility(battlerAtk, gAiLogicData->abilities[battlerAtk], move) && (HAS_ABILITY(battlerDef, defAbility, ABILITY_SHIELD_DUST) || HAS_ABILITY(battlerDef, defAbility, ABILITY_INNER_FOCUS)))
-      || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_COVERT_CLOAK
+      || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_COVERT_CLOAK)
       || DoesSubstituteBlockMove(battlerAtk, battlerDef, move)
       || AI_IsSlower(battlerAtk, battlerDef, move, predictedMove, CONSIDER_PRIORITY))) // Opponent goes first
     {
@@ -3868,7 +3869,7 @@ bool32 IsFlinchGuaranteed(enum BattlerId battlerAtk, enum BattlerId battlerDef, 
 
         if (additionalEffect->moveEffect == MOVE_EFFECT_FLINCH)
         {
-            if (gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_COVERT_CLOAK
+            if (HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_COVERT_CLOAK)
             || DoesSubstituteBlockMove(battlerAtk, battlerDef, move)
             || (!IsMoldBreakerTypeAbility(battlerAtk, gAiLogicData->abilities[battlerAtk], move)
             && (AI_BattlerHasAbility(battlerDef, ABILITY_SHIELD_DUST) || AI_BattlerHasAbility(battlerDef, ABILITY_INNER_FOCUS))))
@@ -4120,7 +4121,7 @@ static bool32 ShouldCureStatusInternal(enum BattlerId battlerAtk, enum BattlerId
 
     if (status & STATUS1_PSN_ANY)
     {
-        if (aiData->holdEffects[battlerDef] == HOLD_EFFECT_TOXIC_ORB)
+        if (HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_TOXIC_ORB))
             return FALSE;
 
         if (AI_BattlerHasAbility(battlerDef, ABILITY_POISON_HEAL))
@@ -4137,7 +4138,7 @@ static bool32 ShouldCureStatusInternal(enum BattlerId battlerAtk, enum BattlerId
 
     if (status & STATUS1_BURN)
     {
-        if (aiData->holdEffects[battlerDef] == HOLD_EFFECT_FLAME_ORB)
+        if (HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_FLAME_ORB))
             return FALSE;
 
         if (AI_BattlerHasAbility(battlerDef, ABILITY_FLARE_BOOST) && !isHarmless)
@@ -4895,7 +4896,7 @@ enum AIScore IncreaseStatUpScoreContrary(enum BattlerId battlerAtk, enum Battler
 void IncreasePoisonScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, s32 *score)
 {
     if (((gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_TRY_TO_FAINT) && CanAIFaintTarget(battlerAtk, battlerDef, 0))
-            || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_PSN || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_STATUS)
+            || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_PSN) || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_STATUS))
         return;
 
     if (AI_CanPoison(battlerAtk, battlerDef, gAiLogicData->abilities[battlerDef], move, gAiLogicData->partnerMove) && gAiLogicData->hpPercents[battlerDef] > 20)
@@ -4918,7 +4919,7 @@ void IncreasePoisonScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, e
 void IncreaseBurnScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, s32 *score)
 {
     if (((gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_TRY_TO_FAINT) && CanAIFaintTarget(battlerAtk, battlerDef, 0))
-            || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_BRN || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_STATUS)
+            || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_BRN) || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_STATUS))
         return;
 
     if (AI_CanBurn(battlerAtk, battlerDef, gAiLogicData->abilities[battlerDef], GetPartnerBattler(battlerAtk), move, gAiLogicData->partnerMove))
@@ -4959,7 +4960,7 @@ void IncreaseBurnScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enu
 void IncreaseParalyzeScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, s32 *score)
 {
     if (((gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_TRY_TO_FAINT) && CanAIFaintTarget(battlerAtk, battlerDef, 0))
-            || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_PAR || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_STATUS)
+            || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_PAR) || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_STATUS))
         return;
 
     if (AI_CanParalyze(battlerAtk, battlerDef, gAiLogicData->abilities[battlerDef], move, gAiLogicData->partnerMove))
@@ -4980,7 +4981,7 @@ void IncreaseParalyzeScore(enum BattlerId battlerAtk, enum BattlerId battlerDef,
 
 void IncreaseSleepScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, s32 *score)
 {
-    if (gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_SLP || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_STATUS)
+    if (HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_SLP) || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_STATUS))
         return;
 
     if (((gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_TRY_TO_FAINT) && CanAIFaintTarget(battlerAtk, battlerDef, 0)))
@@ -5013,12 +5014,12 @@ void IncreaseSleepScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, en
 void IncreaseConfusionScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, s32 *score)
 {
     if (((gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_TRY_TO_FAINT) && CanAIFaintTarget(battlerAtk, battlerDef, 0))
-            || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_CONFUSION || gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_CURE_STATUS)
+            || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_CONFUSION) || HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_STATUS))
         return;
 
     if (AI_CanConfuse(battlerAtk, battlerDef, gAiLogicData->abilities[battlerDef], GetPartnerBattler(battlerAtk), move, gAiLogicData->partnerMove)
-      && gAiLogicData->holdEffects[battlerDef] != HOLD_EFFECT_CURE_CONFUSION
-      && gAiLogicData->holdEffects[battlerDef] != HOLD_EFFECT_CURE_STATUS)
+      && !HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_CONFUSION)
+      && !HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_CURE_STATUS))
     {
         if (gBattleMons[battlerDef].status1 & STATUS1_PARALYSIS
           || gBattleMons[battlerDef].volatiles.infatuation
@@ -5106,7 +5107,7 @@ bool32 AI_CanContactBypassProtect(enum BattlerId battlerAtk, enum BattlerId batt
         return FALSE;
     }
 
-    if (gAiLogicData->holdEffects[battlerAtk] == HOLD_EFFECT_PUNCHING_GLOVE && IsPunchingMove(move))
+    if (HAS_HOLD_EFFECT(battlerAtk, gAiLogicData->holdEffects[battlerAtk], HOLD_EFFECT_PUNCHING_GLOVE) && IsPunchingMove(move))
         return FALSE;
 
     return TRUE;
@@ -5921,7 +5922,7 @@ bool32 CanEffectChangeAbility(enum BattlerId battlerAtk, enum BattlerId battlerD
         return FALSE;
     }
 
-    if (aiData->holdEffects[battlerDef] == HOLD_EFFECT_ABILITY_SHIELD)
+    if (HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_ABILITY_SHIELD))
     {
         switch (effect)
         {
@@ -5936,7 +5937,7 @@ bool32 CanEffectChangeAbility(enum BattlerId battlerAtk, enum BattlerId battlerD
         }
     }
 
-    if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_ABILITY_SHIELD)
+    if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_ABILITY_SHIELD))
     {
         switch (effect)
         {
@@ -6449,7 +6450,7 @@ s32 GetSelfStatChangeScore(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             }
             else if (stage < 0)
             {
-                if (gAiLogicData->holdEffects[battlerAtk] == HOLD_EFFECT_WHITE_HERB)
+                if (HAS_HOLD_EFFECT(battlerAtk, gAiLogicData->holdEffects[battlerAtk], HOLD_EFFECT_WHITE_HERB))
                     continue; // No Score decrease
 
                 switch (stat)
@@ -6501,7 +6502,7 @@ s32 GetFoeStatChangeScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, 
             }
             else if (stage < 0)
             {
-                if (gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_WHITE_HERB)
+                if (HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_WHITE_HERB))
                     return -10; // White Herb resotres stats
                 score += IncreaseStatDownScore(battlerAtk, battlerDef, stat);
             }
@@ -6577,8 +6578,8 @@ s32 GetAllyStatChangeScore(enum BattlerId battlerAtk, enum BattlerId partner, en
             }
             else if (stage < 0)
             {
-                if (gAiLogicData->holdEffects[partner] == HOLD_EFFECT_WHITE_HERB
-                 || gAiLogicData->holdEffects[partner] == HOLD_EFFECT_CLEAR_AMULET)
+                if (HAS_HOLD_EFFECT(partner, gAiLogicData->holdEffects[partner], HOLD_EFFECT_WHITE_HERB)
+                 || HAS_HOLD_EFFECT(partner, gAiLogicData->holdEffects[partner], HOLD_EFFECT_CLEAR_AMULET))
                     continue; // No Score decrease
 
                 switch (stat)

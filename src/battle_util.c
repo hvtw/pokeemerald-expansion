@@ -61,6 +61,7 @@
 #include "constants/weather.h"
 #include "constants/pokemon.h"
 #include "test/battle.h"
+#include "tail_bundle.h"
 
 static bool32 TryRemoveScreens(enum BattlerId battler);
 static bool32 IsUnnerveAbilityOnOpposingSide(enum BattlerId battler);
@@ -758,7 +759,7 @@ bool32 TryRunFromBattle(enum BattlerId battler)
 
     gPotentialItemEffectBattler = battler;
 
-    if (holdEffect == HOLD_EFFECT_CAN_ALWAYS_RUN)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_CAN_ALWAYS_RUN))
     {
         gLastUsedItem = gBattleMons[battler].item;
         gProtectStructs[battler].fleeType = FLEE_ITEM;
@@ -876,7 +877,7 @@ void HandleAction_Run(void)
         }
         else
         {
-            if (GetBattlerHoldEffect(gBattlerAttacker) != HOLD_EFFECT_CAN_ALWAYS_RUN
+            if (!BattlerHasHoldEffect(gBattlerAttacker, HOLD_EFFECT_CAN_ALWAYS_RUN)
              && !BattlerHasAbility(gBattlerAttacker, ABILITY_RUN_AWAY)
              && !CanBattlerEscape(gBattlerAttacker))
             {
@@ -1656,14 +1657,14 @@ u32 TrySetCantSelectMoveBattleScript(enum BattlerId battler)
     }
 
     gPotentialItemEffectBattler = battler;
-    if (dynamaxBypassCheck && IsHoldEffectChoice(holdEffect) && IsMoveValid(*choicedMove) && *choicedMove != move)
+    if (dynamaxBypassCheck && HAS_CHOICE_ITEM(battler, holdEffect) && IsMoveValid(*choicedMove) && *choicedMove != move)
     {
         move = *choicedMove;
-        gLastUsedItem = gBattleMons[battler].item;
+        gLastUsedItem = GetBattlerChoiceItem(battler); // Hack: Tail Bundle.
         if (SetCantSelectScript(battler, move, BattleScript_SelectingNotAllowedMoveChoiceItemInPalace, BattleScript_SelectingNotAllowedMoveChoiceItem))
             limitations++;
     }
-    else if (holdEffect == HOLD_EFFECT_ASSAULT_VEST && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
+    else if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_ASSAULT_VEST) && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
     {
         if ((GetActiveGimmick(battler) == GIMMICK_DYNAMAX))
             move = MOVE_MAX_GUARD;
@@ -1753,10 +1754,10 @@ u32 CheckMoveLimitations(enum BattlerId battler, u8 unusableMoves, u32 check)
         else if (check & MOVE_LIMITATION_ENCORE && gBattleMons[battler].volatiles.encoreTimer && gBattleMons[battler].volatiles.encoredMove != move)
             unusableMoves |= 1u << i;
         // Choice Items
-        else if (check & MOVE_LIMITATION_CHOICE_ITEM && IsHoldEffectChoice(holdEffect) && IsMoveValid(*choicedMove) && *choicedMove != move)
+        else if (check & MOVE_LIMITATION_CHOICE_ITEM && HAS_CHOICE_ITEM(battler, holdEffect) && IsMoveValid(*choicedMove) && *choicedMove != move)
             unusableMoves |= 1u << i;
         // Assault Vest
-        else if (check & MOVE_LIMITATION_ASSAULT_VEST && holdEffect == HOLD_EFFECT_ASSAULT_VEST && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
+        else if (check & MOVE_LIMITATION_ASSAULT_VEST && HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_ASSAULT_VEST) && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
             unusableMoves |= 1u << i;
         // Gravity
         else if (check & MOVE_LIMITATION_GRAVITY && IsGravityPreventingMove(move))
@@ -1899,7 +1900,7 @@ void TryToRevertMimicryAndFlags(void)
 // Ingrain, Leech Seed, Strength Sap and Aqua Ring
 s32 GetDrainedBigRootHp(enum BattlerId battler, s32 hp)
 {
-    if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_BIG_ROOT)
+    if (BattlerHasHoldEffect(battler, HOLD_EFFECT_BIG_ROOT))
         hp = (hp * 1300) / 1000;
     if (hp == 0)
         hp = 1;
@@ -2248,7 +2249,7 @@ bool32 TryChangeBattleTerrain(enum BattlerId battler, enum BattleTerrain terrain
             gBattleMons[i].volatiles.terrainAbilityDone = FALSE;
             ResetParadoxTerrainStat(i);
         }
-        if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_TERRAIN_EXTENDER)
+        if (BattlerHasHoldEffect(battler, HOLD_EFFECT_TERRAIN_EXTENDER))
             gFieldTimers.terrainTimer = 8;
         else
             gFieldTimers.terrainTimer = 5;
@@ -3378,7 +3379,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 if (effect != 0)
                 {
                     gBattleMons[battler].volatiles.traceActivated = TRUE;
-                    if (GetBattlerHoldEffectIgnoreAbility(battler) == HOLD_EFFECT_ABILITY_SHIELD)
+                    if (BattlerHasHoldEffectIgnoreAbility(battler, HOLD_EFFECT_ABILITY_SHIELD))
                         break;
                     BattleScriptCall(BattleScript_TraceActivates);
                     // Ability slots: gLastUsedAbility becomes the copied ability, so name Trace in the pop-up.
@@ -4235,7 +4236,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
              && gBattleMons[gBattlerAttacker].ability != ABILITY_LINGERING_AROMA
              && !gAbilitiesInfo[gBattleMons[gBattlerAttacker].ability].cantBeSuppressed)
             {
-                if (GetBattlerHoldEffectIgnoreAbility(gBattlerAttacker) == HOLD_EFFECT_ABILITY_SHIELD)
+                if (BattlerHasHoldEffectIgnoreAbility(gBattlerAttacker, HOLD_EFFECT_ABILITY_SHIELD))
                 {
                     RecordItemEffectBattle(gBattlerAttacker, HOLD_EFFECT_ABILITY_SHIELD);
                     break;
@@ -4256,12 +4257,12 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
              && !(GetActiveGimmick(gBattlerTarget) == GIMMICK_DYNAMAX)
              && !gAbilitiesInfo[gBattleMons[gBattlerAttacker].ability].cantBeSwapped)
             {
-                if (GetBattlerHoldEffectIgnoreAbility(gBattlerAttacker) == HOLD_EFFECT_ABILITY_SHIELD)
+                if (BattlerHasHoldEffectIgnoreAbility(gBattlerAttacker, HOLD_EFFECT_ABILITY_SHIELD))
                 {
                     RecordItemEffectBattle(gBattlerAttacker, HOLD_EFFECT_ABILITY_SHIELD);
                     break;
                 }
-                if (GetBattlerHoldEffectIgnoreAbility(gBattlerTarget) == HOLD_EFFECT_ABILITY_SHIELD)
+                if (BattlerHasHoldEffectIgnoreAbility(gBattlerTarget, HOLD_EFFECT_ABILITY_SHIELD))
                 {
                     RecordItemEffectBattle(gBattlerTarget, HOLD_EFFECT_ABILITY_SHIELD);
                     break;
@@ -4953,7 +4954,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
         {
             for (enum BattlerId battlerDef = B_BATTLER_0; battlerDef < gBattlersCount; battlerDef++)
             {
-                if (battler == battlerDef || GetBattlerHoldEffectIgnoreAbility(battlerDef) == HOLD_EFFECT_ABILITY_SHIELD)
+                if (battler == battlerDef || BattlerHasHoldEffectIgnoreAbility(battlerDef, HOLD_EFFECT_ABILITY_SHIELD))
                     continue;
                 RemoveRuinAbilityFlags(battlerDef);
             }
@@ -5228,7 +5229,7 @@ enum Ability GetBattlerAbilityInternal(enum BattlerId battler, bool32 ignoreMold
 enum Ability GetBattlerAbilityInSlotInternal(enum BattlerId battler, u32 slot, bool32 ignoreMoldBreaker, bool32 noAbilityShield)
 {
     enum Ability slotAbility = gBattleMons[battler].abilities[slot];
-    bool32 hasAbilityShield = !noAbilityShield && GetBattlerHoldEffectIgnoreAbility(battler) == HOLD_EFFECT_ABILITY_SHIELD;
+    bool32 hasAbilityShield = !noAbilityShield && BattlerHasHoldEffectIgnoreAbility(battler, HOLD_EFFECT_ABILITY_SHIELD);
     bool32 abilityCantBeSuppressed = gAbilitiesInfo[slotAbility].cantBeSuppressed;
 
     if (slotAbility == ABILITY_NONE)
@@ -6155,7 +6156,7 @@ u32 GetBattlerHoldEffectParam(enum BattlerId battler)
 
 bool32 CanBattlerAvoidContactEffects(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Ability abilityAtk, enum HoldEffect holdEffectAtk, enum Move move)
 {
-    if (holdEffectAtk == HOLD_EFFECT_PROTECTIVE_PADS)
+    if (HAS_HOLD_EFFECT(battlerAtk, holdEffectAtk, HOLD_EFFECT_PROTECTIVE_PADS))
     {
         RecordItemEffectBattle(battlerAtk, HOLD_EFFECT_PROTECTIVE_PADS);
         return TRUE;
@@ -6171,7 +6172,7 @@ bool32 IsMoveMakingContact(enum BattlerId battlerAtk, enum BattlerId battlerDef,
     {
         return FALSE;
     }
-    else if (holdEffectAtk == HOLD_EFFECT_PUNCHING_GLOVE && IsPunchingMove(move))
+    else if (HAS_HOLD_EFFECT(battlerAtk, holdEffectAtk, HOLD_EFFECT_PUNCHING_GLOVE) && IsPunchingMove(move))
     {
         RecordItemEffectBattle(battlerAtk, HOLD_EFFECT_PUNCHING_GLOVE);
         return FALSE;
@@ -6317,7 +6318,7 @@ static bool32 IsBattlerUngroundedByAbilityItemOrEffect(enum BattlerId battler, e
         return TRUE;
     if (gBattleMons[battler].volatiles.magnetRiseTimer > 0)
         return TRUE;
-    if (holdEffect == HOLD_EFFECT_AIR_BALLOON)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_AIR_BALLOON))
         return TRUE;
     if (HAS_ABILITY(battler, ability, ABILITY_LEVITATE) || ability == ABILITY_EELEVATE)
         return TRUE;
@@ -6326,7 +6327,7 @@ static bool32 IsBattlerUngroundedByAbilityItemOrEffect(enum BattlerId battler, e
 
 static bool32 IsBattlerGroundedInverseCheck(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum InverseBattleCheck checkInverse, bool32 isAnticipation)
 {
-    if (holdEffect == HOLD_EFFECT_IRON_BALL)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_IRON_BALL))
         return TRUE;
     if (gFieldStatuses & STATUS_FIELD_GRAVITY && isAnticipation == FALSE)
         return TRUE;
@@ -6382,7 +6383,7 @@ u32 GetBattlerWeight(enum BattlerId battler, enum Ability ability, enum HoldEffe
     else if (HAS_ABILITY(battler, ability, ABILITY_LIGHT_METAL))
         weight /= 2;
 
-    if (holdEffect == HOLD_EFFECT_FLOAT_STONE)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_FLOAT_STONE))
         weight /= 2;
 
     if (weight == 0)
@@ -6660,7 +6661,7 @@ static inline u32 CalcMoveBasePower(struct DamageContext *ctx)
     case EFFECT_ACROBATICS:
         if (gBattleMons[battlerAtk].item == ITEM_NONE
             // Edge case, because removal of items happens after damage calculation.
-            || (gSpecialStatuses[battlerAtk].gemBoost && ctx->holdEffects[battlerAtk] == HOLD_EFFECT_GEMS))
+            || (gSpecialStatuses[battlerAtk].gemBoost && HAS_HOLD_EFFECT(battlerAtk, ctx->holdEffects[battlerAtk], HOLD_EFFECT_GEMS)))
             basePower *= 2;
         break;
     case EFFECT_LOW_KICK:
@@ -7134,56 +7135,59 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         }
     }
 
-    holdEffectParamAtk = GetBattlerHoldEffectParam(battlerAtk);
-    if (holdEffectParamAtk > 100)
-        holdEffectParamAtk = 100;
-
-    holdEffectModifier = uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12(holdEffectParamAtk));
-
     // attacker's hold effect
-    switch (ctx->holdEffects[ctx->battlerAtk])
+    // Hack: Tail Bundle. Each held item counts (the same item twice doesn't stack).
+    for (u32 itemSlot = 0; itemSlot < MAX_HELD_ITEMS; itemSlot = GetNextExtraItemSlot(battlerAtk, itemSlot))
     {
-    case HOLD_EFFECT_MUSCLE_BAND:
-        if (IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply(modifier, uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12_Floored(holdEffectParamAtk)));
-        break;
-    case HOLD_EFFECT_WISE_GLASSES:
-        if (IsBattleMoveSpecial(move))
-            modifier = uq4_12_multiply(modifier, uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12_Floored(holdEffectParamAtk)));
-        break;
-    case HOLD_EFFECT_LUSTROUS_ORB:
-        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_PALKIA && (moveType == TYPE_WATER || moveType == TYPE_DRAGON))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_ADAMANT_ORB:
-        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_DIALGA && (moveType == TYPE_STEEL || moveType == TYPE_DRAGON))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_GRISEOUS_ORB:
-        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_GIRATINA && (moveType == TYPE_GHOST || moveType == TYPE_DRAGON))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_SOUL_DEW:
-        if ((gBattleMons[battlerAtk].species == SPECIES_LATIAS || gBattleMons[battlerAtk].species == SPECIES_LATIOS)
-            && ((B_SOUL_DEW_BOOST >= GEN_7 && (moveType == TYPE_PSYCHIC || moveType == TYPE_DRAGON))
-             || (B_SOUL_DEW_BOOST < GEN_7 && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER) && IsBattleMoveSpecial(move))))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_TYPE_POWER:
-    case HOLD_EFFECT_PLATE:
-        if (moveType == GetItemSecondaryId(gBattleMons[battlerAtk].item))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_PUNCHING_GLOVE:
-        if (IsPunchingMove(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.1));
-        break;
-    case HOLD_EFFECT_OGERPON_MASK:
-        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_OGERPON)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    default:
-        break;
+        enum Item itemAtk = gBattleMons[battlerAtk].items[itemSlot];
+        holdEffectParamAtk = (itemSlot == 0) ? GetBattlerHoldEffectParam(battlerAtk) : GetItemHoldEffectParam(itemAtk);
+        if (holdEffectParamAtk > 100)
+            holdEffectParamAtk = 100;
+        holdEffectModifier = uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12(holdEffectParamAtk));
+        switch (HOLD_EFFECT_IN_SLOT(battlerAtk, itemSlot, ctx->holdEffects[ctx->battlerAtk]))
+        {
+        case HOLD_EFFECT_MUSCLE_BAND:
+            if (IsBattleMovePhysical(move))
+                modifier = uq4_12_multiply(modifier, uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12_Floored(holdEffectParamAtk)));
+            break;
+        case HOLD_EFFECT_WISE_GLASSES:
+            if (IsBattleMoveSpecial(move))
+                modifier = uq4_12_multiply(modifier, uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12_Floored(holdEffectParamAtk)));
+            break;
+        case HOLD_EFFECT_LUSTROUS_ORB:
+            if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_PALKIA && (moveType == TYPE_WATER || moveType == TYPE_DRAGON))
+                modifier = uq4_12_multiply(modifier, holdEffectModifier);
+            break;
+        case HOLD_EFFECT_ADAMANT_ORB:
+            if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_DIALGA && (moveType == TYPE_STEEL || moveType == TYPE_DRAGON))
+                modifier = uq4_12_multiply(modifier, holdEffectModifier);
+            break;
+        case HOLD_EFFECT_GRISEOUS_ORB:
+            if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_GIRATINA && (moveType == TYPE_GHOST || moveType == TYPE_DRAGON))
+                modifier = uq4_12_multiply(modifier, holdEffectModifier);
+            break;
+        case HOLD_EFFECT_SOUL_DEW:
+            if ((gBattleMons[battlerAtk].species == SPECIES_LATIAS || gBattleMons[battlerAtk].species == SPECIES_LATIOS)
+                && ((B_SOUL_DEW_BOOST >= GEN_7 && (moveType == TYPE_PSYCHIC || moveType == TYPE_DRAGON))
+                 || (B_SOUL_DEW_BOOST < GEN_7 && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER) && IsBattleMoveSpecial(move))))
+                modifier = uq4_12_multiply(modifier, holdEffectModifier);
+            break;
+        case HOLD_EFFECT_TYPE_POWER:
+        case HOLD_EFFECT_PLATE:
+            if (moveType == GetItemSecondaryId(itemAtk))
+                modifier = uq4_12_multiply(modifier, holdEffectModifier);
+            break;
+        case HOLD_EFFECT_PUNCHING_GLOVE:
+            if (IsPunchingMove(move))
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.1));
+            break;
+        case HOLD_EFFECT_OGERPON_MASK:
+            if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_OGERPON)
+               modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+            break;
+        default:
+            break;
+        }
     }
 
     // Terastallization boosts weak, non-priority, non-multi hit moves after modifiers to 60 BP.
@@ -7450,7 +7454,7 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
             break;
         case ABILITY_ORICHALCUM_PULSE:
             if (ctx->weather & B_WEATHER_SUN && IsBattleMovePhysical(move)
-             && ctx->holdEffects[ctx->battlerAtk] != HOLD_EFFECT_UTILITY_UMBRELLA)
+             && !HAS_HOLD_EFFECT(ctx->battlerAtk, ctx->holdEffects[ctx->battlerAtk], HOLD_EFFECT_UTILITY_UMBRELLA))
                modifier = uq4_12_multiply(modifier, UQ_4_12(1.3333));
             break;
         case ABILITY_HADRON_ENGINE:
@@ -7523,30 +7527,34 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
         modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.75));
 
     // attacker's hold effect
-    switch (ctx->holdEffects[ctx->battlerAtk])
+    // Hack: Tail Bundle. Each held item counts (the same item twice doesn't stack).
+    for (u32 itemSlot = 0; itemSlot < MAX_HELD_ITEMS; itemSlot = GetNextExtraItemSlot(battlerAtk, itemSlot))
     {
-    case HOLD_EFFECT_THICK_CLUB:
-        if ((atkBaseSpeciesId == SPECIES_CUBONE || atkBaseSpeciesId == SPECIES_MAROWAK) && IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_DEEP_SEA_TOOTH:
-        if (gBattleMons[battlerAtk].species == SPECIES_CLAMPERL && IsBattleMoveSpecial(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_LIGHT_BALL:
-        if (atkBaseSpeciesId == SPECIES_PIKACHU && (GetConfig(B_LIGHT_BALL_ATTACK_BOOST) >= GEN_4 || IsBattleMoveSpecial(move)))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_CHOICE_BAND:
-        if (IsBattleMovePhysical(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case HOLD_EFFECT_CHOICE_SPECS:
-        if (IsBattleMoveSpecial(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    default:
-        break;
+        switch (HOLD_EFFECT_IN_SLOT(battlerAtk, itemSlot, ctx->holdEffects[ctx->battlerAtk]))
+        {
+        case HOLD_EFFECT_THICK_CLUB:
+            if ((atkBaseSpeciesId == SPECIES_CUBONE || atkBaseSpeciesId == SPECIES_MAROWAK) && IsBattleMovePhysical(move))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+            break;
+        case HOLD_EFFECT_DEEP_SEA_TOOTH:
+            if (gBattleMons[battlerAtk].species == SPECIES_CLAMPERL && IsBattleMoveSpecial(move))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+            break;
+        case HOLD_EFFECT_LIGHT_BALL:
+            if (atkBaseSpeciesId == SPECIES_PIKACHU && (GetConfig(B_LIGHT_BALL_ATTACK_BOOST) >= GEN_4 || IsBattleMoveSpecial(move)))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+            break;
+        case HOLD_EFFECT_CHOICE_BAND:
+            if (IsBattleMovePhysical(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case HOLD_EFFECT_CHOICE_SPECS:
+            if (IsBattleMoveSpecial(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        default:
+            break;
+        }
     }
 
     modifier = ApplyOffensiveBadgeBoost(modifier, battlerAtk, move);
@@ -7702,38 +7710,42 @@ static inline u32 CalcDefenseStat(struct DamageContext *ctx)
         modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.75));
 
     // target's hold effects
-    switch (ctx->holdEffects[ctx->battlerDef])
+    // Hack: Tail Bundle. Each held item counts (the same item twice doesn't stack).
+    for (u32 itemSlot = 0; itemSlot < MAX_HELD_ITEMS; itemSlot = GetNextExtraItemSlot(battlerDef, itemSlot))
     {
-    case HOLD_EFFECT_DEEP_SEA_SCALE:
-        if (gBattleMons[battlerDef].species == SPECIES_CLAMPERL && !usesDefStat)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_METAL_POWDER:
-        if (gBattleMons[battlerDef].species == SPECIES_DITTO && usesDefStat && !(gBattleMons[battlerDef].volatiles.transformed))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_EVIOLITE:
+        switch (HOLD_EFFECT_IN_SLOT(battlerDef, itemSlot, ctx->holdEffects[ctx->battlerDef]))
         {
-            enum Species species = gBattleMons[battlerDef].species;
-            if (gBattleMons[battlerDef].volatiles.transformed && gBattleMons[battlerDef].volatiles.transformedMonSpecies != SPECIES_NONE)
-                species = gBattleMons[battlerDef].volatiles.transformedMonSpecies;
-            if (CanEvolve(species))
+        case HOLD_EFFECT_DEEP_SEA_SCALE:
+            if (gBattleMons[battlerDef].species == SPECIES_CLAMPERL && !usesDefStat)
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+            break;
+        case HOLD_EFFECT_METAL_POWDER:
+            if (gBattleMons[battlerDef].species == SPECIES_DITTO && usesDefStat && !(gBattleMons[battlerDef].volatiles.transformed))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+            break;
+        case HOLD_EFFECT_EVIOLITE:
+            {
+                enum Species species = gBattleMons[battlerDef].species;
+                if (gBattleMons[battlerDef].volatiles.transformed && gBattleMons[battlerDef].volatiles.transformedMonSpecies != SPECIES_NONE)
+                    species = gBattleMons[battlerDef].volatiles.transformedMonSpecies;
+                if (CanEvolve(species))
+                    modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            }
+            break;
+        case HOLD_EFFECT_ASSAULT_VEST:
+            if (!usesDefStat)
                 modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case HOLD_EFFECT_SOUL_DEW:
+            if (B_SOUL_DEW_BOOST < GEN_7
+             && (gBattleMons[battlerDef].species == SPECIES_LATIAS || gBattleMons[battlerDef].species == SPECIES_LATIOS)
+             && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
+             && !usesDefStat)
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        default:
+            break;
         }
-        break;
-    case HOLD_EFFECT_ASSAULT_VEST:
-        if (!usesDefStat)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case HOLD_EFFECT_SOUL_DEW:
-        if (B_SOUL_DEW_BOOST < GEN_7
-         && (gBattleMons[battlerDef].species == SPECIES_LATIAS || gBattleMons[battlerDef].species == SPECIES_LATIOS)
-         && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
-         && !usesDefStat)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    default:
-        break;
     }
 
     u32 attackerWeather = GetAttackerWeather(ctx->holdEffects[ctx->battlerAtk], ctx->abilities[ctx->battlerAtk], ctx->weather);
@@ -7820,7 +7832,7 @@ static uq4_12_t GetWeatherDamageModifier(struct DamageContext *ctx)
         return UQ_4_12(1.5);
     if (attackerWeather & B_WEATHER_THUNDERSTORM) // Hack: tracker weathers. Electric moves x1.5.
         return GetTrackerWeatherPowerModifier(ctx->moveType, attackerWeather);
-    if (ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_UTILITY_UMBRELLA)
+    if (HAS_HOLD_EFFECT(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef], HOLD_EFFECT_UTILITY_UMBRELLA))
         return UQ_4_12(1.0);
 
     if (ctx->weather & B_WEATHER_SUN || attackerWeather & B_WEATHER_SUN) // called because utility umbrella is only active on the defender for this calc.
@@ -8108,14 +8120,14 @@ static inline uq4_12_t GetDefenderPartnerAbilitiesModifier(struct DamageContext 
     return modifier;
 }
 
-static inline uq4_12_t GetAttackerItemsModifier(enum BattlerId battlerAtk, uq4_12_t typeEffectivenessModifier, enum HoldEffect holdEffectAtk)
+static inline uq4_12_t GetAttackerItemModifier(enum BattlerId battlerAtk, uq4_12_t typeEffectivenessModifier, enum HoldEffect holdEffectAtk, enum Item itemAtk)
 {
     u32 metronomeTurns;
     uq4_12_t metronomeBoostBase;
     switch (holdEffectAtk)
     {
     case HOLD_EFFECT_METRONOME:
-        metronomeBoostBase = PercentToUQ4_12(GetBattlerHoldEffectParam(battlerAtk));
+        metronomeBoostBase = PercentToUQ4_12(itemAtk == gBattleMons[battlerAtk].item ? GetBattlerHoldEffectParam(battlerAtk) : GetItemHoldEffectParam(itemAtk));
         metronomeTurns = min(gBattleMons[battlerAtk].volatiles.metronomeItemCounter, 5);
         // according to bulbapedia this is the "correct" way to calculate the metronome boost
         // due to the limited domain of damage numbers it will never really matter whether this is off by one
@@ -8134,14 +8146,28 @@ static inline uq4_12_t GetAttackerItemsModifier(enum BattlerId battlerAtk, uq4_1
     return UQ_4_12(1.0);
 }
 
-static inline uq4_12_t GetDefenderItemsModifier(struct DamageContext *ctx)
+// Hack: Tail Bundle. Each held item counts (the same item twice doesn't stack).
+static inline uq4_12_t GetAttackerItemsModifier(enum BattlerId battlerAtk, uq4_12_t typeEffectivenessModifier, enum HoldEffect holdEffectAtk)
 {
-    switch (ctx->holdEffects[ctx->battlerDef])
+    uq4_12_t modifier = UQ_4_12(1.0);
+    for (u32 itemSlot = 0; itemSlot < MAX_HELD_ITEMS; itemSlot = GetNextExtraItemSlot(battlerAtk, itemSlot))
+    {
+        modifier = uq4_12_multiply(modifier, GetAttackerItemModifier(battlerAtk, typeEffectivenessModifier,
+                                                                     HOLD_EFFECT_IN_SLOT(battlerAtk, itemSlot, holdEffectAtk),
+                                                                     gBattleMons[battlerAtk].items[itemSlot]));
+    }
+    return modifier;
+}
+
+static inline uq4_12_t GetDefenderItemModifier(struct DamageContext *ctx, enum HoldEffect holdEffectDef, enum Item itemDef)
+{
+    switch (holdEffectDef)
     {
     case HOLD_EFFECT_RESIST_BERRY:
-        if (IsUnnerveBlocked(ctx->battlerDef, gBattleMons[ctx->battlerDef].item))
+        if (IsUnnerveBlocked(ctx->battlerDef, itemDef))
             return UQ_4_12(1.0);
-        if (ctx->moveType == GetBattlerHoldEffectParam(ctx->battlerDef) && (ctx->moveType == TYPE_NORMAL || ctx->typeEffectivenessModifier >= UQ_4_12(2.0)))
+        if (ctx->moveType == (itemDef == gBattleMons[ctx->battlerDef].item ? GetBattlerHoldEffectParam(ctx->battlerDef) : GetItemHoldEffectParam(itemDef))
+         && (ctx->moveType == TYPE_NORMAL || ctx->typeEffectivenessModifier >= UQ_4_12(2.0)))
         {
             if (ctx->updateFlags)
                 gSpecialStatuses[ctx->battlerDef].berryReduced = TRUE;
@@ -8154,6 +8180,21 @@ static inline uq4_12_t GetDefenderItemsModifier(struct DamageContext *ctx)
         break;
     }
     return UQ_4_12(1.0);
+}
+
+static inline uq4_12_t GetDefenderItemsModifier(struct DamageContext *ctx)
+{
+    uq4_12_t modifier = UQ_4_12(1.0);
+    for (u32 itemSlot = 0; itemSlot < MAX_HELD_ITEMS; itemSlot = GetNextExtraItemSlot(ctx->battlerDef, itemSlot))
+    {
+        bool32 berryReduced = gSpecialStatuses[ctx->battlerDef].berryReduced;
+        modifier = uq4_12_multiply(modifier, GetDefenderItemModifier(ctx, HOLD_EFFECT_IN_SLOT(ctx->battlerDef, itemSlot, ctx->holdEffects[ctx->battlerDef]),
+                                                                     gBattleMons[ctx->battlerDef].items[itemSlot]));
+        // The Berry that weakened the hit goes to slot I, where its message and removal look.
+        if (!berryReduced && gSpecialStatuses[ctx->battlerDef].berryReduced)
+            MoveBattlerItemToFront(ctx->battlerDef, itemSlot);
+    }
+    return modifier;
 }
 
 #define DAMAGE_MULTIPLY_MODIFIER(modifier) do {                     \
@@ -8446,7 +8487,7 @@ u32 GetCriticalHitOdds(u32 critChance)
 
 static inline bool32 IsBattlerLeekAffected(enum BattlerId battler, enum HoldEffect holdEffect)
 {
-    if (holdEffect == HOLD_EFFECT_LEEK)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_LEEK))
     {
         return GET_BASE_SPECIES_ID(gBattleMons[battler].species) == SPECIES_FARFETCHD
             || gBattleMons[battler].species == SPECIES_SIRFETCHD;
@@ -8458,22 +8499,26 @@ static inline u32 GetHoldEffectCritChanceIncrease(enum BattlerId battler, enum H
 {
     u32 critStageIncrease = 0;
 
-    switch (holdEffect)
+    // Hack: Tail Bundle. Each held item counts (the same item twice doesn't stack).
+    for (u32 itemSlot = 0; itemSlot < MAX_HELD_ITEMS; itemSlot = GetNextExtraItemSlot(battler, itemSlot))
     {
-    case HOLD_EFFECT_SCOPE_LENS:
-        critStageIncrease = 1;
-        break;
-    case HOLD_EFFECT_LUCKY_PUNCH:
-        if (gBattleMons[battler].species == SPECIES_CHANSEY)
-            critStageIncrease = 2;
-        break;
-    case HOLD_EFFECT_LEEK:
-        if (IsBattlerLeekAffected(battler, holdEffect))
-            critStageIncrease = 2;
-        break;
-    default:
-        critStageIncrease = 0;
-        break;
+        enum HoldEffect slotHoldEffect = HOLD_EFFECT_IN_SLOT(battler, itemSlot, holdEffect);
+        switch (slotHoldEffect)
+        {
+        case HOLD_EFFECT_SCOPE_LENS:
+            critStageIncrease += 1;
+            break;
+        case HOLD_EFFECT_LUCKY_PUNCH:
+            if (gBattleMons[battler].species == SPECIES_CHANSEY)
+                critStageIncrease += 2;
+            break;
+        case HOLD_EFFECT_LEEK:
+            if (IsBattlerLeekAffected(battler, slotHoldEffect))
+                critStageIncrease += 2;
+            break;
+        default:
+            break;
+        }
     }
 
     return critStageIncrease;
@@ -8656,14 +8701,14 @@ s32 GetAdjustedDamage(struct DamageContext *ctx, s32 damage)
         gLastUsedAbility = ABILITY_WOBBLE;
         gBattleStruct->moveResultFlags[ctx->battlerDef] |= MOVE_RESULT_STURDIED;
     }
-    else if (ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_FOCUS_BAND && rand < GetBattlerHoldEffectParam(ctx->battlerDef))
+    else if (HAS_HOLD_EFFECT(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef], HOLD_EFFECT_FOCUS_BAND) && rand < GetBattlerHoldEffectParamFor(ctx->battlerDef, HOLD_EFFECT_FOCUS_BAND))
     {
         enduredHit = TRUE;
         RecordItemEffectBattle(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef]);
         gLastUsedItem = gBattleMons[ctx->battlerDef].item;
         gBattleStruct->moveResultFlags[ctx->battlerDef] |= MOVE_RESULT_FOE_HUNG_ON;
     }
-    else if (ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_FOCUS_SASH && IsBattlerAtMaxHp(ctx->battlerDef))
+    else if (HAS_HOLD_EFFECT(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef], HOLD_EFFECT_FOCUS_SASH) && IsBattlerAtMaxHp(ctx->battlerDef))
     {
         enduredHit = TRUE;
         RecordItemEffectBattle(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef]);
@@ -8712,7 +8757,7 @@ static inline void MulByTypeEffectiveness(struct DamageContext *ctx, uq4_12_t *m
 {
     uq4_12_t mod = GetTypeModifier(ctx->moveType, defType);
 
-    if (mod == UQ_4_12(0.0) && ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_RING_TARGET)
+    if (mod == UQ_4_12(0.0) && HAS_HOLD_EFFECT(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef], HOLD_EFFECT_RING_TARGET))
     {
         mod = UQ_4_12(1.0);
         if (ctx->updateFlags)
@@ -8841,7 +8886,7 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(struct DamageCont
     else if (ctx->moveType == TYPE_GROUND
         && !IsBattlerGroundedInverseCheck(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ctx->holdEffects[ctx->battlerDef], INVERSE_BATTLE, ctx->isAnticipation)
         && !(MoveIgnoresTypeIfFlyingAndUngrounded(ctx->move))
-        && !(ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_RING_TARGET && IS_BATTLER_OF_TYPE(ctx->battlerDef, TYPE_FLYING) && !IsBattlerUngroundedByAbilityItemOrEffect(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ctx->holdEffects[ctx->battlerDef])))
+        && !(HAS_HOLD_EFFECT(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef], HOLD_EFFECT_RING_TARGET) && IS_BATTLER_OF_TYPE(ctx->battlerDef, TYPE_FLYING) && !IsBattlerUngroundedByAbilityItemOrEffect(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ctx->holdEffects[ctx->battlerDef])))
     {
         modifier = UQ_4_12(0.0);
         if (ctx->updateFlags && (HAS_ABILITY(ctx->battlerDef, ctx->abilities[ctx->battlerDef], ABILITY_LEVITATE) || ctx->abilities[ctx->battlerDef] == ABILITY_EELEVATE))
@@ -8851,7 +8896,7 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(struct DamageCont
             ctx->abilityBlocked = TRUE;
             RecordAbilityBattle(ctx->battlerDef, ctx->abilities[ctx->battlerDef]);
         }
-        else if (ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_AIR_BALLOON)
+        else if (HAS_HOLD_EFFECT(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef], HOLD_EFFECT_AIR_BALLOON))
         {
             ctx->airBalloonBlocked = TRUE;
         }
@@ -8872,7 +8917,7 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(struct DamageCont
     // Iron Ball ignores type modifiers for flying-type mons if it is the only source of grounding
     if (GetConfig(B_IRON_BALL) >= GEN_5
         && ctx->moveType == TYPE_GROUND
-        && ctx->holdEffects[ctx->battlerDef] == HOLD_EFFECT_IRON_BALL
+        && HAS_HOLD_EFFECT(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef], HOLD_EFFECT_IRON_BALL)
         && IS_BATTLER_OF_TYPE(ctx->battlerDef, TYPE_FLYING)
         && !IsBattlerGrounded(ctx->battlerDef, ctx->abilities[ctx->battlerDef], HOLD_EFFECT_NONE) // We want to ignore Iron Ball so skip item check
         && !FlagGet(B_FLAG_INVERSE_BATTLE))
@@ -9957,12 +10002,12 @@ bool32 IsBattlerAffectedByHazards(enum BattlerId battler, enum HoldEffect holdEf
     {
         ret = FALSE;
     }
-    else if (toxicSpikes && holdEffect == HOLD_EFFECT_HEAVY_DUTY_BOOTS && !IS_BATTLER_OF_TYPE(battler, TYPE_POISON))
+    else if (toxicSpikes && HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_HEAVY_DUTY_BOOTS) && !IS_BATTLER_OF_TYPE(battler, TYPE_POISON))
     {
         ret = FALSE;
         RecordItemEffectBattle(battler, holdEffect);
     }
-    else if (holdEffect == HOLD_EFFECT_HEAVY_DUTY_BOOTS)
+    else if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_HEAVY_DUTY_BOOTS))
     {
         ret = FALSE;
         RecordItemEffectBattle(battler, holdEffect);
@@ -10588,7 +10633,7 @@ bool32 IsMoveEffectBlockedByTarget(enum Ability ability)
         RecordAbilityBattle(gBattlerTarget, ABILITY_SHIELD_DUST);
         return TRUE;
     }
-    else if (GetBattlerHoldEffect(gBattlerTarget) == HOLD_EFFECT_COVERT_CLOAK)
+    else if (BattlerHasHoldEffect(gBattlerTarget, HOLD_EFFECT_COVERT_CLOAK))
     {
         RecordItemEffectBattle(gBattlerTarget, HOLD_EFFECT_COVERT_CLOAK);
         return TRUE;
@@ -10666,7 +10711,7 @@ bool32 TrySwitchInEjectPack(enum EjectPackTiming timing)
         if (gBattleMons[i].volatiles.tryEjectPack
          && IsBattlerAlive(i)
          && !IsBattlerInvolvedInSkyDrop(i)
-         && GetBattlerHoldEffect(i) == HOLD_EFFECT_EJECT_PACK
+         && BattlerHasHoldEffect(i, HOLD_EFFECT_EJECT_PACK)
          && gBattleMons[i].volatiles.semiInvulnerable != STATE_COMMANDER
          && gBattleStruct->battlerState[i].commanderSpecies == SPECIES_NONE
          && CanBattlerSwitch(i))
@@ -11124,27 +11169,37 @@ u32 GetTotalAccuracy(struct BattleCalcValues *cv, u32 weather)
         calc = (calc * 90) / 100;
 
     // Attacker's hold effect
-    switch (cv->holdEffects[battlerAtk])
+    // Hack: Tail Bundle. Each held item counts (the same item twice doesn't stack).
+    for (u32 itemSlot = 0; itemSlot < MAX_HELD_ITEMS; itemSlot = GetNextExtraItemSlot(battlerAtk, itemSlot))
     {
-    case HOLD_EFFECT_WIDE_LENS:
-        calc = (calc * (100 + atkParam)) / 100;
-        break;
-    case HOLD_EFFECT_ZOOM_LENS:
-        if (HasBattlerActedThisTurn(battlerDef) && !BattlerJustSwitchedIn(battlerDef))
-            calc = (calc * (100 + atkParam)) / 100;
-        break;
-    default:
-        break;
+        u32 atkParamInSlot = (itemSlot == 0) ? atkParam : GetItemHoldEffectParam(gBattleMons[battlerAtk].items[itemSlot]);
+        switch (HOLD_EFFECT_IN_SLOT(battlerAtk, itemSlot, cv->holdEffects[battlerAtk]))
+        {
+        case HOLD_EFFECT_WIDE_LENS:
+            calc = (calc * (100 + atkParamInSlot)) / 100;
+            break;
+        case HOLD_EFFECT_ZOOM_LENS:
+            if (HasBattlerActedThisTurn(battlerDef) && !BattlerJustSwitchedIn(battlerDef))
+                calc = (calc * (100 + atkParamInSlot)) / 100;
+            break;
+        default:
+            break;
+        }
     }
 
     // Target's hold effect
-    switch (cv->holdEffects[battlerDef])
+    // Hack: Tail Bundle. Each held item counts (the same item twice doesn't stack).
+    for (u32 itemSlot = 0; itemSlot < MAX_HELD_ITEMS; itemSlot = GetNextExtraItemSlot(battlerDef, itemSlot))
     {
-    case HOLD_EFFECT_EVASION_UP:
-        calc = (calc * (100 - defParam)) / 100;
-        break;
-    default:
-        break;
+        u32 defParamInSlot = (itemSlot == 0) ? defParam : GetItemHoldEffectParam(gBattleMons[battlerDef].items[itemSlot]);
+        switch (HOLD_EFFECT_IN_SLOT(battlerDef, itemSlot, cv->holdEffects[battlerDef]))
+        {
+        case HOLD_EFFECT_EVASION_UP:
+            calc = (calc * (100 - defParamInSlot)) / 100;
+            break;
+        default:
+            break;
+        }
     }
 
     if (gBattleStruct->battlerState[battlerAtk].usedMicleBerry)
@@ -11331,7 +11386,7 @@ bool32 IsAffectedByPowderMove(enum BattlerId battler, enum Ability ability, enum
         return FALSE;
     if (GetConfig(B_POWDER_GRASS) >= GEN_6 && IS_BATTLER_OF_TYPE(battler, TYPE_GRASS))
         return FALSE;
-    if (holdEffect == HOLD_EFFECT_SAFETY_GOGGLES)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_SAFETY_GOGGLES))
         return FALSE;
     return TRUE;
 }
@@ -11396,6 +11451,11 @@ void RemoveRuinAbilityFlags(enum BattlerId battler)
 
 void CheckSetUnburden(enum BattlerId battler)
 {
+    // Hack: Tail Bundle. Called whenever a battler loses an item: move its other
+    // items up, so it only counts as itemless once all of them are gone.
+    CompactBattlerItems(battler);
+    if (gBattleMons[battler].item != ITEM_NONE)
+        return;
     if (!(gFieldStatuses & STATUS_FIELD_MAGIC_ROOM)
         && !gBattleMons[battler].volatiles.embargoTimer
         && IsAbilityAndRecord(battler, GetBattlerAbility(battler), ABILITY_UNBURDEN))
@@ -11526,7 +11586,7 @@ bool32 IsUsableWhileAsleepEffect(enum BattleMoveEffects effect)
 void SetWrapTurns(enum BattlerId battler, enum HoldEffect holdEffect)
 {
     u32 normalWrapTurns = B_WRAP_TURNS - 2; // 5 turns
-    if (holdEffect == HOLD_EFFECT_GRIP_CLAW)
+    if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_GRIP_CLAW))
     {
         gBattleMons[battler].volatiles.wrapTurns = GetConfig(B_BINDING_TURNS) >= GEN_5 ? B_WRAP_TURNS : normalWrapTurns;
         gBattleMons[battler].volatiles.wrappedBindingBand = FALSE;
@@ -11535,7 +11595,7 @@ void SetWrapTurns(enum BattlerId battler, enum HoldEffect holdEffect)
     {
         // Hack: tracker moves. Binding moves last 3-5 turns.
         gBattleMons[battler].volatiles.wrapTurns = RandomUniform(RNG_WRAP, TRACKER_WRAP_TURNS_MIN, normalWrapTurns);
-        gBattleMons[battler].volatiles.wrappedBindingBand = holdEffect == HOLD_EFFECT_BINDING_BAND;
+        gBattleMons[battler].volatiles.wrappedBindingBand = HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_BINDING_BAND);
     }
 }
 

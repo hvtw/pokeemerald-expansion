@@ -33,6 +33,7 @@
 #include "constants/moves.h"
 #include "constants/items.h"
 #include "constants/trainers.h"
+#include "tail_bundle.h"
 
 #if TESTING
 #include "test/battle.h"
@@ -1337,7 +1338,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
      && (GetMoveEffect(predictedMove) == EFFECT_SEMI_INVULNERABLE || GetMoveEffect(predictedMove) == EFFECT_SKY_DROP)
      && AI_IsSlower(battlerAtk, battlerDef, move, predictedMove, CONSIDER_PRIORITY)
      && moveEffect != EFFECT_SEMI_INVULNERABLE
-     && aiData->holdEffects[battlerDef] != HOLD_EFFECT_POWER_HERB)
+     && !HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_POWER_HERB))
     {
         if (!BreaksThroughSemiInvulnerableState(battlerAtk, battlerDef, abilityAtk, abilityDef, move, GetTwoTurnMoveSemiInvulnerability(predictedMove)))
             RETURN_SCORE_MINUS(10);
@@ -1349,7 +1350,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         if (IsTwoTurnNotSemiInvulnerableMove(battlerAtk, move))
             RETURN_SCORE_MINUS(10);
 
-        if (moveEffect == EFFECT_SEMI_INVULNERABLE && aiData->holdEffects[battlerAtk] != HOLD_EFFECT_POWER_HERB
+        if (moveEffect == EFFECT_SEMI_INVULNERABLE && !HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_POWER_HERB)
          && !DoesTerrainSkipCharge(move)) // Hack: terrains. Dive and Dig complete in one turn in their terrain.
         {
             if (AI_BattlerHasAbility(battlerAtk, ABILITY_NO_GUARD) || AI_BattlerHasAbility(battlerDef, ABILITY_NO_GUARD))
@@ -1494,7 +1495,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
                 break;
             case ABILITY_LEAF_GUARD:
                 if ((AI_GetWeather() & B_WEATHER_SUN)
-                  && aiData->holdEffects[battlerDef] != HOLD_EFFECT_UTILITY_UMBRELLA
+                  && !HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_UTILITY_UMBRELLA)
                   && IsNonVolatileStatusMove(move))
                     RETURN_SCORE_MINUS(10);
                 break;
@@ -1905,7 +1906,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
             ADJUST_SCORE(-10);
         else if (gBattleMons[battlerDef].volatiles.disableTimer == 0
-            && (B_MENTAL_HERB < GEN_5 || aiData->holdEffects[battlerDef] != HOLD_EFFECT_MENTAL_HERB)
+            && (B_MENTAL_HERB < GEN_5 || !HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_MENTAL_HERB))
             && !DoesPartnerHaveSameMoveEffect(GetPartnerBattler(battlerAtk), battlerDef, move, aiData->partnerMove))
         {
             if (AI_IsFaster(battlerAtk, battlerDef, move, predictedMove, CONSIDER_PRIORITY)) // Attacker should go first
@@ -1927,7 +1928,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
             ADJUST_SCORE(-10);
         else if (gBattleMons[battlerDef].volatiles.encoreTimer == 0
-            && (B_MENTAL_HERB < GEN_5 || aiData->holdEffects[battlerDef] != HOLD_EFFECT_MENTAL_HERB)
+            && (B_MENTAL_HERB < GEN_5 || !HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_MENTAL_HERB))
             && !DoesPartnerHaveSameMoveEffect(GetPartnerBattler(battlerAtk), battlerDef, move, aiData->partnerMove))
         {
             if (AI_IsFaster(battlerAtk, battlerDef, move, predictedMove, CONSIDER_PRIORITY)) // Attacker should go first
@@ -2131,7 +2132,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             ADJUST_SCORE(-10);
             break;
         }
-        if (B_MENTAL_HERB >= GEN_5 && aiData->holdEffects[battlerDef] == HOLD_EFFECT_MENTAL_HERB)
+        if (B_MENTAL_HERB >= GEN_5 && HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_MENTAL_HERB))
             ADJUST_SCORE(-6);
         break;
     case EFFECT_MEMENTO:
@@ -2556,7 +2557,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             ADJUST_SCORE(-10);
         break;
     case EFFECT_BESTOW:
-        if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_NONE
+        if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_NONE)
           || aiData->items[battlerDef] != ITEM_NONE
           || !CanBattlerGetOrLoseItem(battlerAtk, battlerDef, gBattleMons[battlerAtk].item)    // AI knows its own item
           || !CanBattlerGetOrLoseItem(battlerDef, battlerAtk, gBattleMons[battlerAtk].item)
@@ -2578,8 +2579,8 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
     case EFFECT_YAWN:
         if (gBattleMons[battlerDef].volatiles.yawn)
             ADJUST_SCORE(-10);
-        else if ((aiData->holdEffects[battlerDef] == HOLD_EFFECT_FLAME_ORB && CanBeBurned(battlerDef, battlerDef, abilityDef))
-              || (aiData->holdEffects[battlerDef] == HOLD_EFFECT_TOXIC_ORB && CanBePoisoned(battlerDef, battlerDef, abilityDef, abilityDef)))
+        else if ((HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_FLAME_ORB) && CanBeBurned(battlerDef, battlerDef, abilityDef))
+              || (HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_TOXIC_ORB) && CanBePoisoned(battlerDef, battlerDef, abilityDef, abilityDef)))
             ADJUST_SCORE(-10);
         else if (!AI_CanPutToSleep(battlerAtk, battlerDef, aiData->abilities[battlerDef], move, aiData->partnerMove))
             ADJUST_SCORE(-10);
@@ -2748,7 +2749,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
     case EFFECT_GRAVITY:
         if ((gFieldStatuses & STATUS_FIELD_GRAVITY
           && !IS_BATTLER_OF_TYPE(battlerAtk, TYPE_FLYING)
-          && aiData->holdEffects[battlerAtk] != HOLD_EFFECT_AIR_BALLOON) // Should revert Gravity in this case
+          && !HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_AIR_BALLOON)) // Should revert Gravity in this case
           || PartnerMoveIsSameNoTarget(GetPartnerBattler(battlerAtk), move, aiData->partnerMove))
             ADJUST_SCORE(-10);
         break;
@@ -2797,7 +2798,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
          || gBattleMons[battlerDef].volatiles.root
          || gBattleMons[battlerDef].volatiles.smackDown
          || gFieldStatuses & STATUS_FIELD_GRAVITY
-         || aiData->holdEffects[battlerDef] == HOLD_EFFECT_IRON_BALL
+         || HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_IRON_BALL)
          || IsTelekinesisBannedSpecies(gBattleMons[battlerDef].species)
          || PartnerMoveIsSameAsAttacker(GetPartnerBattler(battlerAtk), battlerDef, move, aiData->partnerMove))
             ADJUST_SCORE(-10);
@@ -2938,7 +2939,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
     case EFFECT_MAGNET_RISE:
         if (gFieldStatuses & STATUS_FIELD_GRAVITY
           || gBattleMons[battlerAtk].volatiles.magnetRiseTimer > 0
-          || aiData->holdEffects[battlerAtk] == HOLD_EFFECT_IRON_BALL
+          || HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_IRON_BALL)
           || gBattleMons[battlerAtk].volatiles.smackDown
           || gBattleMons[battlerAtk].volatiles.root
           || !AI_IsBattlerGrounded(battlerAtk))
@@ -2950,7 +2951,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         break;
     case EFFECT_SYNCHRONOISE:
         //Check holding ring target or is of same type
-        if (aiData->holdEffects[battlerDef] != HOLD_EFFECT_RING_TARGET
+        if (!HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_RING_TARGET)
         && !DoBattlersShareType(battlerAtk, battlerDef))
             ADJUST_SCORE(-10);
         break;
@@ -4040,7 +4041,7 @@ static enum MoveComparisonResult CompareGuaranteeFaintTarget(enum BattlerId batt
 static enum MoveComparisonResult CompareResistBerryEffects(enum BattlerId battlerAtk, enum BattlerId battlerDef, u32 moveSlot1, u32 moveSlot2)
 {
     // Check for resist berries in OHKOs
-    if (gAiLogicData->holdEffects[battlerDef] == HOLD_EFFECT_RESIST_BERRY)
+    if (HAS_HOLD_EFFECT(battlerDef, gAiLogicData->holdEffects[battlerDef], HOLD_EFFECT_RESIST_BERRY))
     {
         if (gAiLogicData->resistBerryAffected[battlerAtk][battlerDef][moveSlot2] && !gAiLogicData->resistBerryAffected[battlerAtk][battlerDef][moveSlot1])
             return MOVE_WON_COMPARISON;
@@ -4367,7 +4368,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
     // don't get baited into encore
     if (gBattleMoveEffects[moveEffect].encourageEncore
      && HasBattlerSideMoveWithEffect(battlerDef, EFFECT_ENCORE)
-     && (B_MENTAL_HERB < GEN_5 || aiData->holdEffects[battlerAtk] != HOLD_EFFECT_MENTAL_HERB))
+     && (B_MENTAL_HERB < GEN_5 || !HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_MENTAL_HERB)))
      {
         enum BattlerId partnerDef = GetPartnerBattler(battlerDef);
         if (!AI_IsAbilityOnSide(battlerAtk, ABILITY_AROMA_VEIL)
@@ -4423,7 +4424,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         IncreaseSleepScore(battlerAtk, battlerDef, move, &score);
         break;
     case EFFECT_AQUA_RING:
-        if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_BIG_ROOT)
+        if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_BIG_ROOT))
             ADJUST_SCORE(DECENT_EFFECT);
         break;
     case EFFECT_STRENGTH_SAP:
@@ -4436,7 +4437,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         if (ShouldRecover(battlerAtk, battlerDef, move, healPercent))
         {
             ADJUST_SCORE(GOOD_EFFECT);
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_BIG_ROOT)
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_BIG_ROOT))
                 ADJUST_SCORE(WEAK_EFFECT);
         }
         break;
@@ -4521,7 +4522,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         ADJUST_SCORE(GetStatChangeScore(battlerAtk, battlerDef, move));
         break;
     case EFFECT_GEOMANCY:
-        if (aiData->holdEffects[battlerAtk] != HOLD_EFFECT_POWER_HERB)
+        if (!HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_POWER_HERB))
             break; // Don't incrase stats if no Power Herb
         ADJUST_SCORE(GetStatChangeScore(battlerAtk, battlerDef, move));
         break;
@@ -4637,7 +4638,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         if (ShouldSetScreen(battlerAtk, battlerDef, moveEffect))
         {
             ADJUST_SCORE(BEST_EFFECT);
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_LIGHT_CLAY)
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_LIGHT_CLAY))
                 ADJUST_SCORE(DECENT_EFFECT);
         }
         break;
@@ -4648,9 +4649,9 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         }
         else if (ShouldRecover(battlerAtk, battlerDef, move, 100))
         {
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_CURE_SLP
-             || aiData->holdEffects[battlerAtk] == HOLD_EFFECT_CURE_STATUS
-             || (AI_GetWeather() & B_WEATHER_RAIN && gBattleStruct->weatherDuration != 1 && AI_BattlerHasAbility(battlerAtk, ABILITY_HYDRATION) && aiData->holdEffects[battlerAtk] != HOLD_EFFECT_UTILITY_UMBRELLA))
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_CURE_SLP)
+             || HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_CURE_STATUS)
+             || (AI_GetWeather() & B_WEATHER_RAIN && gBattleStruct->weatherDuration != 1 && AI_BattlerHasAbility(battlerAtk, ABILITY_HYDRATION) && !HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_UTILITY_UMBRELLA)))
             {
                 ADJUST_SCORE(BEST_EFFECT);
             }
@@ -4677,7 +4678,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         break;
     case EFFECT_FOCUS_ENERGY:
         if (AI_BattlerHasAbility(battlerAtk, ABILITY_SUPER_LUCK)
-         || aiData->holdEffects[battlerAtk] == HOLD_EFFECT_SCOPE_LENS
+         || HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_SCOPE_LENS)
          || HasMoveWithFlag(battlerAtk, GetMoveCriticalHitStage))
             ADJUST_SCORE(GOOD_EFFECT);
         //Fallthrough
@@ -4710,7 +4711,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         ADJUST_SCORE(GOOD_EFFECT);
         if (!HasDamagingMove(battlerDef)
             || IsBattlerTrapped(battlerAtk, battlerDef)
-            || aiData->holdEffects[battlerAtk] == HOLD_EFFECT_BIG_ROOT)
+            || HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_BIG_ROOT))
             ADJUST_SCORE(DECENT_EFFECT);
         break;
     case EFFECT_DO_NOTHING:
@@ -4754,7 +4755,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
             break;
         else if (gBattleMons[battlerDef].volatiles.disableTimer == 0
         && (aiData->lastUsedMove[battlerDef] != MOVE_NONE)
-        && (B_MENTAL_HERB < GEN_5 || aiData->holdEffects[battlerDef] != HOLD_EFFECT_MENTAL_HERB)
+        && (B_MENTAL_HERB < GEN_5 || !HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_MENTAL_HERB))
         && (AI_IsFaster(battlerAtk, battlerDef, move, predictedMove, CONSIDER_PRIORITY)))
         {
             if (CanTargetMoveFaintAi(aiData->lastUsedMove[battlerDef], battlerDef, battlerAtk, 1))
@@ -4778,7 +4779,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
             break;
         }
         if (gBattleMons[battlerDef].volatiles.encoreTimer == 0
-         && (B_MENTAL_HERB < GEN_5 || aiData->holdEffects[battlerDef] != HOLD_EFFECT_MENTAL_HERB)
+         && (B_MENTAL_HERB < GEN_5 || !HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_MENTAL_HERB))
          && (encourage))
             ADJUST_SCORE(BEST_EFFECT);
         break;
@@ -4998,7 +4999,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         }
         break;
     case EFFECT_FURY_CUTTER:
-        if (isBattle1v1 && aiData->holdEffects[battlerAtk] == HOLD_EFFECT_METRONOME)
+        if (isBattle1v1 && HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_METRONOME))
             ADJUST_SCORE(GOOD_EFFECT);
         break;
     case EFFECT_ATTRACT:
@@ -5192,7 +5193,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         break;
     case EFFECT_INGRAIN:
         ADJUST_SCORE(WEAK_EFFECT);
-        if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_BIG_ROOT)
+        if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_BIG_ROOT))
             ADJUST_SCORE(GOOD_EFFECT);
         break;
     case EFFECT_MAGIC_COAT:
@@ -5370,7 +5371,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
              && gBattleMons[battlerAtk].volatiles.yawn
              && AI_IsBattlerGrounded(battlerAtk))
                 ADJUST_SCORE(BEST_EFFECT);
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_TERRAIN_EXTENDER || HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_TERRAIN_PULSE))
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_TERRAIN_EXTENDER) || HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_TERRAIN_PULSE))
                 ADJUST_SCORE(WEAK_EFFECT);
         }
         break;
@@ -5412,9 +5413,9 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         break;
     case EFFECT_MAGIC_ROOM:
         ADJUST_SCORE(WEAK_EFFECT);
-        if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_NONE && aiData->holdEffects[battlerDef] != HOLD_EFFECT_NONE)
+        if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_NONE) && !HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_NONE))
             ADJUST_SCORE(WEAK_EFFECT);
-        if (!isBattle1v1 && aiData->holdEffects[GetPartnerBattler(battlerAtk)] == HOLD_EFFECT_NONE && aiData->holdEffects[GetPartnerBattler(battlerDef)] != HOLD_EFFECT_NONE)
+        if (!isBattle1v1 && HAS_HOLD_EFFECT(GetPartnerBattler(battlerAtk), aiData->holdEffects[GetPartnerBattler(battlerAtk)], HOLD_EFFECT_NONE) && !HAS_HOLD_EFFECT(GetPartnerBattler(battlerDef), aiData->holdEffects[GetPartnerBattler(battlerDef)], HOLD_EFFECT_NONE))
             ADJUST_SCORE(WEAK_EFFECT);
         break;
     case EFFECT_WONDER_ROOM:
@@ -5468,7 +5469,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         }*/
         break;
     case EFFECT_EMBARGO:
-        if (aiData->holdEffects[battlerDef] != HOLD_EFFECT_NONE)
+        if (!HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_NONE))
             ADJUST_SCORE(DECENT_EFFECT);
         break;
     case EFFECT_POWDER:
@@ -5482,8 +5483,8 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
     case EFFECT_HEAL_BLOCK:
         if (AI_IsFaster(battlerAtk, battlerDef, move, predictedMove, CONSIDER_PRIORITY) && incomingMove != MOVE_NONE && IsHealingMove(incomingMove))
             ADJUST_SCORE(DECENT_EFFECT); // Try to cancel healing move
-        else if (HasHealingEffect(battlerDef) || aiData->holdEffects[battlerDef] == HOLD_EFFECT_LEFTOVERS
-          || (aiData->holdEffects[battlerDef] == HOLD_EFFECT_BLACK_SLUDGE && IS_BATTLER_OF_TYPE(battlerDef, TYPE_POISON)))
+        else if (HasHealingEffect(battlerDef) || HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_LEFTOVERS)
+          || (HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_BLACK_SLUDGE) && IS_BATTLER_OF_TYPE(battlerDef, TYPE_POISON)))
             ADJUST_SCORE(DECENT_EFFECT);
         break;
     case EFFECT_SOAK:
@@ -5879,7 +5880,7 @@ static s32 AI_CalcAdditionalEffectScore(enum BattlerId battlerAtk, enum BattlerI
             case MOVE_EFFECT_INCINERATE:
                 if (gBattleMons[battlerDef].volatiles.substitute || AI_BattlerHasAbility(battlerDef, ABILITY_STICKY_HOLD))
                     break;
-                else if (GetItemPocket(aiData->items[battlerDef]) == POCKET_BERRIES || aiData->holdEffects[battlerDef] == HOLD_EFFECT_GEMS)
+                else if (GetItemPocket(aiData->items[battlerDef]) == POCKET_BERRIES || HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_GEMS))
                     ADJUST_SCORE(DECENT_EFFECT);
                 break;
             case MOVE_EFFECT_STEALTH_ROCK:
@@ -6007,7 +6008,7 @@ static s32 AI_CalcAdditionalEffectScore(enum BattlerId battlerAtk, enum BattlerI
                 {
                     if (ShouldCureStatus(battlerAtk, battlerDef, aiData))
                         ADJUST_SCORE(DECENT_EFFECT);
-                    else if (aiData->holdEffects[battlerDef] == HOLD_EFFECT_FLAME_ORB || aiData->holdEffects[battlerDef] == HOLD_EFFECT_TOXIC_ORB)
+                    else if (HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_FLAME_ORB) || HAS_HOLD_EFFECT(battlerDef, aiData->holdEffects[battlerDef], HOLD_EFFECT_TOXIC_ORB))
                         ADJUST_SCORE(WEAK_EFFECT);
                     else
                         ADJUST_SCORE(BAD_EFFECT);
@@ -6743,7 +6744,7 @@ static s32 AI_Roaming(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum
         roamerCanFlee = TRUE;
     else if (AI_BattlerHasAbility(battlerAtk, ABILITY_RUN_AWAY))
         roamerCanFlee = TRUE;
-    else if (gAiLogicData->holdEffects[battlerAtk] == HOLD_EFFECT_CAN_ALWAYS_RUN)
+    else if (HAS_HOLD_EFFECT(battlerAtk, gAiLogicData->holdEffects[battlerAtk], HOLD_EFFECT_CAN_ALWAYS_RUN))
         roamerCanFlee = TRUE;
 
     if (!roamerCanFlee && IsBattlerTrapped(battlerDef, battlerAtk))

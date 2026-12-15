@@ -29,6 +29,7 @@
 #include "constants/moves.h"
 #include "constants/party_menu.h"
 #include "constants/region_map_sections.h"
+#include "tail_bundle.h"
 
 #define IS_DITTO(species) (gSpeciesInfo[species].eggGroups[0] == EGG_GROUP_DITTO || gSpeciesInfo[species].eggGroups[1] == EGG_GROUP_DITTO)
 
@@ -550,7 +551,7 @@ static u32 GetEligibleParentToPassNatureGen4(struct DayCare *daycare)
 {
     for (u32 i = 0; i < DAYCARE_MON_COUNT; i++)
     {
-        if (GetItemHoldEffect(GetBoxMonData(&daycare->mons[i].mon, MON_DATA_HELD_ITEM)) == HOLD_EFFECT_PREVENT_EVOLVE)
+        if (BoxMonHasHeldItemEffect(&daycare->mons[i].mon, HOLD_EFFECT_PREVENT_EVOLVE))
         {
             if (RandomPercentage(RNG_DAYCARE_NATURE_INHERITANCE, 50))
                 return i;
@@ -566,7 +567,7 @@ static u32 GetEligibleParentToPassNatureGen5(struct DayCare *daycare)
 
     for (u32 i = 0; i < DAYCARE_MON_COUNT; i++)
     {
-        if (GetItemHoldEffect(GetBoxMonData(&daycare->mons[i].mon, MON_DATA_HELD_ITEM)) != HOLD_EFFECT_PREVENT_EVOLVE)
+        if (!BoxMonHasHeldItemEffect(&daycare->mons[i].mon, HOLD_EFFECT_PREVENT_EVOLVE))
             continue;
 
         slot = i;
@@ -946,8 +947,8 @@ static enum Species DetermineEggSpeciesAndParentSlots(struct DayCare *daycare, u
 
     motherEggSpecies = GetEggSpecies(species[parentSlots[0]]);
     fatherEggSpecies = GetEggSpecies(species[parentSlots[1]]);
-    hasMotherEverstone = GetItemHoldEffect(GetBoxMonData(&daycare->mons[parentSlots[0]].mon, MON_DATA_HELD_ITEM)) == HOLD_EFFECT_PREVENT_EVOLVE;
-    hasFatherEverstone = GetItemHoldEffect(GetBoxMonData(&daycare->mons[parentSlots[1]].mon, MON_DATA_HELD_ITEM)) == HOLD_EFFECT_PREVENT_EVOLVE;
+    hasMotherEverstone = BoxMonHasHeldItemEffect(&daycare->mons[parentSlots[0]].mon, HOLD_EFFECT_PREVENT_EVOLVE);
+    hasFatherEverstone = BoxMonHasHeldItemEffect(&daycare->mons[parentSlots[1]].mon, HOLD_EFFECT_PREVENT_EVOLVE);
     motherIsForeign = IsSpeciesForeignRegionalForm(motherEggSpecies, currentRegion);
     fatherIsForeign = IsSpeciesForeignRegionalForm(fatherEggSpecies, currentRegion);
 

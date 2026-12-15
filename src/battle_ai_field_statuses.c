@@ -22,6 +22,7 @@
 #include "constants/battle_move_effects.h"
 #include "constants/moves.h"
 #include "constants/items.h"
+#include "tail_bundle.h"
 
 static bool32 DoesAbilityBenefitFromWeather(enum Ability ability, u32 weather);
 static bool32 DoesAbilityBenefitFromTerrain(enum Ability ability, enum BattleTerrain terrain);
@@ -274,7 +275,7 @@ static bool32 HasLightSensitiveMove(enum BattlerId battler)
 // Utility Umbrella does not block Protosynthesis, but it does block Orichalcum Pulse's Attack boost.
 static enum FieldEffectOutcome BenefitsFromSun(enum BattlerId battler)
 {
-    if (gAiLogicData->holdEffects[battler] == HOLD_EFFECT_UTILITY_UMBRELLA)
+    if (HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_UTILITY_UMBRELLA))
     {
         if (AI_BattlerHasAbility(battler, ABILITY_PROTOSYNTHESIS))
             return FIELD_EFFECT_POSITIVE;
@@ -303,10 +304,10 @@ static enum FieldEffectOutcome BenefitsFromSandstorm(enum BattlerId battler)
      || HasMoveWithEffect(battler, EFFECT_WEATHER_BALL))
         return FIELD_EFFECT_POSITIVE;
 
-    if (gAiLogicData->holdEffects[battler] == HOLD_EFFECT_SAFETY_GOGGLES || IS_BATTLER_ANY_TYPE(battler, TYPE_ROCK, TYPE_GROUND, TYPE_STEEL))
+    if (HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_SAFETY_GOGGLES) || IS_BATTLER_ANY_TYPE(battler, TYPE_ROCK, TYPE_GROUND, TYPE_STEEL))
     {
         if (!IS_BATTLER_ANY_TYPE(GetBattlerLeftFoe(battler), TYPE_ROCK, TYPE_GROUND, TYPE_STEEL)
-         && gAiLogicData->holdEffects[GetBattlerLeftFoe(battler)] != HOLD_EFFECT_SAFETY_GOGGLES
+         && !HAS_HOLD_EFFECT(GetBattlerLeftFoe(battler), gAiLogicData->holdEffects[GetBattlerLeftFoe(battler)], HOLD_EFFECT_SAFETY_GOGGLES)
          && !DoAbilitiesBenefitFromWeather(GetBattlerLeftFoe(battler), B_WEATHER_SANDSTORM))
             return FIELD_EFFECT_POSITIVE;
         else
@@ -326,7 +327,7 @@ static enum FieldEffectOutcome BenefitsFromHailOrSnow(enum BattlerId battler, u3
      || HasBattlerSideMoveWithEffect(battler, EFFECT_AURORA_VEIL))
         return FIELD_EFFECT_POSITIVE;
 
-    if ((weather & B_WEATHER_DAMAGING_ANY) && gAiLogicData->holdEffects[battler] != HOLD_EFFECT_SAFETY_GOGGLES)
+    if ((weather & B_WEATHER_DAMAGING_ANY) && !HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_SAFETY_GOGGLES))
         return FIELD_EFFECT_NEGATIVE;
 
     if (HasLightSensitiveMove(battler))
@@ -341,7 +342,7 @@ static enum FieldEffectOutcome BenefitsFromHailOrSnow(enum BattlerId battler, u3
 // Rain
 static enum FieldEffectOutcome BenefitsFromRain(enum BattlerId battler)
 {
-    if (gAiLogicData->holdEffects[battler] == HOLD_EFFECT_UTILITY_UMBRELLA)
+    if (HAS_HOLD_EFFECT(battler, gAiLogicData->holdEffects[battler], HOLD_EFFECT_UTILITY_UMBRELLA))
         return FIELD_EFFECT_NEUTRAL;
 
     if (DoAbilitiesBenefitFromWeather(battler, B_WEATHER_RAIN)
@@ -584,7 +585,7 @@ s32 CalcWeatherScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum 
 
             if (HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_WEATHER_BALL))
                 score += WEAK_EFFECT;
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_DAMP_ROCK)
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_DAMP_ROCK))
                 score += WEAK_EFFECT;
             if (HasBattlerSideMoveWithEffect(battlerDef, EFFECT_MORNING_SUN)
              || HasBattlerSideMoveWithEffect(battlerDef, EFFECT_SYNTHESIS)
@@ -602,7 +603,7 @@ s32 CalcWeatherScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum 
 
             if (HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_WEATHER_BALL))
                 score += WEAK_EFFECT;
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_HEAT_ROCK)
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_HEAT_ROCK))
                 score += WEAK_EFFECT;
             if (HasDamagingMoveOfType(battlerDef, TYPE_WATER) || HasDamagingMoveOfType(GetPartnerBattler(battlerDef), TYPE_WATER))
                 score += WEAK_EFFECT;
@@ -617,7 +618,7 @@ s32 CalcWeatherScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum 
 
             if (HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_WEATHER_BALL))
                 score += WEAK_EFFECT;
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_SMOOTH_ROCK)
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_SMOOTH_ROCK))
                 score += WEAK_EFFECT;
             if (HasMoveWithEffect(battlerDef, EFFECT_MORNING_SUN)
              || HasMoveWithEffect(battlerDef, EFFECT_SYNTHESIS)
@@ -634,7 +635,7 @@ s32 CalcWeatherScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum 
                 score += GOOD_EFFECT;
             if (HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_WEATHER_BALL))
                 score += WEAK_EFFECT;
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_ICY_ROCK)
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_ICY_ROCK))
                 score += WEAK_EFFECT;
             if (HasMoveWithEffect(battlerDef, EFFECT_MORNING_SUN)
              || HasMoveWithEffect(battlerDef, EFFECT_SYNTHESIS)
@@ -662,7 +663,7 @@ s32 CalcWeatherScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum 
                 score += GOOD_EFFECT;
             if (HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_WEATHER_BALL))
                 score += WEAK_EFFECT;
-            if (aiData->holdEffects[battlerAtk] == HOLD_EFFECT_ICY_ROCK)
+            if (HAS_HOLD_EFFECT(battlerAtk, aiData->holdEffects[battlerAtk], HOLD_EFFECT_ICY_ROCK))
                 score += WEAK_EFFECT;
             if (HasMoveWithEffect(battlerDef, EFFECT_MORNING_SUN)
              || HasMoveWithEffect(battlerDef, EFFECT_SYNTHESIS)
