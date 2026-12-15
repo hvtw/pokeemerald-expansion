@@ -188,6 +188,9 @@ static bool32 DoesAbilityBenefitFromWeather(enum Ability ability, u32 weather)
     case ABILITY_PROTOSYNTHESIS:
     case ABILITY_SOLAR_POWER:
         return (weather & B_WEATHER_SUN);
+    case ABILITY_OVERCHARGE: // Hack: tracker weathers.
+    case ABILITY_THUNDER_WARNING:
+        return (weather & B_WEATHER_THUNDERSTORM);
     default:
         break;
     }
@@ -339,7 +342,8 @@ static enum FieldEffectOutcome BenefitsFromRain(enum BattlerId battler)
 // Electric moves against Steel-types never miss.
 static enum FieldEffectOutcome BenefitsFromThunderstorm(enum BattlerId battler)
 {
-    if (HasDamagingMoveOfType(battler, TYPE_ELECTRIC) || HasMoveWithEffect(battler, EFFECT_WEATHER_BALL))
+    if (DoesAbilityBenefitFromWeather(gAiLogicData->abilities[battler], B_WEATHER_THUNDERSTORM)
+     || HasDamagingMoveOfType(battler, TYPE_ELECTRIC) || HasMoveWithEffect(battler, EFFECT_WEATHER_BALL))
         return FIELD_EFFECT_POSITIVE;
 
     if (HasLightSensitiveMove(battler))

@@ -385,6 +385,7 @@ enum __attribute__((packed)) Ability
     ABILITY_CAMOUFLAGE,
     // Hack: tracker weathers (src/tracker_weather.c).
     ABILITY_THUNDER_WARNING,
+    ABILITY_OVERCHARGE,
     ABILITIES_COUNT,
 };
 

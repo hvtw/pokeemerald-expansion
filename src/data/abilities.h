@@ -2784,4 +2784,11 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .aiRating = 8,
     },
 
+    [ABILITY_OVERCHARGE] =
+    {
+        .name = _("Overcharge"),
+        .description = COMPOUND_STRING("Boosts Sp. Atk but lowers HP in a Thunderstorm."),
+        .aiRating = 3,
+    },
+
 };

@@ -502,3 +502,72 @@ SINGLE_BATTLE_TEST("Weather abilities: a weather move replaces the ability's wea
         EXPECT_EQ(gBattleWeather, B_WEATHER_NONE);
     }
 }
+
+SINGLE_BATTLE_TEST("Weather abilities: Chlorophyll raises Speed by 50% in Harsh Sunlight")
+{
+    u32 speed;
+    PARAMETRIZE { speed = 149; }
+    PARAMETRIZE { speed = 151; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_CHLOROPHYLL); Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(speed); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SUNNY_DAY); }
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        MESSAGE("The opposing Wobbuffet used Sunny Day!");
+        if (speed == 149) {
+            MESSAGE("Wobbuffet used Celebrate!");
+            MESSAGE("The opposing Wobbuffet used Celebrate!");
+        } else {
+            MESSAGE("The opposing Wobbuffet used Celebrate!");
+            MESSAGE("Wobbuffet used Celebrate!");
+        }
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: Overcharge raises Sp. Atk by 50% in a Thunderstorm", s16 damage)
+{
+    enum Ability ability;
+    PARAMETRIZE { ability = ABILITY_STATIC; }
+    PARAMETRIZE { ability = ABILITY_OVERCHARGE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ability); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_THUNDERSTORM); MOVE(player, MOVE_EMBER); }
+    } SCENE {
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.5), results[1].damage);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: Overcharge loses 1/8 of max HP each turn in a Thunderstorm")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_OVERCHARGE); HP(200); MaxHP(200); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_THUNDERSTORM); }
+    } SCENE {
+        MESSAGE("The opposing Wobbuffet used Thunderstorm!");
+        ABILITY_POPUP(player, ABILITY_OVERCHARGE);
+        HP_BAR(player, damage: 25);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: Overcharge does nothing outside a Thunderstorm")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_OVERCHARGE); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_RAIN_DANCE); }
+    } SCENE {
+        NONE_OF {
+            ABILITY_POPUP(player, ABILITY_OVERCHARGE);
+            HP_BAR(player);
+        }
+    }
+}

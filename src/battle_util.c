@@ -3927,7 +3927,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                     effect++;
                 }
                 break;
-            case ABILITY_HYDRATION: // Hack: terrains. Also in Watery and Underwater Terrain (rain stands in for Heavy Rain for now).
+            case ABILITY_HYDRATION: // Hack: terrains. Heavy Rain (the tracker's rain), Watery and Underwater Terrain.
                 if ((IsBattlerWeatherAffected(GetBattlerHoldEffect(battler), GetWeather(), B_WEATHER_RAIN) || IsWaterTerrainUp())
                  && gBattleMons[battler].status1 & STATUS1_ANY)
                 {
@@ -4020,6 +4020,10 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
             case ABILITY_BAD_DREAMS:
                 BattleScriptCall(BattleScript_BadDreamsActivates);
                 effect++;
+                break;
+            case ABILITY_OVERCHARGE: // Hack: tracker weathers. Loses 1/8 of max HP each turn in a Thunderstorm.
+                if (IsBattlerWeatherAffected(GetBattlerHoldEffect(battler), GetWeather(), B_WEATHER_THUNDERSTORM))
+                    goto SOLAR_POWER_HP_DROP;
                 break;
             case ABILITY_SOLAR_POWER:
                 if (IsBattlerWeatherAffected(GetBattlerHoldEffect(battler), GetWeather(), B_WEATHER_SUN))
@@ -7336,6 +7340,10 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
             break;
         case ABILITY_SOLAR_POWER:
             if (IsBattleMoveSpecial(move) && IsBattlerWeatherAffected(ctx->holdEffects[ctx->battlerAtk], ctx->weather, B_WEATHER_SUN))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+            break;
+        case ABILITY_OVERCHARGE: // Hack: tracker weathers. Sp. Atk x1.5 in a Thunderstorm.
+            if (IsBattleMoveSpecial(move) && IsBattlerWeatherAffected(ctx->holdEffects[ctx->battlerAtk], ctx->weather, B_WEATHER_THUNDERSTORM))
                 modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
             break;
         case ABILITY_DEFEATIST:

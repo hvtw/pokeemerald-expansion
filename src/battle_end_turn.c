@@ -112,6 +112,7 @@ static bool32 HandleEndTurnWeather(enum BattlerId battler)
 // Ability slots: end-of-turn abilities, by when they activate.
 static const enum Ability sRainEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_RAIN_DISH, ABILITY_NONE};
 static const enum Ability sSunEndTurnAbilities[] = {ABILITY_DRY_SKIN, ABILITY_SOLAR_POWER, ABILITY_SUNBATHE, ABILITY_NONE};
+static const enum Ability sThunderstormEndTurnAbilities[] = {ABILITY_OVERCHARGE, ABILITY_NONE}; // Hack: tracker weathers.
 static const enum Ability sFirstBlockEndTurnAbilities[] = {ABILITY_HEALER, ABILITY_HYDRATION, ABILITY_SHED_SKIN, ABILITY_HIBERNATE, ABILITY_NONE};
 static const enum Ability sThirdBlockEndTurnAbilities[] =
 {
@@ -146,7 +147,13 @@ static bool32 HandleEndTurnWeatherDamage(enum BattlerId battler)
     {
     case BATTLE_WEATHER_FOG:
     case BATTLE_WEATHER_STRONG_WINDS:
-    case BATTLE_WEATHER_THUNDERSTORM: // Hack: tracker weathers. Overcharge comes with the weather abilities.
+        break;
+    case BATTLE_WEATHER_THUNDERSTORM: // Hack: tracker weathers. Overcharge loses 1/8 of max HP.
+        if (AbilityBattleEffectsEachSlot(ABILITYEFFECT_ENDTURN, battler, MOVE_NONE, TRUE, sThunderstormEndTurnAbilities))
+        {
+            effect = TRUE;
+            gBattleStruct->eventState.endTurnBattler--;
+        }
         break;
     case BATTLE_WEATHER_RAIN:
     case BATTLE_WEATHER_RAIN_PRIMAL:

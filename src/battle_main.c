@@ -4396,7 +4396,7 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
     if (HAS_ABILITY(battler, ability, ABILITY_SWIFT_SWIM)       && IsWaterTerrainUp())
         speed = (speed * 150) / 100;
     else if (HAS_ABILITY(battler, ability, ABILITY_CHLOROPHYLL) && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA && weather  & B_WEATHER_SUN)
-        speed *= 2;
+        speed = (speed * 150) / 100; // Hack: tracker weathers. x1.5, not x2.
     else if (HAS_ABILITY(battler, ability, ABILITY_SAND_RUSH)   && IsTerrainUp(B_TERRAIN_SANDY))
         speed = (speed * 150) / 100;
     else if (HAS_ABILITY(battler, ability, ABILITY_SLUSH_RUSH)  && IsTerrainUp(B_TERRAIN_ICY))
