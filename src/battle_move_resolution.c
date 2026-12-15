@@ -1305,6 +1305,7 @@ static enum CancelerResult CancelerMoveFailure(struct BattleCalcValues *cv)
     case EFFECT_PROTECT:
     case EFFECT_ENDURE:
         TryResetConsecutiveUseCounter(cv->battlerAtk);
+        TrackerFutureGuardProtectPenalty(cv->battlerAtk); // Hack: tracker moves.
         if (IsLastMonToMove(cv->battlerAtk))
         {
             battleScript = BattleScript_ButItFailed;

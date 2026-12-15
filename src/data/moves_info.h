@@ -22881,6 +22881,26 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .battleAnimScript = gBattleAnimMove_Swallow,
     },
 
+    [MOVE_FUTURE_GUARD] = // Hack: tracker moves. Set in TrackerStatusMove.
+    {
+        .name = COMPOUND_STRING("Future Guard"),
+        .description = COMPOUND_STRING(
+            "Two turns later, protects\n"
+            "the user's place for a turn."),
+        .effect = EFFECT_TRACKER_STATUS,
+        .power = 0,
+        .type = TYPE_PSYCHIC,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 30,
+        .target = TARGET_USER,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_FutureSight,
+    },
+
     // Z-Moves
     [MOVE_BREAKNECK_BLITZ] =
     {

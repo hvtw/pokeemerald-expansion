@@ -596,6 +596,7 @@ struct BattleStruct
     struct PartyState partyState[MAX_BATTLE_TRAINERS][PARTY_SIZE];
     struct EventStates eventState;
     struct FutureSight futureSight[MAX_BATTLERS_COUNT];
+    u16 futureGuardTurn[MAX_BATTLERS_COUNT]; // Hack: tracker moves. The turn a Future Guard protects this position (0: none).
     struct Wish wish[MAX_BATTLERS_COUNT];
     u16 moveTarget[MAX_BATTLERS_COUNT];
     u8 faintCounter[MAX_BATTLE_TRAINERS]; // Supreme Overload / Last Respects

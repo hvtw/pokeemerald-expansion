@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "tracker_moves.h"
 #include "battle_info_screen.h"
 #include "battle_util.h"
 #include "bg.h"
@@ -676,6 +677,10 @@ static void PrintEffects(enum BattlerId battler)
         PrintMoveTimedLine(1, COMPOUND_STRING("Incoming"), gBattleStruct->futureSight[battler].move, gBattleStruct->futureSight[battler].counter);
     if (gBattleStruct->wish[battler].counter)
         PrintTimedLine(1, COMPOUND_STRING("Wish"), gBattleStruct->wish[battler].counter);
+    if (TrackerFutureGuardTurnsLeft(battler) > 0)
+        PrintTimedLine(1, COMPOUND_STRING("Future Guard"), TrackerFutureGuardTurnsLeft(battler));
+    else if (TrackerFutureGuardTurnsLeft(battler) == 0)
+        PrintLine(1, COMPOUND_STRING("Future Guard: protected"), COLOR_NORMAL);
 
     if (sInfo->lines[1] == lines + 1)
         PrintLine(1, COMPOUND_STRING("None"), COLOR_FADED);

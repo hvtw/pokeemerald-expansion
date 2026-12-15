@@ -1200,3 +1200,75 @@ SINGLE_BATTLE_TEST("Moves: Gobble Up still heals when the attacker can't be pois
         EXPECT_EQ(opponent->status1, 0);
     }
 }
+
+SINGLE_BATTLE_TEST("Moves: Future Guard protects the user two turns after it's used")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_FUTURE_GUARD); }
+        TURN { MOVE(opponent, MOVE_TACKLE); }
+        TURN { MOVE(opponent, MOVE_TACKLE); }
+        TURN { MOVE(opponent, MOVE_TACKLE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_FUTURE_GUARD, player);
+        MESSAGE("Wobbuffet foresaw a guard for its place!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
+        HP_BAR(player);
+        MESSAGE("The opposing Wobbuffet used Tackle!");
+        MESSAGE("Wobbuffet protected itself!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
+        HP_BAR(player);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Future Guard protects whichever Pokémon takes the user's place")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_FUTURE_GUARD); }
+        TURN { SWITCH(player, 1); }
+        TURN { MOVE(opponent, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The opposing Wobbuffet used Tackle!");
+        MESSAGE("Wynaut protected itself!");
+        NOT HP_BAR(player);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Future Guard fails while one is already waiting")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_FUTURE_GUARD); }
+        TURN { MOVE(player, MOVE_FUTURE_GUARD); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_FUTURE_GUARD, player);
+        MESSAGE("Wobbuffet used Future Guard!");
+        MESSAGE("But it failed!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Protect right after a Future Guard may fail, as if used twice in a row")
+{
+    PASSES_RANDOMLY(1, (B_PROTECT_FAILURE_RATE < GEN_5 ? 2 : 3), RNG_PROTECT_FAIL);
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_FUTURE_GUARD); }
+        TURN { }
+        TURN { }
+        TURN { MOVE(player, MOVE_PROTECT); MOVE(opponent, MOVE_TACKLE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_PROTECT, player);
+        MESSAGE("The opposing Wobbuffet used Tackle!");
+        MESSAGE("Wobbuffet protected itself!");
+    }
+}

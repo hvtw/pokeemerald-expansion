@@ -31,6 +31,7 @@ enum TrackerStatusMessage
     B_MSG_TRACKER_CHARGING,
     B_MSG_TRACKER_THORNS,
     B_MSG_TRACKER_BANANA_PEEL,
+    B_MSG_TRACKER_FUTURE_GUARD,
     B_MSG_TRACKER_STATUS_COUNT,
 };
 
@@ -47,6 +48,7 @@ u32 TrackerBideTurns(void);
 enum BattlerId TrackerCelebrateBoost(enum BattlerId battlerAtk);
 
 #define TRACKER_MUDDY_WATER_TURNS    5
+#define TRACKER_FUTURE_GUARD_DELAY   2 // Future Guard protects two turns after it's used.
 
 bool32 TrackerBeatUpAttack(enum BattlerId battlerAtk, u32 *atkStat, u8 *atkStage);
 void TrackerRollPresent(void);
@@ -57,6 +59,9 @@ uq4_12_t TrackerAttackerPowerModifier(enum BattlerId battlerAtk, enum Type moveT
 bool32 TrackerTwoTurnMoveSkipsCharge(enum BattlerId battlerAtk, enum Move move);
 void TrackerRolloutEnded(enum BattlerId battler);
 enum BattlerId TrackerGobbleUpAttacker(enum BattlerId battler);
+void TrackerFutureGuardTurnStart(enum BattlerId battler);
+void TrackerFutureGuardProtectPenalty(enum BattlerId battler);
+s32 TrackerFutureGuardTurnsLeft(enum BattlerId battler);
 u32 TrackerBananaPeelDamage(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect);
 bool32 TrackerMuddyWaterEndTurn(enum BattlerId battler);
 bool32 TrackerSmellingSaltsEndTurn(enum BattlerId battler);

@@ -2,6 +2,7 @@
 #include "terrain.h"
 #include "ability_slots.h"
 #include "battle.h"
+#include "tracker_moves.h"
 #include "battle_anim.h"
 #include "battle_ai_main.h"
 #include "battle_ai_record.h"
@@ -4784,6 +4785,7 @@ static void TurnValuesCleanUp(bool32 endTurn)
         else
         {
             memset(&gProtectStructs[i], 0, sizeof(struct ProtectStruct));
+            TrackerFutureGuardTurnStart(i); // Hack: tracker moves.
 
             if (gBattleStruct->battlerState[i].isFirstTurn)
                 gBattleStruct->battlerState[i].isFirstTurn--;

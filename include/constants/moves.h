@@ -939,6 +939,7 @@ enum __attribute__((packed)) Move
     MOVE_THORNS,
     MOVE_BANANA_PEEL,
     MOVE_GOBBLE_UP,
+    MOVE_FUTURE_GUARD,
     MOVES_COUNT_CUSTOM,
 
     MOVES_COUNT = MOVES_COUNT_CUSTOM,

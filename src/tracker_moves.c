@@ -240,6 +240,12 @@ bool32 TrackerStatusMove(enum BattlerId battlerAtk, enum BattlerId battlerDef, e
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_BANANA_PEEL;
         return TRUE;
     }
+    case MOVE_FUTURE_GUARD: // Two turns from now, the Pokémon in this position is protected for the whole turn.
+        if (gBattleStruct->futureGuardTurn[battlerAtk] > gBattleTurnCounter)
+            return FALSE;
+        gBattleStruct->futureGuardTurn[battlerAtk] = gBattleTurnCounter + TRACKER_FUTURE_GUARD_DELAY;
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_FUTURE_GUARD;
+        return TRUE;
     case MOVE_CHARGE: // Doubles next turn's Electric moves for the user and its ally.
         mon->volatiles.chargeTimer = 2;
         if (IsDoubleBattle() && IsBattlerAlive(GetPartnerBattler(battlerAtk)))
@@ -528,4 +534,32 @@ enum BattlerId TrackerGobbleUpAttacker(enum BattlerId battler)
             return attacker;
     }
     return MAX_BATTLERS_COUNT;
+}
+
+// Future Guard: at the start of its turn, the Pokémon in the guarded position is protected like Protect.
+void TrackerFutureGuardTurnStart(enum BattlerId battler)
+{
+    if (gBattleStruct->futureGuardTurn[battler] != 0
+     && gBattleStruct->futureGuardTurn[battler] == gBattleTurnCounter
+     && gProtectStructs[battler].protected == PROTECT_NONE)
+        gProtectStructs[battler].protected = PROTECT_NORMAL;
+}
+
+// Protect and the like are less likely to work during and right after a Future Guard, as if used twice in a row.
+void TrackerFutureGuardProtectPenalty(enum BattlerId battler)
+{
+    u32 guardTurn = gBattleStruct->futureGuardTurn[battler];
+    if (guardTurn != 0
+     && (gBattleTurnCounter == guardTurn || gBattleTurnCounter == guardTurn + 1)
+     && gBattleMons[battler].volatiles.consecutiveMoveUses == 0)
+        gBattleMons[battler].volatiles.consecutiveMoveUses = 1;
+}
+
+// Turns until the position's Future Guard protects it: 0 during that turn, -1 if there's none.
+s32 TrackerFutureGuardTurnsLeft(enum BattlerId battler)
+{
+    u32 guardTurn = gBattleStruct->futureGuardTurn[battler];
+    if (guardTurn == 0 || guardTurn < gBattleTurnCounter)
+        return -1;
+    return guardTurn - gBattleTurnCounter;
 }
