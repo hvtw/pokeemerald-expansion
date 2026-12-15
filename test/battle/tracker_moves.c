@@ -882,3 +882,90 @@ SINGLE_BATTLE_TEST("Moves: Waterfall hits taller targets harder", s16 damage)
     }
 }
 
+
+SINGLE_BATTLE_TEST("Moves: Snowball is a special Ice Rollout that raises the user's Speed after each hit")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_SNOWBALL) == EFFECT_ROLLOUT);
+        ASSUME(GetMoveType(MOVE_SNOWBALL) == TYPE_ICE);
+        ASSUME(GetMoveCategory(MOVE_SNOWBALL) == DAMAGE_CATEGORY_SPECIAL);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET) { HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SNOWBALL, hit: TRUE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SNOWBALL, player);
+        HP_BAR(opponent);
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Moves: Twin Pulse doubles in power right after the ally's Twin Pulse", s16 damage)
+{
+    enum Move allyMove;
+    PARAMETRIZE { allyMove = MOVE_CELEBRATE; }
+    PARAMETRIZE { allyMove = MOVE_TWIN_PULSE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(50); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(10); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(5); }
+    } WHEN {
+        TURN {
+            MOVE(playerLeft, allyMove, target: opponentRight);
+            MOVE(playerRight, MOVE_TWIN_PULSE, target: opponentLeft);
+        }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TWIN_PULSE, playerRight);
+        HP_BAR(opponentLeft, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.0), results[1].damage);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Moves: Twin Pulse isn't doubled by a foe's Twin Pulse", s16 damage)
+{
+    enum Move foeMove;
+    PARAMETRIZE { foeMove = MOVE_CELEBRATE; }
+    PARAMETRIZE { foeMove = MOVE_TWIN_PULSE; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(50); }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(40); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(5); }
+    } WHEN {
+        TURN {
+            MOVE(opponentLeft, foeMove, target: playerRight);
+            MOVE(playerLeft, MOVE_TWIN_PULSE, target: opponentRight);
+        }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TWIN_PULSE, playerLeft);
+        HP_BAR(opponentRight, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_EQ(results[0].damage, results[1].damage);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Moves: Pig Jig confuses every other Pokémon and lowers their Sp. Atk")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_PIG_JIG); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_PIG_JIG, playerLeft);
+    } THEN {
+        EXPECT(opponentLeft->volatiles.confusionTimer > 0);
+        EXPECT(opponentRight->volatiles.confusionTimer > 0);
+        EXPECT(playerRight->volatiles.confusionTimer > 0);
+        EXPECT(playerLeft->volatiles.confusionTimer == 0);
+        EXPECT_EQ(opponentLeft->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(opponentRight->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(playerRight->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(playerLeft->statStages[STAT_SPATK], DEFAULT_STAT_STAGE);
+    }
+}

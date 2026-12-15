@@ -22749,6 +22749,75 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .battleAnimScript = gBattleAnimMove_Thunderstorm,
     },
 
+    [MOVE_SNOWBALL] = // Hack: tracker moves. Rollout's Ice twin.
+    {
+        .name = COMPOUND_STRING("Snowball"),
+        .description = COMPOUND_STRING(
+            "Rolls faster with each hit\n"
+            "for 5 turns."),
+        .effect = EFFECT_ROLLOUT,
+        .power = 30,
+        .type = TYPE_ICE,
+        .accuracy = 85,
+        .pp = 20,
+        .mpCost = 25,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .makesContact = TRUE,
+        // The Speed boost per hit is applied in MoveEndTrackerOnHit, as for Rollout.
+        .instructBanned = TRUE,
+        .parentalBondBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_IceBall,
+    },
+
+    [MOVE_TWIN_PULSE] = // Hack: tracker moves. Doubled in TrackerMoveBasePower.
+    {
+        .name = COMPOUND_STRING("Twin Pulse"),
+        .description = COMPOUND_STRING(
+            "Twice as strong if an ally\n"
+            "used it just before."),
+        .effect = EFFECT_HIT,
+        .power = 60,
+        .type = TYPE_ELECTRIC,
+        .accuracy = 100,
+        .pp = 20,
+        .mpCost = 40,
+        .target = TARGET_SELECTED,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_SPECIAL,
+        .pulseMove = TRUE,
+        .battleAnimScript = gBattleAnimMove_ChargeBeam,
+    },
+
+    [MOVE_PIG_JIG] = // Hack: tracker moves.
+    {
+        .name = COMPOUND_STRING("Pig Jig"),
+        .description = COMPOUND_STRING(
+            "Confuses all others and\n"
+            "lowers their Sp. Atk."),
+        .effect = EFFECT_SWAGGER,
+        .power = 0,
+        .type = TYPE_PSYCHIC,
+        .accuracy = 0,
+        .pp = 20,
+        .mpCost = 50,
+        .target = TARGET_FOES_AND_ALLY,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = STAT_CHANGE_EFFECT_MINUS,
+            .spAtk = 1,
+        },
+        {
+            .moveEffect = MOVE_EFFECT_CONFUSION,
+        }),
+        .danceMove = TRUE,
+        .mentalMove = TRUE,
+        .magicCoatAffected = TRUE,
+        .battleAnimScript = gBattleAnimMove_TeeterDance,
+    },
+
     // Z-Moves
     [MOVE_BREAKNECK_BLITZ] =
     {

@@ -933,6 +933,9 @@ enum __attribute__((packed)) Move
     MOVE_SANDY_TERRAIN,
     MOVE_WATERY_TERRAIN,
     MOVE_THUNDERSTORM, // Hack: tracker weathers.
+    MOVE_SNOWBALL,
+    MOVE_TWIN_PULSE,
+    MOVE_PIG_JIG,
     MOVES_COUNT_CUSTOM,
 
     MOVES_COUNT = MOVES_COUNT_CUSTOM,

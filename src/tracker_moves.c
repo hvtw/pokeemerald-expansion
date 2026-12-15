@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_util.h"
+#include "battle_script_commands.h"
 #include "battle_scripts.h"
 #include "battle_controllers.h"
 #include "battle_stat_change.h"
@@ -32,6 +33,21 @@ void GetMultiHitRange(enum Move move, u32 *minHits, u32 *maxHits)
 }
 
 // Friendship tiers: power goes from 10 to 110 in steps of 10.
+// Twin Pulse: the ally used it earlier this turn.
+static bool32 AllyUsedTwinPulseThisTurn(enum BattlerId battlerAtk)
+{
+    enum BattlerId partner;
+    u32 order;
+
+    if (!IsDoubleBattle())
+        return FALSE;
+    partner = GetPartnerBattler(battlerAtk);
+    order = GetBattlerTurnOrderNum(partner);
+    return order < gCurrentTurnActionNumber
+        && gActionsByTurnOrder[order] == B_ACTION_USE_MOVE
+        && gLastResultingMoves[partner] == MOVE_TWIN_PULSE;
+}
+
 static u32 FriendshipTierPower(u32 friendship)
 {
     return 10 + 10 * (friendship * 11 / (MAX_FRIENDSHIP + 1));
@@ -74,6 +90,10 @@ u32 TrackerMoveBasePower(struct DamageContext *ctx, u32 basePower)
     case MOVE_HEX: // 50% more power against a target with a major status condition.
         if (gBattleMons[ctx->battlerDef].status1 & STATUS1_ANY)
             basePower = basePower * 3 / 2;
+        return basePower;
+    case MOVE_TWIN_PULSE: // Double power right after the ally's Twin Pulse.
+        if (AllyUsedTwinPulseThisTurn(battlerAtk))
+            basePower *= 2;
         return basePower;
     case MOVE_WATERFALL: // The taller the target, the stronger the hit.
         return WaterfallPower(gBattleMons[ctx->battlerDef].species);
