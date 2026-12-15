@@ -2697,6 +2697,7 @@ BattleScript_EffectSkillSwap::
 	call BattleScript_AbilityPopUpOverwriteThenNormal
 	copybyte gBattlerAbility, gBattlerTarget
 	copyhword sABILITY_OVERWRITE, gLastUsedAbility
+	callnative BS_SetSkillSwapTargetAbility @ Ability slots: the target's pop-up ends on the ability it got.
 	call BattleScript_AbilityPopUpOverwriteThenNormal
 BattleScript_EffectSkillSwap_AfterAbilityPopUp:
 	recordability BS_ATTACKER

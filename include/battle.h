@@ -688,6 +688,8 @@ struct BattleStruct
     enum Ability tracedAbility[MAX_BATTLERS_COUNT];
     u8 abilitySlotsDone[MAX_BATTLERS_COUNT][ABILITYEFFECT_COUNT]; // Ability slots: bit N = slot N already triggered.
     u8 changedAbilitySlots[MAX_BATTLERS_COUNT]; // Ability slots: bit N = slot N was just given a new ability (Trace, ...).
+    u8 rolePlayNextSlot[MAX_BATTLERS_COUNT]; // Ability slots: the slot Role Play replaces next when the user's slots are full.
+    enum Ability skillSwapTargetAbility; // Ability slots: the ability Skill Swap gave its target, for the target's pop-up.
     struct Illusion illusion[MAX_BATTLERS_COUNT];
     enum BattlerId soulheartBattlerId;
     struct LostItem itemLost[MAX_BATTLE_TRAINERS][PARTY_SIZE];

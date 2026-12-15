@@ -59,6 +59,25 @@ enum Ability GetAbilityForSlot(enum BattlerId battler, enum Ability firstAbility
 u32 AbilityBattleEffectsEachSlot(enum AbilityEffect caseID, enum BattlerId battler, enum Move move, bool32 shouldAbilityTrigger, const enum Ability *filter);
 void ResetAbilitySlotTriggers(enum BattlerId battler);
 
+// Role Play and Skill Swap (see src/ability_slots.c). Each returns FALSE if the
+// move fails, and otherwise fills in the slots and abilities it picked at random;
+// the battle command then changes the slots.
+struct AbilityCopy
+{
+    u8 userSlot;             // The user's slot that receives the ability.
+    u8 targetSlot;           // Skill Swap: the target's slot that receives the user's ability.
+    enum Ability userOld;    // What userSlot held (ABILITY_NONE if it was empty).
+    enum Ability userNew;
+    enum Ability targetOld;  // Skill Swap only.
+    enum Ability targetNew;  // Skill Swap only.
+};
+// Without picking: the slots of `from` that Role Play (forSwap FALSE) or Skill Swap
+// (TRUE) could pick to give to `to`, and the user's slot Role Play would fill.
+u32 GetPickableAbilitySlots(enum BattlerId from, enum BattlerId to, bool32 forSwap, u8 *slots);
+u32 GetRolePlayUserSlot(enum BattlerId user);
+bool32 TryPickRolePlayAbility(enum BattlerId user, enum BattlerId target, struct AbilityCopy *copy);
+bool32 TryPickSkillSwapAbilities(enum BattlerId user, enum BattlerId target, struct AbilityCopy *copy);
+
 // The trainer AI. A battler's abilities come from its species and are all
 // active, so the AI knows all of them, not just one it has seen or guessed.
 // gAiLogicData->abilities[battler] holds slot I (or an ability the AI is

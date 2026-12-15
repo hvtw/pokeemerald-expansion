@@ -6,6 +6,8 @@ ASSUMPTIONS
     ASSUME(GetMoveEffect(MOVE_ROLE_PLAY) == EFFECT_ROLE_PLAY);
 }
 
+// Hack: ability slots. A user with an empty slot adds the copied ability to it
+// and keeps its own (see also test/battle/ability_slots.c).
 SINGLE_BATTLE_TEST("Role Play copies target's ability")
 {
     GIVEN {
@@ -15,9 +17,10 @@ SINGLE_BATTLE_TEST("Role Play copies target's ability")
         TURN { MOVE(player, MOVE_ROLE_PLAY); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, player);
-        ABILITY_POPUP(player, ABILITY_TELEPATHY);
+        ABILITY_POPUP(player, ABILITY_BLAZE);
     } THEN {
-        EXPECT_EQ(player->ability, ABILITY_BLAZE);
+        EXPECT_EQ(player->abilities[0], ABILITY_TELEPATHY);
+        EXPECT_EQ(player->abilities[1], ABILITY_BLAZE);
         EXPECT_EQ(opponent->ability, ABILITY_BLAZE);
     }
 }
@@ -30,21 +33,20 @@ DOUBLE_BATTLE_TEST("Role Play copies target's current ability even if it changed
         OPPONENT(SPECIES_BULBASAUR) { Ability(ABILITY_OVERGROW); }
         OPPONENT(SPECIES_SQUIRTLE) { Ability(ABILITY_TORRENT); }
     } WHEN {
-        TURN { MOVE(playerLeft, MOVE_ROLE_PLAY, target: opponentLeft); MOVE(opponentRight, MOVE_ROLE_PLAY, target: playerLeft); }
+        TURN { MOVE(playerLeft, MOVE_ROLE_PLAY, target: opponentLeft); MOVE(opponentRight, MOVE_ROLE_PLAY, target: playerLeft, WITH_RNG(RNG_ROLE_PLAY, 1)); }
     } SCENE {
+        // Hack: ability slots. The copies go into empty slots; the second one picks
+        // the ability playerLeft copied this turn (its slot II).
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, playerLeft);
-        ABILITY_POPUP(playerLeft, ABILITY_TELEPATHY);
-        if (MOVE_ROLE_PLAY == MOVE_DOODLE)
-            ABILITY_POPUP(playerRight, ABILITY_BLAZE);
+        ABILITY_POPUP(playerLeft, ABILITY_OVERGROW);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, opponentRight);
-        ABILITY_POPUP(opponentRight, ABILITY_TORRENT);
-        NOT ABILITY_POPUP(opponentLeft, ABILITY_OVERGROW); // Already has ability (Doodle)
+        ABILITY_POPUP(opponentRight, ABILITY_OVERGROW);
     } THEN {
-        EXPECT_EQ(playerLeft->ability, ABILITY_OVERGROW);
-        if (MOVE_ROLE_PLAY == MOVE_DOODLE)
-            EXPECT_EQ(playerRight->ability, ABILITY_OVERGROW);
+        EXPECT_EQ(playerLeft->abilities[0], ABILITY_TELEPATHY);
+        EXPECT_EQ(playerLeft->abilities[1], ABILITY_OVERGROW);
         EXPECT_EQ(opponentLeft->ability, ABILITY_OVERGROW);
-        EXPECT_EQ(opponentRight->ability, ABILITY_OVERGROW);
+        EXPECT_EQ(opponentRight->abilities[0], ABILITY_TORRENT);
+        EXPECT_EQ(opponentRight->abilities[1], ABILITY_OVERGROW);
     }
 }
 
@@ -88,7 +90,9 @@ SINGLE_BATTLE_TEST("Role Play and Doodle fail if target's ability can't be copie
     }
 }
 
-SINGLE_BATTLE_TEST("Role Play fails if user's ability can't be suppressed")
+// Hack: ability slots. Role Play never replaces an ability that can't be
+// suppressed; with an empty slot it adds the copy instead (Doodle still fails).
+SINGLE_BATTLE_TEST("Role Play keeps user's ability that can't be suppressed")
 {
     enum Species species;
     enum Ability ability;
@@ -117,9 +121,11 @@ SINGLE_BATTLE_TEST("Role Play fails if user's ability can't be suppressed")
         TURN { MOVE(opponent, MOVE_ROLE_PLAY); }
         TURN { MOVE(opponent, MOVE_DOODLE); }
     } SCENE {
-        NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, opponent);
-        MESSAGE("But it failed!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, opponent);
         NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_DOODLE, opponent);
         MESSAGE("But it failed!");
+    } THEN {
+        EXPECT_EQ(opponent->abilities[0], ability);
+        EXPECT_EQ(opponent->abilities[1], ABILITY_TELEPATHY);
     }
 }

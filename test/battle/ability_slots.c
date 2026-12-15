@@ -129,3 +129,124 @@ SINGLE_BATTLE_TEST("Ability slots: Trace in slot II names Trace in its pop-up an
         EXPECT_EQ(player->abilities[1], ABILITY_BLAZE);
     }
 }
+
+// Role Play copies a random one of the target's abilities into the user's first
+// empty slot, or, with all three slots full, replaces them in menu order.
+// Skill Swap swaps a random ability of each, into the slot the other's left.
+
+SINGLE_BATTLE_TEST("Ability slots: Role Play copies a random ability of the target into an empty slot")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_ROLE_PLAY) == EFFECT_ROLE_PLAY);
+        ASSUME(GetSpeciesAbility(SPECIES_TREECKO, 0) == ABILITY_OVERGROW);
+        ASSUME(GetSpeciesAbility(SPECIES_TREECKO, 1) == ABILITY_NONE);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 0) == ABILITY_BLAZE);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 1) == ABILITY_IRON_LEGS);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 2) == ABILITY_DEFIANT);
+        PLAYER(SPECIES_TREECKO);
+        OPPONENT(SPECIES_BLAZIKEN);
+    } WHEN {
+        TURN { MOVE(player, MOVE_ROLE_PLAY, WITH_RNG(RNG_ROLE_PLAY, 1)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, player);
+        ABILITY_POPUP(player, ABILITY_IRON_LEGS);
+    } THEN {
+        EXPECT_EQ(player->abilities[0], ABILITY_OVERGROW);
+        EXPECT_EQ(player->abilities[1], ABILITY_IRON_LEGS);
+        EXPECT_EQ(player->abilities[2], ABILITY_NONE);
+        EXPECT_EQ(opponent->abilities[1], ABILITY_IRON_LEGS);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: Role Play with three abilities replaces slot I, then slot II")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_ROLE_PLAY) == EFFECT_ROLE_PLAY);
+        ASSUME(GetSpeciesAbility(SPECIES_SCEPTILE, 0) == ABILITY_OVERGROW);
+        ASSUME(GetSpeciesAbility(SPECIES_SCEPTILE, 1) == ABILITY_RUN_AWAY);
+        ASSUME(GetSpeciesAbility(SPECIES_SCEPTILE, 2) == ABILITY_SHARPNESS);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 0) == ABILITY_BLAZE);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 1) == ABILITY_IRON_LEGS);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 2) == ABILITY_DEFIANT);
+        PLAYER(SPECIES_SCEPTILE);
+        OPPONENT(SPECIES_BLAZIKEN);
+    } WHEN {
+        // The second copy can't pick Blaze again, as the user already has it.
+        TURN { MOVE(player, MOVE_ROLE_PLAY, WITH_RNG(RNG_ROLE_PLAY, 0)); }
+        TURN { MOVE(player, MOVE_ROLE_PLAY, WITH_RNG(RNG_ROLE_PLAY, 0)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, player);
+        ABILITY_POPUP(player, ABILITY_OVERGROW);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, player);
+        ABILITY_POPUP(player, ABILITY_RUN_AWAY);
+    } THEN {
+        EXPECT_EQ(player->abilities[0], ABILITY_BLAZE);
+        EXPECT_EQ(player->abilities[1], ABILITY_IRON_LEGS);
+        EXPECT_EQ(player->abilities[2], ABILITY_SHARPNESS);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: Role Play fails if the user already has all of the target's abilities")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_ROLE_PLAY) == EFFECT_ROLE_PLAY);
+        ASSUME(GetSpeciesAbility(SPECIES_SCEPTILE, 0) == ABILITY_OVERGROW);
+        ASSUME(GetSpeciesAbility(SPECIES_TREECKO, 0) == ABILITY_OVERGROW);
+        ASSUME(GetSpeciesAbility(SPECIES_TREECKO, 1) == ABILITY_NONE);
+        PLAYER(SPECIES_SCEPTILE);
+        OPPONENT(SPECIES_TREECKO);
+    } WHEN {
+        TURN { MOVE(player, MOVE_ROLE_PLAY); }
+    } SCENE {
+        NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_ROLE_PLAY, player);
+        MESSAGE("But it failed!");
+    } THEN {
+        EXPECT_EQ(player->abilities[0], ABILITY_OVERGROW);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: Skill Swap swaps a random ability of the user")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_SKILL_SWAP) == EFFECT_SKILL_SWAP);
+        ASSUME(GetSpeciesAbility(SPECIES_SCEPTILE, 0) == ABILITY_OVERGROW);
+        ASSUME(GetSpeciesAbility(SPECIES_SCEPTILE, 1) == ABILITY_RUN_AWAY);
+        ASSUME(GetSpeciesAbility(SPECIES_SCEPTILE, 2) == ABILITY_SHARPNESS);
+        PLAYER(SPECIES_SCEPTILE);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SKILL_SWAP, WITH_RNG(RNG_SKILL_SWAP_USER, 2)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SKILL_SWAP, player);
+        ABILITY_POPUP(player, ABILITY_SHARPNESS);
+        ABILITY_POPUP(opponent, ABILITY_TELEPATHY);
+    } THEN {
+        EXPECT_EQ(player->abilities[0], ABILITY_OVERGROW);
+        EXPECT_EQ(player->abilities[1], ABILITY_RUN_AWAY);
+        EXPECT_EQ(player->abilities[2], ABILITY_TELEPATHY);
+        EXPECT_EQ(opponent->abilities[0], ABILITY_SHARPNESS);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: Skill Swap swaps a random ability of the target")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_SKILL_SWAP) == EFFECT_SKILL_SWAP);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 0) == ABILITY_BLAZE);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 1) == ABILITY_IRON_LEGS);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 2) == ABILITY_DEFIANT);
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+        OPPONENT(SPECIES_BLAZIKEN);
+    } WHEN {
+        TURN { MOVE(player, MOVE_SKILL_SWAP, WITH_RNG(RNG_SKILL_SWAP_TARGET, 2)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SKILL_SWAP, player);
+        ABILITY_POPUP(player, ABILITY_TELEPATHY);
+        ABILITY_POPUP(opponent, ABILITY_DEFIANT);
+    } THEN {
+        EXPECT_EQ(player->abilities[0], ABILITY_DEFIANT);
+        EXPECT_EQ(opponent->abilities[0], ABILITY_BLAZE);
+        EXPECT_EQ(opponent->abilities[1], ABILITY_IRON_LEGS);
+        EXPECT_EQ(opponent->abilities[2], ABILITY_TELEPATHY);
+    }
+}

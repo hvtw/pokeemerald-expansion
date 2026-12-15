@@ -5884,15 +5884,23 @@ bool32 CanEffectChangeAbility(enum BattlerId battlerAtk, enum BattlerId battlerD
         }
         break;
 
+    // Ability slots: Role Play and Skill Swap pick at random among the abilities
+    // the other Pokémon doesn't already have (see src/ability_slots.c).
     case EFFECT_ROLE_PLAY:
-        if (hasSameAbility || gAbilitiesInfo[atkAbility].cantBeSuppressed || gAbilitiesInfo[defAbility].cantBeCopied)
+    {
+        u8 slots[NUM_ABILITY_SLOTS];
+        if (GetPickableAbilitySlots(battlerDef, battlerAtk, FALSE, slots) == 0 || GetRolePlayUserSlot(battlerAtk) == NUM_ABILITY_SLOTS)
             return FALSE;
         break;
+    }
 
     case EFFECT_SKILL_SWAP:
-        if (hasSameAbility || gAbilitiesInfo[atkAbility].cantBeSwapped || gAbilitiesInfo[defAbility].cantBeSwapped)
+    {
+        u8 slots[NUM_ABILITY_SLOTS];
+        if (GetPickableAbilitySlots(battlerAtk, battlerDef, TRUE, slots) == 0 || GetPickableAbilitySlots(battlerDef, battlerAtk, TRUE, slots) == 0)
             return FALSE;
         break;
+    }
 
     case EFFECT_GASTRO_ACID:
         if (gAbilitiesInfo[defAbility].cantBeSuppressed)
@@ -5958,6 +5966,21 @@ bool32 DoesEffectReplaceTargetAbility(u32 effect)
     }
 }
 
+// Ability slots: how much `scoredFor` would benefit, on average, from the
+// ability Role Play or Skill Swap picks at random from `from` to give to `to`.
+static s32 AverageAbilityChangeScore(enum BattlerId scoredFor, enum BattlerId from, enum BattlerId to, bool32 forSwap, struct AiLogicData *aiData)
+{
+    u8 slots[NUM_ABILITY_SLOTS];
+    u32 count = GetPickableAbilitySlots(from, to, forSwap, slots);
+    s32 total = 0;
+
+    if (count == 0)
+        return NO_INCREASE;
+    for (u32 i = 0; i < count; i++)
+        total += BattlerBenefitsFromAbilityScore(scoredFor, gBattleMons[from].abilities[slots[i]], aiData);
+    return total / (s32)count;
+}
+
 void AbilityChangeScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, s32 *score, struct AiLogicData *aiData)
 {
     enum BattleMoveEffects effect = GetMoveEffect(move);
@@ -5986,12 +6009,38 @@ void AbilityChangeScore(enum BattlerId battlerAtk, enum BattlerId battlerDef, en
         if (partnerHasBadAbility && effect == EFFECT_DOODLE)
             ADJUST_SCORE_PTR(DECENT_EFFECT);
 
-        if (attackerHasBadAbility)
-            ADJUST_SCORE_PTR(DECENT_EFFECT);
+        // Ability slots: Role Play and Skill Swap pick at random, so weigh what they could pick.
+        if (effect == EFFECT_ROLE_PLAY)
+        {
+            u32 userSlot = GetRolePlayUserSlot(battlerAtk);
+            currentAbilityScore = (userSlot < NUM_ABILITY_SLOTS) ? BattlerBenefitsFromAbilityScore(battlerAtk, gBattleMons[battlerAtk].abilities[userSlot], aiData) : NO_INCREASE;
+            transferredAbilityScore = AverageAbilityChangeScore(battlerAtk, battlerDef, battlerAtk, FALSE, aiData);
+            ADJUST_SCORE_PTR(transferredAbilityScore - currentAbilityScore);
+        }
+        else if (effect == EFFECT_SKILL_SWAP)
+        {
+            currentAbilityScore = AverageAbilityChangeScore(battlerAtk, battlerAtk, battlerDef, TRUE, aiData);
+            transferredAbilityScore = AverageAbilityChangeScore(battlerAtk, battlerDef, battlerAtk, TRUE, aiData);
+            ADJUST_SCORE_PTR(transferredAbilityScore - currentAbilityScore);
 
-        currentAbilityScore = BattlerBenefitsFromAbilityScore(battlerAtk, abilityAtk, aiData);
-        transferredAbilityScore = BattlerBenefitsFromAbilityScore(battlerAtk, abilityDef, aiData);
-        ADJUST_SCORE_PTR(transferredAbilityScore - currentAbilityScore);
+            // What the target loses and gets.
+            currentAbilityScore = AverageAbilityChangeScore(battlerDef, battlerDef, battlerAtk, TRUE, aiData);
+            transferredAbilityScore = AverageAbilityChangeScore(battlerDef, battlerAtk, battlerDef, TRUE, aiData);
+            if (isTargetingPartner)
+                ADJUST_SCORE_PTR(transferredAbilityScore - currentAbilityScore);
+            else
+                ADJUST_SCORE_PTR(currentAbilityScore - transferredAbilityScore);
+            return;
+        }
+        else
+        {
+            if (attackerHasBadAbility)
+                ADJUST_SCORE_PTR(DECENT_EFFECT);
+
+            currentAbilityScore = BattlerBenefitsFromAbilityScore(battlerAtk, abilityAtk, aiData);
+            transferredAbilityScore = BattlerBenefitsFromAbilityScore(battlerAtk, abilityDef, aiData);
+            ADJUST_SCORE_PTR(transferredAbilityScore - currentAbilityScore);
+        }
     }
 
     if (isTargetingPartner)

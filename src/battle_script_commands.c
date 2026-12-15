@@ -3292,6 +3292,7 @@ static void Cmd_switchindataupdate(void)
     gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
     SetBattlerAbilitiesFromSpecies(battler, gBattleMons[battler].species); // Ability slots
+    gBattleStruct->rolePlayNextSlot[battler] = 0; // Ability slots: Role Play starts again from slot I.
     #if TESTING
     if (gTestRunnerEnabled)
     {
@@ -7169,6 +7170,34 @@ static void Cmd_trycopyability(void)
     enum Ability defAbility = gBattleMons[gBattlerTarget].ability;
     bool32 shouldConsiderPartner = IsBattlerAlive(partner) && GetMoveEffect(gCurrentMove) == EFFECT_DOODLE;
 
+    // Ability slots: Role Play copies a random one of the target's abilities into
+    // the user's first empty slot, or replaces the user's slots in menu order.
+    if (GetMoveEffect(gCurrentMove) == EFFECT_ROLE_PLAY)
+    {
+        struct AbilityCopy copy;
+
+        if (CanAbilityShieldActivateForBattler(battler))
+        {
+            gBattlescriptCurrInstr = BattleScript_MoveEnd;
+            BattleScriptCall(BattleScript_AbilityShieldProtects);
+        }
+        else if (!TryPickRolePlayAbility(battler, gBattlerTarget, &copy))
+        {
+            gBattlescriptCurrInstr = cmd->failInstr;
+        }
+        else
+        {
+            RemoveAbilityFlags(battler);
+            // The pop-up changes from the replaced ability to the copied one (or just shows the copy).
+            gBattleScripting.abilityPopupOverwrite = (copy.userOld != ABILITY_NONE) ? copy.userOld : copy.userNew;
+            SetBattlerAbilityInSlot(battler, copy.userSlot, copy.userNew);
+            gBattleMons[battler].volatiles.overwrittenAbility = copy.userNew;
+            gLastUsedAbility = copy.userNew;
+            gBattlescriptCurrInstr = cmd->nextInstr;
+        }
+        return;
+    }
+
     if (gBattleMons[battler].ability == defAbility
       || defAbility == ABILITY_NONE
       || gAbilitiesInfo[gBattleMons[battler].ability].cantBeSuppressed
@@ -7327,42 +7356,33 @@ static void Cmd_setroom(void)
 static void Cmd_tryswapabilities(void)
 {
     CMD_ARGS(const u8 *failInstr);
+    struct AbilityCopy copy;
 
-    if (gAbilitiesInfo[gBattleMons[gBattlerAttacker].ability].cantBeSwapped)
-    {
-        RecordAbilityBattle(gBattlerAttacker, gBattleMons[gBattlerAttacker].ability);
-        gBattlescriptCurrInstr = cmd->failInstr;
-    }
-    else if (gAbilitiesInfo[gBattleMons[gBattlerTarget].ability].cantBeSwapped)
-    {
-        RecordAbilityBattle(gBattlerTarget, gBattleMons[gBattlerTarget].ability);
-        gBattlescriptCurrInstr = cmd->failInstr;
-    }
-    else if (CanAbilityShieldActivateForBattler(gBattlerAttacker) || CanAbilityShieldActivateForBattler(gBattlerTarget))
+    // Ability slots: one random ability of the user is swapped with one random
+    // ability of the target, each going into the slot the other's left.
+    if (CanAbilityShieldActivateForBattler(gBattlerAttacker) || CanAbilityShieldActivateForBattler(gBattlerTarget))
     {
         gBattlescriptCurrInstr = BattleScript_MoveEnd;
         BattleScriptCall(BattleScript_AbilityShieldProtects);
     }
+    else if (IsBattlerUnaffectedByMove(gBattlerTarget) || GetActiveGimmick(gBattlerTarget) == GIMMICK_DYNAMAX
+          || !TryPickSkillSwapAbilities(gBattlerAttacker, gBattlerTarget, &copy))
+    {
+        gBattlescriptCurrInstr = cmd->failInstr;
+    }
     else
     {
-        if (IsBattlerUnaffectedByMove(gBattlerTarget) || (GetActiveGimmick(gBattlerTarget) == GIMMICK_DYNAMAX))
-        {
-            gBattlescriptCurrInstr = cmd->failInstr;
-        }
-        else
-        {
-            if (!IsBattlerAlly(gBattlerAttacker, gBattlerTarget))
-                gBattleScripting.abilityPopupOverwrite = gBattleMons[gBattlerAttacker].ability;
-            gLastUsedAbility = gBattleMons[gBattlerTarget].ability;
-            RemoveAbilityFlags(gBattlerTarget);
-            RemoveAbilityFlags(gBattlerAttacker);
-            gBattleMons[gBattlerTarget].ability = gBattleMons[gBattlerTarget].volatiles.overwrittenAbility = gBattleMons[gBattlerAttacker].ability;
-            gBattleMons[gBattlerAttacker].ability = gBattleMons[gBattlerAttacker].volatiles.overwrittenAbility = gLastUsedAbility;
-            MarkBattlerAbilitySlotChanged(gBattlerTarget, 0); // Ability slots.
-            MarkBattlerAbilitySlotChanged(gBattlerAttacker, 0);
-
-            gBattlescriptCurrInstr = cmd->nextInstr;
-        }
+        if (!IsBattlerAlly(gBattlerAttacker, gBattlerTarget))
+            gBattleScripting.abilityPopupOverwrite = copy.userOld;
+        gLastUsedAbility = copy.userNew;
+        gBattleStruct->skillSwapTargetAbility = copy.targetNew;
+        RemoveAbilityFlags(gBattlerTarget);
+        RemoveAbilityFlags(gBattlerAttacker);
+        SetBattlerAbilityInSlot(gBattlerTarget, copy.targetSlot, copy.targetNew);
+        SetBattlerAbilityInSlot(gBattlerAttacker, copy.userSlot, copy.userNew);
+        gBattleMons[gBattlerTarget].volatiles.overwrittenAbility = copy.targetNew;
+        gBattleMons[gBattlerAttacker].volatiles.overwrittenAbility = copy.userNew;
+        gBattlescriptCurrInstr = cmd->nextInstr;
     }
 }
 
@@ -10685,6 +10705,15 @@ void BS_SetTracedAbility(void)
         slot = 0;
     SetBattlerAbilityInSlot(battler, slot, gBattleStruct->tracedAbility[battler]);
     gBattleMons[battler].volatiles.overwrittenAbility = gBattleStruct->tracedAbility[battler];
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// Ability slots: for the target's pop-up after Skill Swap, gLastUsedAbility becomes
+// the ability the target was given.
+void BS_SetSkillSwapTargetAbility(void)
+{
+    NATIVE_ARGS();
+    gLastUsedAbility = gBattleStruct->skillSwapTargetAbility;
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 

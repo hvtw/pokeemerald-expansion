@@ -2,6 +2,7 @@
 #include "ability_slots.h"
 #include "battle.h"
 #include "battle_util.h"
+#include "random.h"
 #include "pokemon.h"
 #include "constants/abilities.h"
 #include "constants/battle_util.h"
@@ -232,6 +233,84 @@ void ResetAbilitySlotTriggers(enum BattlerId battler)
     for (u32 i = 0; i < ABILITYEFFECT_COUNT; i++)
         gBattleStruct->abilitySlotsDone[battler][i] = 0;
     gBattleStruct->changedAbilitySlots[battler] = 0;
+}
+
+// Role Play and Skill Swap.
+//
+// Role Play copies one of the target's abilities, picked at random, into the
+// user's first empty slot. If the user's three slots are full, the copies replace
+// them in menu order: the first replaces slot I, the next slot II, and so on.
+// Skill Swap swaps one random ability of the user with one random ability of
+// the target, each going into the slot the other's left.
+// Abilities the other Pokémon already has aren't picked, so no Pokémon ends up
+// with the same ability twice; if nothing can be picked, the move fails.
+
+u32 GetPickableAbilitySlots(enum BattlerId from, enum BattlerId to, bool32 forSwap, u8 *slots)
+{
+    u32 count = 0;
+
+    for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+    {
+        enum Ability ability = gBattleMons[from].abilities[slot];
+
+        if (ability == ABILITY_NONE || GetBattlerAbilitySlot(to, ability) != NUM_ABILITY_SLOTS)
+            continue;
+        if (forSwap ? gAbilitiesInfo[ability].cantBeSwapped : gAbilitiesInfo[ability].cantBeCopied)
+            continue;
+        slots[count++] = slot;
+    }
+    return count;
+}
+
+// The user's first empty slot, or the next one in menu order. Abilities that
+// can't be suppressed (Multitype, ...) can't be replaced.
+u32 GetRolePlayUserSlot(enum BattlerId user)
+{
+    for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+    {
+        if (gBattleMons[user].abilities[slot] == ABILITY_NONE)
+            return slot;
+    }
+    for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+    {
+        u32 slot = (gBattleStruct->rolePlayNextSlot[user] + i) % NUM_ABILITY_SLOTS;
+        if (!gAbilitiesInfo[gBattleMons[user].abilities[slot]].cantBeSuppressed)
+            return slot;
+    }
+    return NUM_ABILITY_SLOTS;
+}
+
+bool32 TryPickRolePlayAbility(enum BattlerId user, enum BattlerId target, struct AbilityCopy *copy)
+{
+    u8 slots[NUM_ABILITY_SLOTS];
+    u32 count = GetPickableAbilitySlots(target, user, FALSE, slots);
+    u32 userSlot = GetRolePlayUserSlot(user);
+
+    if (count == 0 || userSlot == NUM_ABILITY_SLOTS)
+        return FALSE;
+    if (gBattleMons[user].abilities[userSlot] != ABILITY_NONE)
+        gBattleStruct->rolePlayNextSlot[user] = (userSlot + 1) % NUM_ABILITY_SLOTS;
+
+    copy->userSlot = userSlot;
+    copy->userOld = gBattleMons[user].abilities[userSlot];
+    copy->userNew = gBattleMons[target].abilities[slots[RandomUniform(RNG_ROLE_PLAY, 0, count - 1)]];
+    return TRUE;
+}
+
+bool32 TryPickSkillSwapAbilities(enum BattlerId user, enum BattlerId target, struct AbilityCopy *copy)
+{
+    u8 userSlots[NUM_ABILITY_SLOTS], targetSlots[NUM_ABILITY_SLOTS];
+    u32 userCount = GetPickableAbilitySlots(user, target, TRUE, userSlots);
+    u32 targetCount = GetPickableAbilitySlots(target, user, TRUE, targetSlots);
+
+    if (userCount == 0 || targetCount == 0)
+        return FALSE;
+
+    copy->userSlot = userSlots[RandomUniform(RNG_SKILL_SWAP_USER, 0, userCount - 1)];
+    copy->targetSlot = targetSlots[RandomUniform(RNG_SKILL_SWAP_TARGET, 0, targetCount - 1)];
+    copy->userOld = copy->targetNew = gBattleMons[user].abilities[copy->userSlot];
+    copy->targetOld = copy->userNew = gBattleMons[target].abilities[copy->targetSlot];
+    return TRUE;
 }
 
 // The trainer AI.
