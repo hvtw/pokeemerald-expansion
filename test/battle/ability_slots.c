@@ -130,6 +130,43 @@ SINGLE_BATTLE_TEST("Ability slots: Trace in slot II names Trace in its pop-up an
     }
 }
 
+SINGLE_BATTLE_TEST("Ability slots: Trace copies a random one of the target's abilities")
+{
+    PASSES_RANDOMLY(1, 3, RNG_TRACE_ABILITY);
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 0) == ABILITY_BLAZE);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 1) == ABILITY_IRON_LEGS);
+        ASSUME(GetSpeciesAbility(SPECIES_BLAZIKEN, 2) == ABILITY_DEFIANT);
+        PLAYER(SPECIES_RALTS) { Ability(ABILITY_TRACE); }
+        OPPONENT(SPECIES_BLAZIKEN);
+    } WHEN {
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_TRACE);
+        MESSAGE("It traced the opposing Blaziken's Defiant!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Ability slots: Trace doesn't copy an ability its user already has")
+{
+    GIVEN {
+        ASSUME(GetSpeciesAbility(SPECIES_RALTS, 0) == ABILITY_TELEPATHY);
+        ASSUME(GetSpeciesAbility(SPECIES_RALTS, 1) == ABILITY_TRACE);
+        ASSUME(GetSpeciesAbility(SPECIES_WOBBUFFET, 0) == ABILITY_TELEPATHY);
+        ASSUME(GetSpeciesAbility(SPECIES_WOBBUFFET, 1) == ABILITY_SHADOW_TAG);
+        PLAYER(SPECIES_RALTS);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_TRACE);
+        MESSAGE("It traced the opposing Wobbuffet's Shadow Tag!");
+    } THEN {
+        EXPECT_EQ(player->abilities[0], ABILITY_TELEPATHY);
+        EXPECT_EQ(player->abilities[1], ABILITY_SHADOW_TAG);
+    }
+}
+
 // Role Play copies a random one of the target's abilities into the user's first
 // empty slot, or, with all three slots full, replaces them in menu order.
 // Skill Swap swaps a random ability of each, into the slot the other's left.

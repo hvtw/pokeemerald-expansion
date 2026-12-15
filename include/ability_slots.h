@@ -75,6 +75,9 @@ struct AbilityCopy
 // (TRUE) could pick to give to `to`, and the user's slot Role Play would fill.
 u32 GetPickableAbilitySlots(enum BattlerId from, enum BattlerId to, bool32 forSwap, u8 *slots);
 u32 GetRolePlayUserSlot(enum BattlerId user);
+// Trace: whether `target` has an ability `user` could trace, and a random pick.
+bool32 CanTraceAbilityFrom(enum BattlerId user, enum BattlerId target);
+enum Ability PickTraceAbility(enum BattlerId user, enum BattlerId target);
 bool32 TryPickRolePlayAbility(enum BattlerId user, enum BattlerId target, struct AbilityCopy *copy);
 bool32 TryPickSkillSwapAbilities(enum BattlerId user, enum BattlerId target, struct AbilityCopy *copy);
 

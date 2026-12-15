@@ -280,6 +280,42 @@ u32 GetRolePlayUserSlot(enum BattlerId user)
     return NUM_ABILITY_SLOTS;
 }
 
+// Trace copies a random one of the target's abilities, skipping ones that can't
+// be traced and ones the Trace Pokémon already has.
+static u32 GetTraceableAbilitySlots(enum BattlerId user, enum BattlerId target, u8 *slots)
+{
+    u32 count = 0;
+
+    if (!IsBattlerAlive(target))
+        return 0;
+    for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+    {
+        enum Ability ability = gBattleMons[target].abilities[slot];
+
+        if (ability == ABILITY_NONE || gAbilitiesInfo[ability].cantBeTraced
+         || GetBattlerAbilitySlot(user, ability) != NUM_ABILITY_SLOTS)
+            continue;
+        slots[count++] = slot;
+    }
+    return count;
+}
+
+bool32 CanTraceAbilityFrom(enum BattlerId user, enum BattlerId target)
+{
+    u8 slots[NUM_ABILITY_SLOTS];
+    return GetTraceableAbilitySlots(user, target, slots) != 0;
+}
+
+enum Ability PickTraceAbility(enum BattlerId user, enum BattlerId target)
+{
+    u8 slots[NUM_ABILITY_SLOTS];
+    u32 count = GetTraceableAbilitySlots(user, target, slots);
+
+    if (count == 0)
+        return ABILITY_NONE;
+    return gBattleMons[target].abilities[slots[RandomUniform(RNG_TRACE_ABILITY, 0, count - 1)]];
+}
+
 bool32 TryPickRolePlayAbility(enum BattlerId user, enum BattlerId target, struct AbilityCopy *copy)
 {
     u8 slots[NUM_ABILITY_SLOTS];

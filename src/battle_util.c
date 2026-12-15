@@ -3359,19 +3359,19 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 side = (GetBattlerSide(battler) ^ BIT_SIDE);
                 target1 = GetBattlerAtPosition(side);
                 target2 = GetBattlerAtPosition(side + BIT_FLANK);
+                // Ability slots: a foe can be traced if any of its abilities can.
                 if (IsDoubleBattle())
                 {
-                    if (!gAbilitiesInfo[gBattleMons[target1].ability].cantBeTraced && gBattleMons[target1].hp != 0
-                        && !gAbilitiesInfo[gBattleMons[target2].ability].cantBeTraced && gBattleMons[target2].hp != 0)
+                    if (CanTraceAbilityFrom(battler, target1) && CanTraceAbilityFrom(battler, target2))
                         chosenTarget = GetBattlerAtPosition((RandomPercentage(RNG_TRACE, 50) * 2) | side), effect++;
-                    else if (!gAbilitiesInfo[gBattleMons[target1].ability].cantBeTraced && gBattleMons[target1].hp != 0)
+                    else if (CanTraceAbilityFrom(battler, target1))
                         chosenTarget = target1, effect++;
-                    else if (!gAbilitiesInfo[gBattleMons[target2].ability].cantBeTraced && gBattleMons[target2].hp != 0)
+                    else if (CanTraceAbilityFrom(battler, target2))
                         chosenTarget = target2, effect++;
                 }
                 else
                 {
-                    if (!gAbilitiesInfo[gBattleMons[target1].ability].cantBeTraced && gBattleMons[target1].hp != 0)
+                    if (CanTraceAbilityFrom(battler, target1))
                         chosenTarget = target1, effect++;
                 }
 
@@ -3383,7 +3383,8 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                     BattleScriptCall(BattleScript_TraceActivates);
                     // Ability slots: gLastUsedAbility becomes the copied ability, so name Trace in the pop-up.
                     gBattleScripting.abilityPopupOverwrite = ABILITY_TRACE;
-                    gBattleStruct->tracedAbility[battler] = gLastUsedAbility = gBattleMons[chosenTarget].ability;
+                    // Ability slots: Trace copies a random one of the target's abilities.
+                    gBattleStruct->tracedAbility[battler] = gLastUsedAbility = PickTraceAbility(battler, chosenTarget);
                     RecordAbilityBattle(chosenTarget, gLastUsedAbility); // Record the opposing battler has this ability
                     PREPARE_MON_NICK_WITH_PREFIX_LOWER_BUFFER(gBattleTextBuff1, chosenTarget, gBattlerPartyIndexes[chosenTarget])
                     PREPARE_ABILITY_BUFFER(gBattleTextBuff2, gLastUsedAbility)
