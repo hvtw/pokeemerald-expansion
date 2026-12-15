@@ -286,6 +286,7 @@ enum  BattleMoveEffects
     EFFECT_SECRET_POWER,
     EFFECT_TRACKER_STATUS,          // Hack: Withdraw, Sharpen and Amnesia (src/tracker_moves.c).
     EFFECT_TRACKER_SMELLING_SALTS,  // Hack: +2 Speed for 5 turns and cures paralysis.
+    EFFECT_TRACKER_GOBBLE_UP,       // Hack: heals and badly poisons a foe that is about to attack.
     NUM_BATTLE_MOVE_EFFECTS,
 };
 

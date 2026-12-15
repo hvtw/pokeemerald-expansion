@@ -1894,4 +1894,10 @@ const struct BattleMoveEffect gBattleMoveEffects[NUM_BATTLE_MOVE_EFFECTS] =
         .battleScript = BattleScript_EffectTrackerSmellingSalts,
         .battleTvScore = 3,
     },
+
+    [EFFECT_TRACKER_GOBBLE_UP] =
+    {
+        .battleScript = BattleScript_EffectTrackerGobbleUp,
+        .battleTvScore = 3,
+    },
 };

@@ -1618,6 +1618,21 @@ BattleScript_EffectTrackerStatus::
 	waitmessage B_WAIT_TIME_LONG
 	goto BattleScript_MoveEnd
 
+@ Hack: tracker moves. Gobble Up goes first and only works on a foe about to attack the user.
+BattleScript_EffectTrackerGobbleUp::
+	attackcanceler
+	trackergobbleup BattleScript_ButItFailed
+	attackanimation
+	waitanimation
+	jumpiffullhp BS_ATTACKER, BattleScript_GobbleUpPoison
+	healthbarupdate BS_ATTACKER
+	datahpupdate BS_ATTACKER, ASSURANCE_DOUBLE
+	printstring STRINGID_PKMNREGAINEDHEALTH
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_GobbleUpPoison:
+	seteffectprimary BS_ATTACKER, BS_TARGET, MOVE_EFFECT_TOXIC
+	goto BattleScript_MoveEnd
+
 BattleScript_EffectTrackerSmellingSalts::
 	attackcanceler
 	trackersmellingsalts BattleScript_ButItFailed

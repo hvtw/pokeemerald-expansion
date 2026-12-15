@@ -22860,6 +22860,27 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .battleAnimScript = gBattleAnimMove_Spikes,
     },
 
+    [MOVE_GOBBLE_UP] = // Hack: tracker moves.
+    {
+        .name = COMPOUND_STRING("Gobble Up"),
+        .description = COMPOUND_STRING(
+            "Goes first. Heals and badly\n"
+            "poisons a foe about to hit."),
+        .effect = EFFECT_TRACKER_GOBBLE_UP,
+        .power = 0,
+        .type = TYPE_POISON,
+        .accuracy = 0,
+        .pp = 10,
+        .mpCost = 40,
+        .target = TARGET_USER,
+        .priority = 6,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .makesContact = TRUE,
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_Swallow,
+    },
+
     // Z-Moves
     [MOVE_BREAKNECK_BLITZ] =
     {

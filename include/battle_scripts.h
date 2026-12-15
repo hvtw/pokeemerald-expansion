@@ -582,6 +582,7 @@ extern const u8 BattleScript_EffectAbsorbLiquidOoze[];
 extern const u8 BattleScript_EffectAccuracyDown[];
 extern const u8 BattleScript_EffectHaze[];
 extern const u8 BattleScript_EffectTrackerStatus[];
+extern const u8 BattleScript_EffectTrackerGobbleUp[];
 extern const u8 BattleScript_EffectTrackerSmellingSalts[];
 extern const u8 BattleScript_TrackerCuredParalysis[];
 extern const u8 BattleScript_TrackerCelebrate[];

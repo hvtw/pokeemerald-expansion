@@ -10497,6 +10497,22 @@ void BS_TrackerStatusMove(void)
         gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Hack: tracker moves. Gobble Up fails unless a foe is about to attack the user; that foe becomes the target.
+void BS_TrackerGobbleUp(void)
+{
+    NATIVE_ARGS(const u8 *failInstr);
+    enum BattlerId attacker = TrackerGobbleUpAttacker(gBattlerAttacker);
+
+    if (attacker == MAX_BATTLERS_COUNT)
+    {
+        gBattlescriptCurrInstr = cmd->failInstr;
+        return;
+    }
+    gBattlerTarget = attacker;
+    SetHealAmount(gBattlerAttacker, GetNonDynamaxMaxHP(gBattlerAttacker) / 8);
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
 // Hack: tracker moves. Smelling Salts fails while it's still active on the target.
 void BS_TrackerSmellingSalts(void)
 {

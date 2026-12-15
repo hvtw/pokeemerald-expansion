@@ -487,3 +487,45 @@ u32 TrackerBananaPeelDamage(enum BattlerId battler, enum Ability ability, enum H
         divisor = 4;
     return max(1, GetNonDynamaxMaxHP(battler) / divisor);
 }
+
+// Whether the battler's chosen move this turn will hit the given Pokémon.
+static bool32 ChosenMoveWillHit(enum BattlerId attacker, enum BattlerId battler)
+{
+    enum Move move = GetBattlerChosenMove(attacker);
+
+    if (move == MOVE_NONE || IsBattleMoveStatus(move))
+        return FALSE;
+    switch (GetBattlerMoveTargetType(attacker, move))
+    {
+    case TARGET_BOTH:
+        return !IsBattlerAlly(attacker, battler);
+    case TARGET_FOES_AND_ALLY:
+        return TRUE;
+    case TARGET_SELECTED:
+    case TARGET_SMART:
+    case TARGET_DEPENDS:
+    case TARGET_OPPONENT:
+    case TARGET_RANDOM:
+        if (!IsDoubleBattle())
+            return !IsBattlerAlly(attacker, battler);
+        return gBattleStruct->moveTarget[attacker] == battler;
+    default:
+        return FALSE;
+    }
+}
+
+// Gobble Up: the first Pokémon still to move this turn whose attack will hit the user,
+// or MAX_BATTLERS_COUNT if there is none.
+enum BattlerId TrackerGobbleUpAttacker(enum BattlerId battler)
+{
+    for (u32 i = gCurrentTurnActionNumber + 1; i < gBattlersCount; i++)
+    {
+        enum BattlerId attacker = gBattlerByTurnOrder[i];
+        if (attacker != battler
+         && IsBattlerAlive(attacker)
+         && gActionsByTurnOrder[i] == B_ACTION_USE_MOVE
+         && ChosenMoveWillHit(attacker, battler))
+            return attacker;
+    }
+    return MAX_BATTLERS_COUNT;
+}

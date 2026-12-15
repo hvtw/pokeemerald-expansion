@@ -56,6 +56,7 @@ bool32 TrackerMoveFailsOnTarget(enum BattlerId battlerDef, enum Move move);
 uq4_12_t TrackerAttackerPowerModifier(enum BattlerId battlerAtk, enum Type moveType);
 bool32 TrackerTwoTurnMoveSkipsCharge(enum BattlerId battlerAtk, enum Move move);
 void TrackerRolloutEnded(enum BattlerId battler);
+enum BattlerId TrackerGobbleUpAttacker(enum BattlerId battler);
 u32 TrackerBananaPeelDamage(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect);
 bool32 TrackerMuddyWaterEndTurn(enum BattlerId battler);
 bool32 TrackerSmellingSaltsEndTurn(enum BattlerId battler);

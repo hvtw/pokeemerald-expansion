@@ -2132,6 +2132,11 @@
 	.4byte \failInstr
 	.endm
 
+	.macro trackergobbleup failInstr:req
+	callnative BS_TrackerGobbleUp
+	.4byte \failInstr
+	.endm
+
 	.macro trackersmellingsalts failInstr:req
 	callnative BS_TrackerSmellingSalts
 	.4byte \failInstr

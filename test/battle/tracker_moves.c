@@ -1131,3 +1131,72 @@ SINGLE_BATTLE_TEST("Moves: Banana Peel fails if one is already down, and Flying-
         MESSAGE("The opposing Wobbuffet slipped on the banana peel!");
     }
 }
+
+SINGLE_BATTLE_TEST("Moves: Gobble Up goes first, heals 1/8 of max HP and badly poisons the attacker")
+{
+    GIVEN {
+        ASSUME(GetMovePriority(MOVE_GOBBLE_UP) == 6);
+        PLAYER(SPECIES_WOBBUFFET) { Speed(1); HP(100); MaxHP(400); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_GOBBLE_UP); MOVE(opponent, MOVE_TACKLE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_GOBBLE_UP, player);
+        HP_BAR(player, damage: -50);
+        STATUS_ICON(opponent, badPoison: TRUE);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Gobble Up fails if the foe doesn't attack")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { HP(100); MaxHP(400); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_GOBBLE_UP); MOVE(opponent, MOVE_GROWL); }
+    } SCENE {
+        MESSAGE("Wobbuffet used Gobble Up!");
+        MESSAGE("But it failed!");
+        NOT STATUS_ICON(opponent, badPoison: TRUE);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Moves: Gobble Up only works on a foe attacking the user")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN {
+            MOVE(playerLeft, MOVE_GOBBLE_UP);
+            MOVE(opponentLeft, MOVE_TACKLE, target: playerRight);
+            MOVE(opponentRight, MOVE_TACKLE, target: playerLeft);
+        }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_GOBBLE_UP, playerLeft);
+        STATUS_ICON(opponentRight, badPoison: TRUE);
+    } THEN {
+        EXPECT_EQ(opponentLeft->status1, 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Gobble Up still heals when the attacker can't be poisoned")
+{
+    GIVEN {
+        ASSUME(GetSpeciesType(SPECIES_GRIMER, 0) == TYPE_POISON);
+        PLAYER(SPECIES_WOBBUFFET) { HP(100); MaxHP(400); }
+        OPPONENT(SPECIES_GRIMER);
+    } WHEN {
+        TURN { MOVE(player, MOVE_GOBBLE_UP); MOVE(opponent, MOVE_TACKLE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_GOBBLE_UP, player);
+        HP_BAR(player, damage: -50);
+        NOT STATUS_ICON(opponent, badPoison: TRUE);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
+    } THEN {
+        EXPECT_EQ(opponent->status1, 0);
+    }
+}
