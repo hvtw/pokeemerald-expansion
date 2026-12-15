@@ -2791,4 +2791,12 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .aiRating = 3,
     },
 
+    [ABILITY_DELAY] =
+    {
+        .name = _("Delay"),
+        .description = COMPOUND_STRING("The Pokémon takes damage at the end of the turn."),
+        .aiRating = 5,
+        .breakable = TRUE,
+    },
+
 };

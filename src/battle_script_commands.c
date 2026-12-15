@@ -1,4 +1,5 @@
 #include "global.h"
+#include "delay.h"
 #include "terrain.h"
 #include "ability_slots.h"
 #include "mp.h"
@@ -1216,7 +1217,10 @@ static void Cmd_healthbarupdate(void)
     if (gBattleControllerExecFlags)
         return;
 
-    BtlController_EmitHealthBarUpdate(battler, B_COMM_TO_CONTROLLER, min(gBattleStruct->passiveHpUpdate[battler], 10000));
+    s32 hpUpdate = min(gBattleStruct->passiveHpUpdate[battler], 10000);
+    if (ShouldDelayDamage(battler, hpUpdate)) // Hack: Delay. The HP bar drops at the end of the turn.
+        hpUpdate = 0;
+    BtlController_EmitHealthBarUpdate(battler, B_COMM_TO_CONTROLLER, hpUpdate);
     MarkBattlerForControllerExec(battler);
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
@@ -1229,7 +1233,12 @@ static void Cmd_datahpupdate(void)
     if (gBattleControllerExecFlags)
         return;
 
-    if (gBattleStruct->passiveHpUpdate[battler] < 0)
+    if (ShouldDelayDamage(battler, gBattleStruct->passiveHpUpdate[battler]))
+    {
+        // Hack: Delay. Held back until the end of the turn.
+        StoreDelayedDamage(battler, gBattleStruct->passiveHpUpdate[battler]);
+    }
+    else if (gBattleStruct->passiveHpUpdate[battler] < 0)
     {
         // Negative damage is HP gain
         gBattleMons[battler].hp += -gBattleStruct->passiveHpUpdate[battler];
@@ -3243,6 +3252,7 @@ static void Cmd_getswitchedmondata(void)
         gBattleStruct->monToSwitchIntoId[battler] = GetArbitraryValidSwitchIn(trainer);
     }
 
+    TakeDelayedDamageOffField(battler); // Hack: Delay. The Pokémon leaving takes its held-back damage.
     gBattlerPartyIndexes[battler] = gBattleStruct->monToSwitchIntoId[battler];
 
     BtlController_EmitGetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_ALL_BATTLE, 1u << gBattlerPartyIndexes[battler]);

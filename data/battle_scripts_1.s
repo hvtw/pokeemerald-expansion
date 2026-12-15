@@ -4273,6 +4273,18 @@ BattleScript_HeadacheActivates::
 	tryfaintmon BS_TARGET
 	return
 
+@ Hack: Delay.
+BattleScript_DelayHoldsDamage::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_DELAYHOLDSDAMAGE
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_DelayedDamage::
+	printstring STRINGID_DELAYEDDAMAGE
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_DoTurnDmg
+
 BattleScript_MoveUsedNoddedOff::
 	printstring STRINGID_PKMNNODDEDOFF
 	waitmessage B_WAIT_TIME_LONG

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "delay.h"
 #include "terrain.h"
 #include "ability_slots.h"
 #include "battle.h"
@@ -3620,6 +3621,7 @@ bool32 EndTurnEvents(void) // Called from Battle Script
     if (DoEndTurnEffects())
         return TRUE;
 
+    EndDelayEndOfTurn(); // Hack: Delay.
     gBattleStruct->eventState.faintedAction = 0;
 
     TurnValuesCleanUp(FALSE);
@@ -5245,6 +5247,10 @@ static void HandleEndTurn_FinishBattle(void)
 {
     if (gCurrentActionFuncId == B_ACTION_TRY_FINISH || gCurrentActionFuncId == B_ACTION_FINISHED)
     {
+        // Hack: Delay. The battle ended before the end of the turn: held-back damage is taken now.
+        for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+            TakeDelayedDamageOffField(battler);
+
         if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK
                                   | BATTLE_TYPE_RECORDED_LINK
                                   | BATTLE_TYPE_FIRST_BATTLE

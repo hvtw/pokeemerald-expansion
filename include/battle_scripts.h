@@ -158,6 +158,8 @@ extern const u8 BattleScript_PhoenixDownRevives[];
 extern const u8 BattleScript_VengeanceCurses[];
 extern const u8 BattleScript_HypnoticActivates[];
 extern const u8 BattleScript_HeadacheActivates[];
+extern const u8 BattleScript_DelayHoldsDamage[]; // Hack: Delay.
+extern const u8 BattleScript_DelayedDamage[];
 extern const u8 BattleScript_MoveEffectFreeze[];
 extern const u8 BattleScript_MoveEffectParalysis[];
 extern const u8 BattleScript_MoveEffectUproar[];

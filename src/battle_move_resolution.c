@@ -1,4 +1,5 @@
 #include "global.h"
+#include "delay.h"
 #include "ability_slots.h"
 #include "battle.h"
 #include "tracker_moves.h"
@@ -3060,6 +3061,8 @@ static enum CancelerResult CancelerHealthBarUpdate(struct BattleCalcValues *cv)
             continue;
 
         s32 dmgUpdate = min(gBattleStruct->moveDamage[battlerDef], 10000);
+        if (ShouldDelayDamage(battlerDef, dmgUpdate)) // Hack: Delay. The HP bar drops at the end of the turn.
+            dmgUpdate = 0;
         BtlController_EmitHealthBarUpdate(battlerDef, B_COMM_TO_CONTROLLER, dmgUpdate);
         MarkBattlerForControllerExec(battlerDef);
         if (IsOnPlayerSide(battlerDef) && dmgUpdate > 0)
@@ -3071,6 +3074,8 @@ static enum CancelerResult CancelerHealthBarUpdate(struct BattleCalcValues *cv)
 
 static bool32 TryMoveDamageUpdate(struct BattleCalcValues *cv)
 {
+    bool32 delayed = FALSE; // Hack: Delay.
+
     if (DoesSubstituteBlockMove(cv->battlerAtk, cv->battlerDef, cv->move) && gBattleMons[cv->battlerDef].volatiles.substituteHP)
     {
         if (gBattleMons[cv->battlerDef].volatiles.substituteHP >= gBattleStruct->moveDamage[cv->battlerDef])
@@ -3105,7 +3110,17 @@ static bool32 TryMoveDamageUpdate(struct BattleCalcValues *cv)
     }
     else
     {
-        if (gBattleStruct->moveDamage[cv->battlerDef] < 0)
+        // Hack: Delay. The damage is held back until the end of the turn; everything else about the hit happens now.
+        if (ShouldDelayDamage(cv->battlerDef, gBattleStruct->moveDamage[cv->battlerDef]))
+        {
+            StoreDelayedDamage(cv->battlerDef, gBattleStruct->moveDamage[cv->battlerDef]);
+            gBideDmg[cv->battlerDef] += gBattleStruct->moveDamage[cv->battlerDef];
+            gBideTarget[cv->battlerDef] = cv->battlerAtk;
+            gProtectStructs[cv->battlerDef].assuranceDoubled = TRUE;
+            gProtectStructs[cv->battlerDef].revengeDoubled |= 1u << cv->battlerAtk;
+            delayed = TRUE;
+        }
+        else if (gBattleStruct->moveDamage[cv->battlerDef] < 0)
         {
             // Negative damage is HP gain
             gBattleMons[cv->battlerDef].hp += -gBattleStruct->moveDamage[cv->battlerDef];
@@ -3170,6 +3185,11 @@ static bool32 TryMoveDamageUpdate(struct BattleCalcValues *cv)
     GetBattlerPartyState(cv->battlerDef)->timesGotHit++;
     gSpecialStatuses[cv->battlerDef].damagedByAttack = TRUE;
     TrackerOnHitByAttack(cv->battlerDef); // Hack: tracker moves. Evasion boosts are lost when hit.
+    if (delayed && ShouldAnnounceDelay(cv->battlerDef)) // Hack: Delay.
+    {
+        BattleScriptCall(BattleScript_DelayHoldsDamage);
+        return TRUE;
+    }
     return FALSE;
 }
 

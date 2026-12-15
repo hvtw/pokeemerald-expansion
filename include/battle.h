@@ -723,6 +723,9 @@ struct BattleStruct
     enum Species prevTurnSpecies[MAX_BATTLERS_COUNT]; // Stores species the AI has in play at start of turn
     s16 passiveHpUpdate[MAX_BATTLERS_COUNT]; // non-move damage and healing
     s16 moveDamage[MAX_BATTLERS_COUNT];
+    u16 delayedDamage[MAX_BATTLERS_COUNT]; // Hack: Delay. Damage held back until the end of the turn.
+    u8 delayAnnounced:4; // Hack: Delay. Bit per battler: "putting off the damage" shown this turn.
+    u8 delayEndOfTurn:1; // Hack: Delay. Set while the end-of-turn effects run: damage then is taken at once.
     u16 innardsOutHpLost[MAX_BATTLERS_COUNT];
     u32 moveResultFlags[MAX_BATTLERS_COUNT];
     u32 savedMoveResultFlags[MAX_BATTLERS_COUNT]; // for Bounced moves

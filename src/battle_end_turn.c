@@ -1,4 +1,5 @@
 #include "global.h"
+#include "delay.h"
 #include "terrain.h"
 #include "tracker_weather.h"
 #include "ability_slots.h"
@@ -100,6 +101,13 @@ static bool32 HandleEndTurnVarious(enum BattlerId battler)
     }
 
     return effect;
+}
+
+// Hack: Delay. Damage held back during the turn is taken first thing at the end of it.
+static bool32 HandleEndTurnDelay(enum BattlerId battler)
+{
+    gBattleStruct->eventState.endTurnBattler++;
+    return TryTakeDelayedDamage(battler);
 }
 
 static bool32 HandleEndTurnWeather(enum BattlerId battler)
@@ -1615,6 +1623,7 @@ static bool32 (*const sEndTurnEffectHandlers[])(enum BattlerId battler) =
 {
     [ENDTURN_ORDER] = HandleEndTurnOrder,
     [ENDTURN_VARIOUS] = HandleEndTurnVarious,
+    [ENDTURN_DELAY] = HandleEndTurnDelay, // Hack: Delay.
     [ENDTURN_WEATHER] = HandleEndTurnWeather,
     [ENDTURN_WEATHER_DAMAGE] = HandleEndTurnWeatherDamage,
     [ENDTURN_SEND_OUT_REPLACEMENTS_1] = HandleEndTurnSendOutReplacements,
