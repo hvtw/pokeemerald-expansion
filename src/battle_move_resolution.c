@@ -66,14 +66,28 @@ static enum CancelerResult CancelerClearFlags(struct BattleCalcValues *cv)
 
 static bool32 TryFormChangeBeforeMove(void)
 {
-    enum Ability ability = GetBattlerAbility(gBattlerAttacker);
+    enum Ability firstAbility = GetBattlerAbility(gBattlerAttacker);
 
-    if (TryBattleFormChange(gBattlerAttacker, FORM_CHANGE_BATTLE_BEFORE_MOVE, ability)
-        || TryBattleFormChange(gBattlerAttacker, FORM_CHANGE_BATTLE_BEFORE_MOVE_CATEGORY, ability))
+    // Ability slots: the form change can come from any of the attacker's abilities.
+    for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
     {
-        gBattleScripting.battler = gBattlerAttacker;
-        BattleScriptCall(BattleScript_BattlerFormChange);
-        return TRUE;
+        enum Ability ability = GetAbilityForSlot(gBattlerAttacker, firstAbility, slot);
+
+        if (slot != 0 && ability == ABILITY_NONE)
+            continue;
+        if (TryBattleFormChange(gBattlerAttacker, FORM_CHANGE_BATTLE_BEFORE_MOVE, ability)
+            || TryBattleFormChange(gBattlerAttacker, FORM_CHANGE_BATTLE_BEFORE_MOVE_CATEGORY, ability)
+            || TryBattleFormChange(gBattlerAttacker, FORM_CHANGE_BATTLE_BEFORE_STATUS_MOVE, ability))
+        {
+            gBattleScripting.battler = gBattlerAttacker;
+            gLastUsedAbility = ability;
+            // Hack: Mutation. Deoxys's Forme changes don't make its switch-in abilities activate again.
+            if (ability == ABILITY_MUTATION)
+                BattleScriptCall(BattleScript_MutationFormChange);
+            else
+                BattleScriptCall(BattleScript_BattlerFormChange);
+            return TRUE;
+        }
     }
     return FALSE;
 }

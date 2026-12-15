@@ -4071,6 +4071,32 @@ BattleScript_BattlerFormChangeDisguise::
 	call BattleScript_BattlerFormChangeFromAfterAnimation
 	return
 
+@ Hack: Mutation. Like BattleScript_BattlerFormChange(WithString), but Deoxys's switch-in
+@ abilities (Pressure...) don't activate again after it changes Forme.
+BattleScript_MutationFormChange::
+	pause 5
+	call BattleScript_AbilityPopUpScripting
+	flushtextbox
+	handleformchange BS_SCRIPTING, 0
+	playanimation BS_SCRIPTING, B_ANIM_FORM_CHANGE
+	waitanimation
+	sethword sABILITY_OVERWRITE, 0
+	handleformchange BS_SCRIPTING, 1
+	return
+
+BattleScript_MutationFormChangeWithString::
+	pause 5
+	call BattleScript_AbilityPopUpScripting
+	flushtextbox
+	handleformchange BS_SCRIPTING, 0
+	playanimation BS_SCRIPTING, B_ANIM_FORM_CHANGE
+	waitanimation
+	sethword sABILITY_OVERWRITE, 0
+	handleformchange BS_SCRIPTING, 1
+	printstring STRINGID_PKMNTRANSFORMED
+	waitmessage B_WAIT_TIME_LONG
+	return
+
 BattleScript_BattlerFormChangeWithString::
 	pause 5
 	call BattleScript_AbilityPopUpScripting

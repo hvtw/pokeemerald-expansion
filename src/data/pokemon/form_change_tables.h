@@ -767,27 +767,44 @@ static const struct FormChange sRayquazaFormChangeTable[] =
 #endif //P_FAMILY_RAYQUAZA
 
 #if P_FAMILY_DEOXYS
+// Hack: Mutation (src/mutation.c). Normal Forme on entering and leaving the field; before a move,
+// Attack Forme for damaging moves, Defense Forme for status moves on itself, Speed Forme otherwise.
+// On fainting and at the end of the battle it goes back to its Forme from before the battle.
+#define DEOXYS_MUTATION_FORM_CHANGES                                                                        \
+    {FORM_CHANGE_BATTLE_SWITCH_IN,            SPECIES_DEOXYS_NORMAL,  ABILITY_MUTATION},                   \
+    {FORM_CHANGE_BATTLE_SWITCH_OUT,           SPECIES_DEOXYS_NORMAL,  ABILITY_NONE},                       \
+    {FORM_CHANGE_BATTLE_BEFORE_MOVE_CATEGORY, SPECIES_DEOXYS_ATTACK,  DAMAGE_CATEGORY_PHYSICAL, ABILITY_MUTATION}, \
+    {FORM_CHANGE_BATTLE_BEFORE_MOVE_CATEGORY, SPECIES_DEOXYS_ATTACK,  DAMAGE_CATEGORY_SPECIAL,  ABILITY_MUTATION}, \
+    {FORM_CHANGE_BATTLE_BEFORE_STATUS_MOVE,   SPECIES_DEOXYS_DEFENSE, TRUE,  ABILITY_MUTATION},            \
+    {FORM_CHANGE_BATTLE_BEFORE_STATUS_MOVE,   SPECIES_DEOXYS_SPEED,   FALSE, ABILITY_MUTATION},            \
+    {FORM_CHANGE_FAINT},                                                                                   \
+    {FORM_CHANGE_END_BATTLE}
+
 static const struct FormChange sDeoxysNormalFormChangeTable[] =
 {
     {FORM_CHANGE_ITEM_USE, SPECIES_DEOXYS_ATTACK,  ITEM_METEORITE},
+    DEOXYS_MUTATION_FORM_CHANGES,
     {FORM_CHANGE_TERMINATOR},
 };
 
 static const struct FormChange sDeoxysAttackFormChangeTable[] =
 {
     {FORM_CHANGE_ITEM_USE, SPECIES_DEOXYS_DEFENSE,  ITEM_METEORITE},
+    DEOXYS_MUTATION_FORM_CHANGES,
     {FORM_CHANGE_TERMINATOR},
 };
 
 static const struct FormChange sDeoxysDefenseFormChangeTable[] =
 {
     {FORM_CHANGE_ITEM_USE, SPECIES_DEOXYS_SPEED,  ITEM_METEORITE},
+    DEOXYS_MUTATION_FORM_CHANGES,
     {FORM_CHANGE_TERMINATOR},
 };
 
 static const struct FormChange sDeoxysSpeedFormChangeTable[] =
 {
     {FORM_CHANGE_ITEM_USE, SPECIES_DEOXYS_NORMAL,  ITEM_METEORITE},
+    DEOXYS_MUTATION_FORM_CHANGES,
     {FORM_CHANGE_TERMINATOR},
 };
 #endif //P_FAMILY_DEOXYS

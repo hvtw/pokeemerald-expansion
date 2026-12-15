@@ -41,6 +41,7 @@
 #include "pokedex.h"
 #include "pokeblock.h"
 #include "pokemon.h"
+#include "mutation.h"
 #include "pokemon_animation.h"
 #include "pokemon_icon.h"
 #include "pokemon_summary_screen.h"
@@ -6385,6 +6386,13 @@ enum Species GetFormChangeTargetSpecies_Internal(struct FormChangeContext ctx)
                 && (formChanges[i].param2 == ABILITY_NONE || formChanges[i].param2 == ctx.ability))
                 targetSpecies = formChanges[i].targetSpecies;
             break;
+        case FORM_CHANGE_BATTLE_BEFORE_STATUS_MOVE:
+            // Hack: Mutation. Only checked before the attacker's move.
+            if (GetBattleMoveCategory(gCurrentMove) == DAMAGE_CATEGORY_STATUS
+                && formChanges[i].param1 == IsStatusMoveTargetingUser(gBattlerAttacker, gCurrentMove)
+                && (formChanges[i].param2 == ABILITY_NONE || formChanges[i].param2 == ctx.ability))
+                targetSpecies = formChanges[i].targetSpecies;
+            break;
         case FORM_CHANGE_OVERWORLD_WEATHER:
         case FORM_CHANGE_TERMINATOR:
             break;
@@ -6573,6 +6581,11 @@ bool32 TryFormChange(struct Pokemon *mon, enum FormChanges method, enum BattleTr
     {
         targetSpecies = battlePartyState->changedSpecies;
     }
+
+    // Hack: Mutation. Deoxys reverts to its Forme from before the battle on fainting or at the
+    // end of the battle; if it never changed Forme, there's nothing to revert.
+    if (targetSpecies == SPECIES_NONE && (method == FORM_CHANGE_END_BATTLE || method == FORM_CHANGE_FAINT))
+        return FALSE;
 
     assertf(targetSpecies != SPECIES_NONE, "form change target returned NONE. cur:%d, method:%d", currentSpecies, method)
     {

@@ -2634,6 +2634,19 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .aiRating = 5,
     },
 
+    [ABILITY_MUTATION] =
+    {
+        .name = _("Mutation"),
+        .description = COMPOUND_STRING("The Pokémon changes depending on how it battles."),
+        .aiRating = 8,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+        .failsOnImposter = TRUE,
+    },
+
     [ABILITY_STEADY_WINGS] =
     {
         .name = _("Steady Wings"),

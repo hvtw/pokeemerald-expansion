@@ -166,6 +166,10 @@ enum FormChanges
     FORM_CHANGE_DEPOSIT,
     // Form change for Minior, which appears unchanged when encountered in the wild
     FORM_CHANGE_BEGIN_WILD_ENCOUNTER,
+    // Hack: Mutation. Form change that activates before using a status move.
+    // param1: TRUE for status moves that target the user itself, FALSE for every other status move
+    // param2: ability to check, optional
+    FORM_CHANGE_BATTLE_BEFORE_STATUS_MOVE,
 };
 
 #endif // GUARD_CONSTANTS_FORM_CHANGE_TYPES_H

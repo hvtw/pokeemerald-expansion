@@ -390,6 +390,8 @@ enum __attribute__((packed)) Ability
     ABILITY_DELAY,
     // Hack: Tail Bundle (src/tail_bundle.c).
     ABILITY_TAIL_BUNDLE,
+    // Hack: Mutation (src/mutation.c).
+    ABILITY_MUTATION,
     ABILITIES_COUNT,
 };
 

@@ -4946,7 +4946,11 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
         {
             gBattleScripting.battler = battler;
             gBattleScripting.abilityPopupOverwrite = gLastUsedAbility = ability;
-            BattleScriptCall(BattleScript_BattlerFormChangeWithString);
+            // Hack: Mutation. Deoxys's Forme change doesn't make its switch-in abilities activate twice.
+            if (ability == ABILITY_MUTATION)
+                BattleScriptCall(BattleScript_MutationFormChangeWithString);
+            else
+                BattleScriptCall(BattleScript_BattlerFormChangeWithString);
             effect++;
         }
         break;
@@ -9388,6 +9392,11 @@ bool32 TryBattleFormChange(enum BattlerId battler, enum FormChanges method, enum
     {
         targetSpecies = battlePartyState->changedSpecies;
     }
+
+    // Hack: Mutation. Deoxys reverts to its Forme from before the battle on fainting or at the
+    // end of the battle; if it never changed Forme, there's nothing to revert.
+    if (targetSpecies == SPECIES_NONE && (method == FORM_CHANGE_END_BATTLE || method == FORM_CHANGE_FAINT))
+        return FALSE;
 
     assertf(targetSpecies != SPECIES_NONE, "form change target returned NONE. cur:%d, method:%d", currentSpecies, method)
     {
