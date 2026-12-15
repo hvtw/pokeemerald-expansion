@@ -22818,6 +22818,48 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .battleAnimScript = gBattleAnimMove_TeeterDance,
     },
 
+    [MOVE_THORNS] = // Hack: tracker moves. Set in TrackerStatusMove.
+    {
+        .name = COMPOUND_STRING("Thorns"),
+        .description = COMPOUND_STRING(
+            "Sets thorns that hurt a\n"
+            "foe switching in."),
+        .effect = EFFECT_TRACKER_STATUS,
+        .power = 0,
+        .type = TYPE_GRASS,
+        .accuracy = 0,
+        .pp = 20,
+        .mpCost = 50,
+        .target = TARGET_OPPONENTS_FIELD,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .skyBattleBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_Spikes,
+    },
+
+    [MOVE_BANANA_PEEL] = // Hack: tracker moves. Set in TrackerStatusMove.
+    {
+        .name = COMPOUND_STRING("Banana Peel"),
+        .description = COMPOUND_STRING(
+            "Trips the next foe to\n"
+            "switch in. Hurts heavy ones."),
+        .effect = EFFECT_TRACKER_STATUS,
+        .power = 0,
+        .type = TYPE_GRASS,
+        .accuracy = 0,
+        .pp = 20,
+        .mpCost = 30,
+        .target = TARGET_OPPONENTS_FIELD,
+        .priority = 0,
+        .category = DAMAGE_CATEGORY_STATUS,
+        .ignoresProtect = TRUE,
+        .mirrorMoveBanned = TRUE,
+        .skyBattleBanned = TRUE,
+        .battleAnimScript = gBattleAnimMove_Spikes,
+    },
+
     // Z-Moves
     [MOVE_BREAKNECK_BLITZ] =
     {

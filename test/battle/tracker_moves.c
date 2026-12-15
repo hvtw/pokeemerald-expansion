@@ -969,3 +969,165 @@ DOUBLE_BATTLE_TEST("Moves: Pig Jig confuses every other Pokémon and lowers thei
         EXPECT_EQ(playerLeft->statStages[STAT_SPATK], DEFAULT_STAT_STAGE);
     }
 }
+
+SINGLE_BATTLE_TEST("Moves: Thorns hurt grounded foes switching in, more with each layer")
+{
+    u32 layers, divisor;
+    PARAMETRIZE { layers = 1; divisor = 8; }
+    PARAMETRIZE { layers = 2; divisor = 6; }
+    PARAMETRIZE { layers = 3; divisor = 4; }
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_THORNS) == EFFECT_TRACKER_STATUS);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        for (u32 count = 0; count < layers; count++)
+            TURN { MOVE(player, MOVE_THORNS); }
+        TURN { SWITCH(opponent, 1); }
+    } SCENE {
+        s32 maxHP = GetMonData(&OPPONENT_PARTY[1], MON_DATA_MAX_HP);
+        for (u32 count = 0; count < layers; count++)
+        {
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_THORNS, player);
+            MESSAGE("Thorns were scattered on the ground all around the opposing side!");
+        }
+        MESSAGE("2 sent out Wynaut!");
+        HP_BAR(opponent, damage: maxHP / divisor);
+        MESSAGE("The opposing Wynaut was hurt by the thorns!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Thorns fail after 3 layers")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_THORNS); }
+        TURN { MOVE(player, MOVE_THORNS); }
+        TURN { MOVE(player, MOVE_THORNS); }
+        TURN { MOVE(player, MOVE_THORNS); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THORNS, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THORNS, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THORNS, player);
+        MESSAGE("Wobbuffet used Thorns!");
+        MESSAGE("But it failed!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Thorns and Spikes are separate hazards that both hurt")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN { MOVE(player, MOVE_SPIKES); }
+        TURN { MOVE(player, MOVE_THORNS); }
+        TURN { SWITCH(opponent, 1); }
+    } SCENE {
+        s32 maxHP = GetMonData(&OPPONENT_PARTY[1], MON_DATA_MAX_HP);
+        MESSAGE("2 sent out Wynaut!");
+        HP_BAR(opponent, damage: maxHP / 8);
+        MESSAGE("The opposing Wynaut was hurt by the spikes!");
+        HP_BAR(opponent, damage: maxHP / 8);
+        MESSAGE("The opposing Wynaut was hurt by the thorns!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Thorns don't hurt Flying-type Pokémon")
+{
+    GIVEN {
+        ASSUME(GetSpeciesType(SPECIES_PIDGEY, 1) == TYPE_FLYING);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_PIDGEY);
+    } WHEN {
+        TURN { MOVE(player, MOVE_THORNS); }
+        TURN { SWITCH(opponent, 1); }
+    } SCENE {
+        MESSAGE("2 sent out Pidgey!");
+        NOT MESSAGE("The opposing Pidgey was hurt by the thorns!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Rapid Spin clears Thorns")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_THORNS); }
+        TURN { MOVE(player, MOVE_RAPID_SPIN); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_RAPID_SPIN, player);
+        MESSAGE("The thorns disappeared from the ground around your side!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Banana Peel hurts the next foe to switch in by its weight")
+{
+    enum Species species;
+    u32 divisor;
+    PARAMETRIZE { species = SPECIES_PICHU;   divisor = 32; }
+    PARAMETRIZE { species = SPECIES_WYNAUT;  divisor = 16; }
+    PARAMETRIZE { species = SPECIES_SNORLAX; divisor = 4; }
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_BANANA_PEEL) == EFFECT_TRACKER_STATUS);
+        ASSUME(GetSpeciesWeight(SPECIES_PICHU) < 100);
+        ASSUME(GetSpeciesWeight(SPECIES_WYNAUT) >= 100 && GetSpeciesWeight(SPECIES_WYNAUT) < 250);
+        ASSUME(GetSpeciesWeight(SPECIES_SNORLAX) >= 2000);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(species);
+    } WHEN {
+        TURN { MOVE(player, MOVE_BANANA_PEEL); }
+        TURN { SWITCH(opponent, 1); }
+    } SCENE {
+        s32 maxHP = GetMonData(&OPPONENT_PARTY[1], MON_DATA_MAX_HP);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BANANA_PEEL, player);
+        MESSAGE("A banana peel was left on the ground on the opposing side!");
+        HP_BAR(opponent, damage: maxHP / divisor);
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Banana Peel is used up by the first Pokémon it trips")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN { MOVE(player, MOVE_BANANA_PEEL); }
+        TURN { SWITCH(opponent, 1); }
+        TURN { SWITCH(opponent, 0); }
+    } SCENE {
+        MESSAGE("The opposing Wynaut slipped on the banana peel!");
+        MESSAGE("2 sent out Wobbuffet!");
+        NOT MESSAGE("The opposing Wobbuffet slipped on the banana peel!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Moves: Banana Peel fails if one is already down, and Flying-types step over it")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_PIDGEY);
+    } WHEN {
+        TURN { MOVE(player, MOVE_BANANA_PEEL); }
+        TURN { MOVE(player, MOVE_BANANA_PEEL); }
+        TURN { SWITCH(opponent, 1); }
+        TURN { SWITCH(opponent, 0); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BANANA_PEEL, player);
+        MESSAGE("Wobbuffet used Banana Peel!");
+        MESSAGE("But it failed!");
+        MESSAGE("2 sent out Pidgey!");
+        NOT MESSAGE("The opposing Pidgey slipped on the banana peel!");
+        MESSAGE("2 sent out Wobbuffet!");
+        MESSAGE("The opposing Wobbuffet slipped on the banana peel!");
+    }
+}

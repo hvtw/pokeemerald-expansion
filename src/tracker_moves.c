@@ -220,6 +220,26 @@ bool32 TrackerStatusMove(enum BattlerId battlerAtk, enum BattlerId battlerDef, e
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_STATS_RESET;
         return TRUE;
     }
+    case MOVE_THORNS: // Grass Spikes: up to 3 layers, apart from Spikes'.
+    {
+        enum BattleSide side = GetOpposingSide(battlerAtk);
+        if (gSideTimers[side].thornsAmount >= 3)
+            return FALSE;
+        if (gSideTimers[side].thornsAmount == 0)
+            PushHazardTypeToQueue(side, HAZARDS_THORNS);
+        gSideTimers[side].thornsAmount++;
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_THORNS;
+        return TRUE;
+    }
+    case MOVE_BANANA_PEEL: // One peel at a time.
+    {
+        enum BattleSide side = GetOpposingSide(battlerAtk);
+        if (IsHazardOnSide(side, HAZARDS_BANANA_PEEL))
+            return FALSE;
+        PushHazardTypeToQueue(side, HAZARDS_BANANA_PEEL);
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_TRACKER_BANANA_PEEL;
+        return TRUE;
+    }
     case MOVE_CHARGE: // Doubles next turn's Electric moves for the user and its ally.
         mon->volatiles.chargeTimer = 2;
         if (IsDoubleBattle() && IsBattlerAlive(GetPartnerBattler(battlerAtk)))
@@ -445,4 +465,25 @@ void TrackerRolloutEnded(enum BattlerId battler)
         return;
     mon->statStages[STAT_SPEED] = max(MIN_STAT_STAGE, (s32)mon->statStages[STAT_SPEED] - (s32)mon->volatiles.rolloutSpeedGained);
     mon->volatiles.rolloutSpeedGained = 0;
+}
+
+// Banana Peel: the heavier the Pokémon, the harder it falls (Low Kick's weight brackets).
+u32 TrackerBananaPeelDamage(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
+{
+    u32 weight = GetBattlerWeight(battler, ability, holdEffect); // In 0.1 kg.
+    u32 divisor;
+
+    if (weight < 100)
+        divisor = 32;
+    else if (weight < 250)
+        divisor = 16;
+    else if (weight < 500)
+        divisor = 12;
+    else if (weight < 1000)
+        divisor = 8;
+    else if (weight < 2000)
+        divisor = 6;
+    else
+        divisor = 4;
+    return max(1, GetNonDynamaxMaxHP(battler) / divisor);
 }

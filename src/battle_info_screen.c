@@ -434,6 +434,10 @@ static void PrintSideColumn(enum BattleSide side)
         PrintLine(1, COMPOUND_STRING("Stealth Rock"), COLOR_NORMAL);
     if (IsHazardOnSide(side, HAZARDS_STICKY_WEB))
         PrintLine(1, COMPOUND_STRING("Sticky Web"), COLOR_NORMAL);
+    if (IsHazardOnSide(side, HAZARDS_THORNS))
+        PrintCountLine(1, COMPOUND_STRING("Thorns"), timers->thornsAmount);
+    if (IsHazardOnSide(side, HAZARDS_BANANA_PEEL))
+        PrintLine(1, COMPOUND_STRING("Banana Peel"), COLOR_NORMAL);
 
     if (sInfo->lines[1] == lines + 1)
         PrintLine(1, COMPOUND_STRING("Nothing in effect"), COLOR_FADED);

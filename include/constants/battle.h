@@ -427,6 +427,8 @@ enum Hazards
     HAZARDS_TOXIC_SPIKES,
     HAZARDS_STEALTH_ROCK,
     HAZARDS_STEELSURGE,
+    HAZARDS_THORNS,      // Hack: tracker moves. Grass Spikes with their own layers.
+    HAZARDS_BANANA_PEEL, // Hack: tracker moves. Trips the next grounded Pokémon to switch in.
     HAZARDS_MAX_COUNT,
 };
 

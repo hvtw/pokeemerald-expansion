@@ -2796,6 +2796,8 @@ static bool32 SetStartingHazardStatus(enum Hazards hazard, u32 targetSide, u8 la
             effect = TRUE;
         }
         break;
+    case HAZARDS_THORNS:      // Hack: tracker moves. Not used as starting statuses.
+    case HAZARDS_BANANA_PEEL:
     case HAZARDS_NONE:
     case HAZARDS_MAX_COUNT:
         break;
@@ -10873,6 +10875,8 @@ bool32 IsHazardOnSideAndClear(enum BattleSide side, enum Hazards hazardType)
                 gSideTimers[side].spikesAmount = 0;
             else if (hazardType == HAZARDS_TOXIC_SPIKES)
                 gSideTimers[side].toxicSpikesAmount = 0;
+            else if (hazardType == HAZARDS_THORNS) // Hack: tracker moves.
+                gSideTimers[side].thornsAmount = 0;
             return TRUE;
         }
     }
@@ -10892,6 +10896,8 @@ void RemoveHazardFromField(enum BattleSide side, enum Hazards hazardType)
                 gSideTimers[side].spikesAmount = 0;
             else if (hazardType == HAZARDS_TOXIC_SPIKES)
                 gSideTimers[side].toxicSpikesAmount = 0;
+            else if (hazardType == HAZARDS_THORNS) // Hack: tracker moves.
+                gSideTimers[side].thornsAmount = 0;
             break;
         }
     }

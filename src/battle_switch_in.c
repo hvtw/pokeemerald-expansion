@@ -7,6 +7,7 @@
 #include "battle_util.h"
 #include "battle_scripts.h"
 #include "battle_switch_in.h"
+#include "tracker_moves.h"
 #include "battle_controllers.h"
 #include "config_changes.h"
 #include "constants/battle.h"
@@ -402,6 +403,28 @@ static bool32 TryHazardsOnSwitchIn(enum BattlerId battler, enum Ability ability,
                 SetDmgHazardsBattlescript(battler, B_MSG_SHARPSTEELDMG);
                 effect = TRUE;
             }
+        }
+        break;
+    case HAZARDS_THORNS: // Hack: tracker moves. Thorns hurt like Spikes.
+        if (!IsAbilityAndRecord(battler, ability, ABILITY_MAGIC_GUARD)
+         && IsBattlerAffectedByHazards(battler, holdEffect, FALSE)
+         && IsBattlerGrounded(battler, ability, holdEffect))
+        {
+            SetPassiveDamageAmount(battler, GetNonDynamaxMaxHP(battler) / ((5 - gSideTimers[side].thornsAmount) * 2));
+            SetDmgHazardsBattlescript(battler, B_MSG_PKMNHURTBYTHORNS);
+            effect = TRUE;
+        }
+        break;
+    case HAZARDS_BANANA_PEEL: // Hack: tracker moves. Used up by the first grounded Pokémon it hurts.
+        if (!IsAbilityAndRecord(battler, ability, ABILITY_MAGIC_GUARD)
+         && IsBattlerAffectedByHazards(battler, holdEffect, FALSE)
+         && IsBattlerGrounded(battler, ability, holdEffect))
+        {
+            RemoveHazardFromField(side, HAZARDS_BANANA_PEEL);
+            clearedToxicSpikes = TRUE; // The queue moved up, so don't skip the next hazard.
+            SetPassiveDamageAmount(battler, TrackerBananaPeelDamage(battler, ability, holdEffect));
+            SetDmgHazardsBattlescript(battler, B_MSG_SLIPPEDONBANANAPEEL);
+            effect = TRUE;
         }
         break;
     case HAZARDS_MAX_COUNT:

@@ -29,6 +29,8 @@ enum TrackerStatusMessage
     B_MSG_TRACKER_SHARPENED,
     B_MSG_TRACKER_STATS_RESET,
     B_MSG_TRACKER_CHARGING,
+    B_MSG_TRACKER_THORNS,
+    B_MSG_TRACKER_BANANA_PEEL,
     B_MSG_TRACKER_STATUS_COUNT,
 };
 
@@ -54,6 +56,7 @@ bool32 TrackerMoveFailsOnTarget(enum BattlerId battlerDef, enum Move move);
 uq4_12_t TrackerAttackerPowerModifier(enum BattlerId battlerAtk, enum Type moveType);
 bool32 TrackerTwoTurnMoveSkipsCharge(enum BattlerId battlerAtk, enum Move move);
 void TrackerRolloutEnded(enum BattlerId battler);
+u32 TrackerBananaPeelDamage(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect);
 bool32 TrackerMuddyWaterEndTurn(enum BattlerId battler);
 bool32 TrackerSmellingSaltsEndTurn(enum BattlerId battler);
 

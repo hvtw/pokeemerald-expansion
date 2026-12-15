@@ -6529,6 +6529,8 @@ bool32 DoesSideHaveDamagingHazards(enum BattleSide side)
         case HAZARDS_TOXIC_SPIKES:
         case HAZARDS_STEALTH_ROCK:
         case HAZARDS_STEELSURGE:
+        case HAZARDS_THORNS:      // Hack: tracker moves.
+        case HAZARDS_BANANA_PEEL:
             return TRUE;
         default:
             break;

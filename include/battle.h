@@ -161,6 +161,7 @@ struct SideTimer
     u8 toxicSpikesAmount:4;
     u8 stickyWebBattlerId;
     u8 stickyWebBattlerSide; // Used for Court Change
+    u8 thornsAmount; // Hack: tracker moves.
     u16 auroraVeilTimer;
     u16 tailwindTimer;
     u16 luckyChantTimer;
