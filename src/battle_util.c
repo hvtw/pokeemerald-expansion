@@ -4826,6 +4826,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                         break;
                     }
 
+                    PickRandomBattlerItem(targetBattler); // Hack: Tail Bundle.
                     StealTargetItem(battler, targetBattler, ITEM_NONE, FALSE);
                     gBattlerAbility = battler;
                     gEffectBattler = targetBattler;
@@ -9885,6 +9886,9 @@ void SetItemsToRestoreAfterBattle(enum BattleTrainer trainer, u32 partySlot)
 
     struct LostItem *lostItem = GetLostItemState(trainer, partySlot);
     lostItem->originalItem = GetMonData(&gParties[trainer][partySlot], MON_DATA_HELD_ITEM);
+    lostItem->originalExtraItems[0] = GetMonData(&gParties[trainer][partySlot], MON_DATA_HELD_ITEM_2); // Hack: Tail Bundle.
+    lostItem->originalExtraItems[1] = GetMonData(&gParties[trainer][partySlot], MON_DATA_HELD_ITEM_3);
+    lostItem->wildItem = ITEM_NONE;
     lostItem->restoreAfterBattle = B_RESTORE_HELD_BATTLE_ITEMS >= GEN_9 || B_TRAINERS_KNOCK_OFF_ITEMS;
 }
 
@@ -9899,12 +9903,19 @@ void TryRestoreHeldItems(void)
 
             if (lostItem->wildItemPending)
             {
-                AddBagItem(originaItem, 1);
+                AddBagItem(lostItem->wildItem != ITEM_NONE ? lostItem->wildItem : originaItem, 1); // Hack: Tail Bundle.
                 continue;
             }
 
             if (!lostItem->stolen && !lostItem->restoreAfterBattle)
                 continue;
+
+            // Hack: Tail Bundle. A Pokémon that can hold more items gets back each one.
+            if (GetMonHeldItemCapacity(&gParties[trainer][partySlot]) > 1)
+            {
+                RestoreMonHeldItems(&gParties[trainer][partySlot], lostItem, ITEM_NONE);
+                continue;
+            }
 
             if (originaItem == ITEM_NONE)
                 continue;
@@ -9921,6 +9932,14 @@ void RestoreCaughtWildMonHeldItem(struct Pokemon *mon, enum BattlerId battler)
 {
     struct LostItem *lostItem = GetLostItemState(GetBattlerTrainer(battler), gBattlerPartyIndexes[battler]);
     enum Item itemToRestore = lostItem->originalItem;
+
+    // Hack: Tail Bundle. A Pokémon that can hold more items gets back each one.
+    if (GetMonHeldItemCapacity(mon) > 1)
+    {
+        RestoreMonHeldItems(mon, lostItem, lostItem->wildItemPending ? lostItem->wildItem : ITEM_NONE);
+        lostItem->wildItemPending = FALSE;
+        return;
+    }
 
     if (GetMonData(mon, MON_DATA_HELD_ITEM) != itemToRestore)
     {
@@ -10817,7 +10836,7 @@ void BestowItem(enum BattlerId battlerAtk, enum BattlerId battlerDef)
     MarkBattlerForControllerExec(battlerAtk);
     CheckSetUnburden(battlerAtk);
 
-    gBattleMons[battlerDef].item = gLastUsedItem;
+    GiveBattlerItem(battlerDef, gLastUsedItem); // Hack: Tail Bundle.
     BtlController_EmitSetMonData(battlerDef, B_COMM_TO_CONTROLLER, REQUEST_HELDITEM_BATTLE, 0, sizeof(gBattleMons[battlerDef].item), &gBattleMons[battlerDef].item);
     MarkBattlerForControllerExec(battlerDef);
     gBattleMons[battlerDef].volatiles.unburdenActive = FALSE;

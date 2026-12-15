@@ -1604,10 +1604,10 @@ void StealTargetItem(enum BattlerId battlerStealer, enum BattlerId itemBattler, 
     if (!stealWildItem)
     {
         RecordItemEffectBattle(battlerStealer, GetItemHoldEffect(gLastUsedItem));
-        gBattleMons[battlerStealer].item = gLastUsedItem;
+        GiveBattlerItem(battlerStealer, gLastUsedItem); // Hack: Tail Bundle. Into a free slot.
 
         gBattleMons[battlerStealer].volatiles.unburdenActive = FALSE;
-        BtlController_EmitSetMonData(battlerStealer, B_COMM_TO_CONTROLLER, REQUEST_HELDITEM_BATTLE, 0, sizeof(gLastUsedItem), &gLastUsedItem); // set attacker item
+        BtlController_EmitSetMonData(battlerStealer, B_COMM_TO_CONTROLLER, REQUEST_HELDITEM_BATTLE, 0, sizeof(gBattleMons[battlerStealer].item), &gBattleMons[battlerStealer].item); // set attacker item
         MarkBattlerForControllerExec(battlerStealer);
     }
 
@@ -7064,6 +7064,9 @@ static void Cmd_tryswapitems(void)
     }
     else
     {
+        // Hack: Tail Bundle. A random one of each Pokémon's items is swapped.
+        PickRandomBattlerItem(gBattlerAttacker);
+        PickRandomBattlerItem(gBattlerTarget);
         // You can't swap items if they were knocked off in regular battles
         if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK
                              | BATTLE_TYPE_EREADER_TRAINER
@@ -7102,6 +7105,8 @@ static void Cmd_tryswapitems(void)
 
             gBattleMons[gBattlerAttacker].item = oldItemDef;
             gBattleMons[gBattlerTarget].item = oldItemAtk;
+            CompactBattlerItems(gBattlerAttacker); // Hack: Tail Bundle. One side may have given nothing.
+            CompactBattlerItems(gBattlerTarget);
 
             RecordItemEffectBattle(gBattlerAttacker, GetItemHoldEffect(oldItemDef));
             RecordItemEffectBattle(gBattlerTarget, GetItemHoldEffect(oldItemAtk));
@@ -7777,11 +7782,11 @@ static void Cmd_tryrecycleitem(void)
         usedHeldItem = &GetBattlerPartyState(gBattlerTarget)->usedHeldItem;
     else
         usedHeldItem = &GetBattlerPartyState(gBattlerAttacker)->usedHeldItem;
-    if (*usedHeldItem != ITEM_NONE && gBattleMons[gBattlerAttacker].item == ITEM_NONE)
+    if (*usedHeldItem != ITEM_NONE && CanBattlerReceiveItem(gBattlerAttacker)) // Hack: Tail Bundle. Into a free slot.
     {
         gLastUsedItem = *usedHeldItem;
         *usedHeldItem = ITEM_NONE;
-        gBattleMons[gBattlerAttacker].item = gLastUsedItem;
+        GiveBattlerItem(gBattlerAttacker, gLastUsedItem);
         gBattleMons[gBattlerAttacker].volatiles.unburdenActive = FALSE;
 
         BtlController_EmitSetMonData(gBattlerAttacker, B_COMM_TO_CONTROLLER, REQUEST_HELDITEM_BATTLE, 0, sizeof(gBattleMons[gBattlerAttacker].item), &gBattleMons[gBattlerAttacker].item);
@@ -10368,12 +10373,12 @@ void BS_TryRecycleBerry(void)
 {
     NATIVE_ARGS(const u8 *failInstr);
     enum Item *usedHeldItem = &GetBattlerPartyState(gBattlerTarget)->usedHeldItem;
-    if (gBattleMons[gBattlerTarget].item == ITEM_NONE
+    if (CanBattlerReceiveItem(gBattlerTarget) // Hack: Tail Bundle. Into a free slot.
         && GetItemPocket(*usedHeldItem) == POCKET_BERRIES)
     {
         gLastUsedItem = *usedHeldItem;
         *usedHeldItem = ITEM_NONE;
-        gBattleMons[gBattlerTarget].item = gLastUsedItem;
+        GiveBattlerItem(gBattlerTarget, gLastUsedItem);
         gBattleMons[gBattlerTarget].volatiles.unburdenActive = FALSE;
 
         BtlController_EmitSetMonData(gBattlerTarget, B_COMM_TO_CONTROLLER, REQUEST_HELDITEM_BATTLE, 0, sizeof(gBattleMons[gBattlerTarget].item), &gBattleMons[gBattlerTarget].item);
@@ -11593,8 +11598,9 @@ void BS_TryAfterYou(void)
 void BS_TryBestow(void)
 {
     NATIVE_ARGS(const u8 *failInstr);
+    PickRandomBattlerItem(gBattlerAttacker); // Hack: Tail Bundle. Gives a random item, into a free slot.
     if (gBattleMons[gBattlerAttacker].item == ITEM_NONE
-        || gBattleMons[gBattlerTarget].item != ITEM_NONE
+        || !CanBattlerReceiveItem(gBattlerTarget)
         || !CanBattlerGetOrLoseItem(gBattlerAttacker, gBattlerTarget, gBattleMons[gBattlerAttacker].item)
         || !CanBattlerGetOrLoseItem(gBattlerTarget, gBattlerAttacker, gBattleMons[gBattlerAttacker].item)
         || GetBattlerPartyState(gBattlerTarget)->isKnockedOff)

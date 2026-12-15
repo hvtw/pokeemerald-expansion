@@ -459,6 +459,8 @@ static void HandleSetEffectIncinerate(struct BattleCalcValues *cv, struct SetEff
     if (HAS_ABILITY(se->effectBattler, cv->abilities[se->effectBattler], ABILITY_STICKY_HOLD))
         return;
 
+    PickRandomBattlerBerry(se->effectBattler); // Hack: Tail Bundle. A random one of its Berries.
+
     if (gItemsInfo[gBattleMons[se->effectBattler].item].pocket == POCKET_BERRIES
      || (B_INCINERATE_GEMS >= GEN_6 && GetItemHoldEffect(gBattleMons[se->effectBattler].item) == HOLD_EFFECT_GEMS))
     {
@@ -480,7 +482,7 @@ static void HandleSetEffectBugBite(struct BattleCalcValues *cv, struct SetEffect
         // jaboca berry / resist berries trigger instead of being stolen
         gBattlescriptCurrInstr = se->script;
     }
-    else if (GetItemPocket(gBattleMons[se->effectBattler].item) == POCKET_BERRIES
+    else if ((PickRandomBattlerBerry(se->effectBattler), GetItemPocket(gBattleMons[se->effectBattler].item) == POCKET_BERRIES) // Hack: Tail Bundle.
         && !HAS_ABILITY(se->effectBattler, cv->abilities[se->effectBattler], ABILITY_STICKY_HOLD))
     {
         // target loses their berry

@@ -64,5 +64,29 @@ void MoveBattlerItemBackFromFront(enum BattlerId battler, u32 slot);
 bool32 BringHoldEffectToFront(enum BattlerId battler, enum HoldEffect holdEffect);
 // Moves the battler's items up so filled slots come first.
 void CompactBattlerItems(enum BattlerId battler);
+// Item theft and swaps (Thief, Covet, Knock Off, Trick, Pickpocket, ...) take a
+// random one of the battler's items: this puts a random one in slot I, where
+// that code looks, and returns its old slot (for MoveBattlerItemBackFromFront
+// if nothing happens).
+u32 PickRandomBattlerItem(enum BattlerId battler);
+struct LostItem;
+// After battle: gives back the Pokémon's original non-Berry items, then keeps
+// whatever else it holds now (and `extraItem`), as far as there's room.
+void RestoreMonHeldItems(struct Pokemon *mon, const struct LostItem *lostItem, enum Item extraItem);
+// Picks a random item of `battler` (as PickRandomBattlerItem) that it can lose to
+// `otherBattler` (CanBattlerGetOrLoseItem); if it can't lose that one, the items
+// are put back and it returns FALSE.
+bool32 TryPickRandomLosableBattlerItem(enum BattlerId battler, enum BattlerId otherBattler);
+// The same for `stealer` stealing from `battler` (CanStealItem); returns the item
+// now in slot I, or ITEM_NONE.
+enum Item PickRandomStealableBattlerItem(enum BattlerId stealer, enum BattlerId battler);
+// Like PickRandomBattlerItem, but only among the battler's Berries (Bug Bite,
+// Pluck, Incinerate); does nothing if it has none.
+u32 PickRandomBattlerBerry(enum BattlerId battler);
+// Whether the battler can take another item: no item yet, or a free slot with Tail Bundle.
+bool32 CanBattlerReceiveItem(enum BattlerId battler);
+// Gives the battler an item: slot I if it has none, otherwise its first free slot
+// (Tail Bundle). Returns FALSE if there's no room.
+bool32 GiveBattlerItem(enum BattlerId battler, enum Item item);
 
 #endif // GUARD_TAIL_BUNDLE_H

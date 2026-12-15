@@ -487,6 +487,8 @@ struct BattleGimmickData
 struct LostItem
 {
     enum Item originalItem;
+    enum Item originalExtraItems[MAX_HELD_ITEMS - 1]; // Hack: Tail Bundle. Slots II and III.
+    enum Item wildItem; // Hack: Tail Bundle. The item stolen from a wild Pokémon (any slot).
     u16 stolen:1;
     u16 restoreAfterBattle:1;
     u16 wildItemPending:1;

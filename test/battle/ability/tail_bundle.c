@@ -110,3 +110,98 @@ SINGLE_BATTLE_TEST("Tail Bundle: a Quick Claw in slot III lets the holder move f
         ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
     }
 }
+
+SINGLE_BATTLE_TEST("Tail Bundle: Thief takes a random one of the items and the rest stay in order")
+{
+    u32 rng;
+    enum Item stolen, left1, left2;
+    PARAMETRIZE { rng = 1; stolen = ITEM_MAGNET;     left1 = ITEM_CHARCOAL;  left2 = ITEM_MYSTIC_WATER; }
+    PARAMETRIZE { rng = 2; stolen = ITEM_MYSTIC_WATER;  left1 = ITEM_CHARCOAL;  left2 = ITEM_MAGNET; }
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_THIEF) == EFFECT_STEAL_ITEM);
+        ASSUME(B_TRAINERS_KNOCK_OFF_ITEMS == TRUE);
+        PLAYER(SPECIES_DELIBIRD) { Item(ITEM_CHARCOAL); Item2(ITEM_MAGNET); Item3(ITEM_MYSTIC_WATER); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_THIEF, WITH_RNG(RNG_TAIL_BUNDLE_ITEM, rng)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THIEF, opponent);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_ITEM_STEAL, player);
+    } THEN {
+        EXPECT_EQ(opponent->item, stolen);
+        EXPECT_EQ(player->items[0], left1);
+        EXPECT_EQ(player->items[1], left2);
+        EXPECT_EQ(player->items[2], ITEM_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Tail Bundle: the holder can steal into a free slot")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_THIEF) == EFFECT_STEAL_ITEM);
+        PLAYER(SPECIES_DELIBIRD) { Item(ITEM_CHARCOAL); Item2(ITEM_LEFTOVERS); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); Item(ITEM_HYPER_POTION); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_THIEF); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THIEF, player);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_ITEM_STEAL, opponent);
+    } THEN {
+        EXPECT_EQ(player->items[0], ITEM_CHARCOAL);
+        EXPECT_EQ(player->items[1], ITEM_LEFTOVERS);
+        EXPECT_EQ(player->items[2], ITEM_HYPER_POTION);
+        EXPECT_EQ(opponent->item, ITEM_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Tail Bundle: the holder can't steal with all three slots full")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_THIEF) == EFFECT_STEAL_ITEM);
+        PLAYER(SPECIES_DELIBIRD) { Item(ITEM_CHARCOAL); Item2(ITEM_LEFTOVERS); Item3(ITEM_MYSTIC_WATER); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); Item(ITEM_HYPER_POTION); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_THIEF); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THIEF, player);
+        NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_ITEM_STEAL, opponent);
+    } THEN {
+        EXPECT_EQ(opponent->item, ITEM_HYPER_POTION);
+    }
+}
+
+SINGLE_BATTLE_TEST("Tail Bundle: Knock Off removes a random one of the items")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_KNOCK_OFF) == EFFECT_KNOCK_OFF);
+        PLAYER(SPECIES_DELIBIRD) { Item(ITEM_CHARCOAL); Item2(ITEM_LEFTOVERS); Item3(ITEM_MYSTIC_WATER); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_KNOCK_OFF, WITH_RNG(RNG_TAIL_BUNDLE_ITEM, 1)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_KNOCK_OFF, opponent);
+        MESSAGE("The opposing Wobbuffet knocked off Delibird's Leftovers!");
+    } THEN {
+        EXPECT_EQ(player->items[0], ITEM_CHARCOAL);
+        EXPECT_EQ(player->items[1], ITEM_MYSTIC_WATER);
+        EXPECT_EQ(player->items[2], ITEM_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Tail Bundle: Trick swaps a random one of the items")
+{
+    GIVEN {
+        ASSUME(GetMoveEffect(MOVE_TRICK) == EFFECT_TRICK);
+        PLAYER(SPECIES_DELIBIRD) { Item(ITEM_CHARCOAL); Item2(ITEM_LEFTOVERS); Item3(ITEM_MYSTIC_WATER); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); Item(ITEM_HYPER_POTION); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TRICK, WITH_RNG(RNG_TAIL_BUNDLE_ITEM, 2)); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TRICK, player);
+    } THEN {
+        EXPECT_EQ(opponent->item, ITEM_MYSTIC_WATER);
+        EXPECT_EQ(player->items[0], ITEM_HYPER_POTION);
+        EXPECT_EQ(player->items[1], ITEM_CHARCOAL);
+        EXPECT_EQ(player->items[2], ITEM_LEFTOVERS);
+    }
+}

@@ -171,6 +171,7 @@ enum RandomTag
     RNG_QUICK_CLAW,
     RNG_TRACE,
     RNG_TRACE_ABILITY,
+    RNG_TAIL_BUNDLE_ITEM,
     RNG_ROLE_PLAY, // Ability slots: which of the target's abilities Role Play copies.
     RNG_SKILL_SWAP_USER, // Ability slots: which of the user's abilities Skill Swap gives away.
     RNG_SKILL_SWAP_TARGET, // Ability slots: which of the target's abilities Skill Swap takes.

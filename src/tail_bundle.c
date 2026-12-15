@@ -4,6 +4,7 @@
 #include "battle_util.h"
 #include "item.h"
 #include "pokemon.h"
+#include "random.h"
 #include "tail_bundle.h"
 #include "constants/abilities.h"
 #include "constants/items.h"
@@ -312,4 +313,119 @@ void CompactBattlerItems(enum BattlerId battler)
     }
     for (u32 slot = 0; slot < MAX_HELD_ITEMS; slot++)
         gBattleMons[battler].items[slot] = (slot < count) ? items[slot] : ITEM_NONE;
+}
+
+u32 PickRandomBattlerItem(enum BattlerId battler)
+{
+    u32 count = GetBattlerHeldItemCount(battler);
+    u32 slot;
+
+    CompactBattlerItems(battler);
+    if (count <= 1)
+        return 0;
+    slot = RandomUniform(RNG_TAIL_BUNDLE_ITEM, 0, count - 1);
+    MoveBattlerItemToFront(battler, slot);
+    return slot;
+}
+
+bool32 CanBattlerReceiveItem(enum BattlerId battler)
+{
+    return gBattleMons[battler].item == ITEM_NONE
+        || GetBattlerHeldItemCount(battler) < GetBattlerHeldItemCapacity(battler);
+}
+
+bool32 GiveBattlerItem(enum BattlerId battler, enum Item item)
+{
+    CompactBattlerItems(battler);
+    if (gBattleMons[battler].item == ITEM_NONE)
+    {
+        gBattleMons[battler].item = item;
+        return TRUE;
+    }
+    for (u32 slot = 1; slot < GetBattlerHeldItemCapacity(battler); slot++)
+    {
+        if (gBattleMons[battler].items[slot] == ITEM_NONE)
+        {
+            gBattleMons[battler].items[slot] = item;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+u32 PickRandomBattlerBerry(enum BattlerId battler)
+{
+    u32 berrySlots[MAX_HELD_ITEMS];
+    u32 count = 0;
+    u32 slot;
+
+    CompactBattlerItems(battler);
+    for (slot = 0; slot < MAX_HELD_ITEMS; slot++)
+    {
+        if (gBattleMons[battler].items[slot] != ITEM_NONE
+         && GetItemPocket(gBattleMons[battler].items[slot]) == POCKET_BERRIES)
+            berrySlots[count++] = slot;
+    }
+    if (count == 0)
+        return 0;
+    slot = berrySlots[count == 1 ? 0 : RandomUniform(RNG_TAIL_BUNDLE_ITEM, 0, count - 1)];
+    MoveBattlerItemToFront(battler, slot);
+    return slot;
+}
+
+void RestoreMonHeldItems(struct Pokemon *mon, const struct LostItem *lostItem, enum Item extraItem)
+{
+    enum Item originals[MAX_HELD_ITEMS] = {lostItem->originalItem, lostItem->originalExtraItems[0], lostItem->originalExtraItems[1]};
+    enum Item current[MAX_HELD_ITEMS + 1];
+    enum Item result[MAX_HELD_ITEMS] = {ITEM_NONE};
+    bool8 matched[MAX_HELD_ITEMS + 1] = {FALSE};
+    u32 capacity = GetMonHeldItemCapacity(mon);
+    u32 count = 0;
+    u32 i, j;
+
+    for (i = 0; i < MAX_HELD_ITEMS; i++)
+        current[i] = GetMonHeldItemInSlot(mon, i);
+    current[MAX_HELD_ITEMS] = extraItem;
+
+    // The original non-Berry items come back (still held ones count as given back).
+    for (i = 0; i < MAX_HELD_ITEMS && count < capacity; i++)
+    {
+        if (originals[i] == ITEM_NONE || GetItemPocket(originals[i]) == POCKET_BERRIES)
+            continue;
+        result[count++] = originals[i];
+        for (j = 0; j <= MAX_HELD_ITEMS; j++)
+        {
+            if (!matched[j] && current[j] == originals[i])
+            {
+                matched[j] = TRUE;
+                break;
+            }
+        }
+    }
+    // Then whatever else it holds: Berries it didn't use, items it got in battle.
+    for (j = 0; j <= MAX_HELD_ITEMS && count < capacity; j++)
+    {
+        if (!matched[j] && current[j] != ITEM_NONE)
+            result[count++] = current[j];
+    }
+    for (i = 0; i < MAX_HELD_ITEMS; i++)
+        SetMonHeldItemInSlot(mon, i, result[i]);
+}
+
+bool32 TryPickRandomLosableBattlerItem(enum BattlerId battler, enum BattlerId otherBattler)
+{
+    u32 slot = PickRandomBattlerItem(battler);
+    if (CanBattlerGetOrLoseItem(battler, otherBattler, gBattleMons[battler].item))
+        return TRUE;
+    MoveBattlerItemBackFromFront(battler, slot);
+    return FALSE;
+}
+
+enum Item PickRandomStealableBattlerItem(enum BattlerId stealer, enum BattlerId battler)
+{
+    u32 slot = PickRandomBattlerItem(battler);
+    if (gBattleMons[battler].item != ITEM_NONE && CanStealItem(stealer, battler, gBattleMons[battler].item))
+        return gBattleMons[battler].item;
+    MoveBattlerItemBackFromFront(battler, slot);
+    return ITEM_NONE;
 }

@@ -4444,11 +4444,13 @@ static enum MoveEndResult MoveEndMoveBlock(struct BattleCalcValues *cv)
             }
             break;
         case EFFECT_KNOCK_OFF:
+            // Hack: Tail Bundle. A random one of the target's items, picked once the
+            // rest has passed (this step can be visited more than once).
             if (gBattleMons[battlerDef].item != ITEM_NONE
              && IsBattlerTurnDamaged(battlerDef, EXCLUDING_SUBSTITUTES)
              && !(B_KNOCK_OFF_REMOVAL >= GEN_5 && side == B_SIDE_PLAYER && !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
-             && CanBattlerGetOrLoseItem(battlerDef, cv->battlerAtk, gBattleMons[battlerDef].item)
-             && !NoAliveMonsForEitherParty())
+             && !NoAliveMonsForEitherParty()
+             && TryPickRandomLosableBattlerItem(battlerDef, cv->battlerAtk))
             {
                 if (!IsBattlerAlive(cv->battlerAtk) && GetConfig(B_FAINT_MOVE_EFFECT_TIMING) < GEN_CHAMPIONS)
                     break;
@@ -4514,12 +4516,22 @@ static enum MoveEndResult MoveEndMoveBlock(struct BattleCalcValues *cv)
             }
             break;
         case EFFECT_STEAL_ITEM:
+        {
+            // Hack: Tail Bundle. A random one of the target's items, and a Tail
+            // Bundle thief takes it into a free slot. The item is picked only once
+            // the rest has passed, as this step can be visited more than once.
             if (!IsBattlerTurnDamaged(battlerDef, EXCLUDING_SUBSTITUTES)
-             || gBattleMons[cv->battlerAtk].item != ITEM_NONE
+             || !CanBattlerReceiveItem(cv->battlerAtk)
              || gBattleMons[battlerDef].item == ITEM_NONE
-             || (!IsBattlerAlive(cv->battlerAtk) && GetConfig(B_FAINT_MOVE_EFFECT_TIMING) < GEN_CHAMPIONS)
-             || !CanStealItem(cv->battlerAtk, battlerDef, gBattleMons[battlerDef].item))
+             || (!IsBattlerAlive(cv->battlerAtk) && GetConfig(B_FAINT_MOVE_EFFECT_TIMING) < GEN_CHAMPIONS))
                 continue;
+            u32 stolenSlot = PickRandomBattlerItem(battlerDef);
+            if (!CanStealItem(cv->battlerAtk, battlerDef, gBattleMons[battlerDef].item))
+            {
+                MoveBattlerItemBackFromFront(battlerDef, stolenSlot);
+                continue;
+            }
+        }
 
             if (HAS_ABILITY(battlerDef, cv->abilities[battlerDef], ABILITY_STICKY_HOLD))
             {
@@ -4541,10 +4553,11 @@ static enum MoveEndResult MoveEndMoveBlock(struct BattleCalcValues *cv)
                 if (addStolenWildItemToBag && !IsOnPlayerSide(battlerDef))
                 {
                     lostItem->wildItemPending = TRUE;
+                    lostItem->wildItem = gLastUsedItem; // Hack: Tail Bundle.
                 }
-                else
+                else if (addStolenWildItemToBag) // Hack: Tail Bundle. Otherwise StealTargetItem already gave it.
                 {
-                    gBattleMons[cv->battlerAtk].item = gLastUsedItem;
+                    GiveBattlerItem(cv->battlerAtk, gLastUsedItem);
                 }
 
                 if (B_RETURN_STOLEN_NPC_ITEMS >= GEN_5 && gBattleTypeFlags & BATTLE_TYPE_TRAINER)
@@ -5079,7 +5092,8 @@ static enum MoveEndResult MoveEndPickpocket(struct BattleCalcValues *cv)
               && HAS_ABILITY(battlerDef, cv->abilities[battlerDef], ABILITY_PICKPOCKET)
               && IsMoveMakingContact(cv->battlerAtk, battlerDef, abilityAtk, holdEffectAtk, gCurrentMove)
               && IsBattlerTurnDamaged(battlerDef, EXCLUDING_SUBSTITUTES)
-              && gBattleMons[battlerDef].item == ITEM_NONE
+              && CanBattlerReceiveItem(battlerDef) // Hack: Tail Bundle.
+              && (!originalAttackerOnField || (itemToSteal = PickRandomStealableBattlerItem(battlerDef, cv->battlerAtk)) != ITEM_NONE) // Hack: Tail Bundle. A random one.
               && CanStealItem(battlerDef, cv->battlerAtk, itemToSteal))
             {
                 gBattlerTarget = gBattlerAbility = battlerDef;

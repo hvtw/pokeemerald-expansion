@@ -539,7 +539,7 @@ static enum ItemEffect TryStickyBarbOnTargetHit(enum BattlerId battlerDef, enum 
      && !DoesSubstituteBlockMove(battlerAtk, battlerDef, gCurrentMove)
      && IsBattlerAlive(battlerAtk)
      && CanStealItem(battlerAtk, battlerDef, item)
-     && gBattleMons[battlerAtk].item == ITEM_NONE)
+     && CanBattlerReceiveItem(battlerAtk)) // Hack: Tail Bundle.
     {
         // No sticky hold checks.
         gEffectBattler = battlerDef;
