@@ -64,13 +64,13 @@ SINGLE_BATTLE_TEST("Twin Beat and Triple Threat don't split moves that deal set 
 {
     enum Ability ability = ABILITY_NONE;
     enum Move move = MOVE_NONE;
-    PARAMETRIZE { ability = ABILITY_TWIN_BEAT;     move = MOVE_SEISMIC_TOSS; }
-    PARAMETRIZE { ability = ABILITY_TRIPLE_THREAT; move = MOVE_SEISMIC_TOSS; }
+    PARAMETRIZE { ability = ABILITY_TWIN_BEAT;     move = MOVE_NIGHT_SHADE; }
+    PARAMETRIZE { ability = ABILITY_TRIPLE_THREAT; move = MOVE_NIGHT_SHADE; }
     PARAMETRIZE { ability = ABILITY_TWIN_BEAT;     move = MOVE_DRAGON_RAGE; }
     PARAMETRIZE { ability = ABILITY_TRIPLE_THREAT; move = MOVE_SUPER_FANG; }
     GIVEN {
-        ASSUME(GetMoveEffect(MOVE_SEISMIC_TOSS) == EFFECT_LEVEL_DAMAGE);
-        ASSUME(GetMoveEffect(MOVE_DRAGON_RAGE) == EFFECT_FIXED_HP_DAMAGE);
+        ASSUME(GetMoveEffect(MOVE_NIGHT_SHADE) == EFFECT_LEVEL_DAMAGE);
+        ASSUME(GetMoveEffect(MOVE_DRAGON_RAGE) == EFFECT_LEVEL_DAMAGE);
         ASSUME(GetMoveEffect(MOVE_SUPER_FANG) == EFFECT_FIXED_PERCENT_DAMAGE);
         PLAYER(SPECIES_WOBBUFFET) { Ability(ability); Level(50); }
         OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); HP(200); MaxHP(200); }
@@ -78,10 +78,8 @@ SINGLE_BATTLE_TEST("Twin Beat and Triple Threat don't split moves that deal set 
         TURN { MOVE(player, move); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, move, player);
-        if (move == MOVE_SEISMIC_TOSS)
+        if (move == MOVE_NIGHT_SHADE || move == MOVE_DRAGON_RAGE)
             HP_BAR(opponent, damage: 50);
-        else if (move == MOVE_DRAGON_RAGE)
-            HP_BAR(opponent, damage: 40);
         else
             HP_BAR(opponent, damage: 100);
         NONE_OF {
@@ -260,3 +258,33 @@ DOUBLE_BATTLE_TEST("Black Hole draws in single-target status moves aimed at its 
     }
 }
 
+
+SINGLE_BATTLE_TEST("Twin Beat and Triple Threat don't split moves that hit both foes, two-turn moves or OHKO moves")
+{
+    enum Ability ability = ABILITY_NONE;
+    enum Move move = MOVE_NONE;
+    PARAMETRIZE { ability = ABILITY_TWIN_BEAT;     move = MOVE_ROCK_SLIDE; }
+    PARAMETRIZE { ability = ABILITY_TRIPLE_THREAT; move = MOVE_ROCK_SLIDE; }
+    PARAMETRIZE { ability = ABILITY_TWIN_BEAT;     move = MOVE_RAZOR_WIND; }
+    PARAMETRIZE { ability = ABILITY_TRIPLE_THREAT; move = MOVE_RAZOR_WIND; }
+    PARAMETRIZE { ability = ABILITY_TWIN_BEAT;     move = MOVE_GUILLOTINE; }
+    PARAMETRIZE { ability = ABILITY_TRIPLE_THREAT; move = MOVE_GUILLOTINE; }
+    GIVEN {
+        ASSUME(GetMoveTarget(MOVE_ROCK_SLIDE) == TARGET_BOTH);
+        ASSUME(GetMoveEffect(MOVE_RAZOR_WIND) == EFFECT_TWO_TURNS_ATTACK);
+        ASSUME(GetMoveEffect(MOVE_GUILLOTINE) == EFFECT_OHKO);
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ability); Level(50); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_TELEPATHY); Level(50); HP(999); MaxHP(999); }
+    } WHEN {
+        TURN { MOVE(player, move, WITH_RNG(RNG_ACCURACY, TRUE)); }
+        if (move == MOVE_RAZOR_WIND)
+            TURN { SKIP_TURN(player); }
+    } SCENE {
+        HP_BAR(opponent);
+        NONE_OF {
+            HP_BAR(opponent);
+            MESSAGE("The Pokémon was hit 2 times!");
+            MESSAGE("The Pokémon was hit 3 times!");
+        }
+    }
+}
