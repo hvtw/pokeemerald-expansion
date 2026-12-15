@@ -2826,6 +2826,10 @@ void DisplayPartyMenuStdMessage(u32 stringId)
         case PARTY_MSG_DO_WHAT_WITH_ITEM:
             *windowPtr = AddWindow(&sDoWhatWithItemMsgWindowTemplate);
             break;
+        case PARTY_MSG_TAKE_WHICH_ITEM: // Hack: Tail Bundle.
+        case PARTY_MSG_SWAP_WHICH_ITEM:
+            *windowPtr = AddWindow(&sWhichHeldItemMsgWindowTemplate);
+            break;
         case PARTY_MSG_DO_WHAT_WITH_MAIL:
             *windowPtr = AddWindow(&sDoWhatWithMailMsgWindowTemplate);
             break;
@@ -2905,7 +2909,7 @@ static u8 DisplaySelectionWindow(u8 windowType)
         window = sZygardeCubeSelectWindowTemplate;
         break;
     case SELECTWINDOW_HELD_ITEMS: // Hack: Tail Bundle. Wider, for item names.
-        SetWindowTemplateFields(&window, 2, 15, 19 - (sPartyMenuInternal->numActions * 2), 14, sPartyMenuInternal->numActions * 2, 14, 0x2E9);
+        SetWindowTemplateFields(&window, 2, 17, 19 - (sPartyMenuInternal->numActions * 2), 12, sPartyMenuInternal->numActions * 2, 14, 0x2E9);
         break;
     default: // SELECTWINDOW_MOVES
         window = sMoveSelectWindowTemplate;
@@ -2932,7 +2936,12 @@ static u8 DisplaySelectionWindow(u8 windowType)
         else
             text = sCursorOptions[sPartyMenuInternal->actions[i]].text;
 
-        AddTextPrinterParameterized4(sPartyMenuInternal->windowId[0], FONT_NORMAL, cursorDimension, (i * 16) + 1, letterSpacing, 0, sFontColorTable[fontColorsId], 0, text);
+        // Hack: Tail Bundle. Long item names use a narrower font to fit the list.
+        if (windowType == SELECTWINDOW_HELD_ITEMS)
+            AddTextPrinterParameterized4(sPartyMenuInternal->windowId[0], GetFontIdToFit(text, FONT_NORMAL, letterSpacing, window.width * 8 - cursorDimension),
+                                         cursorDimension, (i * 16) + 1, letterSpacing, 0, sFontColorTable[fontColorsId], 0, text);
+        else
+            AddTextPrinterParameterized4(sPartyMenuInternal->windowId[0], FONT_NORMAL, cursorDimension, (i * 16) + 1, letterSpacing, 0, sFontColorTable[fontColorsId], 0, text);
     }
 
     InitMenuInUpperLeftCorner(sPartyMenuInternal->windowId[0], sPartyMenuInternal->numActions, 0, TRUE);
