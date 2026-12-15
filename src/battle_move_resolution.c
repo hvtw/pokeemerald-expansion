@@ -853,6 +853,19 @@ bool32 IsAffectedByFollowMe(enum BattlerId battlerAtk, enum BattleSide defSide, 
     return TRUE;
 }
 
+static enum Ability GetRedirectAbility(enum Type moveType)
+{
+    switch (moveType)
+    {
+    case TYPE_ELECTRIC:
+        return ABILITY_LIGHTNING_ROD;
+    case TYPE_WATER:
+        return ABILITY_STORM_DRAIN;
+    default:
+        return ABILITY_FLASH_FIRE;
+    }
+}
+
 static bool32 CanAbilityRedirectMoveType(enum BattlerId battler, enum Ability ability, enum Type moveType);
 
 static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum MoveTarget moveTarget)
@@ -941,7 +954,9 @@ static bool32 HandleMoveTargetRedirection(struct BattleCalcValues *cv, enum Move
         if (redirectorOrderNum != MAX_BATTLERS_COUNT)
         {
             cv->battlerDef = gBattlerByTurnOrder[redirectorOrderNum];
-            RecordAbilityBattle(cv->battlerDef, cv->abilities[cv->battlerDef]);
+            // Ability slots: the popup names the ability that drew the move in, not slot I's.
+            gLastUsedAbility = GetRedirectAbility(moveType);
+            RecordAbilityBattle(cv->battlerDef, gLastUsedAbility);
             gSpecialStatuses[cv->battlerDef].abilityRedirected = TRUE;
             return TRUE;
         }
