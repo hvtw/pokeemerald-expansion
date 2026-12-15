@@ -4918,6 +4918,15 @@ BattleScript_TerrainSurgeActivates::
 	call BattleScript_ActivateTerrainEffects
 	return
 
+@ Hack: tracker weathers. Two different weather abilities in battle cancel each other out.
+BattleScript_WeatherAbilitiesClash::
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_WEATHERABILITIESCLASH
+	waitmessage B_WAIT_TIME_LONG
+	call BattleScript_ActivateWeatherAbilities
+	return
+
 BattleScript_TerrainSurgeClash::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp

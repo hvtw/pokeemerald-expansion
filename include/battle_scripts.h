@@ -320,6 +320,7 @@ extern const u8 BattleScript_TerrainSurgeActivates[];
 extern const u8 BattleScript_TerrainCuredStatus[];
 extern const u8 BattleScript_TerrainProtectsStatus[];
 extern const u8 BattleScript_TerrainSurgeClash[];
+extern const u8 BattleScript_WeatherAbilitiesClash[]; // Hack: tracker weathers.
 extern const u8 BattleScript_ArenaTrapSandTomb[];
 extern const u8 BattleScript_HadronEngineActivates[];
 extern const u8 BattleScript_HadronEngineActivatesInTerrain[];

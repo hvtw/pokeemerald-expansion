@@ -2777,4 +2777,11 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .aiRating = 5,
     },
 
+    [ABILITY_THUNDER_WARNING] =
+    {
+        .name = _("Thunder Warning"),
+        .description = COMPOUND_STRING("The Pokémon summons a Thunderstorm."),
+        .aiRating = 8,
+    },
+
 };

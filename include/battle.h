@@ -186,6 +186,7 @@ struct FieldTimer
     u8 terrain;
     u8 terrainTimer;
     u16 terrainSurge; // Hack: terrains. The Surge ability keeping the terrain up while its Pokémon is in battle.
+    u16 weatherAbility; // Hack: tracker weathers. The ability keeping the weather up while its Pokémon is in battle.
     u8 gravityTimer;
     u8 fairyLockTimer;
 };

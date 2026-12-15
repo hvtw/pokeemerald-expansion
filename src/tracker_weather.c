@@ -1,6 +1,8 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_util.h"
+#include "ability_slots.h"
+#include "constants/abilities.h"
 #include "tracker_weather.h"
 #include "constants/battle.h"
 #include "constants/battle_move_effects.h"
@@ -52,4 +54,77 @@ u32 GetWeatherHealAmount(enum BattleMoveEffects effect, u32 maxHP, u32 weather)
     if (weather & B_WEATHER_RAIN)
         return maxHP / 8;
     return maxHP / 2;
+}
+
+enum BattleWeather GetWeatherAbilityWeather(enum Ability ability)
+{
+    switch (ability)
+    {
+    case ABILITY_DRIZZLE:         return BATTLE_WEATHER_RAIN;
+    case ABILITY_DROUGHT:         return BATTLE_WEATHER_SUN;
+    case ABILITY_SAND_STREAM:     return BATTLE_WEATHER_SANDSTORM;
+    case ABILITY_SNOW_WARNING:    return GetConfig(B_SNOW_WARNING) >= GEN_9 ? BATTLE_WEATHER_SNOW : BATTLE_WEATHER_HAIL;
+    case ABILITY_THUNDER_WARNING: return BATTLE_WEATHER_THUNDERSTORM;
+    default:                      return BATTLE_WEATHER_NONE;
+    }
+}
+
+static bool32 HasDifferentWeatherAbility(enum BattlerId battler, enum BattleWeather weather)
+{
+    for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+    {
+        enum BattleWeather other = GetWeatherAbilityWeather(GetAbilityForSlot(battler, GetBattlerAbility(battler), slot));
+        if (other != BATTLE_WEATHER_NONE && other != weather)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// Returns TRUE if another Pokémon in battle has a different weather ability: the weather is removed.
+// Overworld weather can't be removed this way (the ability is just blocked by it, as usual).
+bool32 TryWeatherAbilityClash(enum BattlerId battler, enum Ability ability)
+{
+    enum BattleWeather weather = GetWeatherAbilityWeather(ability);
+
+    if (weather == BATTLE_WEATHER_NONE || gBattleStruct->overworldWeatherPresent || (gBattleWeather & B_WEATHER_PRIMAL_ANY))
+        return FALSE;
+    for (enum BattlerId other = 0; other < gBattlersCount; other++)
+    {
+        if (other == battler || !IsBattlerAlive(other) || !HasDifferentWeatherAbility(other, weather))
+            continue;
+        gFieldTimers.weatherAbility = ABILITY_NONE;
+        gBattleWeather = B_WEATHER_NONE;
+        gBattleStruct->weatherDuration = 0;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// The ability's weather is up: it lasts while the Pokémon is in battle.
+void HoldWeatherWithAbility(enum Ability ability)
+{
+    gFieldTimers.weatherAbility = ability;
+    gBattleStruct->weatherDuration = 0;
+}
+
+// At the end of each turn: once no Pokémon with the ability is in battle, its weather has 5 turns left.
+void UpdateAbilityWeather(void)
+{
+    enum Ability ability = gFieldTimers.weatherAbility;
+
+    if (ability == ABILITY_NONE)
+        return;
+    if (!(gBattleWeather & gBattleWeatherInfo[GetWeatherAbilityWeather(ability)].flag))
+    {
+        gFieldTimers.weatherAbility = ABILITY_NONE;
+        return;
+    }
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (IsBattlerAlive(battler) && BattlerHasAbility(battler, ability))
+            return;
+    }
+    gFieldTimers.weatherAbility = ABILITY_NONE;
+    if (gBattleStruct->weatherDuration == 0)
+        gBattleStruct->weatherDuration = 5;
 }

@@ -345,6 +345,14 @@ static void PrintFieldColumn(void)
         {
             PrintTimedLine(0, name, gBattleStruct->weatherDuration);
         }
+        else if (gFieldTimers.weatherAbility != ABILITY_NONE) // Hack: tracker weathers.
+        {
+            PrintLine(0, name, COLOR_NORMAL);
+            str = StringCopy(gStringVar4, COMPOUND_STRING("  While "));
+            str = StringCopy(str, gAbilitiesInfo[gFieldTimers.weatherAbility].name);
+            StringCopy(str, COMPOUND_STRING(" is in"));
+            PrintLine(0, gStringVar4, COLOR_FADED);
+        }
         else
         {
             PrintLine(0, name, COLOR_NORMAL);

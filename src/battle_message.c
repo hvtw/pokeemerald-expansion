@@ -922,6 +922,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_STARTEDTHUNDERSTORM] = COMPOUND_STRING("A thunderstorm began to rumble!"), // Hack: tracker weathers.
     [STRINGID_THUNDERSTORMCONTINUES] = COMPOUND_STRING("The thunderstorm rumbles on."),
     [STRINGID_THUNDERSTORMSTOPPED] = COMPOUND_STRING("The thunderstorm passed."),
+    [STRINGID_WEATHERABILITIESCLASH] = COMPOUND_STRING("The weather-summoning abilities canceled each other out!"),
     [STRINGID_ARENATRAPSANDTOMB] = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX} trapped its foes in a Sand Tomb!"),
     [STRINGID_BATTLEFIELDISUNDERWATER] = COMPOUND_STRING("The battle is taking place underwater!"),
     [STRINGID_PKMNATKNOTLOWERED]                    = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX}'s Attack was not lowered!"),

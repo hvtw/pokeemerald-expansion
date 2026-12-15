@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
+#include "tracker_weather.h"
 
 // Hack: tracker weathers (include/tracker_weather.h).
 
@@ -376,5 +377,128 @@ SINGLE_BATTLE_TEST("Weathers: Moonlight heals 1/8 in Harsh Sunlight and 1/2 othe
         TURN { MOVE(opponent, weatherMove); MOVE(player, MOVE_MOONLIGHT); }
     } SCENE {
         HP_BAR(player, damage: -heal);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: the weather lasts while the Pokémon is in battle")
+{
+    enum Ability ability;
+    PARAMETRIZE { ability = ABILITY_DRIZZLE; }
+    PARAMETRIZE { ability = ABILITY_DROUGHT; }
+    PARAMETRIZE { ability = ABILITY_SAND_STREAM; }
+    PARAMETRIZE { ability = ABILITY_SNOW_WARNING; }
+    PARAMETRIZE { ability = ABILITY_THUNDER_WARNING; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ability); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { }
+        TURN { }
+        TURN { }
+        TURN { }
+        TURN { }
+        TURN { }
+        TURN { }
+    } SCENE {
+        ABILITY_POPUP(player, ability);
+        NONE_OF {
+            MESSAGE("The heavy rain stopped.");
+            MESSAGE("The sunlight faded.");
+            MESSAGE("The sandstorm subsided.");
+            MESSAGE("The snowstorm stopped.");
+            MESSAGE("The thunderstorm passed.");
+        }
+    } THEN {
+        EXPECT(gBattleWeather & gBattleWeatherInfo[GetWeatherAbilityWeather(ability)].flag);
+        EXPECT_EQ(gBattleStruct->weatherDuration, 0);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: Thunder Warning starts a Thunderstorm")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_THUNDER_WARNING); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { }
+    } SCENE {
+        ABILITY_POPUP(player, ABILITY_THUNDER_WARNING);
+        MESSAGE("A thunderstorm began to rumble!");
+    } THEN {
+        EXPECT(gBattleWeather & B_WEATHER_THUNDERSTORM);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: the weather ends 5 turns after the Pokémon leaves battle")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_DRIZZLE); }
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { SWITCH(player, 1); }
+        TURN { }
+        TURN { }
+        TURN { }
+        TURN { }
+    } SCENE {
+        MESSAGE("A heavy rain began to fall!");
+        MESSAGE("The heavy rain stopped.");
+    } THEN {
+        EXPECT_EQ(gBattleWeather, B_WEATHER_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: different weather abilities cancel each other out")
+// Both are sent out together, so the first ability already sees the other one and no weather starts.
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_DRIZZLE); Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_DROUGHT); Speed(1); }
+    } WHEN {
+        TURN { }
+    } SCENE {
+        NOT MESSAGE("A heavy rain began to fall!");
+        ABILITY_POPUP(player, ABILITY_DRIZZLE);
+        MESSAGE("The weather-summoning abilities canceled each other out!");
+    } THEN {
+        EXPECT_EQ(gBattleWeather, B_WEATHER_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: one switching in against a different one removes the weather")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_SAND_STREAM); }
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WYNAUT) { Ability(ABILITY_THUNDER_WARNING); }
+    } WHEN {
+        TURN { SWITCH(opponent, 1); }
+    } SCENE {
+        MESSAGE("A sandstorm kicked up!");
+        ABILITY_POPUP(opponent, ABILITY_THUNDER_WARNING);
+        MESSAGE("The weather-summoning abilities canceled each other out!");
+    } THEN {
+        EXPECT_EQ(gBattleWeather, B_WEATHER_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: a weather move replaces the ability's weather for 5 turns")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_DRIZZLE); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SUNNY_DAY); }
+        TURN { }
+        TURN { }
+        TURN { }
+        TURN { }
+    } SCENE {
+        MESSAGE("A heavy rain began to fall!");
+        MESSAGE("The sunlight turned harsh!");
+        MESSAGE("The sunlight faded.");
+    } THEN {
+        EXPECT_EQ(gBattleWeather, B_WEATHER_NONE);
     }
 }

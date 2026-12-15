@@ -2157,6 +2157,25 @@ static bool32 TryChangeWeatherWithAbility(enum BattlerId battler, u32 battleWeat
     return FALSE;
 }
 
+// Hack: tracker weathers. Weather abilities hold their weather while the Pokémon is in battle, and two different
+// ones in battle cancel each other out (src/tracker_weather.c).
+static bool32 TryWeatherAbility(enum BattlerId battler, enum Ability ability)
+{
+    enum BattleWeather weather = GetWeatherAbilityWeather(ability);
+    bool32 effect;
+
+    if (TryWeatherAbilityClash(battler, ability))
+    {
+        gBattlerAbility = battler;
+        BattleScriptCall(BattleScript_WeatherAbilitiesClash);
+        return TRUE;
+    }
+    effect = TryChangeWeatherWithAbility(battler, weather, ability);
+    if ((gBattleWeather & gBattleWeatherInfo[weather].flag) && !gBattleStruct->overworldWeatherPresent)
+        HoldWeatherWithAbility(ability);
+    return effect;
+}
+
 enum WeatherFailure TryChangeBattleWeather(enum BattlerId battler, u32 battleWeatherId, enum Ability ability)
 {
     if (gBattleWeather & gBattleWeatherInfo[battleWeatherId].flag)
@@ -2189,6 +2208,8 @@ enum WeatherFailure TryChangeBattleWeather(enum BattlerId battler, u32 battleWea
         else
             gBattleStruct->weatherDuration = 5;
     }
+
+    gFieldTimers.weatherAbility = ABILITY_NONE; // Hack: tracker weathers. A new weather ends an ability's hold.
 
     if (ability != ABILITY_NONE) // Weather started by Ability
     {
@@ -3540,21 +3561,16 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 effect++;
             }
             break;
-        case ABILITY_DRIZZLE:
-            if (shouldAbilityTrigger && TryChangeWeatherWithAbility(battler, BATTLE_WEATHER_RAIN, gLastUsedAbility))
-                effect++;
-            break;
+        case ABILITY_DRIZZLE: // Hack: tracker weathers. The weather lasts while the Pokémon is in battle (src/tracker_weather.c).
         case ABILITY_SAND_STREAM:
-            if (shouldAbilityTrigger && TryChangeWeatherWithAbility(battler, BATTLE_WEATHER_SANDSTORM, gLastUsedAbility))
+        case ABILITY_DROUGHT:
+        case ABILITY_SNOW_WARNING:
+        case ABILITY_THUNDER_WARNING:
+            if (shouldAbilityTrigger && TryWeatherAbility(battler, gLastUsedAbility))
                 effect++;
             break;
-        case ABILITY_DROUGHT:
         case ABILITY_ORICHALCUM_PULSE:
             if (shouldAbilityTrigger && TryChangeWeatherWithAbility(battler, BATTLE_WEATHER_SUN, gLastUsedAbility))
-                effect++;
-            break;
-        case ABILITY_SNOW_WARNING:
-            if (shouldAbilityTrigger && TryChangeWeatherWithAbility(battler, GetConfig(B_SNOW_WARNING) >= GEN_9 ? BATTLE_WEATHER_SNOW : BATTLE_WEATHER_HAIL, gLastUsedAbility))
                 effect++;
             break;
         case ABILITY_ELECTRIC_SURGE: // Hack: terrains. Surges last while the Pokémon is in battle (src/terrain.c).

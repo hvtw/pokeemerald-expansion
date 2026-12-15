@@ -1,5 +1,6 @@
 #include "global.h"
 #include "terrain.h"
+#include "tracker_weather.h"
 #include "ability_slots.h"
 #include "mp.h"
 #include "battle.h"
@@ -104,6 +105,7 @@ static bool32 HandleEndTurnVarious(enum BattlerId battler)
 static bool32 HandleEndTurnWeather(enum BattlerId battler)
 {
     gBattleStruct->eventState.endTurn++;
+    UpdateAbilityWeather(); // Hack: tracker weathers. An ability's weather has 5 turns left once its Pokémon leaves.
     return EndOrContinueWeather();
 }
 

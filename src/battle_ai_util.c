@@ -1898,6 +1898,8 @@ u32 AI_GetSwitchinWeather(enum BattlerId battler)
         return B_WEATHER_SANDSTORM;
     case ABILITY_SNOW_WARNING:
         return GetConfig(B_SNOW_WARNING) >= GEN_9 ? B_WEATHER_SNOW : B_WEATHER_HAIL;
+    case ABILITY_THUNDER_WARNING: // Hack: tracker weathers.
+        return B_WEATHER_THUNDERSTORM;
     default:
         return gBattleWeather;
     }
