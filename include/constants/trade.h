@@ -11,6 +11,7 @@ enum InGameTradeID
     INGAME_TRADE_PLUSLE,
     INGAME_TRADE_HORSEA,
     INGAME_TRADE_MEOWTH,
+    INGAME_TRADE_SLOWPOKE, // Hack: temporary, for testing Delay (Petalburg Pokémon Center).
     // FRLG
     INGAME_TRADE_MR_MIME,
     INGAME_TRADE_JYNX,

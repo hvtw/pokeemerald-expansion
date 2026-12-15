@@ -92,3 +92,38 @@ PetalburgCity_PokemonCenter_1F_Text_MudkipIsWaterType:
 	.string "But, it's weak against GRASS-type\n"
 	.string "and ELECTRIC-type POKéMON.$"
 
+
+@ Hack: temporary Slowpoke trade for testing Delay in game. It can be done again and again; remove when done.
+PetalburgCity_PokemonCenter_1F_EventScript_SlowpokeTrader::
+	lock
+	faceplayer
+	ingame_trade INGAME_TRADE_SLOWPOKE, PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeOffer, PetalburgCity_PokemonCenter_1F_EventScript_SlowpokeTradeDeclined, PetalburgCity_PokemonCenter_1F_EventScript_SlowpokeTradeWrongMon, PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeDone
+	release
+	end
+
+PetalburgCity_PokemonCenter_1F_EventScript_SlowpokeTradeDeclined::
+	msgbox PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeDeclined, MSGBOX_DEFAULT
+	release
+	end
+
+PetalburgCity_PokemonCenter_1F_EventScript_SlowpokeTradeWrongMon::
+	bufferspeciesname STR_VAR_1, VAR_0x8009
+	msgbox PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeWrongMon, MSGBOX_DEFAULT
+	release
+	end
+
+PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeOffer:
+	.string "My {STR_VAR_2} takes every hit…\n"
+	.string "eventually. It's just slow to notice.\p"
+	.string "I'll trade you my {STR_VAR_2} for\n"
+	.string "a {STR_VAR_1} if you want.$"
+
+PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeDone:
+	.string "Take your time with it.\n"
+	.string "It'll take its time with you.$"
+
+PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeWrongMon:
+	.string "Hm? That's not a {STR_VAR_1}.$"
+
+PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeDeclined:
+	.string "No rush. No rush at all.$"

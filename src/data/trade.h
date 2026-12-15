@@ -1032,6 +1032,23 @@ static const struct InGameTrade sIngameTrades[] =
         .sheen = 10,
         .requestedSpecies = SPECIES_SKITTY
     },
+    // Hack: temporary trade for testing Delay in game; remove when done.
+    [INGAME_TRADE_SLOWPOKE] =
+    {
+        .nickname = _("SLOWPOKE"),
+        .species = SPECIES_SLOWPOKE,
+        .ivs = {15, 15, 15, 15, 15, 15},
+        .abilityNum = 0,
+        .otId = 51203,
+        .conditions = {5, 5, 5, 5, 30},
+        .personality = 0x91,
+        .heldItem = ITEM_NONE,
+        .mailNum = -1,
+        .otName = _("WADE"),
+        .otGender = MALE,
+        .sheen = 10,
+        .requestedSpecies = SPECIES_MARILL
+    },
     [INGAME_TRADE_MR_MIME] = 
     {
         .nickname = _("MIMIEN"),
