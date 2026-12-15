@@ -233,3 +233,56 @@ void ResetAbilitySlotTriggers(enum BattlerId battler)
         gBattleStruct->abilitySlotsDone[battler][i] = 0;
     gBattleStruct->changedAbilitySlots[battler] = 0;
 }
+
+// The trainer AI.
+
+bool32 AI_BattlerHasAbility(enum BattlerId battler, enum Ability ability)
+{
+    if (ability == ABILITY_NONE || battler >= MAX_BATTLERS_COUNT)
+        return FALSE;
+    if (gAiLogicData->abilities[battler] == ability)
+        return TRUE;
+    return BattlerHasAbilityIgnoreMoldBreaker(battler, ability);
+}
+
+enum Ability AI_GetBattlerAbilityInSlot(enum BattlerId battler, u32 slot)
+{
+    if (battler >= MAX_BATTLERS_COUNT)
+        return ABILITY_NONE;
+    return GetAbilityForSlot(battler, gAiLogicData->abilities[battler], slot);
+}
+
+// abilities is a list ending in ABILITY_NONE.
+bool32 AI_BattlerHasAnyAbility(enum BattlerId battler, const enum Ability *abilities)
+{
+    for (u32 i = 0; abilities[i] != ABILITY_NONE; i++)
+    {
+        if (AI_BattlerHasAbility(battler, abilities[i]))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+bool32 AI_AnyBattlerAbility(enum BattlerId battler, bool32 (*check)(enum Ability ability))
+{
+    for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+    {
+        enum Ability ability = AI_GetBattlerAbilityInSlot(battler, slot);
+        if (ability != ABILITY_NONE && check(ability))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+s32 AI_GetBattlerAbilitiesRating(enum BattlerId battler)
+{
+    s32 rating = 0;
+
+    for (u32 i = 0; i < NUM_ABILITY_SLOTS; i++)
+    {
+        enum Ability ability = GetBattlerAbilityInSlotInternal(battler, i, TRUE, FALSE);
+        if (ability != ABILITY_NONE)
+            rating += gAbilitiesInfo[ability].aiRating;
+    }
+    return rating;
+}

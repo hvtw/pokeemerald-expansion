@@ -3,6 +3,7 @@
 #include "constants/battle_ai.h"
 #include "battle_ai_items.h"
 #include "battle_ai_main.h"
+#include "ability_slots.h"
 #include "battle_ai_util.h"
 #include "battle_util.h"
 #include "battle_anim.h"
@@ -103,7 +104,7 @@ bool32 ShouldUseItem(enum BattlerId battler)
             }
             break;
         case EFFECT_ITEM_INCREASE_ALL_STATS:
-            if (gAiLogicData->abilities[battler] == ABILITY_CONTRARY)
+            if (AI_BattlerHasAbility(battler, ABILITY_CONTRARY))
                 break;
             if (IsBattlersFirstTurn(battler) || !AI_OpponentCanFaintAiWithMod(battler, 0))
             {
@@ -146,8 +147,8 @@ bool32 ShouldUseItem(enum BattlerId battler)
                     break;
                 }
 
-                if (gAiLogicData->abilities[battler] == ABILITY_SUPER_LUCK
-                 || gAiLogicData->abilities[battler] == ABILITY_SNIPER
+                if (AI_BattlerHasAbility(battler, ABILITY_SUPER_LUCK)
+                 || AI_BattlerHasAbility(battler, ABILITY_SNIPER)
                  || gAiLogicData->holdEffects[battler] == HOLD_EFFECT_SCOPE_LENS
                  || HasMoveWithFlag(battler, GetMoveCriticalHitStage))
                     shouldUse = TRUE;

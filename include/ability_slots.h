@@ -59,4 +59,18 @@ enum Ability GetAbilityForSlot(enum BattlerId battler, enum Ability firstAbility
 u32 AbilityBattleEffectsEachSlot(enum AbilityEffect caseID, enum BattlerId battler, enum Move move, bool32 shouldAbilityTrigger, const enum Ability *filter);
 void ResetAbilitySlotTriggers(enum BattlerId battler);
 
+// The trainer AI. A battler's abilities come from its species and are all
+// active, so the AI knows all of them, not just one it has seen or guessed.
+// gAiLogicData->abilities[battler] holds slot I (or an ability the AI is
+// assuming for a calculation); these also check the battler's other slots.
+bool32 AI_BattlerHasAbility(enum BattlerId battler, enum Ability ability);
+// The ability in each slot, as the AI sees it: like GetAbilityForSlot with
+// gAiLogicData->abilities[battler] as slot I. Loop slot over NUM_ABILITY_SLOTS.
+enum Ability AI_GetBattlerAbilityInSlot(enum BattlerId battler, u32 slot);
+bool32 AI_BattlerHasAnyAbility(enum BattlerId battler, const enum Ability *abilities);
+// True if `check` is true for any of the battler's abilities (as the AI sees them).
+bool32 AI_AnyBattlerAbility(enum BattlerId battler, bool32 (*check)(enum Ability ability));
+// The sum of the AI ratings of the battler's abilities (how much they're worth having).
+s32 AI_GetBattlerAbilitiesRating(enum BattlerId battler);
+
 #endif // GUARD_ABILITY_SLOTS_H

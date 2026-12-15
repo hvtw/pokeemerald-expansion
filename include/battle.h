@@ -194,7 +194,7 @@ struct FieldTimer
 
 struct AI_SavedBattleMon
 {
-    enum Ability ability;
+    enum Ability abilities[NUM_ABILITY_SLOTS]; // Ability slots: every slot.
     enum Move moves[MAX_MON_MOVES];
     enum Item heldItem;
     enum Species species:15;

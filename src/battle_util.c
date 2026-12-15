@@ -6376,7 +6376,7 @@ u32 GetBattlerWeight(enum BattlerId battler, enum Ability ability, enum HoldEffe
         }
     }
 
-    if (ability == ABILITY_HEAVY_METAL)
+    if (HAS_ABILITY(battler, ability, ABILITY_HEAVY_METAL))
         weight *= 2;
     else if (HAS_ABILITY(battler, ability, ABILITY_LIGHT_METAL))
         weight /= 2;
@@ -9754,7 +9754,7 @@ bool32 CanFling(enum BattlerId battlerAtk, enum Ability abilityAtk)
     enum Item item = gBattleMons[battlerAtk].item;
 
     if (item == ITEM_NONE
-      || (GetConfig(B_KLUTZ_FLING_INTERACTION) >= GEN_5 && abilityAtk == ABILITY_KLUTZ)
+      || (GetConfig(B_KLUTZ_FLING_INTERACTION) >= GEN_5 && HAS_ABILITY(battlerAtk, abilityAtk, ABILITY_KLUTZ))
       || gFieldStatuses & STATUS_FIELD_MAGIC_ROOM
       || gBattleMons[battlerAtk].volatiles.embargoTimer
       || (GetItemTMHMIndex(item) != 0 && GetItemImportance(item) == 1) // don't fling reusable TMs
@@ -11841,5 +11841,5 @@ bool32 IsBattlerInvolvedInSkyDrop(enum BattlerId battler)
 
 bool32 IsAsleepOrComatose(enum BattlerId battler, enum Ability ability)
 {
-    return (gBattleMons[battler].status1 & STATUS1_SLEEP) || ability == ABILITY_COMATOSE;
+    return (gBattleMons[battler].status1 & STATUS1_SLEEP) || HAS_ABILITY(battler, ability, ABILITY_COMATOSE);
 }

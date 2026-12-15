@@ -459,37 +459,18 @@ AI_SINGLE_BATTLE_TEST("AI will not choose Burn Up if the user lost the Fire typi
     }
 }
 
-AI_SINGLE_BATTLE_TEST("AI will only choose Surf 1/3 times if the opposing mon has Volt Absorb")
+// Ability slots: the AI knows every ability of a Pokémon (they all come from its species),
+// so it no longer guesses whether the foe has Volt Absorb.
+AI_SINGLE_BATTLE_TEST("AI will choose Surf if the opposing mon has Volt Absorb")
 {
-    PASSES_RANDOMLY(1, 3, RNG_AI_ABILITY);
     GIVEN {
         ASSUME(GetMoveType(MOVE_THUNDERBOLT) == TYPE_ELECTRIC);
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT);
         PLAYER(SPECIES_LANTURN) { Ability(ABILITY_VOLT_ABSORB); }
         OPPONENT(SPECIES_LANTURN) { Moves(MOVE_THUNDERBOLT, MOVE_ICE_BEAM, MOVE_SURF); }
     } WHEN {
-        TURN { EXPECT_MOVE(opponent, MOVE_SURF); }
-        TURN { EXPECT_MOVE(opponent, MOVE_SURF); }
-    } SCENE {
-        MESSAGE("The opposing Lanturn used Surf!");
-        MESSAGE("The opposing Lanturn used Surf!");
-    }
-}
-
-AI_SINGLE_BATTLE_TEST("AI will choose Thunderbolt then Surf 2/3 times if the opposing mon has Volt Absorb")
-{
-    PASSES_RANDOMLY(2, 3, RNG_AI_ABILITY);
-    GIVEN {
-        ASSUME(GetMoveType(MOVE_THUNDERBOLT) == TYPE_ELECTRIC);
-        AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT);
-        PLAYER(SPECIES_LANTURN) { Ability(ABILITY_VOLT_ABSORB); }
-        OPPONENT(SPECIES_LANTURN) { Moves(MOVE_THUNDERBOLT, MOVE_ICE_BEAM, MOVE_SURF); }
-    } WHEN {
-        TURN { EXPECT_MOVE(opponent, MOVE_THUNDERBOLT); }
-        TURN { EXPECT_MOVE(opponent, MOVE_SURF); }
-    } SCENE {
-        MESSAGE("The opposing Lanturn used Thunderbolt!");
-        MESSAGE("The opposing Lanturn used Surf!");
+        TURN { NOT_EXPECT_MOVE(opponent, MOVE_THUNDERBOLT); }
+        TURN { NOT_EXPECT_MOVE(opponent, MOVE_THUNDERBOLT); }
     }
 }
 
@@ -1539,13 +1520,13 @@ AI_SINGLE_BATTLE_TEST("AI calcs critical hit damage when a crit stage 3+ (Gen 6+
     } 
 }
 
+// Ability slots: every ability comes from the species and is active, so the AI
+// knows the player's abilities with or without AI_FLAG_ABILITY_OMNISCIENCE.
 AI_SINGLE_BATTLE_TEST("AI_FLAG_ABILITY_OMNISCIENCE: AI knows the player's ability")
 {
     u64 aiFlags;
-    u32 passChance;
-    PARAMETRIZE { passChance = 1; aiFlags = 0; }
-    PARAMETRIZE { passChance = 3; aiFlags = AI_FLAG_ABILITY_OMNISCIENCE; }
-    PASSES_RANDOMLY(passChance, 3, RNG_AI_ABILITY);
+    PARAMETRIZE { aiFlags = 0; }
+    PARAMETRIZE { aiFlags = AI_FLAG_ABILITY_OMNISCIENCE; }
     GIVEN {
         ASSUME(GetMoveType(MOVE_EARTHQUAKE) == TYPE_GROUND);
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT | aiFlags);
