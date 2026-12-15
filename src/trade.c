@@ -4606,6 +4606,13 @@ static void CreateInGameTradePokemonInternal(u8 whichPlayerMon, u8 whichInGameTr
             SetMonData(pokemon, MON_DATA_HELD_ITEM, &inGameTrade->heldItem);
         }
     }
+    // Hack: temporary Delibird trade for testing Tail Bundle; it comes with three items.
+    if (whichInGameTrade == INGAME_TRADE_DELIBIRD)
+    {
+        enum Item item2 = ITEM_QUICK_CLAW, item3 = ITEM_SITRUS_BERRY;
+        SetMonData(pokemon, MON_DATA_HELD_ITEM_2, &item2);
+        SetMonData(pokemon, MON_DATA_HELD_ITEM_3, &item3);
+    }
     CalculateMonStats(&gParties[B_TRAINER_OPPONENT_A][0]);
 }
 

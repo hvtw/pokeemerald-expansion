@@ -127,3 +127,50 @@ PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeWrongMon:
 
 PetalburgCity_PokemonCenter_1F_Text_SlowpokeTradeDeclined:
 	.string "No rush. No rush at all.$"
+
+@ Hack: temporary Delibird trade for testing Tail Bundle in game. It takes any Pokémon
+@ (not an Egg) and can be done again and again; remove when done.
+PetalburgCity_PokemonCenter_1F_EventScript_DelibirdTrader::
+	lock
+	faceplayer
+	setvar VAR_0x8005, INGAME_TRADE_DELIBIRD
+	specialvar VAR_0x8009, GetInGameTradeSpeciesInfo
+	msgbox PetalburgCity_PokemonCenter_1F_Text_DelibirdTradeOffer, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_PokemonCenter_1F_EventScript_DelibirdTradeDeclined
+	chooseboxmon SELECT_PC_MON_TRADE
+	waitstate
+	goto_if_eq VAR_0x8004, PARTY_NOTHING_CHOSEN, PetalburgCity_PokemonCenter_1F_EventScript_DelibirdTradeDeclined
+	specialvar VAR_0x800B, GetTradeSpecies
+	goto_if_eq VAR_0x800B, SPECIES_NONE, PetalburgCity_PokemonCenter_1F_EventScript_DelibirdTradeEgg
+	special CreateInGameTradePokemon
+	special DoInGameTradeScene
+	msgbox PetalburgCity_PokemonCenter_1F_Text_DelibirdTradeDone, MSGBOX_DEFAULT
+	release
+	end
+
+PetalburgCity_PokemonCenter_1F_EventScript_DelibirdTradeDeclined::
+	msgbox PetalburgCity_PokemonCenter_1F_Text_DelibirdTradeDeclined, MSGBOX_DEFAULT
+	release
+	end
+
+PetalburgCity_PokemonCenter_1F_EventScript_DelibirdTradeEgg::
+	msgbox PetalburgCity_PokemonCenter_1F_Text_DelibirdTradeEgg, MSGBOX_DEFAULT
+	release
+	end
+
+PetalburgCity_PokemonCenter_1F_Text_DelibirdTradeOffer:
+	.string "My DELIBIRD carries three presents\n"
+	.string "in its tail, all at once!\p"
+	.string "I'll trade it for any POKéMON you\n"
+	.string "like. Want to?$"
+
+PetalburgCity_PokemonCenter_1F_Text_DelibirdTradeDone:
+	.string "It's still holding its presents.\n"
+	.string "Have fun with them!$"
+
+PetalburgCity_PokemonCenter_1F_Text_DelibirdTradeEgg:
+	.string "An EGG? I'd rather have a POKéMON\n"
+	.string "that's already hatched.$"
+
+PetalburgCity_PokemonCenter_1F_Text_DelibirdTradeDeclined:
+	.string "Come back if you change your mind!$"

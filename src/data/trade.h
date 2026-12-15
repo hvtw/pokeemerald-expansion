@@ -1049,6 +1049,23 @@ static const struct InGameTrade sIngameTrades[] =
         .sheen = 10,
         .requestedSpecies = SPECIES_MARILL
     },
+    // Hack: temporary trade for testing Tail Bundle in game (for any Pokémon); remove when done.
+    [INGAME_TRADE_DELIBIRD] =
+    {
+        .nickname = _("DELIBIRD"),
+        .species = SPECIES_DELIBIRD,
+        .ivs = {15, 15, 15, 15, 15, 15},
+        .abilityNum = 0,
+        .otId = 51204,
+        .conditions = {5, 5, 5, 5, 30},
+        .personality = 0x92,
+        .heldItem = ITEM_LEFTOVERS,
+        .mailNum = -1,
+        .otName = _("HOLLY"),
+        .otGender = FEMALE,
+        .sheen = 10,
+        .requestedSpecies = SPECIES_NONE
+    },
     [INGAME_TRADE_MR_MIME] = 
     {
         .nickname = _("MIMIEN"),

@@ -12,6 +12,7 @@ enum InGameTradeID
     INGAME_TRADE_HORSEA,
     INGAME_TRADE_MEOWTH,
     INGAME_TRADE_SLOWPOKE, // Hack: temporary, for testing Delay (Petalburg Pokémon Center).
+    INGAME_TRADE_DELIBIRD, // Hack: temporary, for testing Tail Bundle (Petalburg Pokémon Center).
     // FRLG
     INGAME_TRADE_MR_MIME,
     INGAME_TRADE_JYNX,
