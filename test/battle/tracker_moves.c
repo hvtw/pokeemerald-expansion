@@ -1272,3 +1272,33 @@ SINGLE_BATTLE_TEST("Moves: Protect right after a Future Guard may fail, as if us
         MESSAGE("Wobbuffet protected itself!");
     }
 }
+
+DOUBLE_BATTLE_TEST("Moves: the new tracker move animations play without leaking")
+{
+    enum Move move = MOVE_NONE, allyMove = MOVE_CELEBRATE;
+    PARAMETRIZE { move = MOVE_THORNS; }
+    PARAMETRIZE { move = MOVE_BANANA_PEEL; }
+    PARAMETRIZE { move = MOVE_FUTURE_GUARD; }
+    PARAMETRIZE { move = MOVE_PIG_JIG; }
+    PARAMETRIZE { move = MOVE_SNOWBALL; }
+    PARAMETRIZE { move = MOVE_TWIN_PULSE; }
+    PARAMETRIZE { move = MOVE_TWIN_PULSE; allyMove = MOVE_TWIN_PULSE; }
+    FORCE_MOVE_ANIM(TRUE);
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(50); }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); HP(9998); MaxHP(9999); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); HP(9998); MaxHP(9999); }
+    } WHEN {
+        TURN {
+            MOVE(playerRight, allyMove, target: opponentLeft);
+            MOVE(playerLeft, move, target: opponentLeft);
+        }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, move, playerLeft);
+    } THEN {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT_EQ(gLoadFail, FALSE);
+        EXPECT_EQ(gSpriteAllocs, 0);
+    }
+}

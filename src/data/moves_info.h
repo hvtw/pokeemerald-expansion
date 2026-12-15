@@ -22787,7 +22787,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .pulseMove = TRUE,
-        .battleAnimScript = gBattleAnimMove_ChargeBeam,
+        .battleAnimScript = gBattleAnimMove_TwinPulse,
     },
 
     [MOVE_PIG_JIG] = // Hack: tracker moves.
@@ -22815,7 +22815,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .danceMove = TRUE,
         .mentalMove = TRUE,
         .magicCoatAffected = TRUE,
-        .battleAnimScript = gBattleAnimMove_TeeterDance,
+        .battleAnimScript = gBattleAnimMove_PigJig,
     },
 
     [MOVE_THORNS] = // Hack: tracker moves. Set in TrackerStatusMove.
@@ -22898,7 +22898,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_STATUS,
         .ignoresProtect = TRUE,
         .mirrorMoveBanned = TRUE,
-        .battleAnimScript = gBattleAnimMove_FutureSight,
+        .battleAnimScript = gBattleAnimMove_FutureGuard,
     },
 
     // Z-Moves

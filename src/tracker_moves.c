@@ -34,7 +34,7 @@ void GetMultiHitRange(enum Move move, u32 *minHits, u32 *maxHits)
 
 // Friendship tiers: power goes from 10 to 110 in steps of 10.
 // Twin Pulse: the ally used it earlier this turn.
-static bool32 AllyUsedTwinPulseThisTurn(enum BattlerId battlerAtk)
+bool32 TrackerTwinPulseDoubled(enum BattlerId battlerAtk)
 {
     enum BattlerId partner;
     u32 order;
@@ -92,7 +92,7 @@ u32 TrackerMoveBasePower(struct DamageContext *ctx, u32 basePower)
             basePower = basePower * 3 / 2;
         return basePower;
     case MOVE_TWIN_PULSE: // Double power right after the ally's Twin Pulse.
-        if (AllyUsedTwinPulseThisTurn(battlerAtk))
+        if (TrackerTwinPulseDoubled(battlerAtk))
             basePower *= 2;
         return basePower;
     case MOVE_WATERFALL: // The taller the target, the stronger the hit.

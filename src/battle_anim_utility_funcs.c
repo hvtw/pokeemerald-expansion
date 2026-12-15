@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle_anim.h"
+#include "tracker_moves.h"
 #include "battle_environment.h"
 #include "contest.h"
 #include "gpu_regs.h"
@@ -1044,6 +1045,13 @@ static void AnimTask_WaitAndRestoreVisibility(u8 taskId)
         gBattleSpritesDataPtr->battlerData[gBattleAnimAttacker].invisible = (u8)gTasks[taskId].data[0] & 1;
         DestroyTask(taskId);
     }
+}
+
+// Hack: tracker moves. Twin Pulse shows two beams when the ally's Twin Pulse doubled it.
+void AnimTask_IsTwinPulseDoubled(u8 taskId)
+{
+    gBattleAnimArgs[ARG_RET_ID] = (!IsContest() && TrackerTwinPulseDoubled(gBattleAnimAttacker));
+    DestroyAnimVisualTask(taskId);
 }
 
 void AnimTask_IsDoubleBattle(u8 taskId)
