@@ -5590,9 +5590,11 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
             else if (weather & B_WEATHER_RAIN)
                 return TYPE_WATER;
             else if (weather & B_WEATHER_SANDSTORM)
-                return TYPE_ROCK;
+                return TYPE_GROUND; // Hack: tracker weathers. Ground in a sandstorm.
             else if (weather & B_WEATHER_ICY_ANY)
                 return TYPE_ICE;
+            else if (weather & B_WEATHER_THUNDERSTORM) // Hack: tracker weathers.
+                return TYPE_ELECTRIC;
             else
                 return moveType;
         }
@@ -5615,7 +5617,7 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
             case WEATHER_SNOW:
                 return TYPE_ICE;
             case WEATHER_SANDSTORM:
-                return TYPE_ROCK;
+                return TYPE_GROUND; // Hack: tracker weathers.
             }
             return moveType;
         }

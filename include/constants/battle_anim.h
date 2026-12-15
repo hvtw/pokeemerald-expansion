@@ -664,6 +664,7 @@ enum AnimBattler
 #define ANIM_WEATHER_HAIL 4
 #define ANIM_WEATHER_SNOW 5
 #define ANIM_WEATHER_FOG 6
+#define ANIM_WEATHER_THUNDERSTORM 7 // Hack: tracker weathers.
 
 // horseshoe/fist frames
 #define ANIM_RIGHT_FIST  0

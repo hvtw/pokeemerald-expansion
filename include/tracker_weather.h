@@ -1,6 +1,8 @@
 #ifndef GUARD_TRACKER_WEATHER_H
 #define GUARD_TRACKER_WEATHER_H
 
+#include "constants/battle_move_effects.h"
+
 // Hack: weathers follow the Pokémon Tracker (data/effects.json). Rain is Heavy Rain, sun is Harsh Sunlight,
 // snow is a Snowstorm (it replaces hail) and the Thunderstorm is new. Engine code calls into these with
 // small "Hack: tracker weathers" hooks.
@@ -12,5 +14,7 @@
 uq4_12_t GetTrackerWeatherDefenseModifier(enum BattlerId battlerDef, bool32 usesDefStat, u32 weather);
 uq4_12_t GetTrackerWeatherPowerModifier(enum Type moveType, u32 weather);
 bool32 DoesTrackerWeatherMakeMoveHit(enum BattlerId battlerDef, enum Move move, u32 weather);
+u32 GetMistDuration(void);
+u32 GetWeatherHealAmount(enum BattleMoveEffects effect, u32 maxHP, u32 weather);
 
 #endif // GUARD_TRACKER_WEATHER_H

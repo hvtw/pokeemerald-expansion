@@ -4,6 +4,7 @@
 #include "mp.h"
 #include "battle.h"
 #include "tracker_moves.h"
+#include "tracker_weather.h"
 #include "battle_hold_effects.h"
 #include "battle_message.h"
 #include "battle_anim.h"
@@ -5894,7 +5895,7 @@ static void Cmd_setmist(void)
     }
     else
     {
-        gSideTimers[GetBattlerSide(gBattlerAttacker)].mistTimer = 5;
+        gSideTimers[GetBattlerSide(gBattlerAttacker)].mistTimer = GetMistDuration(); // Hack: tracker weathers.
         gSideStatuses[GetBattlerSide(gBattlerAttacker)] |= SIDE_STATUS_MIST;
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_SET_MIST;
     }
@@ -6792,16 +6793,10 @@ static void Cmd_recoverbasedonsunlight(void)
         }
         else if (GetConfig(B_TIME_OF_DAY_HEALING_MOVES) != GEN_2)
         {
-            if (attackerWeather & B_WEATHER_SUN)
-            {
-                recoverAmount = 20 * GetNonDynamaxMaxHP(gBattlerAttacker) / 30;
-                if (ability == ABILITY_MEGA_SOL && !(weather & B_WEATHER_SUN))
-                    isAffectedByMegaSol = TRUE;
-            }
-            else if (!(healingWeather & B_WEATHER_ANY) || GetBattlerHoldEffect(gBattlerAttacker) == HOLD_EFFECT_UTILITY_UMBRELLA)
-                recoverAmount = GetNonDynamaxMaxHP(gBattlerAttacker) / 2;
-            else // not sunny weather
-                recoverAmount = GetNonDynamaxMaxHP(gBattlerAttacker) / 4;
+            // Hack: tracker weathers. Healing depends on the move and the weather (GetWeatherHealAmount).
+            recoverAmount = GetWeatherHealAmount(GetMoveEffect(gCurrentMove), GetNonDynamaxMaxHP(gBattlerAttacker), healingWeather);
+            if (attackerWeather & B_WEATHER_SUN && ability == ABILITY_MEGA_SOL && !(weather & B_WEATHER_SUN))
+                isAffectedByMegaSol = TRUE;
         }
         else // B_TIME_OF_DAY_HEALING_MOVES == GEN_2
         {

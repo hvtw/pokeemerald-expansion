@@ -231,3 +231,150 @@ SINGLE_BATTLE_TEST("Weathers: the Snowstorm move is Hail renamed")
         MESSAGE("A snowstorm began to rage!");
     }
 }
+
+SINGLE_BATTLE_TEST("Weathers: Aeroblast summons Heavy Rain")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_AEROBLAST); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_AEROBLAST, player);
+        HP_BAR(opponent);
+        MESSAGE("A heavy rain began to fall!");
+    } THEN {
+        EXPECT(gBattleWeather & B_WEATHER_RAIN);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weathers: Blizzard has 50% accuracy in Harsh Sunlight")
+{
+    PASSES_RANDOMLY(50, 100, RNG_ACCURACY);
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SUNNY_DAY); }
+        TURN { MOVE(player, MOVE_BLIZZARD); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BLIZZARD, player);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weathers: Blizzard never misses in a Snowstorm")
+{
+    PASSES_RANDOMLY(100, 100, RNG_ACCURACY);
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SNOWSTORM); }
+        TURN { MOVE(player, MOVE_BLIZZARD); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_BLIZZARD, player);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weathers: Thunder has 50% accuracy in Harsh Sunlight")
+{
+    PASSES_RANDOMLY(50, 100, RNG_ACCURACY);
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SUNNY_DAY); }
+        TURN { MOVE(player, MOVE_THUNDER); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_THUNDER, player);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weathers: Mist lasts 8 turns when used in a Snowstorm")
+{
+    enum Move weatherMove;
+    PARAMETRIZE { weatherMove = MOVE_CELEBRATE; }
+    PARAMETRIZE { weatherMove = MOVE_SNOWSTORM; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(10); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(20); }
+    } WHEN {
+        TURN { MOVE(opponent, weatherMove); MOVE(player, MOVE_MIST); }
+        TURN {}
+        TURN {}
+        TURN {}
+        TURN {}
+        TURN {}
+        TURN {}
+        TURN { MOVE(opponent, MOVE_GROWL); }
+    } SCENE {
+        MESSAGE("Wobbuffet surrounds itself with a protective mist!");
+        MESSAGE("The opposing Wobbuffet used Growl!");
+        if (weatherMove == MOVE_SNOWSTORM)
+            MESSAGE("Wobbuffet is protected by the mist!");
+        else
+            NOT MESSAGE("Wobbuffet is protected by the mist!");
+    }
+}
+
+SINGLE_BATTLE_TEST("Weathers: Weather Ball is Electric-type in a Thunderstorm and Ground-type in a sandstorm")
+{
+    enum Move weatherMove;
+    enum Species species;
+    PARAMETRIZE { weatherMove = MOVE_THUNDERSTORM; species = SPECIES_SANDSHREW; }
+    PARAMETRIZE { weatherMove = MOVE_SANDSTORM;    species = SPECIES_PIDGEY; }
+    GIVEN {
+        ASSUME(GetSpeciesType(SPECIES_SANDSHREW, 0) == TYPE_GROUND || GetSpeciesType(SPECIES_SANDSHREW, 1) == TYPE_GROUND);
+        ASSUME(GetSpeciesType(SPECIES_PIDGEY, 0) == TYPE_FLYING || GetSpeciesType(SPECIES_PIDGEY, 1) == TYPE_FLYING);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(species);
+    } WHEN {
+        TURN { MOVE(opponent, weatherMove); MOVE(player, MOVE_WEATHER_BALL); }
+    } SCENE {
+        MESSAGE("Wobbuffet used Weather Ball!");
+        if (species == SPECIES_SANDSHREW)
+            MESSAGE("It doesn't affect the opposing Sandshrew…");
+        else
+            MESSAGE("It doesn't affect the opposing Pidgey…");
+    }
+}
+
+SINGLE_BATTLE_TEST("Weathers: Morning Sun and Synthesis heal 2/3 in Harsh Sunlight, 1/8 in Heavy Rain and 1/2 otherwise")
+{
+    enum Move move, weatherMove;
+    s32 heal;
+    PARAMETRIZE { move = MOVE_MORNING_SUN; weatherMove = MOVE_SUNNY_DAY;    heal = 160; }
+    PARAMETRIZE { move = MOVE_MORNING_SUN; weatherMove = MOVE_RAIN_DANCE;   heal = 30; }
+    PARAMETRIZE { move = MOVE_MORNING_SUN; weatherMove = MOVE_SANDSTORM;    heal = 120; }
+    PARAMETRIZE { move = MOVE_MORNING_SUN; weatherMove = MOVE_THUNDERSTORM; heal = 120; }
+    PARAMETRIZE { move = MOVE_SYNTHESIS;   weatherMove = MOVE_SUNNY_DAY;    heal = 160; }
+    PARAMETRIZE { move = MOVE_SYNTHESIS;   weatherMove = MOVE_RAIN_DANCE;   heal = 30; }
+    PARAMETRIZE { move = MOVE_SYNTHESIS;   weatherMove = MOVE_SNOWSTORM;    heal = 120; }
+    GIVEN {
+        WITH_CONFIG(B_TIME_OF_DAY_HEALING_MOVES, GEN_3);
+        PLAYER(SPECIES_WOBBUFFET) { HP(1); MaxHP(240); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, weatherMove); MOVE(player, move); }
+    } SCENE {
+        HP_BAR(player, damage: -heal);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weathers: Moonlight heals 1/8 in Harsh Sunlight and 1/2 otherwise")
+{
+    enum Move weatherMove;
+    s32 heal;
+    PARAMETRIZE { weatherMove = MOVE_SUNNY_DAY;  heal = 30; }
+    PARAMETRIZE { weatherMove = MOVE_RAIN_DANCE; heal = 120; }
+    PARAMETRIZE { weatherMove = MOVE_CELEBRATE;  heal = 120; }
+    GIVEN {
+        WITH_CONFIG(B_TIME_OF_DAY_HEALING_MOVES, GEN_3);
+        PLAYER(SPECIES_WOBBUFFET) { HP(1); MaxHP(240); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, weatherMove); MOVE(player, MOVE_MOONLIGHT); }
+    } SCENE {
+        HP_BAR(player, damage: -heal);
+    }
+}
