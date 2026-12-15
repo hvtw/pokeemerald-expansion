@@ -147,6 +147,8 @@ void GenerateMonFromTrainerMon(struct Pokemon *mon, const struct TrainerMon *tra
     SetMonData(mon, MON_DATA_IVS, &trainerMon->iv);
     CustomTrainerPartyAssignMoves(mon, trainerMon);
     SetMonData(mon, MON_DATA_HELD_ITEM, &trainerMon->heldItem);
+    SetMonData(mon, MON_DATA_HELD_ITEM_2, &trainerMon->extraHeldItems[0]); // Hack: Tail Bundle.
+    SetMonData(mon, MON_DATA_HELD_ITEM_3, &trainerMon->extraHeldItems[1]);
 
     bool32 abilitySet = FALSE;
     if (trainerMon->ability)

@@ -74,6 +74,7 @@ struct TrainerMon
     enum Move moves[MAX_MON_MOVES];
     enum Species species;
     enum Item heldItem;
+    enum Item extraHeldItems[MAX_HELD_ITEMS - 1]; // Hack: Tail Bundle. 2nd and 3rd items.
     enum Ability ability;
     u8 lvl;
     enum PokeBall ball:8;

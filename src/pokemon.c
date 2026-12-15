@@ -5666,6 +5666,28 @@ void SetWildMonHeldItem(void)
             }
         }
     }
+
+    // Hack: Tail Bundle. A Pokémon that can hold more items rolls for each other
+    // slot too (unless something already gave it a 2nd item).
+    for (i = 0; i < count; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A][i];
+        species = GetMonData(mon, MON_DATA_SPECIES);
+        if (GetMonHeldItemCapacity(mon) <= 1 || GetMonData(mon, MON_DATA_HELD_ITEM_2) != ITEM_NONE)
+            continue;
+        for (u32 slot = 1; slot < GetMonHeldItemCapacity(mon); slot++)
+        {
+            enum Item item = ITEM_NONE;
+
+            rnd = Random() % 100;
+            if (gSpeciesInfo[species].itemCommon == gSpeciesInfo[species].itemRare)
+                item = gSpeciesInfo[species].itemCommon;
+            else if (rnd >= chanceNoItem)
+                item = (rnd < chanceNotRare) ? gSpeciesInfo[species].itemCommon : gSpeciesInfo[species].itemRare;
+            SetMonHeldItemInSlot(mon, slot, item);
+        }
+        CompactMonHeldItems(mon);
+    }
 }
 
 bool8 IsMonShiny(struct Pokemon *mon)
