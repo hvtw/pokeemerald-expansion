@@ -111,6 +111,9 @@ enum {
     MENU_CATALOG_MOWER,
     MENU_CHANGE_FORM,
     MENU_CHANGE_ABILITY,
+    MENU_HELD_ITEM_1, // Hack: Tail Bundle. Choosing one of the held items.
+    MENU_HELD_ITEM_2,
+    MENU_HELD_ITEM_3,
     MENU_FIELD_MOVES
 };
 
@@ -512,8 +515,23 @@ static const u8 sText_BasePointsResetToZero[] = _("{STR_VAR_1}'s base points\nwe
 static const u8 sText_CannotSendMonToBoxHM[] = _("Cannot send that mon to the box,\nbecause it knows a HM move.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_CannotSendMonToBoxPartner[] = _("Cannot send a mon that doesn't\nbelong to you to the box.{PAUSE_UNTIL_PRESS}");
 
+// Hack: Tail Bundle. Choosing one of a Pokémon's held items (Take, or which to
+// swap out when Giving to a Pokémon whose slots are full).
+enum
+{
+    HELD_ITEM_CHOICE_TAKE,
+    HELD_ITEM_CHOICE_SWAP,
+    HELD_ITEM_CHOICE_SWAP_FROM_BAG,
+};
+static EWRAM_DATA u8 sHeldItemNames[MAX_HELD_ITEMS][ITEM_NAME_LENGTH + 1] = {0};
+static EWRAM_DATA u8 sHeldItemChoiceMode = 0;
+static void CursorCb_HeldItem(u8 taskId);
+static void ShowHeldItemChoice(u8 taskId, u32 mode);
+static void Task_ShowSwapWhichItem(u8 taskId);
+
 // static const data
 #include "data/party_menu.h"
+#include "tail_bundle.h"
 
 // code
 static void InitPartyMenu(enum PartyMenuType menuType, enum PartyMenuLayout layout, u8 partyAction, bool8 keepCursorPos, u8 messageId, TaskFunc task, MainCallback callback)
@@ -2114,6 +2132,12 @@ static void GiveItemToMon(struct Pokemon *mon, enum Item item)
         if (GiveMailToMonByItemId(mon, item) == MAIL_NONE)
             return;
     }
+    // Hack: Tail Bundle. A Pokémon already holding something takes it in a free slot.
+    if (!ItemIsMail(item) && GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE && GetMonFirstFreeHeldItemSlot(mon) < MAX_HELD_ITEMS)
+    {
+        SetMonHeldItemInSlot(mon, GetMonFirstFreeHeldItemSlot(mon), item);
+        return;
+    }
     itemBytes[0] = item;
     itemBytes[1] = item >> 8;
     SetMonData(mon, MON_DATA_HELD_ITEM, itemBytes);
@@ -2127,9 +2151,9 @@ enum TryTakeMonItemResult
     TAKE_OK,
 };
 
-static enum TryTakeMonItemResult TryTakeMonItem(struct Pokemon *mon)
+static enum TryTakeMonItemResult TryTakeMonItemInSlot(struct Pokemon *mon, u32 slot)
 {
-    enum Item item = GetMonData(mon, MON_DATA_HELD_ITEM);
+    enum Item item = GetMonHeldItemInSlot(mon, slot);
 
     if (item == ITEM_NONE)
         return TAKE_NO_ITEM;
@@ -2137,10 +2161,15 @@ static enum TryTakeMonItemResult TryTakeMonItem(struct Pokemon *mon)
     if (!AddBagItem(item, 1))
         return TAKE_NO_BAG_SPACE;
 
-    item = ITEM_NONE;
-    SetMonData(mon, MON_DATA_HELD_ITEM, &item);
+    SetMonHeldItemInSlot(mon, slot, ITEM_NONE);
+    CompactMonHeldItems(mon); // Hack: Tail Bundle. The other items move up.
     TryItemHoldFormChange(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gPartyMenu.slotId, B_TRAINER_PLAYER);
     return TAKE_OK;
+}
+
+static enum TryTakeMonItemResult TryTakeMonItem(struct Pokemon *mon)
+{
+    return TryTakeMonItemInSlot(mon, 0);
 }
 
 static void BufferBagFullCantTakeItemMessage(void)
@@ -2875,6 +2904,9 @@ static u8 DisplaySelectionWindow(u8 windowType)
     case SELECTWINDOW_ZYGARDECUBE:
         window = sZygardeCubeSelectWindowTemplate;
         break;
+    case SELECTWINDOW_HELD_ITEMS: // Hack: Tail Bundle. Wider, for item names.
+        SetWindowTemplateFields(&window, 2, 15, 19 - (sPartyMenuInternal->numActions * 2), 14, sPartyMenuInternal->numActions * 2, 14, 0x2E9);
+        break;
     default: // SELECTWINDOW_MOVES
         window = sMoveSelectWindowTemplate;
         break;
@@ -3489,10 +3521,20 @@ static void CB2_GiveHoldItem(void)
     }
     else
     {
-        sPartyMenuItemId = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_HELD_ITEM);
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+        sPartyMenuItemId = GetMonData(mon, MON_DATA_HELD_ITEM);
 
+        // Hack: Tail Bundle. An item (not Mail) goes in a free slot, or the
+        // player picks one to swap out when all are full.
+        if (GetMonHeldItemCapacity(mon) > 1 && !ItemIsMail(gSpecialVar_ItemId) && sPartyMenuItemId != ITEM_NONE)
+        {
+            if (GetMonHeldItemCount(mon) < GetMonHeldItemCapacity(mon))
+                InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_GiveHoldItem, gPartyMenu.exitCallback);
+            else
+                InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_ShowSwapWhichItem, gPartyMenu.exitCallback);
+        }
         // Already holding item
-        if (sPartyMenuItemId != ITEM_NONE)
+        else if (sPartyMenuItemId != ITEM_NONE)
         {
             InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_SwitchHoldItemsPrompt, gPartyMenu.exitCallback);
         }
@@ -3660,6 +3702,15 @@ static void CursorCb_TakeItem(u8 taskId)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
     enum Item item = GetMonData(mon, MON_DATA_HELD_ITEM);
+
+    if (GetMonHeldItemCount(mon) > 1) // Hack: Tail Bundle. Ask which one.
+    {
+        PlaySE(SE_SELECT);
+        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+        ShowHeldItemChoice(taskId, HELD_ITEM_CHOICE_TAKE);
+        return;
+    }
 
     PlaySE(SE_SELECT);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
@@ -7102,10 +7153,20 @@ void CB2_ChooseMonToGiveItem(void)
 
 static void TryGiveItemOrMailToSelectedMon(u8 taskId)
 {
-    sPartyMenuItemId = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_HELD_ITEM);
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    sPartyMenuItemId = GetMonData(mon, MON_DATA_HELD_ITEM);
     if (sPartyMenuItemId == ITEM_NONE)
     {
         GiveItemOrMailToSelectedMon(taskId);
+    }
+    // Hack: Tail Bundle. An item (not Mail) goes in a free slot, or the player
+    // picks one to swap out when all are full.
+    else if (GetMonHeldItemCapacity(mon) > 1 && !ItemIsMail(gPartyMenu.bagItem))
+    {
+        if (GetMonHeldItemCount(mon) < GetMonHeldItemCapacity(mon))
+            GiveItemToSelectedMon(taskId);
+        else
+            ShowHeldItemChoice(taskId, HELD_ITEM_CHOICE_SWAP_FROM_BAG);
     }
     else if (ItemIsMail(sPartyMenuItemId))
     {
@@ -8645,3 +8706,85 @@ s8 Test_UpdatePartySelectionSingleLayout(s8 slotId, s8 movementDir, bool8 choose
     return slotId;
 }
 #endif
+
+// Hack: Tail Bundle. Lists the Pokémon's held items to pick one (to take, or to
+// swap out for the item being given).
+static void ShowHeldItemChoice(u8 taskId, u32 mode)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    u32 count = 0;
+
+    sHeldItemChoiceMode = mode;
+    for (u32 slot = 0; slot < MAX_HELD_ITEMS; slot++)
+    {
+        enum Item item = GetMonHeldItemInSlot(mon, slot);
+        if (item == ITEM_NONE)
+            break;
+        CopyItemName(item, sHeldItemNames[slot]);
+        sPartyMenuInternal->actions[count++] = MENU_HELD_ITEM_1 + slot;
+    }
+    sPartyMenuInternal->actions[count++] = (mode == HELD_ITEM_CHOICE_TAKE) ? MENU_CANCEL2 : MENU_CANCEL1;
+    sPartyMenuInternal->numActions = count;
+    DisplaySelectionWindow(SELECTWINDOW_HELD_ITEMS);
+    DisplayPartyMenuStdMessage(mode == HELD_ITEM_CHOICE_TAKE ? PARTY_MSG_TAKE_WHICH_ITEM : PARTY_MSG_SWAP_WHICH_ITEM);
+    gTasks[taskId].data[0] = 0xFF;
+    gTasks[taskId].func = Task_HandleSelectionMenuInput;
+}
+
+static void Task_ShowSwapWhichItem(u8 taskId)
+{
+    if (!gPaletteFade.active)
+        ShowHeldItemChoice(taskId, HELD_ITEM_CHOICE_SWAP);
+}
+
+static void CursorCb_HeldItem(u8 taskId)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    u32 slot = sPartyMenuInternal->actions[Menu_GetCursorPos()] - MENU_HELD_ITEM_1;
+    enum Item oldItem = GetMonHeldItemInSlot(mon, slot);
+
+    PlaySE(SE_SELECT);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+
+    if (sHeldItemChoiceMode == HELD_ITEM_CHOICE_TAKE)
+    {
+        switch (TryTakeMonItemInSlot(mon, slot))
+        {
+        case TAKE_NO_ITEM:
+            GetMonNickname(mon, gStringVar1);
+            StringExpandPlaceholders(gStringVar4, gText_PkmnNotHolding);
+            DisplayPartyMenuMessage(gStringVar4, TRUE);
+            break;
+        case TAKE_NO_BAG_SPACE:
+            BufferBagFullCantTakeItemMessage();
+            DisplayPartyMenuMessage(gStringVar4, TRUE);
+            break;
+        case TAKE_OK:
+            DisplayTookHeldItemMessage(mon, oldItem, TRUE);
+            break;
+        }
+        ScheduleBgCopyTilemapToVram(2);
+        gTasks[taskId].func = Task_UpdateHeldItemSprite;
+        return;
+    }
+
+    // Swap the chosen item for the one being given.
+    enum Item newItem = (sHeldItemChoiceMode == HELD_ITEM_CHOICE_SWAP_FROM_BAG) ? gPartyMenu.bagItem : gSpecialVar_ItemId;
+    RemoveBagItem(newItem, 1);
+    if (AddBagItem(oldItem, 1) == FALSE)
+    {
+        AddBagItem(newItem, 1);
+        BufferBagFullCantTakeItemMessage();
+        DisplayPartyMenuMessage(gStringVar4, FALSE);
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+        return;
+    }
+    SetMonHeldItemInSlot(mon, slot, newItem);
+    TryItemHoldFormChange(mon, gPartyMenu.slotId, B_TRAINER_PLAYER);
+    DisplaySwitchedHeldItemMessage(newItem, oldItem, TRUE);
+    if (sHeldItemChoiceMode == HELD_ITEM_CHOICE_SWAP_FROM_BAG)
+        gTasks[taskId].func = Task_UpdateHeldItemSpriteAndClosePartyMenu;
+    else
+        gTasks[taskId].func = Task_UpdateHeldItemSprite;
+}

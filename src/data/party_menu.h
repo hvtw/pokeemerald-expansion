@@ -758,6 +758,8 @@ static const u8 *const sActionStringTable[] =
     [PARTY_MSG_NO_POKEMON]             = COMPOUND_STRING("You have no POKéMON."),
     [PARTY_MSG_CHOOSE_MON_FOR_BOX]     = gText_SendWhichMonToPC,
     [PARTY_MSG_MOVE_ITEM_WHERE]        = gText_MoveItemWhere,
+    [PARTY_MSG_TAKE_WHICH_ITEM]        = COMPOUND_STRING("Take which item?"), // Hack: Tail Bundle.
+    [PARTY_MSG_SWAP_WHICH_ITEM]        = COMPOUND_STRING("Swap out which item?"),
 };
 
 static const u8 *const sDescriptionStringTable[] =
@@ -821,6 +823,10 @@ struct
     [MENU_CATALOG_MOWER]   = {COMPOUND_STRING("Lawn mower"),      CursorCb_CatalogMower},
     [MENU_CHANGE_FORM]     = {COMPOUND_STRING("Change form"),     CursorCb_ChangeForm},
     [MENU_CHANGE_ABILITY]  = {COMPOUND_STRING("Change Ability"),  CursorCb_ChangeAbility},
+    // Hack: Tail Bundle. The names are filled in when the list is shown.
+    [MENU_HELD_ITEM_1]     = {sHeldItemNames[0],                  CursorCb_HeldItem},
+    [MENU_HELD_ITEM_2]     = {sHeldItemNames[1],                  CursorCb_HeldItem},
+    [MENU_HELD_ITEM_3]     = {sHeldItemNames[2],                  CursorCb_HeldItem},
 };
 
 static const u8 sPartyMenuAction_SummarySwitchCancel[] = {MENU_SUMMARY, MENU_SWITCH, MENU_CANCEL1};

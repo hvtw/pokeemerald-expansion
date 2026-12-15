@@ -65,6 +65,8 @@
 #define PARTY_MSG_NO_POKEMON                29
 #define PARTY_MSG_CHOOSE_MON_FOR_BOX        30
 #define PARTY_MSG_MOVE_ITEM_WHERE           31
+#define PARTY_MSG_TAKE_WHICH_ITEM           32 // Hack: Tail Bundle.
+#define PARTY_MSG_SWAP_WHICH_ITEM           33
 
 #define PARTY_MSG_NONE                      127
 
@@ -89,6 +91,7 @@
 #define SELECTWINDOW_MOVES       3
 #define SELECTWINDOW_CATALOG     4
 #define SELECTWINDOW_ZYGARDECUBE 5
+#define SELECTWINDOW_HELD_ITEMS  6 // Hack: Tail Bundle.
 
 enum PcMonSelectionType
 {

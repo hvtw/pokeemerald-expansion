@@ -54,6 +54,7 @@
 #include "constants/region_map_sections.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
+#include "tail_bundle.h"
 
 // Screen titles (upper left)
 #define PSS_LABEL_WINDOW_POKEMON_INFO_TITLE 0
@@ -162,6 +163,7 @@ static EWRAM_DATA struct PokemonSummaryScreenData
         u16 spdef; // 0x2A
         u16 speed; // 0x2C
         enum Item item; // 0x2E
+        enum Item items[MAX_HELD_ITEMS]; // Hack: Tail Bundle. Every held item.
         u16 friendship; // 0x30
         u8 OTGender; // 0x32
         u8 nature; // 0x33
@@ -195,6 +197,8 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     u8 unk_filler4[6];
     u8 categoryIconSpriteId;
     u8 abilityInfoShown; // Ability slots: 0 = trainer memo shown, N = description of ability N shown.
+    u8 heldItemShown; // Hack: Tail Bundle. Which held item the skills page shows.
+    u8 heldItemTimer;
 } *sMonSummaryScreen = NULL;
 
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
@@ -268,6 +272,7 @@ static void PrintMonOTID(void);
 static void PrintMonAbilityName(void);
 static void PrintMonAbilityDescription(void);
 static void ShowNextAbilityInfo(void);
+static void CycleHeldItemName(void);
 static void BufferMonTrainerMemo(void);
 static void PrintMonTrainerMemo(void);
 static void BufferNatureString(void);
@@ -1565,6 +1570,10 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
         sum->level = GetMonData(mon, MON_DATA_LEVEL);
         sum->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
         sum->item = GetMonData(mon, MON_DATA_HELD_ITEM);
+        for (i = 0; i < MAX_HELD_ITEMS; i++) // Hack: Tail Bundle.
+            sum->items[i] = GetMonHeldItemInSlot(mon, i);
+        sMonSummaryScreen->heldItemShown = 0;
+        sMonSummaryScreen->heldItemTimer = 0;
         sum->pid = GetMonData(mon, MON_DATA_PERSONALITY);
         sum->sanity = GetMonData(mon, MON_DATA_SANITY_IS_BAD_EGG);
 
@@ -1851,7 +1860,35 @@ static void Task_HandleInput(u8 taskId)
         {
             ShowNextAbilityInfo();
         }
+        CycleHeldItemName();
     }
+}
+
+// Hack: Tail Bundle. With more than one held item, the skills page's item box
+// shows each of them in turn.
+#define HELD_ITEM_CYCLE_FRAMES 120
+
+static void CycleHeldItemName(void)
+{
+    struct PokeSummary *sum = &sMonSummaryScreen->summary;
+    u32 count = 0;
+    u32 windowId;
+
+    if (sMonSummaryScreen->currPageIndex != PSS_PAGE_SKILLS || sum->isEgg)
+        return;
+    while (count < MAX_HELD_ITEMS && sum->items[count] != ITEM_NONE)
+        count++;
+    if (count <= 1)
+        return;
+    if (++sMonSummaryScreen->heldItemTimer < HELD_ITEM_CYCLE_FRAMES)
+        return;
+    sMonSummaryScreen->heldItemTimer = 0;
+    sMonSummaryScreen->heldItemShown = (sMonSummaryScreen->heldItemShown + 1) % count;
+    windowId = AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_HELD_ITEM);
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    PrintHeldItemName();
+    PutWindowTilemap(windowId);
+    CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
 static u8 IncrementSkillsStatsMode(u8 mode)
@@ -3936,20 +3973,24 @@ static void PrintHeldItemName(void)
     const u8 *text;
     u32 fontId;
     int x;
+    enum Item item = sMonSummaryScreen->summary.items[sMonSummaryScreen->heldItemShown]; // Hack: Tail Bundle.
 
-    if (sMonSummaryScreen->summary.item == ITEM_ENIGMA_BERRY_E_READER
+    if (item == ITEM_NONE)
+        item = sMonSummaryScreen->summary.item;
+
+    if (item == ITEM_ENIGMA_BERRY_E_READER
         && IsMultiBattle() == TRUE
         && (sMonSummaryScreen->curMonIndex == 1 || sMonSummaryScreen->curMonIndex == 4 || sMonSummaryScreen->curMonIndex == 5))
     {
         text = GetItemName(ITEM_ENIGMA_BERRY_E_READER);
     }
-    else if (sMonSummaryScreen->summary.item == ITEM_NONE)
+    else if (item == ITEM_NONE)
     {
         text = gText_None;
     }
     else
     {
-        CopyItemName(sMonSummaryScreen->summary.item, gStringVar1);
+        CopyItemName(item, gStringVar1);
         text = gStringVar1;
     }
 
