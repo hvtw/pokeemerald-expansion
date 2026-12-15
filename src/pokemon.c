@@ -2177,6 +2177,15 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_PP_DOWNS_HIGH:
             retVal = GetSubstruct1(boxMon)->ppDownsHigh;
             break;
+        case MON_DATA_HELD_ITEM_2: // Hack: Tail Bundle.
+            retVal = GetSubstruct0(boxMon)->heldItem2Low | (GetSubstruct1(boxMon)->heldItem2High << 6);
+            break;
+        case MON_DATA_HELD_ITEM_3: // Hack: Tail Bundle.
+            retVal = GetSubstruct0(boxMon)->heldItem3A
+                   | (GetSubstruct0(boxMon)->heldItem3B << 3)
+                   | (GetSubstruct1(boxMon)->heldItem3C << 5)
+                   | (GetSubstruct1(boxMon)->heldItem3D << 8);
+            break;
         case MON_DATA_HP_EV_HIGH_BIT:
             retVal = (GetSubstruct1(boxMon)->evHighBits >> STAT_HP) & 1;
             break;
@@ -2720,6 +2729,22 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         case MON_DATA_PP_DOWNS_HIGH:
             SET8(GetSubstruct1(boxMon)->ppDownsHigh);
             break;
+        case MON_DATA_HELD_ITEM_2: // Hack: Tail Bundle.
+        {
+            u32 item = data[0] + (data[1] << 8);
+            GetSubstruct0(boxMon)->heldItem2Low = item;
+            GetSubstruct1(boxMon)->heldItem2High = item >> 6;
+            break;
+        }
+        case MON_DATA_HELD_ITEM_3: // Hack: Tail Bundle.
+        {
+            u32 item = data[0] + (data[1] << 8);
+            GetSubstruct0(boxMon)->heldItem3A = item;
+            GetSubstruct0(boxMon)->heldItem3B = item >> 3;
+            GetSubstruct1(boxMon)->heldItem3C = item >> 5;
+            GetSubstruct1(boxMon)->heldItem3D = item >> 8;
+            break;
+        }
         case MON_DATA_HP_EV_HIGH_BIT:
             if (*data & 1)
                 GetSubstruct1(boxMon)->evHighBits |= 1u << STAT_HP;

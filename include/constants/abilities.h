@@ -388,6 +388,8 @@ enum __attribute__((packed)) Ability
     ABILITY_OVERCHARGE,
     // Hack: Delay (src/delay.c).
     ABILITY_DELAY,
+    // Hack: Tail Bundle (src/tail_bundle.c).
+    ABILITY_TAIL_BUNDLE,
     ABILITIES_COUNT,
 };
 

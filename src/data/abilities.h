@@ -2627,6 +2627,13 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .aiRating = 6,
     },
 
+    [ABILITY_TAIL_BUNDLE] =
+    {
+        .name = _("Tail Bundle"),
+        .description = COMPOUND_STRING("Allows the Pokémon to use more items."),
+        .aiRating = 5,
+    },
+
     [ABILITY_STEADY_WINGS] =
     {
         .name = _("Steady Wings"),
