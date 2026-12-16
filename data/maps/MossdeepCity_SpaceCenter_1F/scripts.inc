@@ -430,7 +430,7 @@ MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGift::
 	msgbox MossdeepCity_SpaceCenter_1F_Text_DeoxysGiftOffer, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftDeclined
 	setvar VAR_TEMP_TRANSFERRED_SPECIES, SPECIES_DEOXYS_NORMAL
-	givemon SPECIES_DEOXYS_NORMAL, 30
+	givemon SPECIES_DEOXYS_NORMAL, 30, ITEM_NONE, move1 = MOVE_COSMIC_RAY, move2 = MOVE_KNOCK_OFF, move3 = MOVE_COSMIC_POWER, move4 = MOVE_LEER
 	goto_if_eq VAR_RESULT, MON_GIVEN_TO_PARTY, MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftReceived
 	goto_if_eq VAR_RESULT, MON_GIVEN_TO_PC, MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftToPC
 	goto Common_EventScript_NoMoreRoomForPokemon
