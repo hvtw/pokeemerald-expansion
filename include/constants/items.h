@@ -1058,7 +1058,7 @@ enum __attribute__((packed)) Item
 
     // Hack: key item that sends items to the PC when the Bag is full (src/pc_link.c).
     ITEM_PC_LINK = 876,
-    // Hack: key item that lets the player jump up ledges (src/climbing_shoes.c).
+    // Hack: unused (the Climbing Shoes became a Running Shoes upgrade, src/climbing_shoes.c).
     ITEM_CLIMBING_SHOES = 877,
     // Hack: key item that turns the battle type effectiveness indicators on and off.
     ITEM_TYPE_CHART = 878,

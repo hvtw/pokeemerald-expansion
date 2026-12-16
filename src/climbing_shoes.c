@@ -1,13 +1,15 @@
 #include "global.h"
 #include "climbing_shoes.h"
+#include "event_data.h"
 #include "event_object_movement.h"
 #include "field_player_avatar.h"
 #include "fieldmap.h"
 #include "item.h"
+#include "constants/flags.h"
 #include "metatile_behavior.h"
 #include "constants/items.h"
 
-// Hack: Climbing Shoes key item (see include/climbing_shoes.h).
+// Hack: Climbing Shoes, an upgrade to the Running Shoes (see include/climbing_shoes.h).
 
 static bool32 IsLedge(u8 behavior)
 {
@@ -24,7 +26,7 @@ bool32 CanClimbLedge(s16 x, s16 y, enum Direction direction)
     s16 ledgeX = x, ledgeY = y;
     s16 landX, landY;
 
-    if (!CheckBagHasItem(ITEM_CLIMBING_SHOES, 1))
+    if (!FlagGet(FLAG_SYS_B_DASH) || !FlagGet(FLAG_CLIMBING_SHOES))
         return FALSE;
     // Only on foot: not on a bike, surfing or underwater.
     if (gPlayerAvatar.flags & (PLAYER_AVATAR_FLAG_MACH_BIKE | PLAYER_AVATAR_FLAG_ACRO_BIKE
@@ -43,6 +45,14 @@ bool32 CanClimbLedge(s16 x, s16 y, enum Direction direction)
     if (IsLedge(MapGridGetMetatileBehaviorAt(landX, landY)))
         return FALSE;
     return GetCollisionAtCoords(player, landX, landY, direction) == COLLISION_NONE;
+}
+
+// The Climbing Shoes used to be a key item. Saves from then have the flag
+// already, so the old item (now a blank entry) is just thrown away.
+void ClimbingShoes_RemoveOldItem(void)
+{
+    if (CheckBagHasItem(ITEM_CLIMBING_SHOES, 1))
+        RemoveBagItem(ITEM_CLIMBING_SHOES, 1);
 }
 
 bool32 TryClimbLedge(enum Direction direction)

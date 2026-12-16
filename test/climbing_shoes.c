@@ -1,5 +1,6 @@
 #include "global.h"
 #include "climbing_shoes.h"
+#include "event_data.h"
 #include "event_object_movement.h"
 #include "fieldmap.h"
 #include "item.h"
@@ -83,8 +84,8 @@ TEST("Climbing Shoes: the player can jump up a ledge from below")
     s16 x, y;
     enum Direction dir;
     ASSUME(FindLedge(&x, &y, &dir));
-    ClearBag();
-    AddBagItem(ITEM_CLIMBING_SHOES, 1);
+    FlagSet(FLAG_SYS_B_DASH);
+    FlagSet(FLAG_CLIMBING_SHOES);
     PlacePlayer(x, y, PLAYER_AVATAR_FLAG_ON_FOOT);
     EXPECT(CanClimbLedge(x, y, dir));
 }
@@ -94,7 +95,8 @@ TEST("Climbing Shoes: without them, ledges can't be climbed")
     s16 x, y;
     enum Direction dir;
     ASSUME(FindLedge(&x, &y, &dir));
-    ClearBag();
+    FlagSet(FLAG_SYS_B_DASH);
+    FlagClear(FLAG_CLIMBING_SHOES);
     PlacePlayer(x, y, PLAYER_AVATAR_FLAG_ON_FOOT);
     EXPECT(!CanClimbLedge(x, y, dir));
 }
@@ -104,8 +106,8 @@ TEST("Climbing Shoes: ledges can't be climbed on a bike")
     s16 x, y;
     enum Direction dir;
     ASSUME(FindLedge(&x, &y, &dir));
-    ClearBag();
-    AddBagItem(ITEM_CLIMBING_SHOES, 1);
+    FlagSet(FLAG_SYS_B_DASH);
+    FlagSet(FLAG_CLIMBING_SHOES);
     PlacePlayer(x, y, PLAYER_AVATAR_FLAG_MACH_BIKE);
     EXPECT(!CanClimbLedge(x, y, dir));
 }
@@ -119,8 +121,8 @@ TEST("Climbing Shoes: jumping down a ledge from above isn't a climb")
     topY = y;
     MoveCoords(dir, &topX, &topY);
     MoveCoords(dir, &topX, &topY);
-    ClearBag();
-    AddBagItem(ITEM_CLIMBING_SHOES, 1);
+    FlagSet(FLAG_SYS_B_DASH);
+    FlagSet(FLAG_CLIMBING_SHOES);
     PlacePlayer(topX, topY, PLAYER_AVATAR_FLAG_ON_FOOT);
     EXPECT(!CanClimbLedge(topX, topY, GetOppositeDirection(dir)));
 }
@@ -134,8 +136,8 @@ TEST("Climbing Shoes: a ledge can't be climbed onto a blocked tile")
     topY = y;
     MoveCoords(dir, &topX, &topY);
     MoveCoords(dir, &topX, &topY);
-    ClearBag();
-    AddBagItem(ITEM_CLIMBING_SHOES, 1);
+    FlagSet(FLAG_SYS_B_DASH);
+    FlagSet(FLAG_CLIMBING_SHOES);
     PlacePlayer(x, y, PLAYER_AVATAR_FLAG_ON_FOOT);
     // Put another object on the landing tile.
     gObjectEvents[1].active = TRUE;
@@ -143,4 +145,23 @@ TEST("Climbing Shoes: a ledge can't be climbed onto a blocked tile")
     gObjectEvents[1].currentCoords.y = topY;
     gObjectEvents[1].currentElevation = gObjectEvents[0].currentElevation;
     EXPECT(!CanClimbLedge(x, y, dir));
+}
+
+TEST("Climbing Shoes: they're an upgrade to the Running Shoes, so they need them")
+{
+    s16 x, y;
+    enum Direction dir;
+    ASSUME(FindLedge(&x, &y, &dir));
+    FlagClear(FLAG_SYS_B_DASH);
+    FlagSet(FLAG_CLIMBING_SHOES);
+    PlacePlayer(x, y, PLAYER_AVATAR_FLAG_ON_FOOT);
+    EXPECT(!CanClimbLedge(x, y, dir));
+}
+
+TEST("Climbing Shoes: the old key item is removed from saves")
+{
+    ClearBag();
+    AddBagItem(ITEM_CLIMBING_SHOES, 1);
+    ClimbingShoes_RemoveOldItem();
+    EXPECT(!CheckBagHasItem(ITEM_CLIMBING_SHOES, 1));
 }

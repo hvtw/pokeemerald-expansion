@@ -14533,21 +14533,19 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_PokeRadar,
     },
 
-    // Hack: lets the player jump up ledges (src/climbing_shoes.c).
+    // Hack: was the Climbing Shoes key item; now an upgrade to the Running Shoes
+    // (src/climbing_shoes.c), so the ID is a blank entry.
     [ITEM_CLIMBING_SHOES] =
     {
-        .name = ITEM_NAME("Climbing Shoes"),
+        .name = gQuestionMarksItemName,
         .price = 0,
-        .description = COMPOUND_STRING(
-            "Sturdy shoes that\n"
-            "let you jump up\n"
-            "ledges."),
-        .importance = 1,
-        .pocket = POCKET_KEY_ITEMS,
+        .description = COMPOUND_STRING("?????"),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_UNCATEGORIZED,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_HeavyDutyBoots,
-        .iconPalette = gItemIconPalette_HeavyDutyBoots,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
     },
 
     // Hack: turns the move menu's type effectiveness indicators on and off.
