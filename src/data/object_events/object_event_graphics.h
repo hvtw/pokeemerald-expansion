@@ -361,6 +361,9 @@ const u16 gObjectEventPal_Zinnia[] = INCGFX_U16("graphics/object_events/palettes
 // Hack: HM tools. The player underwater on the Wailmer Raft (its art in the
 // underwater palette).
 const u32 gObjectEventPic_BrendanUnderwaterRaft[] = INCGFX_U32("graphics/object_events/pics/people/brendan/underwater_raft.png", ".4bpp", "-mwidth 4 -mheight 4");
+// Hack: Fly Taxi. The windsock pole at each stand.
+const u32 gObjectEventPic_FlyTaxiPole[] = INCGFX_U32("graphics/object_events/pics/misc/fly_taxi_pole.png", ".4bpp", "-mwidth 2 -mheight 4");
+const u16 gObjectEventPal_FlyTaxiPole[] = INCGFX_U16("graphics/object_events/palettes/fly_taxi_pole.pal", ".gbapal");
 const u32 gObjectEventPic_MayUnderwaterRaft[] = INCGFX_U32("graphics/object_events/pics/people/may/underwater_raft.png", ".4bpp", "-mwidth 4 -mheight 4");
 const u16 gObjectEventPal_RedLeaf[] = INCGFX_U16("graphics/object_events/palettes/red_leaf.pal", ".gbapal");
 const u32 gObjectEventPic_Red[] = INCGFX_U32("graphics/object_events/pics/people/red.png", ".4bpp", "-mwidth 2 -mheight 4");

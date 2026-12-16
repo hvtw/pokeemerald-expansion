@@ -261,6 +261,10 @@
 #define METATILE_GameCorner_StairsTop                 0x29E
 
 // gTileset_General
+#define METATILE_General_FlyTaxiPad_TopLeft     0x02A // Hack: Fly Taxi.
+#define METATILE_General_FlyTaxiPad_TopRight    0x05C // Hack: Fly Taxi.
+#define METATILE_General_FlyTaxiPad_BottomLeft  0x135 // Hack: Fly Taxi.
+#define METATILE_General_FlyTaxiPad_BottomRight 0x13F // Hack: Fly Taxi.
 #define METATILE_General_BlueCaveIndent        0x1B0
 #define METATILE_General_BlueCaveOpen          0x1B1
 #define METATILE_General_CalmWater             0x170

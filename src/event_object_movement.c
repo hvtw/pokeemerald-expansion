@@ -523,6 +523,7 @@ static const struct SpritePalette sObjectEventSpritePalettes[] = {
     {gObjectEventPal_Crates,                OBJ_EVENT_PAL_TAG_CRATES}, // Hack: random dungeons.
     {gObjectEventPal_Zinnia,                OBJ_EVENT_PAL_TAG_ZINNIA}, // Hack: Zinnia.
     {gObjectEventPal_WailmerRaft,           OBJ_EVENT_PAL_TAG_WAILMER_RAFT}, // Hack: HM tools.
+    {gObjectEventPal_FlyTaxiPole,           OBJ_EVENT_PAL_TAG_FLY_TAXI_POLE}, // Hack: Fly Taxi.
     {gObjectEventPal_CableCar,              OBJ_EVENT_PAL_TAG_CABLE_CAR},
     {gObjectEventPal_SSTidal,               OBJ_EVENT_PAL_TAG_SSTIDAL},
     {gObjectEventPal_Kyogre,                OBJ_EVENT_PAL_TAG_KYOGRE},
