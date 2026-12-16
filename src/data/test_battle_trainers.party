@@ -63,3 +63,21 @@ Level: 30
 
 Corsola
 Level: 30
+
+=== TEST_BATTLE_ZINNIA ===
+Name: ZINNIA
+Class: Pkmn Trainer 1
+Pic: Zinnia
+Gender: Female
+Music: Intense
+Double Battle: No
+AI: Basic Trainer
+
+Whismur
+Level: 30
+
+Altaria
+Level: 30
+
+Shelgon
+Level: 30

@@ -15,6 +15,13 @@ TEST("Test battles: the stand-in trainer ID fights the trainer picked")
     PARAMETRIZE { opponent = TEST_BATTLE_DIRECTOR;      species = SPECIES_ILLUMISE; }
     PARAMETRIZE { opponent = TEST_BATTLE_SIDE_MOUNTING; species = SPECIES_REMORAID; }
     PARAMETRIZE { opponent = TEST_BATTLE_REEF_REFUGE;   species = SPECIES_LUVDISC; }
+    PARAMETRIZE { opponent = TEST_BATTLE_ZINNIA;        species = SPECIES_WHISMUR; }
     VarSet(VAR_TEST_BATTLE_OPPONENT, opponent);
     EXPECT_EQ(GetTrainerStructFromId(TRAINER_TEST_BATTLE)->party[0].species, species);
+}
+
+TEST("Test battles: Zinnia uses her own trainer pic")
+{
+    VarSet(VAR_TEST_BATTLE_OPPONENT, TEST_BATTLE_ZINNIA);
+    EXPECT_EQ(GetTrainerStructFromId(TRAINER_TEST_BATTLE)->trainerPic, TRAINER_PIC_ZINNIA);
 }

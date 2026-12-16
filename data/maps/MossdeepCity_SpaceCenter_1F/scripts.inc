@@ -471,7 +471,7 @@ MossdeepCity_SpaceCenter_1F_Text_ReceivedDeoxys:
 MossdeepCity_SpaceCenter_1F_Text_DeoxysGiftDeclined:
 	.string "Come back anytime. We have plenty.$"
 
-@ Temporary: trainers for testing Mutation, Director, Side-Mounting and Reef Refuge in game
+@ Temporary: trainers for testing Mutation, Director, Side-Mounting, Reef Refuge and Zinnia's sprites in game
 @ (src/test_battles.c). They can be fought again and again; the party is healed before and
 @ after, and losing doesn't white out. Remove when the user is done testing.
 
@@ -522,6 +522,19 @@ MossdeepCity_SpaceCenter_1F_EventScript_TestBattleReefRefuge::
 
 MossdeepCity_SpaceCenter_1F_Text_TestBattleReefRefuge:
 	.string "My Luvdisc hides in my Corsola!\nA double battle. Ready?$"
+
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleZinnia::
+	lock
+	faceplayer
+	setvar VAR_TEST_BATTLE_OPPONENT, TEST_BATTLE_ZINNIA
+	msgbox MossdeepCity_SpaceCenter_1F_Text_TestBattleZinnia, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDecline
+	goto MossdeepCity_SpaceCenter_1F_EventScript_TestBattleStart
+	end
+
+MossdeepCity_SpaceCenter_1F_Text_TestBattleZinnia:
+	.string "I'm Zinnia. You look like you could\n"
+	.string "use a battle. Shall we?$"
 
 MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDouble::
 	special HealPlayerParty
