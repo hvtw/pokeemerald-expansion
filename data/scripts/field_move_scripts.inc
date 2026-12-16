@@ -1,11 +1,8 @@
 @ Interact with cuttable tree
 EventScript_CutTree::
 	lockall
-	@ Hack: HM tools. The Cutters cut the tree without a Pokémon.
-	checkitem ITEM_CUTTERS
-	goto_if_eq VAR_RESULT, TRUE, EventScript_CutTreeWithCutters
 	checkfieldmove FIELD_MOVE_CUT, TRUE
-	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_CheckTreeCantCut
+	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_CutTreeNoMon @ Hack: HM tools.
 	setfieldeffectargument 0, VAR_RESULT
 	bufferpartymonnick STR_VAR_1, VAR_RESULT
 	buffermovename STR_VAR_2, MOVE_CUT
@@ -36,8 +33,11 @@ Movement_CutTreeDown:
 	cut_tree
 	step_end
 
-@ Hack: HM tools.
-EventScript_CutTreeWithCutters:
+@ Hack: HM tools. With no Pokémon that can Cut, the Cutters cut the tree (a
+@ Pokémon that can goes first, with the usual animation).
+EventScript_CutTreeNoMon:
+	checkitem ITEM_CUTTERS
+	goto_if_eq VAR_RESULT, FALSE, EventScript_CheckTreeCantCut
 	msgbox Text_WantToUseCutters, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, EventScript_CancelCut
 	msgbox Text_PlayerUsedCutters, MSGBOX_DEFAULT
@@ -85,11 +85,8 @@ EventScript_UseRockSmash::
 @ Interact with smashable rock
 EventScript_RockSmash::
 	lockall
-	@ Hack: HM tools. The Pickaxe smashes the rock without a Pokémon.
-	checkitem ITEM_PICKAXE
-	goto_if_eq VAR_RESULT, TRUE, EventScript_RockSmashWithPickaxe
 	checkfieldmove FIELD_MOVE_ROCK_SMASH, TRUE
-	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_CantSmashRock
+	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_RockSmashNoMon @ Hack: HM tools.
 	setfieldeffectargument 0, VAR_RESULT
 	bufferpartymonnick STR_VAR_1, VAR_RESULT
 	buffermovename STR_VAR_2, MOVE_ROCK_SMASH
@@ -228,8 +225,11 @@ Movement_SmashRock:
 	rock_smash_break
 	step_end
 
-@ Hack: HM tools.
-EventScript_RockSmashWithPickaxe:
+@ Hack: HM tools. With no Pokémon that can use Rock Smash, the Pickaxe
+@ smashes the rock (a Pokémon that can goes first, with the usual animation).
+EventScript_RockSmashNoMon:
+	checkitem ITEM_PICKAXE
+	goto_if_eq VAR_RESULT, FALSE, EventScript_CantSmashRock
 	msgbox Text_WantToUsePickaxe, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, EventScript_CancelSmash
 	msgbox Text_PlayerUsedPickaxe, MSGBOX_DEFAULT

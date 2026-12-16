@@ -1,6 +1,6 @@
 EventScript_UseSurf::
 	checkfieldmove FIELD_MOVE_SURF
-	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_EndUseSurf
+	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_UseSurfNoMon @ Hack: HM tools.
 	bufferpartymonnick STR_VAR_1, VAR_RESULT
 	setfieldeffectargument 0, VAR_RESULT
 	lockall
@@ -14,6 +14,11 @@ EventScript_EndUseSurf::
 	end
 
 @ Hack: HM tools. Surf on the Wailmer Raft, no Pokémon needed (src/hm_tools.c).
+@ A Pokémon that can Surf goes first; the raft is for when none can (also when
+@ the only one that knows Surf is an Egg).
+EventScript_UseSurfNoMon:
+	checkitem ITEM_WAILMER_RAFT
+	goto_if_eq VAR_RESULT, FALSE, EventScript_EndUseSurf
 EventScript_UseWailmerRaft::
 	lockall
 	msgbox Text_WantToUseWailmerRaft, MSGBOX_YESNO
