@@ -559,6 +559,8 @@ SlateportCity_EventScript_OutfitterMenu::
 	call_if_eq VAR_RESULT, FALSE, SlateportCity_EventScript_OutfitterListFlashlight
 	checkitem ITEM_PICKAXE
 	call_if_eq VAR_RESULT, FALSE, SlateportCity_EventScript_OutfitterListPickaxe
+	checkitem ITEM_WAILMER_RAFT
+	call_if_eq VAR_RESULT, FALSE, SlateportCity_EventScript_OutfitterListWailmerRaft
 	dynmultistack 0, 0, FALSE, 6, FALSE, 0, DYN_MULTICHOICE_CB_NONE
 	goto_if_eq VAR_RESULT, MULTI_B_PRESSED, SlateportCity_EventScript_OutfitterEnd
 	copyvar VAR_0x8004, VAR_RESULT
@@ -587,6 +589,10 @@ SlateportCity_EventScript_OutfitterListFlashlight::
 
 SlateportCity_EventScript_OutfitterListPickaxe::
 	dynmultipush SlateportCity_Text_OutfitterPickaxe, HM_TOOL_PICKAXE
+	return
+
+SlateportCity_EventScript_OutfitterListWailmerRaft::
+	dynmultipush SlateportCity_Text_OutfitterWailmerRaft, HM_TOOL_WAILMER_RAFT
 	return
 
 SlateportCity_EventScript_OutfitterShipping::
@@ -628,6 +634,9 @@ SlateportCity_Text_OutfitterFlashlight:
 
 SlateportCity_Text_OutfitterPickaxe:
 	.string "PICKAXE$"
+
+SlateportCity_Text_OutfitterWailmerRaft:
+	.string "WAILMER RAFT$"
 
 SlateportCity_Text_OutfitterShipping:
 	.string "Ah, the {STR_VAR_2}…\n"

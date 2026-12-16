@@ -5,6 +5,9 @@
 
 // Hack: key items that replace HMs (see src/hm_tools.c).
 bool32 HMTools_FlashlightLightsCave(void);
+bool32 HMTools_CanUseWailmerRaft(void);
+void HMTools_OnSurfStart(u32 monId);
+bool32 HMTools_IsOnWailmerRaft(void);
 bool32 HMTools_PlayerHasToolForMove(enum Move move);
 u32 HMTools_GetPrice(u32 tool);
 u32 HMTools_GetBadgesNeeded(u32 tool);

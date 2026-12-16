@@ -574,6 +574,7 @@ enum
 #define OBJ_EVENT_PAL_TAG_SAND_DUNE               0x1134 // Hack: random dungeons.
 #define OBJ_EVENT_PAL_TAG_CRATES                  0x1135 // Hack: random dungeons.
 #define OBJ_EVENT_PAL_TAG_ZINNIA                  0x1136 // Hack: Zinnia.
+#define OBJ_EVENT_PAL_TAG_WAILMER_RAFT            0x1137 // Hack: HM tools.
 
 #if OW_FOLLOWERS_POKEBALLS
 // Vanilla

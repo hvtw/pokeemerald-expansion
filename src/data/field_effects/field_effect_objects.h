@@ -241,6 +241,20 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_SurfBlob = {
     .callback = UpdateSurfBlobFieldEffect,
 };
 
+// Hack: HM tools. The surf blob drawn as the Wailmer Raft (same frames and animations).
+static const struct SpriteFrameImage sPicTable_WailmerRaft[] = {
+    overworld_ascending_frames(gFieldEffectObjectPic_WailmerRaft, 4, 4),
+};
+
+const struct SpriteTemplate gFieldEffectObjectTemplate_WailmerRaft = {
+    .tileTag = TAG_NONE,
+    .paletteTag = OBJ_EVENT_PAL_TAG_WAILMER_RAFT,
+    .oam = &gObjectEventBaseOam_32x32,
+    .anims = sAnimTable_SurfBlob,
+    .images = sPicTable_WailmerRaft,
+    .callback = UpdateSurfBlobFieldEffect,
+};
+
 static const struct SpriteFrameImage sPicTable_Arrow[] = {
     overworld_ascending_frames(gFieldEffectObjectPic_Arrow, 2, 2),
 };

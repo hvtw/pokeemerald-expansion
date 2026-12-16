@@ -6,7 +6,11 @@
 #define HM_TOOL_CUTTERS     0
 #define HM_TOOL_FLASHLIGHT  1
 #define HM_TOOL_PICKAXE     2
-#define HM_TOOL_COUNT       3
+#define HM_TOOL_WAILMER_RAFT 3
+#define HM_TOOL_COUNT       4
+
+// Field effect argument for surfing on the Wailmer Raft instead of a Pokémon.
+#define HM_TOOLS_NO_MON     6 // PARTY_SIZE
 
 // Results of HMToolShop_Prepare.
 #define HM_TOOL_SHOP_OK        0

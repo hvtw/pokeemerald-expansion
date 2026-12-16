@@ -1,5 +1,6 @@
 #include "global.h"
 #include "event_data.h"
+#include "field_player_avatar.h"
 #include "hm_tools.h"
 #include "item.h"
 #include "money.h"
@@ -27,6 +28,7 @@ TEST("HM tools: each tool is sold one badge after its HM can be used")
     EXPECT_EQ(HMTools_GetBadgesNeeded(HM_TOOL_CUTTERS), 2);
     EXPECT_EQ(HMTools_GetBadgesNeeded(HM_TOOL_FLASHLIGHT), 3);
     EXPECT_EQ(HMTools_GetBadgesNeeded(HM_TOOL_PICKAXE), 4);
+    EXPECT_EQ(HMTools_GetBadgesNeeded(HM_TOOL_WAILMER_RAFT), 6);
 }
 
 TEST("HM tools: the outfitter's answer depends on badges, money and the Bag")
@@ -94,6 +96,7 @@ TEST("HM tools: an HM can be forgotten once the player has its tool")
     PARAMETRIZE { move = MOVE_CUT;        item = ITEM_CUTTERS; }
     PARAMETRIZE { move = MOVE_FLASH;      item = ITEM_FLASHLIGHT; }
     PARAMETRIZE { move = MOVE_ROCK_SMASH; item = ITEM_PICKAXE; }
+    PARAMETRIZE { move = MOVE_SURF;       item = ITEM_WAILMER_RAFT; }
     ASSUME(P_CAN_FORGET_HIDDEN_MOVE == FALSE);
     ASSUME(IsMoveHM(move));
     ClearBag();
@@ -109,6 +112,27 @@ TEST("HM tools: HMs without a tool still can't be forgotten")
     for (u32 tool = 0; tool < HM_TOOL_COUNT; tool++)
         AddBagItem(HMTools_GetItem(tool), 1);
     EXPECT(CannotForgetMove(MOVE_STRENGTH));
-    EXPECT(CannotForgetMove(MOVE_SURF));
     EXPECT(CannotForgetMove(MOVE_WATERFALL));
+}
+
+TEST("HM tools: the Wailmer Raft is offered on foot, not while already surfing")
+{
+    u8 flags = PLAYER_AVATAR_FLAG_ON_FOOT;
+    bool32 raft = TRUE, expected = TRUE;
+    PARAMETRIZE { }
+    PARAMETRIZE { raft = FALSE; expected = FALSE; }
+    PARAMETRIZE { flags = PLAYER_AVATAR_FLAG_SURFING; expected = FALSE; }
+    ClearBag();
+    if (raft)
+        AddBagItem(ITEM_WAILMER_RAFT, 1);
+    gPlayerAvatar.flags = flags;
+    EXPECT_EQ(HMTools_CanUseWailmerRaft(), expected);
+}
+
+TEST("HM tools: surfing remembers whether it's on the Wailmer Raft or a Pokémon")
+{
+    HMTools_OnSurfStart(HM_TOOLS_NO_MON);
+    EXPECT(HMTools_IsOnWailmerRaft());
+    HMTools_OnSurfStart(0);
+    EXPECT(!HMTools_IsOnWailmerRaft());
 }
