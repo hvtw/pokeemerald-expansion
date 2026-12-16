@@ -23,8 +23,8 @@
   "object_events": [
     {
       "graphics_id": "OBJ_EVENT_GFX_MAN_3",
-      "x": 21,
-      "y": 47,
+      "x": 19,
+      "y": 48,
       "elevation": 5,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_EverGrande",
@@ -36,8 +36,8 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_SPECIES(SWELLOW)",
-      "x": 23,
-      "y": 46,
+      "x": 21,
+      "y": 47,
       "elevation": 5,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_EverGrandeBird",

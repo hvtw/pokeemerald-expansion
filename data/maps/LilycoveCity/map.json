@@ -316,7 +316,7 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_MAN_3",
-      "x": 36,
+      "x": 37,
       "y": 18,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
@@ -329,7 +329,7 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_SPECIES(ALTARIA)",
-      "x": 34,
+      "x": 35,
       "y": 17,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
