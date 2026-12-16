@@ -1867,6 +1867,12 @@ const u16 gItemIconPalette_PowderJar[] = INCGFX_U16("graphics/items/icon_palette
 const u32 gItemIcon_WailmerPail[] = INCGFX_U32("graphics/items/icons/wailmer_pail.png", ".4bpp.smol");
 const u16 gItemIconPalette_WailmerPail[] = INCGFX_U16("graphics/items/icon_palettes/wailmer_pail.pal", ".gbapal");
 
+// Hack: PC Link and Type Chart key items.
+const u32 gItemIcon_PcLink[] = INCGFX_U32("graphics/items/icons/pc_link.png", ".4bpp.smol");
+const u16 gItemIconPalette_PcLink[] = INCGFX_U16("graphics/items/icon_palettes/pc_link.pal", ".gbapal");
+const u32 gItemIcon_TypeChart[] = INCGFX_U32("graphics/items/icons/type_chart.png", ".4bpp.smol");
+const u16 gItemIconPalette_TypeChart[] = INCGFX_U16("graphics/items/icon_palettes/type_chart.pal", ".gbapal");
+
 // Hack: HM replacement tools (src/hm_tools.c).
 const u32 gItemIcon_Cutters[] = INCGFX_U32("graphics/items/icons/cutters.png", ".4bpp.smol");
 const u16 gItemIconPalette_Cutters[] = INCGFX_U16("graphics/items/icon_palettes/cutters.pal", ".gbapal");
