@@ -7,7 +7,7 @@
 // Director (Illumise -> Volbeat), Side-Mounting (Remoraid -> Mantine), Reef Refuge (Luvdisc ->
 // Corsola, standing in for the tracker's Polypolony).
 
-DOUBLE_BATTLE_TEST("Director raises all of an ally Volbeat's stats by 1 stage")
+DOUBLE_BATTLE_TEST("Director raises all of an ally Volbeat's stats by 2 stages")
 {
     GIVEN {
         PLAYER(SPECIES_ILLUMISE) { Ability(ABILITY_DIRECTOR); }
@@ -20,17 +20,17 @@ DOUBLE_BATTLE_TEST("Director raises all of an ally Volbeat's stats by 1 stage")
         ABILITY_POPUP(playerLeft, ABILITY_DIRECTOR);
         MESSAGE("Illumise is directing Volbeat!");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, playerRight);
-        MESSAGE("Volbeat's Attack rose!");
-        MESSAGE("Volbeat's Defense rose!");
-        MESSAGE("Volbeat's Sp. Atk rose!");
-        MESSAGE("Volbeat's Sp. Def rose!");
-        MESSAGE("Volbeat's Speed rose!");
+        MESSAGE("Volbeat's Attack rose sharply!");
+        MESSAGE("Volbeat's Defense rose sharply!");
+        MESSAGE("Volbeat's Sp. Atk rose sharply!");
+        MESSAGE("Volbeat's Sp. Def rose sharply!");
+        MESSAGE("Volbeat's Speed rose sharply!");
     } THEN {
-        EXPECT_EQ(playerRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);
-        EXPECT_EQ(playerRight->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 1);
-        EXPECT_EQ(playerRight->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + 1);
-        EXPECT_EQ(playerRight->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE + 1);
-        EXPECT_EQ(playerRight->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(playerRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(playerRight->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(playerRight->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(playerRight->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(playerRight->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 2);
     }
 }
 
@@ -97,7 +97,7 @@ DOUBLE_BATTLE_TEST("Director's Illumise battles again once Volbeat faints")
     }
 }
 
-DOUBLE_BATTLE_TEST("Director's Volbeat can switch out, and then Illumise battles again")
+DOUBLE_BATTLE_TEST("Director's Volbeat can't switch out, like Commander's Dondozo")
 {
     GIVEN {
         PLAYER(SPECIES_ILLUMISE) { Ability(ABILITY_DIRECTOR); }
@@ -106,11 +106,11 @@ DOUBLE_BATTLE_TEST("Director's Volbeat can switch out, and then Illumise battles
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
-        TURN { SKIP_TURN(playerLeft); SWITCH(playerRight, 2); }
-        TURN { MOVE(playerLeft, MOVE_TACKLE, target: opponentLeft); }
+        TURN { SKIP_TURN(playerLeft); }
     } SCENE {
         ABILITY_POPUP(playerLeft, ABILITY_DIRECTOR);
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, playerLeft);
+    } THEN {
+        EXPECT_EQ(CanBattlerEscape(GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT)), FALSE);
     }
 }
 

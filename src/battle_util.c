@@ -5336,8 +5336,7 @@ u32 IsAbilityPreventingEscape(enum BattlerId battler)
 
 bool32 CanBattlerEscape(enum BattlerId battler) // no ability check
 {
-    if (gBattleStruct->battlerState[battler].commanderSpecies != SPECIES_NONE
-     && !CanSupportedBattlerSwitch(battler)) // Hack: support abilities. Director's Volbeat can switch out.
+    if (gBattleStruct->battlerState[battler].commanderSpecies != SPECIES_NONE)
         return FALSE;
     else if (GetConfig(B_GHOSTS_ESCAPE) >= GEN_6 && IS_BATTLER_OF_TYPE(battler, TYPE_GHOST))
         return TRUE;

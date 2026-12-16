@@ -78,11 +78,11 @@ bool32 TryActivateSupportAbility(enum BattlerId battler, enum Ability ability)
     switch (ability)
     {
     case ABILITY_DIRECTOR:
-        SetStatChange(partner, STAT_ATK, 1);
-        SetStatChange(partner, STAT_DEF, 1);
-        SetStatChange(partner, STAT_SPATK, 1);
-        SetStatChange(partner, STAT_SPDEF, 1);
-        SetStatChange(partner, STAT_SPEED, 1);
+        SetStatChange(partner, STAT_ATK, 2);
+        SetStatChange(partner, STAT_DEF, 2);
+        SetStatChange(partner, STAT_SPATK, 2);
+        SetStatChange(partner, STAT_SPDEF, 2);
+        SetStatChange(partner, STAT_SPEED, 2);
         BattleScriptCall(BattleScript_DirectorActivates);
         break;
     case ABILITY_SIDE_MOUNTING:
@@ -142,15 +142,10 @@ uq4_12_t GetSupportAbilityPowerModifier(enum BattlerId battlerAtk, enum Type mov
     return UQ_4_12(1.0);
 }
 
-bool32 CanSupportedBattlerSwitch(enum BattlerId battler)
-{
-    return GetSupportingAbility(battler) == ABILITY_DIRECTOR;
-}
-
 void EndSupportOnLeave(enum BattlerId battler)
 {
-    // Called when the supported Pokémon faints or (Director's Volbeat) switches out. Unlike
-    // Commander's own release, this also lets the supporter choose an action next turn.
+    // Called when the supported Pokémon faints. Unlike Commander's own release, this also lets
+    // the supporter choose an action next turn.
     if (GetSupportingAbilityInternal(battler, FALSE) == ABILITY_NONE)
         return;
 
