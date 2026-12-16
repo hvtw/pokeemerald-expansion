@@ -1867,6 +1867,14 @@ const u16 gItemIconPalette_PowderJar[] = INCGFX_U16("graphics/items/icon_palette
 const u32 gItemIcon_WailmerPail[] = INCGFX_U32("graphics/items/icons/wailmer_pail.png", ".4bpp.smol");
 const u16 gItemIconPalette_WailmerPail[] = INCGFX_U16("graphics/items/icon_palettes/wailmer_pail.pal", ".gbapal");
 
+// Hack: HM replacement tools (src/hm_tools.c).
+const u32 gItemIcon_Cutters[] = INCGFX_U32("graphics/items/icons/cutters.png", ".4bpp.smol");
+const u16 gItemIconPalette_Cutters[] = INCGFX_U16("graphics/items/icon_palettes/cutters.pal", ".gbapal");
+const u32 gItemIcon_Pickaxe[] = INCGFX_U32("graphics/items/icons/pickaxe.png", ".4bpp.smol");
+const u16 gItemIconPalette_Pickaxe[] = INCGFX_U16("graphics/items/icon_palettes/pickaxe.pal", ".gbapal");
+const u32 gItemIcon_Flashlight[] = INCGFX_U32("graphics/items/icons/flashlight.png", ".4bpp.smol");
+const u16 gItemIconPalette_Flashlight[] = INCGFX_U16("graphics/items/icon_palettes/flashlight.pal", ".gbapal");
+
 const u32 gItemIcon_PokeRadar[] = INCGFX_U32("graphics/items/icons/poke_radar.png", ".4bpp.smol");
 const u16 gItemIconPalette_PokeRadar[] = INCGFX_U16("graphics/items/icon_palettes/poke_radar.pal", ".gbapal");
 

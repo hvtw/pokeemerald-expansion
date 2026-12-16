@@ -1062,6 +1062,10 @@ enum __attribute__((packed)) Item
     ITEM_CLIMBING_SHOES = 877,
     // Hack: key item that turns the battle type effectiveness indicators on and off.
     ITEM_TYPE_CHART = 878,
+    // Hack: key items that replace HMs (src/hm_tools.c).
+    ITEM_CUTTERS = 879,
+    ITEM_FLASHLIGHT = 880,
+    ITEM_PICKAXE = 881,
 
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,

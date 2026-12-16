@@ -30,6 +30,7 @@
 #include "follower_npc.h"
 #include "gpu_regs.h"
 #include "heal_location.h"
+#include "hm_tools.h"
 #include "io_reg.h"
 #include "item.h"
 #include "item_icon.h"
@@ -1116,6 +1117,11 @@ void SetDefaultFlashLevel(void)
         gSaveBlock1Ptr->flashLevel = 0;
     else if (FlagGet(FLAG_SYS_USE_FLASH))
         gSaveBlock1Ptr->flashLevel = 1;
+    else if (HMTools_FlashlightLightsCave()) // Hack: HM tools. The Flashlight lights the cave like Flash.
+    {
+        FlagSet(FLAG_SYS_USE_FLASH);
+        gSaveBlock1Ptr->flashLevel = 1;
+    }
     else
         gSaveBlock1Ptr->flashLevel = gMaxFlashLevel - 1;
 }
