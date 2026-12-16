@@ -1,4 +1,5 @@
 #include "global.h"
+#include "support_abilities.h"
 #include "delay.h"
 #include "terrain.h"
 #include "ability_slots.h"
@@ -2887,6 +2888,7 @@ static void BattleStartClearSetData(void)
 static void ClearSetDataOnLeave(enum BattlerId battler)
 {
     ResetAbilitySlotTriggers(battler); // Ability slots
+    EndSupportOnLeave(battler); // Hack: support abilities.
 
     // Clear Rage Fist stacks
     if (GetConfig(B_RAGE_FIST) >= GEN_CHAMPIONS)
@@ -3962,7 +3964,8 @@ static void HandleTurnActionSelectionState(void)
                 case B_ACTION_SWITCH:
                     gBattleStruct->battlerPartyIndexes[battler] = gBattlerPartyIndexes[battler];
                     if (gBattleTypeFlags & BATTLE_TYPE_ARENA
-                        || gBattleStruct->battlerState[battler].commanderSpecies != SPECIES_NONE
+                        || (gBattleStruct->battlerState[battler].commanderSpecies != SPECIES_NONE
+                         && !CanSupportedBattlerSwitch(battler)) // Hack: support abilities.
                         || (!CanBattlerEscape(battler) && !BattlerHasHoldEffect(battler, HOLD_EFFECT_SHED_SHELL)))
                     {
                         BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, PARTY_ACTION_CANT_SWITCH, PARTY_SIZE, ABILITY_NONE, 0, gBattleStruct->battlerPartyOrders[battler]);

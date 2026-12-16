@@ -4907,6 +4907,33 @@ BattleScript_CommanderActivates::
 	trybattlerstatchange BS_EFFECT_BATTLER, STAT_CHANGE_NO_FLAGS
 	return
 
+@ Hack: support abilities. Like BattleScript_CommanderActivates.
+BattleScript_DirectorActivates::
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_DIRECTORACTIVATES
+	goto BattleScript_SupportAbilityActivatesEnd
+
+BattleScript_SideMountingActivates::
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_SIDEMOUNTINGACTIVATES
+	goto BattleScript_SupportAbilityActivatesEnd
+
+BattleScript_ReefRefugeActivates::
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_REEFREFUGEACTIVATES
+BattleScript_SupportAbilityActivatesEnd:
+	waitmessage B_WAIT_TIME_LONG
+	trybattlerstatchange BS_EFFECT_BATTLER, STAT_CHANGE_NO_FLAGS
+	return
+
+BattleScript_ReefRefugeHeal::
+	playanimation BS_ATTACKER, B_ANIM_AQUA_RING_HEAL
+	printstring STRINGID_REEFREFUGEHEAL
+	goto BattleScript_TurnHeal
+
 BattleScript_HospitalityActivates::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp

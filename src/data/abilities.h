@@ -2647,6 +2647,36 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .failsOnImposter = TRUE,
     },
 
+    [ABILITY_DIRECTOR] =
+    {
+        .name = _("Director"),
+        .description = COMPOUND_STRING("The Pokémon leads an ally Volbeat, making it stronger."),
+        .aiRating = 6,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+    },
+
+    [ABILITY_SIDE_MOUNTING] =
+    {
+        .name = _("Side-Mounting"),
+        .description = COMPOUND_STRING("The Pokémon attaches to an ally Mantine, making it stronger."),
+        .aiRating = 6,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+    },
+
+    [ABILITY_REEF_REFUGE] =
+    {
+        .name = _("Reef Refuge"),
+        .description = COMPOUND_STRING("The Pokémon swims around an ally Corsola, making it stronger."),
+        .aiRating = 6,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+    },
+
     [ABILITY_STEADY_WINGS] =
     {
         .name = _("Steady Wings"),

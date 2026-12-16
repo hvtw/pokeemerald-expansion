@@ -2,6 +2,7 @@
 #include "terrain.h"
 #include "tracker_weather.h"
 #include "ability_slots.h"
+#include "support_abilities.h"
 #include "battle.h"
 #include "tracker_moves.h"
 #include "battle_anim.h"
@@ -5027,6 +5028,12 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 effect++;
             }
             break;
+        case ABILITY_DIRECTOR: // Hack: support abilities.
+        case ABILITY_SIDE_MOUNTING:
+        case ABILITY_REEF_REFUGE:
+            if (TryActivateSupportAbility(battler, ability))
+                effect++;
+            break;
         case ABILITY_HOSPITALITY:
             if (shouldAbilityTrigger
              && IsDoubleBattle()
@@ -5329,7 +5336,8 @@ u32 IsAbilityPreventingEscape(enum BattlerId battler)
 
 bool32 CanBattlerEscape(enum BattlerId battler) // no ability check
 {
-    if (gBattleStruct->battlerState[battler].commanderSpecies != SPECIES_NONE)
+    if (gBattleStruct->battlerState[battler].commanderSpecies != SPECIES_NONE
+     && !CanSupportedBattlerSwitch(battler)) // Hack: support abilities. Director's Volbeat can switch out.
         return FALSE;
     else if (GetConfig(B_GHOSTS_ESCAPE) >= GEN_6 && IS_BATTLER_OF_TYPE(battler, TYPE_GHOST))
         return TRUE;
@@ -7115,6 +7123,9 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
     default:
         break;
     }
+
+    // Hack: support abilities. Side-Mounting and Reef Refuge power up their ally's Water moves.
+    modifier = uq4_12_multiply(modifier, GetSupportAbilityPowerModifier(battlerAtk, moveType));
 
     // target's abilities
     // Ability slots: apply the effect of each of the battler's abilities.

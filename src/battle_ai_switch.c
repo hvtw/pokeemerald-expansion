@@ -1,4 +1,5 @@
 #include "global.h"
+#include "support_abilities.h"
 #include "mp.h"
 #include "battle.h"
 #include "constants/battle_ai.h"
@@ -1360,7 +1361,8 @@ static bool32 CanBattlerConsiderSwitch(enum BattlerId battler)
         return FALSE;
     if (IsAbilityPreventingEscape(battler))
         return FALSE;
-    if (gBattleStruct->battlerState[battler].commanderSpecies)
+    if (gBattleStruct->battlerState[battler].commanderSpecies
+     && !CanSupportedBattlerSwitch(battler)) // Hack: support abilities. Director's Volbeat can switch out.
         return FALSE;
     if (gBattleTypeFlags & BATTLE_TYPE_ARENA)
         return FALSE;

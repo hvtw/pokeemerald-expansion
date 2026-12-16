@@ -17,6 +17,7 @@ enum EndTurnResolutionOrder
     ENDTURN_FIRST_EVENT_BLOCK,
     ENDTURN_SEND_OUT_REPLACEMENTS_2, // For Emergency Exit/Wimp Out activations
     ENDTURN_AQUA_RING,
+    ENDTURN_REEF_REFUGE, // Hack: support abilities.
     ENDTURN_INGRAIN,
     ENDTURN_LEECH_SEED,
     ENDTURN_POISON,

@@ -6597,12 +6597,12 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
 #if P_FAMILY_CORSOLA
     [SPECIES_CORSOLA] =
     {
-        .baseHP        = 65,
-        .baseAttack    = 55,
-        .baseDefense   = 95,
-        .baseSpeed     = 30,
-        .baseSpAttack  = 65,
-        .baseSpDefense = 95,
+        .baseHP        = 80, // Hack: support abilities. Polypolony's stats (Reef Refuge's partner, per the user).
+        .baseAttack    = 70,
+        .baseDefense   = 125,
+        .baseSpeed     = 20,
+        .baseSpAttack  = 80,
+        .baseSpDefense = 125,
         .types = MON_TYPES(TYPE_WATER, TYPE_ROCK),
         .catchRate = 60,
     #if P_UPDATED_EXP_YIELDS >= GEN_7
@@ -6827,7 +6827,7 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
         .growthRate = GROWTH_MEDIUM_SLOW,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FISH),
     #if P_UPDATED_ABILITIES >= GEN_4
-        .abilities = { ABILITY_SHARPSHOOTER, ABILITY_SNIPER, ABILITY_NONE },
+        .abilities = { ABILITY_SHARPSHOOTER, ABILITY_SNIPER, ABILITY_SIDE_MOUNTING },
     #else
         .abilities = { ABILITY_HUSTLE, ABILITY_NONE, ABILITY_MOODY },
     #endif

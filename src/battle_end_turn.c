@@ -1,4 +1,5 @@
 #include "global.h"
+#include "support_abilities.h"
 #include "delay.h"
 #include "terrain.h"
 #include "tracker_weather.h"
@@ -491,6 +492,26 @@ static bool32 HandleEndTurnAquaRing(enum BattlerId battler)
     {
         SetHealAmount(battler, GetDrainedBigRootHp(battler, GetNonDynamaxMaxHP(battler) / 16));
         BattleScriptCall(BattleScript_AquaRingHeal);
+        effect = TRUE;
+    }
+
+    return effect;
+}
+
+// Hack: support abilities. Reef Refuge heals its ally 1/16 of its max HP each turn.
+static bool32 HandleEndTurnReefRefuge(enum BattlerId battler)
+{
+    bool32 effect = FALSE;
+
+    gBattleStruct->eventState.endTurnBattler++;
+
+    if (GetSupportingAbility(battler) == ABILITY_REEF_REFUGE
+     && !gBattleMons[battler].volatiles.healBlockTimer
+     && !IsBattlerAtMaxHp(battler)
+     && IsBattlerPresent(battler))
+    {
+        SetHealAmount(battler, GetNonDynamaxMaxHP(battler) / 16);
+        BattleScriptCall(BattleScript_ReefRefugeHeal);
         effect = TRUE;
     }
 
@@ -1634,6 +1655,7 @@ static bool32 (*const sEndTurnEffectHandlers[])(enum BattlerId battler) =
     [ENDTURN_FIRST_EVENT_BLOCK] = HandleEndTurnFirstEventBlock,
     [ENDTURN_SEND_OUT_REPLACEMENTS_2] = HandleEndTurnSendOutReplacements,
     [ENDTURN_AQUA_RING] = HandleEndTurnAquaRing,
+    [ENDTURN_REEF_REFUGE] = HandleEndTurnReefRefuge, // Hack: support abilities.
     [ENDTURN_INGRAIN] = HandleEndTurnIngrain,
     [ENDTURN_LEECH_SEED] = HandleEndTurnLeechSeed,
     [ENDTURN_POISON] = HandleEndTurnPoison,

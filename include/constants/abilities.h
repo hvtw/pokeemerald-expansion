@@ -392,6 +392,10 @@ enum __attribute__((packed)) Ability
     ABILITY_TAIL_BUNDLE,
     // Hack: Mutation (src/mutation.c).
     ABILITY_MUTATION,
+    // Hack: support abilities (src/support_abilities.c).
+    ABILITY_DIRECTOR,
+    ABILITY_SIDE_MOUNTING,
+    ABILITY_REEF_REFUGE,
     ABILITIES_COUNT,
 };
 
