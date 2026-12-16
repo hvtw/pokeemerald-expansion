@@ -3,7 +3,7 @@
 // and the Flashlight lights dark caves like Flash as soon as you walk in. They
 // are sold at the outfitter's stall in Slateport's market, each from one badge
 // after the badge its HM needs; before that the clerk says it's still being
-// shipped.
+// shipped. Once the player has a tool, Pokémon may forget its HM.
 #include "global.h"
 #include "event_data.h"
 #include "hm_tools.h"
@@ -12,19 +12,21 @@
 #include "random_battle.h"
 #include "string_util.h"
 #include "constants/items.h"
+#include "constants/moves.h"
 
 struct HMTool
 {
     enum Item item;
+    enum Move move; // The HM it replaces.
     u16 price;
     u8 badges;
 };
 
 static const struct HMTool sHMTools[HM_TOOL_COUNT] =
 {
-    [HM_TOOL_CUTTERS]    = { ITEM_CUTTERS,    3000, 2 }, // Cut: Stone Badge.
-    [HM_TOOL_FLASHLIGHT] = { ITEM_FLASHLIGHT, 3000, 3 }, // Flash: Knuckle Badge.
-    [HM_TOOL_PICKAXE]    = { ITEM_PICKAXE,    5000, 4 }, // Rock Smash: Dynamo Badge.
+    [HM_TOOL_CUTTERS]    = { ITEM_CUTTERS,    MOVE_CUT,        3000, 2 }, // Cut: Stone Badge.
+    [HM_TOOL_FLASHLIGHT] = { ITEM_FLASHLIGHT, MOVE_FLASH,      3000, 3 }, // Flash: Knuckle Badge.
+    [HM_TOOL_PICKAXE]    = { ITEM_PICKAXE,    MOVE_ROCK_SMASH, 5000, 4 }, // Rock Smash: Dynamo Badge.
 };
 
 enum Item HMTools_GetItem(u32 tool)
@@ -40,6 +42,17 @@ u32 HMTools_GetPrice(u32 tool)
 u32 HMTools_GetBadgesNeeded(u32 tool)
 {
     return sHMTools[tool].badges;
+}
+
+// Once the player has the tool for an HM, Pokémon may forget that HM.
+bool32 HMTools_PlayerHasToolForMove(enum Move move)
+{
+    for (u32 tool = 0; tool < HM_TOOL_COUNT; tool++)
+    {
+        if (sHMTools[tool].move == move)
+            return CheckBagHasItem(sHMTools[tool].item, 1);
+    }
+    return FALSE;
 }
 
 // Dark caves start lit, the same as after using Flash.

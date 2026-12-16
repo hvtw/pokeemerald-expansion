@@ -5,6 +5,7 @@
 #include "money.h"
 #include "field_screen_effect.h"
 #include "overworld.h"
+#include "pokemon.h"
 #include "test/test.h"
 #include "constants/items.h"
 
@@ -84,4 +85,30 @@ TEST("HM tools: the Flashlight lights dark caves like Flash")
     SetDefaultFlashLevel();
     EXPECT_EQ(GetFlashLevel(), expected);
     EXPECT_EQ(FlagGet(FLAG_SYS_USE_FLASH), flashlight && cave);
+}
+
+TEST("HM tools: an HM can be forgotten once the player has its tool")
+{
+    enum Move move = MOVE_NONE;
+    enum Item item = ITEM_NONE;
+    PARAMETRIZE { move = MOVE_CUT;        item = ITEM_CUTTERS; }
+    PARAMETRIZE { move = MOVE_FLASH;      item = ITEM_FLASHLIGHT; }
+    PARAMETRIZE { move = MOVE_ROCK_SMASH; item = ITEM_PICKAXE; }
+    ASSUME(P_CAN_FORGET_HIDDEN_MOVE == FALSE);
+    ASSUME(IsMoveHM(move));
+    ClearBag();
+    EXPECT(CannotForgetMove(move));
+    AddBagItem(item, 1);
+    EXPECT(!CannotForgetMove(move));
+}
+
+TEST("HM tools: HMs without a tool still can't be forgotten")
+{
+    ASSUME(P_CAN_FORGET_HIDDEN_MOVE == FALSE);
+    ClearBag();
+    for (u32 tool = 0; tool < HM_TOOL_COUNT; tool++)
+        AddBagItem(HMTools_GetItem(tool), 1);
+    EXPECT(CannotForgetMove(MOVE_STRENGTH));
+    EXPECT(CannotForgetMove(MOVE_SURF));
+    EXPECT(CannotForgetMove(MOVE_WATERFALL));
 }
