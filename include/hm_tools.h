@@ -12,6 +12,7 @@ bool32 HMTools_HasRaftDiveKit(void);
 void HMTools_OnDiveStart(u32 monId);
 bool32 HMTools_IsDivingOnRaft(void);
 bool32 HMTools_CanTryDive(bool32 fieldMoveUnlocked);
+bool32 HMTools_CanTrySurface(bool32 fieldMoveUnlocked);
 u16 HMTools_GetUnderwaterGraphicsId(u16 graphicsId);
 bool32 HMTools_PlayerHasToolForMove(enum Move move);
 u32 HMTools_GetBadgesNeeded(u32 tool);

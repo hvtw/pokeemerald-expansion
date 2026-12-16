@@ -100,11 +100,18 @@ bool32 HMTools_IsDivingOnRaft(void)
     return FlagGet(FLAG_RAFT_DIVE_IN_USE);
 }
 
-// Whether diving down or surfacing can be offered: the Mind Badge for Dive, or
-// the raft's dive kit.
+// Whether diving down can be offered: the Mind Badge for Dive, or the raft's
+// dive kit.
 bool32 HMTools_CanTryDive(bool32 fieldMoveUnlocked)
 {
     return fieldMoveUnlocked || HMTools_HasRaftDiveKit();
+}
+
+// Whether surfacing can be offered: as for diving, and always to a player who
+// came down on the raft, so they can't get stuck underwater.
+bool32 HMTools_CanTrySurface(bool32 fieldMoveUnlocked)
+{
+    return HMTools_CanTryDive(fieldMoveUnlocked) || HMTools_IsDivingOnRaft();
 }
 
 // The player's underwater sprite on the raft.
