@@ -10,6 +10,7 @@
 #include "field_effect_helpers.h"
 #include "field_screen_effect.h"
 #include "field_player_avatar.h"
+#include "hm_tools.h"
 #include "random_dungeon.h"
 #include "fieldmap.h"
 #include "follower_npc.h"
@@ -1601,6 +1602,8 @@ u16 GetRivalAvatarGraphicsIdByStateIdAndGender(u8 state, enum Gender gender)
 
 u16 GetPlayerAvatarGraphicsIdByStateIdAndGender(u8 state, enum Gender gender)
 {
+    if (state == PLAYER_AVATAR_STATE_UNDERWATER) // Hack: HM tools. On the Wailmer Raft.
+        return HMTools_GetUnderwaterGraphicsId(sPlayerAvatarGfxIds[state][gender]);
     return sPlayerAvatarGfxIds[state][gender];
 }
 
@@ -1629,6 +1632,7 @@ enum Gender GetPlayerAvatarGenderByGraphicsId(u16 gfxId)
     case OBJ_EVENT_GFX_MAY_SURFING:
     case OBJ_EVENT_GFX_MAY_FIELD_MOVE:
     case OBJ_EVENT_GFX_MAY_UNDERWATER:
+    case OBJ_EVENT_GFX_MAY_UNDERWATER_RAFT: // Hack: HM tools.
     case OBJ_EVENT_GFX_MAY_FISHING:
     case OBJ_EVENT_GFX_MAY_WATERING:
     case OBJ_EVENT_GFX_GREEN_NORMAL:
@@ -1699,6 +1703,8 @@ static u8 GetPlayerAvatarStateTransitionByGraphicsId(u16 graphicsId, u8 gender)
 {
     u8 i;
 
+    if (graphicsId == OBJ_EVENT_GFX_BRENDAN_UNDERWATER_RAFT || graphicsId == OBJ_EVENT_GFX_MAY_UNDERWATER_RAFT) // Hack: HM tools.
+        return PLAYER_AVATAR_FLAG_UNDERWATER;
     for (i = 0; i < ARRAY_COUNT(sPlayerAvatarGfxToStateFlag[0]); i++)
     {
         if (sPlayerAvatarGfxToStateFlag[gender][i].graphicsId == graphicsId)
@@ -1715,7 +1721,11 @@ u16 GetPlayerAvatarGraphicsIdByCurrentState(void)
     for (i = 0; i < ARRAY_COUNT(sPlayerAvatarGfxToStateFlag[0]); i++)
     {
         if (sPlayerAvatarGfxToStateFlag[gPlayerAvatar.gender][i].playerFlag & flags)
+        {
+            if (flags & PLAYER_AVATAR_FLAG_UNDERWATER) // Hack: HM tools. On the Wailmer Raft.
+                return HMTools_GetUnderwaterGraphicsId(sPlayerAvatarGfxToStateFlag[gPlayerAvatar.gender][i].graphicsId);
             return sPlayerAvatarGfxToStateFlag[gPlayerAvatar.gender][i].graphicsId;
+        }
     }
     return 0;
 }

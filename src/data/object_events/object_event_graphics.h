@@ -358,6 +358,10 @@ const u16 gObjectEventPal_Crates[] = INCGFX_U16("graphics/object_events/palettes
 // Hack: Zinnia. Overworld sprite by Jart4115 (DeviantArt), credit requested.
 const u32 gObjectEventPic_Zinnia[] = INCGFX_U32("graphics/object_events/pics/people/zinnia.png", ".4bpp", "-mwidth 2 -mheight 4");
 const u16 gObjectEventPal_Zinnia[] = INCGFX_U16("graphics/object_events/palettes/zinnia.pal", ".gbapal");
+// Hack: HM tools. The player underwater on the Wailmer Raft (its art in the
+// underwater palette).
+const u32 gObjectEventPic_BrendanUnderwaterRaft[] = INCGFX_U32("graphics/object_events/pics/people/brendan/underwater_raft.png", ".4bpp", "-mwidth 4 -mheight 4");
+const u32 gObjectEventPic_MayUnderwaterRaft[] = INCGFX_U32("graphics/object_events/pics/people/may/underwater_raft.png", ".4bpp", "-mwidth 4 -mheight 4");
 const u16 gObjectEventPal_RedLeaf[] = INCGFX_U16("graphics/object_events/palettes/red_leaf.pal", ".gbapal");
 const u32 gObjectEventPic_Red[] = INCGFX_U32("graphics/object_events/pics/people/red.png", ".4bpp", "-mwidth 2 -mheight 4");
 const u32 gObjectEventPic_Leaf[] = INCGFX_U32("graphics/object_events/pics/people/leaf.png", ".4bpp", "-mwidth 2 -mheight 4");

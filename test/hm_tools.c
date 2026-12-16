@@ -7,6 +7,7 @@
 #include "overworld.h"
 #include "pokemon.h"
 #include "test/test.h"
+#include "constants/event_objects.h"
 #include "constants/items.h"
 
 // Hack: HM replacement tools (src/hm_tools.c).
@@ -121,4 +122,62 @@ TEST("HM tools: surfing remembers whether it's on the Wailmer Raft or a Pokémon
     EXPECT(HMTools_IsOnWailmerRaft());
     HMTools_OnSurfStart(0);
     EXPECT(!HMTools_IsOnWailmerRaft());
+}
+
+TEST("HM tools: Dive can be forgotten once the Wailmer Raft has its dive kit")
+{
+    ASSUME(P_CAN_FORGET_HIDDEN_MOVE == FALSE);
+    ASSUME(IsMoveHM(MOVE_DIVE));
+    ClearBag();
+    AddBagItem(ITEM_WAILMER_RAFT, 1);
+    FlagClear(FLAG_RAFT_DIVE_KIT);
+    EXPECT(CannotForgetMove(MOVE_DIVE));
+    FlagSet(FLAG_RAFT_DIVE_KIT);
+    EXPECT(!CannotForgetMove(MOVE_DIVE));
+}
+
+TEST("HM tools: the outfitter offers the dive kit from 8 badges to a raft without one")
+{
+    u32 badges = HM_TOOLS_DIVE_KIT_BADGES;
+    bool32 raft = TRUE, kit = FALSE, expected = TRUE;
+    PARAMETRIZE { }
+    PARAMETRIZE { badges = HM_TOOLS_DIVE_KIT_BADGES - 1; expected = FALSE; }
+    PARAMETRIZE { raft = FALSE; expected = FALSE; }
+    PARAMETRIZE { kit = TRUE; expected = FALSE; }
+    ClearBag();
+    if (raft)
+        AddBagItem(ITEM_WAILMER_RAFT, 1);
+    if (kit)
+        FlagSet(FLAG_RAFT_DIVE_KIT);
+    else
+        FlagClear(FLAG_RAFT_DIVE_KIT);
+    EXPECT_EQ(HMToolShop_CanFitDiveKit(badges), expected);
+}
+
+TEST("HM tools: diving or surfacing is offered with the Mind Badge or the raft's dive kit")
+{
+    bool32 unlocked = FALSE, kit = FALSE;
+    PARAMETRIZE { unlocked = FALSE; kit = FALSE; }
+    PARAMETRIZE { unlocked = TRUE;  kit = FALSE; }
+    PARAMETRIZE { unlocked = FALSE; kit = TRUE; }
+    ClearBag();
+    AddBagItem(ITEM_WAILMER_RAFT, 1);
+    if (kit)
+        FlagSet(FLAG_RAFT_DIVE_KIT);
+    else
+        FlagClear(FLAG_RAFT_DIVE_KIT);
+    EXPECT_EQ(HMTools_CanTryDive(unlocked), unlocked || kit);
+}
+
+TEST("HM tools: diving on the Wailmer Raft draws the player on it underwater")
+{
+    HMTools_OnDiveStart(HM_TOOLS_NO_MON);
+    EXPECT(HMTools_IsDivingOnRaft());
+    EXPECT_EQ(GetPlayerAvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_UNDERWATER, MALE), OBJ_EVENT_GFX_BRENDAN_UNDERWATER_RAFT);
+    EXPECT_EQ(GetPlayerAvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_UNDERWATER, FEMALE), OBJ_EVENT_GFX_MAY_UNDERWATER_RAFT);
+    EXPECT_EQ(GetPlayerAvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_SURFING, MALE), OBJ_EVENT_GFX_BRENDAN_SURFING);
+    EXPECT_EQ(GetPlayerAvatarGenderByGraphicsId(OBJ_EVENT_GFX_MAY_UNDERWATER_RAFT), FEMALE);
+    HMTools_OnDiveStart(0);
+    EXPECT(!HMTools_IsDivingOnRaft());
+    EXPECT_EQ(GetPlayerAvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_UNDERWATER, MALE), OBJ_EVENT_GFX_BRENDAN_UNDERWATER);
 }

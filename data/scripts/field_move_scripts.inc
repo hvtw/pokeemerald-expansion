@@ -360,8 +360,8 @@ Text_MonUsedWaterfall:
 
 EventScript_UseDive::
 	lockall
-	checkfieldmove FIELD_MOVE_DIVE
-	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_CantDive
+	checkfieldmove FIELD_MOVE_DIVE, TRUE
+	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_DiveNoMon @ Hack: HM tools.
 	copyvar 0x8004 VAR_RESULT
 	bufferpartymonnick STR_VAR_1, VAR_RESULT
 	setfieldeffectargument 0, VAR_RESULT
@@ -376,6 +376,31 @@ EventScript_UseDive::
 	goto EventScript_EndDive
 	end
 
+@ Hack: HM tools. With no Pokémon that can Dive, the Wailmer Raft dives if it
+@ has the outfitter's dive kit (a Pokémon that can goes first, with the usual
+@ animation).
+EventScript_DiveNoMon:
+	goto_if_unset FLAG_RAFT_DIVE_KIT, EventScript_CantDive
+	checkitem ITEM_WAILMER_RAFT
+	goto_if_eq VAR_RESULT, FALSE, EventScript_CantDive
+	msgbox Text_WantToDiveOnRaft, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, EventScript_EndDive
+	msgbox Text_PlayerDoveOnRaft, MSGBOX_DEFAULT
+	hidefollowernpc
+	setfieldeffectargument 0, HM_TOOLS_NO_MON
+	setfieldeffectargument 1, 1
+	dofieldeffect FLDEFF_USE_DIVE
+	goto EventScript_EndDive
+
+Text_WantToDiveOnRaft:
+	.string "The sea is deep here.\p"
+	.string "Would you like to DIVE with the\n"
+	.string "WAILMER RAFT?$"
+
+Text_PlayerDoveOnRaft:
+	.string "{PLAYER} took the WAILMER RAFT\n"
+	.string "underwater!$"
+
 EventScript_CantDive::
 	msgbox Text_CantDive, MSGBOX_DEFAULT
 	releaseall
@@ -387,8 +412,8 @@ EventScript_EndDive::
 
 EventScript_UseDiveUnderwater::
 	lockall
-	checkfieldmove FIELD_MOVE_DIVE
-	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_CantSurface
+	checkfieldmove FIELD_MOVE_DIVE, TRUE
+	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_SurfaceNoMon @ Hack: HM tools.
 	bufferpartymonnick STR_VAR_1, VAR_RESULT
 	setfieldeffectargument 0, VAR_RESULT
 	setfieldeffectargument 1, 1
@@ -399,6 +424,29 @@ EventScript_UseDiveUnderwater::
 	dofieldeffect FLDEFF_USE_DIVE
 	goto EventScript_EndSurface
 	end
+
+@ Hack: HM tools. With no Pokémon that can Dive, the Wailmer Raft surfaces.
+EventScript_SurfaceNoMon:
+	goto_if_unset FLAG_RAFT_DIVE_KIT, EventScript_CantSurface
+	checkitem ITEM_WAILMER_RAFT
+	goto_if_eq VAR_RESULT, FALSE, EventScript_CantSurface
+	msgbox Text_WantToSurfaceOnRaft, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, EventScript_NoSurface
+	msgbox Text_PlayerSurfacedOnRaft, MSGBOX_DEFAULT
+	hidefollowernpc
+	setfieldeffectargument 0, HM_TOOLS_NO_MON
+	setfieldeffectargument 1, 1
+	dofieldeffect FLDEFF_USE_DIVE
+	goto EventScript_EndSurface
+
+Text_WantToSurfaceOnRaft:
+	.string "Light is filtering down from above.\p"
+	.string "Would you like to surface on the\n"
+	.string "WAILMER RAFT?$"
+
+Text_PlayerSurfacedOnRaft:
+	.string "{PLAYER} took the WAILMER RAFT\n"
+	.string "up to the surface!$"
 
 EventScript_CantSurface::
 	lockall

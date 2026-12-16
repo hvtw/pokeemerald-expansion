@@ -646,6 +646,32 @@ static const struct SpriteFrameImage sPicTable_Zinnia[] = {
     overworld_ascending_frames(gObjectEventPic_Zinnia, 2, 4),
 };
 
+// Hack: HM tools. The player underwater on the Wailmer Raft.
+static const struct SpriteFrameImage sPicTable_BrendanUnderwaterRaft[] = {
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 0),
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 1),
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 2),
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 0),
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 0),
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 1),
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 1),
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 2),
+    overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 2),
+};
+
+// Hack: HM tools. The player underwater on the Wailmer Raft.
+static const struct SpriteFrameImage sPicTable_MayUnderwaterRaft[] = {
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 0),
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 1),
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 2),
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 0),
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 0),
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 1),
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 1),
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 2),
+    overworld_frame(gObjectEventPic_MayUnderwaterRaft, 4, 4, 2),
+};
+
 static const struct SpriteFrameImage sPicTable_Steven[] = {
     overworld_ascending_frames(gObjectEventPic_Steven, 2, 4),
 };

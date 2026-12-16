@@ -9,7 +9,12 @@
 #define HM_TOOL_WAILMER_RAFT 3
 #define HM_TOOL_COUNT       4
 
-// Field effect argument for surfing on the Wailmer Raft instead of a Pokémon.
+// The outfitter's dive kit for the Wailmer Raft (Dive: Mind Badge, plus one).
+#define HM_TOOLS_DIVE_KIT_BADGES 8
+#define HM_TOOLS_DIVE_KIT_PRICE  20000
+
+// Field effect argument for surfing or diving on the Wailmer Raft instead of
+// with a Pokémon.
 #define HM_TOOLS_NO_MON     6 // PARTY_SIZE
 
 #endif // GUARD_CONSTANTS_HM_TOOLS_H
