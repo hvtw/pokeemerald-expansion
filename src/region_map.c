@@ -1,4 +1,5 @@
 #include "global.h"
+#include "fly_taxi.h"
 #include "main.h"
 #include "text.h"
 #include "menu.h"
@@ -1425,7 +1426,15 @@ static void RegionMap_InitializeStateBasedOnSSTidalLocation(void)
     sRegionMap->cursorPosY = gRegionMapEntries[sRegionMap->mapSecId].y + y + MAPCURSOR_Y_MIN;
 }
 
+static u8 GetMapsecType_Vanilla(mapsec_u16_t mapSecId);
+
+// Hack: Fly Taxi. While choosing a taxi destination, only its stands can be picked.
 static u8 GetMapsecType(mapsec_u16_t mapSecId)
+{
+    return FlyTaxi_FilterMapsecType(mapSecId, GetMapsecType_Vanilla(mapSecId));
+}
+
+static u8 GetMapsecType_Vanilla(mapsec_u16_t mapSecId)
 {
     switch (mapSecId)
     {
@@ -2344,7 +2353,12 @@ static void CreateFlyDestIcons(void)
 
     for (i = 0; i < ARRAY_COUNT(sFlyLocations); i++)
     {
+        bool32 canFly = FlagGet(sFlyLocations[i].flag);
+
         if (sFlyLocations[i].regionMapType != regionMapType)
+            continue;
+        // Hack: Fly Taxi. Icons only on its stands, lit where it flies to.
+        if (FlyTaxi_IsChoosing() && !FlyTaxi_ShowFlyIcon(sFlyLocations[i].mapsec, &canFly))
             continue;
 
         GetMapSecDimensions(sFlyLocations[i].mapsec, &x, &y, &width, &height);
@@ -2363,7 +2377,7 @@ static void CreateFlyDestIcons(void)
         {
             gSprites[spriteId].oam.shape = shape;
 
-            if (FlagGet(sFlyLocations[i].flag))
+            if (canFly)
                 gSprites[spriteId].callback = SpriteCB_FlyDestIcon;
             else
                 shape += 3;
@@ -2385,6 +2399,9 @@ static void TryCreateRedOutlineFlyDestIcons(void)
     u16 height;
     mapsec_u16_t mapSecId;
     u8 spriteId;
+
+    if (FlyTaxi_IsChoosing()) // Hack: Fly Taxi. No Battle Frontier.
+        return;
 
     for (i = 0; sRedOutlineFlyDestinations[i][1] != MAPSEC_NONE; i++)
     {
@@ -2486,7 +2503,9 @@ static void CB_ExitFlyMap(void)
         if (!UpdatePaletteFade())
         {
             FreeRegionMapIconResources();
-            if (sFlyMap->choseFlyLocation)
+            if (FlyTaxi_IsChoosing()) // Hack: Fly Taxi. Back to the stand's script.
+                FlyTaxi_EndChoosing(sFlyMap->regionMap.mapSecId, sFlyMap->choseFlyLocation);
+            else if (sFlyMap->choseFlyLocation)
             {
                 struct RegionMap* tempRegionMap = &sFlyMap->regionMap;
 

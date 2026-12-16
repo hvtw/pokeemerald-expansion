@@ -1486,6 +1486,17 @@ void ReturnToFieldFromFlyMapSelect(void)
     gFieldCallback = FieldCallback_UseFly;
 }
 
+// Hack: Fly Taxi. Fly from the field (a script) without a party Pokémon.
+static EWRAM_DATA bool8 sFlyWithoutMon = FALSE;
+
+void StartFlyWithoutMon(void)
+{
+    sFlyWithoutMon = TRUE;
+    LockPlayerFieldControls();
+    FreezeObjectEvents();
+    CreateTask(Task_UseFly, 0);
+}
+
 void FieldCallback_UseFly(void)
 {
     FadeInFromBlack();
@@ -1533,6 +1544,9 @@ static void Task_UseFly(u8 taskId)
             gFieldEffectArguments[0] = GetCursorSelectionMonId();
             if ((int)gFieldEffectArguments[0] > PARTY_SIZE - 1)
                 gFieldEffectArguments[0] = 0;
+            if (sFlyWithoutMon) // Hack: Fly Taxi. No party Pokémon comes out.
+                gFieldEffectArguments[0] = HM_TOOLS_NO_MON;
+            sFlyWithoutMon = FALSE;
 
             FieldEffectStart(FLDEFF_USE_FLY);
             fieldEffectStarted = TRUE;
@@ -3563,6 +3577,12 @@ static void FlyOutFieldEffect_FieldMovePose(struct Task *task)
         task->tAvatarFlags = gPlayerAvatar.flags;
         gPlayerAvatar.preventStep = TRUE;
         SetPlayerAvatarStateMask(PLAYER_AVATAR_FLAG_ON_FOOT);
+        // Hack: Fly Taxi. No pose and no Pokémon: the bird comes straight out.
+        if (task->tMonId == HM_TOOLS_NO_MON)
+        {
+            task->tState += 2;
+            return;
+        }
         SetPlayerAvatarFieldMove();
         ObjectEventSetHeldMovement(objectEvent, MOVEMENT_ACTION_START_ANIM_IN_DIRECTION);
         task->tState++;
