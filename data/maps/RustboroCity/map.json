@@ -246,22 +246,9 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_FLY_TAXI_POLE",
-      "x": 17,
-      "y": 33,
-      "elevation": 3,
-      "movement_type": "MOVEMENT_TYPE_NONE",
-      "script": "0",
-      "movement_range_x": 0,
-      "movement_range_y": 0,
-      "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "0",
-      "flag": "0"
-    },
-    {
       "graphics_id": "OBJ_EVENT_GFX_MAN_3",
-      "x": 17,
-      "y": 34,
+      "x": 13,
+      "y": 51,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_Rustboro",
@@ -273,8 +260,8 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_SPECIES(SKARMORY)",
-      "x": 19,
-      "y": 33,
+      "x": 11,
+      "y": 50,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_RustboroBird",

@@ -646,11 +646,6 @@ static const struct SpriteFrameImage sPicTable_Zinnia[] = {
     overworld_ascending_frames(gObjectEventPic_Zinnia, 2, 4),
 };
 
-// Hack: Fly Taxi.
-static const struct SpriteFrameImage sPicTable_FlyTaxiPole[] = {
-    overworld_frame(gObjectEventPic_FlyTaxiPole, 2, 4, 0),
-};
-
 // Hack: HM tools. The player underwater on the Wailmer Raft.
 static const struct SpriteFrameImage sPicTable_BrendanUnderwaterRaft[] = {
     overworld_frame(gObjectEventPic_BrendanUnderwaterRaft, 4, 4, 0),
