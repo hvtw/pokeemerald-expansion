@@ -160,6 +160,7 @@ TEST("Climbing Shoes: they're an upgrade to the Running Shoes, so they need them
 
 TEST("Climbing Shoes: the old key item is removed from saves")
 {
+    ASSUME(GetItemPocket(ITEM_CLIMBING_SHOES) == POCKET_KEY_ITEMS);
     ClearBag();
     AddBagItem(ITEM_CLIMBING_SHOES, 1);
     ClimbingShoes_RemoveOldItem();

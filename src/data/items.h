@@ -14540,7 +14540,8 @@ const struct ItemInfo gItemsInfo[] =
         .name = gQuestionMarksItemName,
         .price = 0,
         .description = COMPOUND_STRING("?????"),
-        .pocket = POCKET_ITEMS,
+        // Key Items, where old saves have it, so it can be found and removed.
+        .pocket = POCKET_KEY_ITEMS,
         .sortType = ITEM_TYPE_UNCATEGORIZED,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
