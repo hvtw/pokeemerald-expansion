@@ -1,6 +1,7 @@
 enum
 {
     PAGE_TITLE,
+    PAGE_HACK_SPRITE_ARTISTS, // Hack: artists whose fan-made sprites are in the game.
     PAGE_DIRECTOR,
     PAGE_ART_DIRECTOR,
     PAGE_WORLD_DIRECTOR,
@@ -104,6 +105,10 @@ static const u8 sCreditsText_LeadGraphicArtist[]              = _("Lead Graphic 
 static const u8 sCreditsText_SatoshiTajiri[]                  = _("Satoshi Tajiri");
 static const u8 sCreditsText_JunichiMasuda[]                  = _("Junichi Masuda");
 static const u8 sCreditsText_KenSugimori[]                    = _("Ken Sugimori");
+// Hack: sprite artists (Zinnia: overworld by Jart4115, battle by MelodyCrystel).
+static const u8 sCreditsText_HackSpriteArtists[]             = _("Zinnia Sprites");
+static const u8 sCreditsText_Jart4115[]                       = _("Jart4115");
+static const u8 sCreditsText_MelodyCrystel[]                  = _("MelodyCrystel");
 static const u8 sCreditsText_ShigekiMorimoto[]                = _("Shigeki Morimoto");
 static const u8 sCreditsText_TetsuyaWatanabe[]                = _("Tetsuya Watanabe");
 static const u8 sCreditsText_HisashiSogabe[]                  = _("Hisashi Sogabe");
@@ -263,6 +268,9 @@ static const struct CreditsEntry sCreditsEntry_LeadGraphicArtist                
 static const struct CreditsEntry sCreditsEntry_SatoshiTajiri                    = {11, FALSE, sCreditsText_SatoshiTajiri};
 static const struct CreditsEntry sCreditsEntry_JunichiMasuda                    = {11, FALSE, sCreditsText_JunichiMasuda};
 static const struct CreditsEntry sCreditsEntry_KenSugimori                      = {11, FALSE, sCreditsText_KenSugimori};
+static const struct CreditsEntry sCreditsEntry_HackSpriteArtists               = { 9,  TRUE, sCreditsText_HackSpriteArtists};
+static const struct CreditsEntry sCreditsEntry_Jart4115                         = {12, FALSE, sCreditsText_Jart4115};
+static const struct CreditsEntry sCreditsEntry_MelodyCrystel                    = {10, FALSE, sCreditsText_MelodyCrystel};
 static const struct CreditsEntry sCreditsEntry_ShigekiMorimoto                  = {11, FALSE, sCreditsText_ShigekiMorimoto};
 static const struct CreditsEntry sCreditsEntry_TetsuyaWatanabe                  = {11, FALSE, sCreditsText_TetsuyaWatanabe};
 static const struct CreditsEntry sCreditsEntry_HisashiSogabe                    = {11, FALSE, sCreditsText_HisashiSogabe};
@@ -390,6 +398,13 @@ static const struct CreditsEntry *const sCreditsEntryPointerTable[PAGE_COUNT][EN
         &sCreditsEntry_Credits,
         _,
         _
+    },
+    [PAGE_HACK_SPRITE_ARTISTS] = {
+        _,
+        &sCreditsEntry_HackSpriteArtists,
+        &sCreditsEntry_Jart4115,
+        &sCreditsEntry_MelodyCrystel,
+        _,
     },
     [PAGE_DIRECTOR] = {
         _,
