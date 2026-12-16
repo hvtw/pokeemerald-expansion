@@ -14529,8 +14529,8 @@ const struct ItemInfo gItemsInfo[] =
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_PokeRadar,
-        .iconPalette = gItemIconPalette_PokeRadar,
+        .iconPic = gItemIcon_PcLink,
+        .iconPalette = gItemIconPalette_PcLink,
     },
 
     // Hack: was the Climbing Shoes key item; now an upgrade to the Running Shoes
@@ -14562,8 +14562,8 @@ const struct ItemInfo gItemsInfo[] =
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_TypeChart,
-        .iconPic = gItemIcon_Scanner,
-        .iconPalette = gItemIconPalette_Scanner,
+        .iconPic = gItemIcon_TypeChart,
+        .iconPalette = gItemIconPalette_TypeChart,
     },
 
     // Hack: HM replacement tools, sold by the Slateport outfitter (src/hm_tools.c).
