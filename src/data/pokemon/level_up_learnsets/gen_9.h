@@ -9814,6 +9814,7 @@ static const struct LevelUpMove sDeoxysNormalLevelUpLearnset[] = {
     LEVEL_UP_MOVE(37, MOVE_GRAVITY),
     LEVEL_UP_MOVE(43, MOVE_SKILL_SWAP),
     LEVEL_UP_MOVE(49, MOVE_ZEN_HEADBUTT),
+    LEVEL_UP_MOVE(50, MOVE_COSMIC_RAY), // Hack: Deoxys's signature move (user's pick).
     LEVEL_UP_MOVE(55, MOVE_COSMIC_POWER),
     LEVEL_UP_MOVE(61, MOVE_RECOVER),
     LEVEL_UP_MOVE(67, MOVE_PSYCHO_BOOST),
@@ -9832,6 +9833,7 @@ static const struct LevelUpMove sDeoxysAttackLevelUpLearnset[] = {
     LEVEL_UP_MOVE(37, MOVE_SUPERPOWER),
     LEVEL_UP_MOVE(43, MOVE_SKILL_SWAP),
     LEVEL_UP_MOVE(49, MOVE_ZEN_HEADBUTT),
+    LEVEL_UP_MOVE(50, MOVE_COSMIC_RAY), // Hack: Deoxys's signature move (user's pick).
     LEVEL_UP_MOVE(55, MOVE_COSMIC_POWER),
     LEVEL_UP_MOVE(61, MOVE_ZAP_CANNON),
     LEVEL_UP_MOVE(67, MOVE_PSYCHO_BOOST),
@@ -9850,6 +9852,7 @@ static const struct LevelUpMove sDeoxysDefenseLevelUpLearnset[] = {
     LEVEL_UP_MOVE(37, MOVE_PROTECT),
     LEVEL_UP_MOVE(43, MOVE_SKILL_SWAP),
     LEVEL_UP_MOVE(49, MOVE_ZEN_HEADBUTT),
+    LEVEL_UP_MOVE(50, MOVE_COSMIC_RAY), // Hack: Deoxys's signature move (user's pick).
     LEVEL_UP_MOVE(55, MOVE_AMNESIA),
     LEVEL_UP_MOVE(55, MOVE_IRON_DEFENSE),
     LEVEL_UP_MOVE(61, MOVE_RECOVER),
@@ -9870,6 +9873,7 @@ static const struct LevelUpMove sDeoxysSpeedLevelUpLearnset[] = {
     LEVEL_UP_MOVE(37, MOVE_SWIFT),
     LEVEL_UP_MOVE(43, MOVE_SKILL_SWAP),
     LEVEL_UP_MOVE(49, MOVE_ZEN_HEADBUTT),
+    LEVEL_UP_MOVE(50, MOVE_COSMIC_RAY), // Hack: Deoxys's signature move (user's pick).
     LEVEL_UP_MOVE(55, MOVE_AGILITY),
     LEVEL_UP_MOVE(61, MOVE_RECOVER),
     LEVEL_UP_MOVE(67, MOVE_PSYCHO_BOOST),
