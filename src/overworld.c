@@ -29,6 +29,7 @@
 #include "fldeff.h"
 #include "follower_npc.h"
 #include "gpu_regs.h"
+#include "climbing_shoes.h"
 #include "heal_location.h"
 #include "hm_tools.h"
 #include "io_reg.h"
@@ -2150,6 +2151,7 @@ void CB2_ContinueSavedGame(void)
     UnfreezeObjectEvents();
     DoTimeBasedEvents();
     UpdateMiscOverworldStates();
+    ClimbingShoes_RemoveOldItem(); // Hack: Climbing Shoes are no longer an item.
     if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
         InitBattlePyramidMap(TRUE);
     else if (trainerHillMapId != 0)

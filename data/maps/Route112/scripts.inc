@@ -56,17 +56,33 @@ Route112_EventScript_RouteSignLavaridge::
 	msgbox Route112_Text_RouteSignLavaridge, MSGBOX_SIGN
 	end
 
-@ Hack: the Hiker gives the Climbing Shoes (src/climbing_shoes.c).
+@ Hack: the Hiker upgrades the Running Shoes into Climbing Shoes
+@ (src/climbing_shoes.c). They aren't an item.
 Route112_EventScript_Hiker::
 	lock
 	faceplayer
-	goto_if_set FLAG_RECEIVED_CLIMBING_SHOES, Route112_EventScript_HikerGaveShoes
+	goto_if_set FLAG_CLIMBING_SHOES, Route112_EventScript_HikerGaveShoes
 	msgbox Route112_Text_NotEasyToGetBackToLavaridge, MSGBOX_DEFAULT
+	goto_if_unset FLAG_SYS_B_DASH, Route112_EventScript_HikerNoRunningShoes
 	msgbox Route112_Text_TakeClimbingShoes, MSGBOX_DEFAULT
-	giveitem ITEM_CLIMBING_SHOES
-	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
-	setflag FLAG_RECEIVED_CLIMBING_SHOES
+	closemessage
+	fadescreen FADE_TO_BLACK
+	playse SE_M_SCRATCH
+	waitse
+	delay 10
+	playse SE_M_SCRATCH
+	waitse
+	fadescreen FADE_FROM_BLACK
+	setflag FLAG_CLIMBING_SHOES
+	playfanfare MUS_OBTAIN_ITEM
+	message Route112_Text_ShoesUpgraded
+	waitmessage
+	waitfanfare
 	msgbox Route112_Text_ExplainClimbingShoes, MSGBOX_DEFAULT
+	release
+	end
+
+Route112_EventScript_HikerNoRunningShoes::
 	release
 	end
 
@@ -147,7 +163,12 @@ Route112_Text_TakeClimbingShoes:
 	.string "I can't climb back up those ledges\l"
 	.string "anymore.\p"
 	.string "You look young and spry, though.\n"
-	.string "Here, take my CLIMBING SHOES!$"
+	.string "Here, let me fit my old climbing\l"
+	.string "grips onto your RUNNING SHOES!$"
+
+Route112_Text_ShoesUpgraded:
+	.string "{PLAYER}'s RUNNING SHOES became\n"
+	.string "CLIMBING SHOES!$"
 
 Route112_Text_ExplainClimbingShoes:
 	.string "With those on, walk at a ledge from\n"
@@ -156,7 +177,7 @@ Route112_Text_ExplainClimbingShoes:
 	.string "you hopped down the wrong ledge!$"
 
 Route112_Text_HikerAfterShoes:
-	.string "How are my old CLIMBING SHOES\n"
+	.string "How are those CLIMBING SHOES\n"
 	.string "treating you?\p"
 	.string "Me, I'll just take the long way\n"
 	.string "around to MAUVILLE.$"
