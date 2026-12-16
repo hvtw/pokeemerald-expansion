@@ -1600,6 +1600,8 @@ extern const u32 gItemIcon_PcLink[];
 extern const u16 gItemIconPalette_PcLink[];
 extern const u32 gItemIcon_TypeChart[];
 extern const u16 gItemIconPalette_TypeChart[];
+extern const u32 gItemIcon_WailmerRaft[];
+extern const u16 gItemIconPalette_WailmerRaft[];
 extern const u32 gItemIcon_Cutters[];
 extern const u16 gItemIconPalette_Cutters[];
 extern const u32 gItemIcon_Pickaxe[];

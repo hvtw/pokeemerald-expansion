@@ -14615,6 +14615,22 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_Pickaxe,
     },
 
+    [ITEM_WAILMER_RAFT] =
+    {
+        .name = ITEM_NAME("Wailmer Raft"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A raft made to look\n"
+            "like a WAILMER. Lets\n"
+            "you SURF on water."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_WailmerRaft,
+        .iconPalette = gItemIconPalette_WailmerRaft,
+    },
+
     [ITEM_BASEMENT_KEY] =
     {
         .name = ITEM_NAME("Basement Key"),

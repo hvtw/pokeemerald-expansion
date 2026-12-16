@@ -14,6 +14,7 @@
 #include "fldeff.h"
 #include "follower_npc.h"
 #include "gpu_regs.h"
+#include "hm_tools.h"
 #include "main.h"
 #include "malloc.h"
 #include "mirage_tower.h"
@@ -3339,6 +3340,7 @@ u8 FldEff_UseSurf(void)
 {
     u8 taskId = CreateTask(Task_SurfFieldEffect, 0xff);
     gTasks[taskId].tMonId = gFieldEffectArguments[0];
+    HMTools_OnSurfStart(gFieldEffectArguments[0]); // Hack: HM tools.
     Overworld_ClearSavedMusic();
     Overworld_ChangeMusicTo(IS_FRLG ? MUS_RG_SURF : MUS_SURF);
     return FALSE;
@@ -3368,6 +3370,9 @@ static void SurfFieldEffect_Init(struct Task *task)
     PlayerGetDestCoords(&task->tDestX, &task->tDestY);
     MoveCoords(gObjectEvents[gPlayerAvatar.objectEventId].movementDirection, &task->tDestX, &task->tDestY);
     task->tState++;
+    // Hack: HM tools. On the Wailmer Raft no Pokémon comes out: jump straight on.
+    if (task->tMonId == HM_TOOLS_NO_MON)
+        task->tState = 3; // SurfFieldEffect_JumpOnSurfBlob
 }
 
 static void SurfFieldEffect_FieldMovePose(struct Task *task)

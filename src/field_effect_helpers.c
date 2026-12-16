@@ -6,6 +6,7 @@
 #include "field_weather.h"
 #include "fieldmap.h"
 #include "gpu_regs.h"
+#include "hm_tools.h"
 #include "metatile_behavior.h"
 #include "palette.h"
 #include "sound.h"
@@ -1196,19 +1197,28 @@ static void UpdateAshFieldEffect_End(struct Sprite *sprite)
 #define sPrevX        data[6]
 #define sPrevY        data[7]
 
+extern const struct SpriteTemplate gFieldEffectObjectTemplate_WailmerRaft; // Hack: HM tools.
+
 u32 FldEff_SurfBlob(void)
 {
     u8 spriteId;
 
     SetSpritePosToOffsetMapCoords((s16 *)&gFieldEffectArguments[0], (s16 *)&gFieldEffectArguments[1], 8, 8);
-    spriteId = CreateSpriteAtEndUnchecked(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_SURF_BLOB], gFieldEffectArguments[0], gFieldEffectArguments[1], 150);
+    // Hack: HM tools. The player's blob is drawn as the Wailmer Raft while riding it.
+    bool32 raft = gFieldEffectArguments[2] == gPlayerAvatar.objectEventId && HMTools_IsOnWailmerRaft();
+
+    spriteId = CreateSpriteAtEndUnchecked(raft ? &gFieldEffectObjectTemplate_WailmerRaft : gFieldEffectObjectTemplatePointers[FLDEFFOBJ_SURF_BLOB],
+                                          gFieldEffectArguments[0], gFieldEffectArguments[1], 150);
     if (spriteId != MAX_SPRITES)
     {
         struct Sprite *sprite = &gSprites[spriteId];
         sprite->coordOffsetEnabled = TRUE;
         sprite->sPlayerObjId = gFieldEffectArguments[2];
         // Can use either gender's palette, so try to use the one that should be loaded
-        sprite->oam.paletteNum = LoadPlayerObjectEventPalette(gSaveBlock2Ptr->playerGender);
+        if (raft)
+            sprite->oam.paletteNum = LoadObjectEventPalette(OBJ_EVENT_PAL_TAG_WAILMER_RAFT);
+        else
+            sprite->oam.paletteNum = LoadPlayerObjectEventPalette(gSaveBlock2Ptr->playerGender);
         sprite->sVelocity = -1;
         sprite->sPrevX = -1;
         sprite->sPrevY = -1;

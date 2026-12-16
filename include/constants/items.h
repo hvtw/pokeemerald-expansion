@@ -1066,6 +1066,7 @@ enum __attribute__((packed)) Item
     ITEM_CUTTERS = 879,
     ITEM_FLASHLIGHT = 880,
     ITEM_PICKAXE = 881,
+    ITEM_WAILMER_RAFT = 882,
 
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,
