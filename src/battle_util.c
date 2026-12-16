@@ -10165,6 +10165,10 @@ bool32 CanTargetBattler(enum BattlerId battlerAtk, enum BattlerId battlerDef, en
         return FALSE;   // Pokémon affected by Heal Block cannot target allies with Pollen Puff
     if (!IsBattlerAlive(battlerDef))
         return FALSE;
+    // Hack: support abilities. A Pokémon hiding in its ally (Commander, Director, Side-Mounting,
+    // Reef Refuge) can't be chosen as a target, as if it weren't on the field.
+    if (gBattleMons[battlerDef].volatiles.semiInvulnerable == STATE_COMMANDER)
+        return FALSE;
     if (IsBattlerAlly(battlerAtk, battlerDef) && (GetActiveGimmick(battlerAtk) == GIMMICK_DYNAMAX
                                                || IsGimmickSelected(battlerAtk, GIMMICK_DYNAMAX)))
         return FALSE;

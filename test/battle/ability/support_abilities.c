@@ -192,3 +192,21 @@ DOUBLE_BATTLE_TEST("Reef Refuge heals an ally Corsola by 1/16 of its max HP at t
         HP_BAR(playerRight, damage: -10);
     }
 }
+
+DOUBLE_BATTLE_TEST("Support abilities: the hiding Pokémon can't be chosen as a target")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_ILLUMISE) { Ability(ABILITY_DIRECTOR); }
+        OPPONENT(SPECIES_VOLBEAT);
+    } WHEN {
+        TURN { SKIP_TURN(opponentLeft); }
+    } SCENE {
+        ABILITY_POPUP(opponentLeft, ABILITY_DIRECTOR);
+    } THEN {
+        enum BattlerId player = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+        EXPECT(!CanTargetBattler(player, GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT), MOVE_TACKLE));
+        EXPECT(CanTargetBattler(player, GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT), MOVE_TACKLE));
+    }
+}

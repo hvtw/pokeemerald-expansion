@@ -659,7 +659,8 @@ void HandleInputShowTargets(enum BattlerId battler)
 
 static void TryShowAsTarget(enum BattlerId battler)
 {
-    if (IsBattlerAlive(battler))
+    // Hack: support abilities. A Pokémon hiding in its ally isn't shown as a target.
+    if (IsBattlerAlive(battler) && gBattleMons[battler].volatiles.semiInvulnerable != STATE_COMMANDER)
     {
         DoBounceEffect(battler, BOUNCE_HEALTHBOX, 15, 1);
         gSprites[gBattlerSpriteIds[battler]].callback = SpriteCB_ShowAsMoveTarget;
@@ -719,19 +720,21 @@ void HandleInputChooseMove(enum BattlerId battler)
         gMultiUsePlayerCursor = GetDefaultSelectionTarget(battler, moveTarget);
 
         enum BattlerId partner = GetPartnerBattler(battler);
+        // Hack: support abilities. A partner hiding in this Pokémon counts as not being there.
+        bool32 partnerOnField = IsBattlerAlive(partner) && gBattleMons[partner].volatiles.semiInvulnerable != STATE_COMMANDER;
 
         if (gBattleResources->bufferA[battler][1]) // a double battle
         {
             if (!CanSelectBattler(moveTarget))
                 canSelectTarget = 1; // either selected or user
-            if (moveTarget == TARGET_USER_OR_ALLY && IsBattlerAlive(partner))
+            if (moveTarget == TARGET_USER_OR_ALLY && partnerOnField)
                 canSelectTarget = 1;
 
             if (moveInfo->currentPP[gMoveSelectionCursor[battler]] == 0)
             {
                 canSelectTarget = 0;
             }
-            else if (isUserOrAlly && !IsBattlerAlive(partner))
+            else if (isUserOrAlly && !partnerOnField)
             {
                 gMultiUsePlayerCursor = battler;
                 canSelectTarget = 0;
@@ -775,7 +778,8 @@ void HandleInputChooseMove(enum BattlerId battler)
 
             if (moveTarget == TARGET_USER || moveTarget == TARGET_USER_OR_ALLY)
                 gMultiUsePlayerCursor = battler;
-            else if (!IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)))
+            // Hack: support abilities. Start on the right foe if the left one is hiding in its ally.
+            else if (!CanTargetBattler(battler, GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT), moveInfo->moves[gMoveSelectionCursor[battler]]))
                 gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT);
             else
                 gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
