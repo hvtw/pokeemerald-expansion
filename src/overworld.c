@@ -2152,6 +2152,7 @@ void CB2_ContinueSavedGame(void)
     DoTimeBasedEvents();
     UpdateMiscOverworldStates();
     ClimbingShoes_RemoveOldItem(); // Hack: Climbing Shoes are no longer an item.
+    RemoveInvalidBagItems(); // Hack: items that no longer exist (the Diving Gear).
     if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
         InitBattlePyramidMap(TRUE);
     else if (trainerHillMapId != 0)

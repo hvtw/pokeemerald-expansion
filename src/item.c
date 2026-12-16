@@ -994,3 +994,27 @@ bool32 IsItemShopCriteriaFulfilled(enum Item itemId)
 
     return func(SanitizeItemId(itemId));
 }
+
+// Hack: throws away bag items whose IDs no longer exist (e.g. the Diving Gear,
+// briefly an item while the HM tools were being built), so old saves don't
+// show broken entries. Called when the game is loaded.
+void RemoveInvalidBagItems(void)
+{
+    for (enum Pocket pocketId = 0; pocketId < POCKETS_COUNT; pocketId++)
+    {
+        struct BagPocket *pocket = &gBagPockets[pocketId];
+        bool32 removed = FALSE;
+
+        for (u32 i = 0; i < pocket->capacity; i++)
+        {
+            enum Item itemId = BagPocket_GetSlotData(pocket, i).itemId;
+            if (itemId != ITEM_NONE && itemId >= ITEMS_COUNT)
+            {
+                BagPocket_SetSlotItemIdAndCount(pocket, i, ITEM_NONE, 0);
+                removed = TRUE;
+            }
+        }
+        if (removed)
+            CompactItemsInBagPocket(pocketId);
+    }
+}

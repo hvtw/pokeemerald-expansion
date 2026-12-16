@@ -191,3 +191,16 @@ TEST("HM tools: diving on the Wailmer Raft draws the player on it underwater")
     EXPECT(!HMTools_IsDivingOnRaft());
     EXPECT_EQ(GetPlayerAvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_UNDERWATER, MALE), OBJ_EVENT_GFX_BRENDAN_UNDERWATER);
 }
+
+TEST("HM tools: items that no longer exist are thrown out of the bag")
+{
+    struct BagPocket *pocket = &gBagPockets[POCKET_KEY_ITEMS];
+    ClearBag();
+    AddBagItem(ITEM_WAILMER_RAFT, 1);
+    BagPocket_SetSlotItemIdAndCount(pocket, 1, ITEMS_COUNT, 1);
+    AddBagItem(ITEM_PICKAXE, 1);
+    RemoveInvalidBagItems();
+    EXPECT_EQ(BagPocket_GetSlotData(pocket, 0).itemId, ITEM_WAILMER_RAFT);
+    EXPECT_EQ(BagPocket_GetSlotData(pocket, 1).itemId, ITEM_PICKAXE);
+    EXPECT_EQ(BagPocket_GetSlotData(pocket, 2).itemId, ITEM_NONE);
+}
