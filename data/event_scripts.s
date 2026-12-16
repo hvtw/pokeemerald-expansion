@@ -57,6 +57,7 @@
 #include "constants/ev_training.h"
 #include "constants/random_battle.h"
 #include "constants/hm_tools.h"
+#include "constants/fly_taxi.h"
 #include "constants/tournament.h"
 #include "constants/pokemon.h"
 #include "constants/pokemon_size_record.h"
@@ -1217,6 +1218,7 @@ EventScript_BackupMrBrineyLocation::
 	return
 
 	.include "data/scripts/surf.inc"
+	.include "data/scripts/fly_taxi.inc"
 	.include "data/scripts/rival_graphics.inc"
 	.include "data/scripts/set_gym_trainers.inc"
 
