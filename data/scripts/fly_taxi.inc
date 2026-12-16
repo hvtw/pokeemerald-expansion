@@ -82,6 +82,16 @@ FlyTaxi_EventScript_Bird::
 	release
 	end
 
+@ The sign on the kiosk's counter.
+FlyTaxi_EventScript_Sign::
+	msgbox FlyTaxi_Text_Sign, MSGBOX_SIGN
+	end
+
+FlyTaxi_Text_Sign:
+	.string "FLY TAXI\n"
+	.string "Fly to any city with a taxi stand!\p"
+	.string "Ask our attendant for a ride.$"
+
 FlyTaxi_Text_BirdCall:
 	.string "{STR_VAR_1}: {STR_VAR_2}$"
 
