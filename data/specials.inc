@@ -672,3 +672,4 @@ gSpecials::
 	def_special RandomDungeon_LeaveRewardRoom
 	def_special RandomDungeon_ReturnFromRewardRoom
 	def_special HMToolShop_CountStocked
+	def_special HMToolShop_CheckDiveKit

@@ -548,6 +548,7 @@ SlateportCity_EventScript_Outfitter::
 	lock
 	faceplayer
 	msgbox SlateportCity_Text_OutfitterWelcome, MSGBOX_DEFAULT
+	call SlateportCity_EventScript_OutfitterDiveKit
 	special HMToolShop_CountStocked
 	goto_if_eq VAR_RESULT, 0, SlateportCity_EventScript_OutfitterNothingYet
 	call_if_lt VAR_RESULT, HM_TOOL_COUNT, SlateportCity_EventScript_OutfitterMoreComing
@@ -571,6 +572,42 @@ SlateportCity_EventScript_OutfitterStock2::
 SlateportCity_EventScript_OutfitterStock3::
 	pokemart SlateportCity_Pokemart_Outfitter3
 	goto SlateportCity_EventScript_OutfitterEnd
+
+@ From 8 badges the clerk offers to fit the Wailmer Raft with a dive kit, so
+@ it can Dive (an upgrade, not an item); with the raft but fewer badges, they
+@ say it's coming.
+SlateportCity_EventScript_OutfitterDiveKit::
+	special HMToolShop_CheckDiveKit
+	goto_if_eq VAR_RESULT, TRUE, SlateportCity_EventScript_OutfitterOfferDiveKit
+	goto_if_eq VAR_0x8004, FALSE, SlateportCity_EventScript_OutfitterDiveKitEnd
+	setvar VAR_0x8004, HM_TOOLS_DIVE_KIT_BADGES
+	buffernumberstring STR_VAR_1, VAR_0x8004
+	msgbox SlateportCity_Text_OutfitterDiveKitLater, MSGBOX_DEFAULT
+	return
+
+SlateportCity_EventScript_OutfitterOfferDiveKit::
+	showmoneybox 0, 0
+	msgbox SlateportCity_Text_OutfitterOfferDiveKit, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SlateportCity_EventScript_OutfitterDiveKitDeclined
+	checkmoney HM_TOOLS_DIVE_KIT_PRICE
+	goto_if_eq VAR_RESULT, FALSE, SlateportCity_EventScript_OutfitterDiveKitNoMoney
+	removemoney HM_TOOLS_DIVE_KIT_PRICE
+	updatemoneybox
+	playse SE_SHOP
+	setflag FLAG_RAFT_DIVE_KIT
+	msgbox SlateportCity_Text_OutfitterDiveKitFitted, MSGBOX_DEFAULT
+	hidemoneybox
+	return
+
+SlateportCity_EventScript_OutfitterDiveKitNoMoney::
+	msgbox SlateportCity_Text_OutfitterDiveKitNoMoney, MSGBOX_DEFAULT
+	hidemoneybox
+	return
+
+SlateportCity_EventScript_OutfitterDiveKitDeclined::
+	hidemoneybox
+SlateportCity_EventScript_OutfitterDiveKitEnd::
+	return
 
 SlateportCity_EventScript_OutfitterEnd::
 	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
@@ -620,6 +657,25 @@ SlateportCity_Text_OutfitterWelcome:
 	.string "We sell gear for TRAINERS who'd\n"
 	.string "rather not ask their POKéMON to\l"
 	.string "chop every tree on the way.$"
+
+SlateportCity_Text_OutfitterOfferDiveKit:
+	.string "Oh, that's one of our WAILMER RAFTS!\p"
+	.string "We can fit it with a dive kit so it\n"
+	.string "can go underwater, like DIVE.\p"
+	.string "It's ¥20000. Shall we fit it?$"
+
+SlateportCity_Text_OutfitterDiveKitFitted:
+	.string "There you go! Your WAILMER RAFT\n"
+	.string "can DIVE in deep water now.$"
+
+SlateportCity_Text_OutfitterDiveKitNoMoney:
+	.string "Sorry, you don't have enough money.$"
+
+SlateportCity_Text_OutfitterDiveKitLater:
+	.string "Oh, that's one of our WAILMER RAFTS!\p"
+	.string "We're working on a dive kit for it.\n"
+	.string "It should be ready once you've\l"
+	.string "earned {STR_VAR_1} BADGES.$"
 
 SlateportCity_Text_OutfitterMoreComing:
 	.string "More gear is still being shipped.\n"

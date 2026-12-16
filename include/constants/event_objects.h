@@ -416,6 +416,8 @@ enum
     OBJ_EVENT_GFX_SAND_DUNE, // Hack: random dungeons (sliding dune puzzles).
     OBJ_EVENT_GFX_HEAVY_CRATE,     // Hack: random dungeons (a crate Strength pushes).
     OBJ_EVENT_GFX_ZINNIA,          // Hack: Zinnia (fan-made GBA-style sprite by Jart4115).
+    OBJ_EVENT_GFX_BRENDAN_UNDERWATER_RAFT, // Hack: HM tools (diving on the Wailmer Raft).
+    OBJ_EVENT_GFX_MAY_UNDERWATER_RAFT,        // Hack: HM tools (diving on the Wailmer Raft).
     NUM_OBJ_EVENT_GFX,
 };
 

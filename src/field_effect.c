@@ -2135,6 +2135,7 @@ bool8 FldEff_UseDive(void)
     taskId = CreateTask(Task_UseDive, 0xff);
     gTasks[taskId].data[15] = gFieldEffectArguments[0];
     gTasks[taskId].data[14] = gFieldEffectArguments[1];
+    HMTools_OnDiveStart(gFieldEffectArguments[0]); // Hack: HM tools.
     Task_UseDive(taskId);
     return FALSE;
 }
@@ -2154,6 +2155,12 @@ static bool8 DiveFieldEffect_Init(struct Task *task)
 static bool8 DiveFieldEffect_ShowMon(struct Task *task)
 {
     LockPlayerFieldControls();
+    // Hack: HM tools. On the Wailmer Raft, no Pokémon jumps out.
+    if (task->data[15] == HM_TOOLS_NO_MON)
+    {
+        task->data[0]++;
+        return TRUE;
+    }
     gFieldEffectArguments[0] = task->data[15];
     FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
     task->data[0]++;
