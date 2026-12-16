@@ -22,29 +22,42 @@
   ],
   "object_events": [
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
-      "x": 23,
-      "y": 46,
+      "graphics_id": "OBJ_EVENT_GFX_FLY_TAXI_POLE",
+      "x": 22,
+      "y": 45,
       "elevation": 5,
-      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_type": "MOVEMENT_TYPE_NONE",
+      "script": "0",
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "FlyTaxi_EventScript_EverGrande",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_SPECIES(SWELLOW)",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 22,
       "y": 46,
       "elevation": 5,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "script": "FlyTaxi_EventScript_EverGrande",
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
+      "flag": "0"
+    },
+    {
+      "graphics_id": "OBJ_EVENT_GFX_SPECIES(SWELLOW)",
+      "x": 24,
+      "y": 45,
+      "elevation": 5,
+      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_EverGrandeBird",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
       "flag": "0"
     }
   ],

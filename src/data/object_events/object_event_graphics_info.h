@@ -2467,6 +2467,25 @@ const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Zinnia = {
     .images = sPicTable_Zinnia,
 };
 
+// Hack: Fly Taxi. The windsock pole at each stand.
+const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_FlyTaxiPole = {
+    .tileTag = TAG_NONE,
+    .paletteTag = OBJ_EVENT_PAL_TAG_FLY_TAXI_POLE,
+    .reflectionPaletteTag = OBJ_EVENT_PAL_TAG_NONE,
+    .size = 256,
+    .width = 16,
+    .height = 32,
+    .paletteSlot = PALSLOT_NPC_SPECIAL,
+    .shadowSize = SHADOW_SIZE_NONE,
+    .inanimate = TRUE,
+    .compressed = FALSE,
+    .tracks = TRACKS_NONE,
+    .oam = &gObjectEventBaseOam_16x32,
+    .subspriteTables = sOamTables_16x32,
+    .anims = sAnimTable_Inanimate,
+    .images = sPicTable_FlyTaxiPole,
+};
+
 // Hack: HM tools. The player underwater on the Wailmer Raft.
 const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_BrendanUnderwaterRaft = {
     .tileTag = TAG_NONE,

@@ -116,6 +116,7 @@ extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_HeavyCrate;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Zinnia;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_BrendanUnderwaterRaft;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_MayUnderwaterRaft;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_FlyTaxiPole;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_CableCar;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Scientist2;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_DevonEmployee;
@@ -525,6 +526,7 @@ const struct ObjectEventGraphicsInfo *const gObjectEventGraphicsInfoPointers[NUM
     [OBJ_EVENT_GFX_HEAVY_CRATE] =              &gObjectEventGraphicsInfo_HeavyCrate, // Hack: random dungeons.
     [OBJ_EVENT_GFX_ZINNIA] =                   &gObjectEventGraphicsInfo_Zinnia, // Hack: Zinnia.
     [OBJ_EVENT_GFX_BRENDAN_UNDERWATER_RAFT] =  &gObjectEventGraphicsInfo_BrendanUnderwaterRaft, // Hack: HM tools.
+    [OBJ_EVENT_GFX_FLY_TAXI_POLE] =            &gObjectEventGraphicsInfo_FlyTaxiPole, // Hack: Fly Taxi.
     [OBJ_EVENT_GFX_MAY_UNDERWATER_RAFT] =      &gObjectEventGraphicsInfo_MayUnderwaterRaft, // Hack: HM tools.
     [OBJ_EVENT_GFX_CABLE_CAR] =                &gObjectEventGraphicsInfo_CableCar,
     [OBJ_EVENT_GFX_SCIENTIST_2] =              &gObjectEventGraphicsInfo_Scientist2,
