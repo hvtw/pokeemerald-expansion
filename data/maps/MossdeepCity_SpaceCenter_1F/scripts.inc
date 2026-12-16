@@ -422,3 +422,51 @@ MossdeepCity_SpaceCenter_1F_Text_MagmaIntentToStealNotice:
 	.string "We will take the fuel no matter what.\p"
 	.string "“Let there be more land!\n"
 	.string "                                          TEAM MAGMA”$"
+
+@ Temporary: a gift Deoxys for testing Mutation in game. Remove when the user is done testing.
+MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGift::
+	lock
+	faceplayer
+	msgbox MossdeepCity_SpaceCenter_1F_Text_DeoxysGiftOffer, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftDeclined
+	setvar VAR_TEMP_TRANSFERRED_SPECIES, SPECIES_DEOXYS_NORMAL
+	givemon SPECIES_DEOXYS_NORMAL, 30
+	goto_if_eq VAR_RESULT, MON_GIVEN_TO_PARTY, MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftReceived
+	goto_if_eq VAR_RESULT, MON_GIVEN_TO_PC, MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftToPC
+	goto Common_EventScript_NoMoreRoomForPokemon
+	end
+
+MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftReceived::
+	call MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftFanfare
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftToPC::
+	call MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftFanfare
+	call Common_EventScript_TransferredToPC
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftFanfare::
+	bufferspeciesname STR_VAR_1, SPECIES_DEOXYS_NORMAL
+	playfanfare MUS_OBTAIN_ITEM
+	message MossdeepCity_SpaceCenter_1F_Text_ReceivedDeoxys
+	waitmessage
+	waitfanfare
+	return
+
+MossdeepCity_SpaceCenter_1F_EventScript_DeoxysGiftDeclined::
+	msgbox MossdeepCity_SpaceCenter_1F_Text_DeoxysGiftDeclined, MSGBOX_DEFAULT
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_Text_DeoxysGiftOffer:
+	.string "This Pokémon came here on a\n"
+	.string "meteorite. It changes shape as it\l"
+	.string "battles. Want to take one along?$"
+
+MossdeepCity_SpaceCenter_1F_Text_ReceivedDeoxys:
+	.string "{PLAYER} received {STR_VAR_1}!$"
+
+MossdeepCity_SpaceCenter_1F_Text_DeoxysGiftDeclined:
+	.string "Come back anytime. We have plenty.$"
