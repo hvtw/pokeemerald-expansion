@@ -14567,6 +14567,55 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_Scanner,
     },
 
+    // Hack: HM replacement tools, sold by the Slateport outfitter (src/hm_tools.c).
+    [ITEM_CUTTERS] =
+    {
+        .name = ITEM_NAME("Cutters"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Sturdy shears that\n"
+            "cut down small\n"
+            "trees like CUT."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_Cutters,
+        .iconPalette = gItemIconPalette_Cutters,
+    },
+
+    [ITEM_FLASHLIGHT] =
+    {
+        .name = ITEM_NAME("Flashlight"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A bright light that\n"
+            "lights up dark\n"
+            "caves like FLASH."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_Flashlight,
+        .iconPalette = gItemIconPalette_Flashlight,
+    },
+
+    [ITEM_PICKAXE] =
+    {
+        .name = ITEM_NAME("Pickaxe"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A tough pick that\n"
+            "breaks rocks like\n"
+            "ROCK SMASH."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_Pickaxe,
+        .iconPalette = gItemIconPalette_Pickaxe,
+    },
+
     [ITEM_BASEMENT_KEY] =
     {
         .name = ITEM_NAME("Basement Key"),

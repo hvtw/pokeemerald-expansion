@@ -671,3 +671,6 @@ gSpecials::
 	def_special RandomDungeon_MarkRewardClaimed
 	def_special RandomDungeon_LeaveRewardRoom
 	def_special RandomDungeon_ReturnFromRewardRoom
+	def_special HMToolShop_Prepare
+	def_special HMToolShop_Pay
+	def_special HMToolShop_AnythingLeft

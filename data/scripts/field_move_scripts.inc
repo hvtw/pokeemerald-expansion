@@ -1,6 +1,9 @@
 @ Interact with cuttable tree
 EventScript_CutTree::
 	lockall
+	@ Hack: HM tools. The Cutters cut the tree without a Pokémon.
+	checkitem ITEM_CUTTERS
+	goto_if_eq VAR_RESULT, TRUE, EventScript_CutTreeWithCutters
 	checkfieldmove FIELD_MOVE_CUT, TRUE
 	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_CheckTreeCantCut
 	setfieldeffectargument 0, VAR_RESULT
@@ -33,6 +36,25 @@ Movement_CutTreeDown:
 	cut_tree
 	step_end
 
+@ Hack: HM tools.
+EventScript_CutTreeWithCutters:
+	msgbox Text_WantToUseCutters, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, EventScript_CancelCut
+	msgbox Text_PlayerUsedCutters, MSGBOX_DEFAULT
+	closemessage
+	playse SE_M_CUT
+	waitse
+	setvar VAR_0x8004, FALSE @ No Pokémon steps aside.
+	goto EventScript_CutTreeDown
+
+Text_WantToUseCutters:
+	.string "This tree looks like it can be\n"
+	.string "CUT down!\p"
+	.string "Would you like to use the CUTTERS?$"
+
+Text_PlayerUsedCutters:
+	.string "{PLAYER} used the CUTTERS!$"
+
 EventScript_CheckTreeCantCut::
 	msgbox Text_CantCut, MSGBOX_DEFAULT
 	releaseall
@@ -63,6 +85,9 @@ EventScript_UseRockSmash::
 @ Interact with smashable rock
 EventScript_RockSmash::
 	lockall
+	@ Hack: HM tools. The Pickaxe smashes the rock without a Pokémon.
+	checkitem ITEM_PICKAXE
+	goto_if_eq VAR_RESULT, TRUE, EventScript_RockSmashWithPickaxe
 	checkfieldmove FIELD_MOVE_ROCK_SMASH, TRUE
 	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_CantSmashRock
 	setfieldeffectargument 0, VAR_RESULT
@@ -202,6 +227,23 @@ Movement_JumpLeft:
 Movement_SmashRock:
 	rock_smash_break
 	step_end
+
+@ Hack: HM tools.
+EventScript_RockSmashWithPickaxe:
+	msgbox Text_WantToUsePickaxe, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, EventScript_CancelSmash
+	msgbox Text_PlayerUsedPickaxe, MSGBOX_DEFAULT
+	closemessage
+	playse SE_M_ROCK_THROW
+	setvar VAR_0x8004, FALSE @ No Pokémon steps aside.
+	goto EventScript_SmashRock
+
+Text_WantToUsePickaxe:
+	.string "This rock appears to be breakable.\n"
+	.string "Would you like to use the PICKAXE?$"
+
+Text_PlayerUsedPickaxe:
+	.string "{PLAYER} used the PICKAXE!$"
 
 EventScript_CantSmashRock::
 	msgbox Text_CantSmash, MSGBOX_DEFAULT

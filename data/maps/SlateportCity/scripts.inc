@@ -541,6 +541,119 @@ SlateportCity_Pokemart_PowerTMs:
 	.2byte ITEM_TM_SECRET_POWER
 	pokemartlistend
 
+@ Hack: HM tools (src/hm_tools.c). The outfitter's stall sells the key items
+@ that replace HMs; each one is still "being shipped" until the player has
+@ the badges for it.
+SlateportCity_EventScript_Outfitter::
+	lock
+	faceplayer
+	msgbox SlateportCity_Text_OutfitterWelcome, MSGBOX_DEFAULT
+SlateportCity_EventScript_OutfitterMenu::
+	special HMToolShop_AnythingLeft
+	goto_if_eq VAR_RESULT, FALSE, SlateportCity_EventScript_OutfitterSoldOut
+	message SlateportCity_Text_OutfitterWhichOne
+	waitmessage
+	checkitem ITEM_CUTTERS
+	call_if_eq VAR_RESULT, FALSE, SlateportCity_EventScript_OutfitterListCutters
+	checkitem ITEM_FLASHLIGHT
+	call_if_eq VAR_RESULT, FALSE, SlateportCity_EventScript_OutfitterListFlashlight
+	checkitem ITEM_PICKAXE
+	call_if_eq VAR_RESULT, FALSE, SlateportCity_EventScript_OutfitterListPickaxe
+	dynmultistack 0, 0, FALSE, 6, FALSE, 0, DYN_MULTICHOICE_CB_NONE
+	goto_if_eq VAR_RESULT, MULTI_B_PRESSED, SlateportCity_EventScript_OutfitterEnd
+	copyvar VAR_0x8004, VAR_RESULT
+	special HMToolShop_Prepare
+	goto_if_eq VAR_RESULT, HM_TOOL_SHOP_SHIPPING, SlateportCity_EventScript_OutfitterShipping
+	goto_if_eq VAR_RESULT, HM_TOOL_SHOP_NO_MONEY, SlateportCity_EventScript_OutfitterNoMoney
+	showmoneybox 0, 0
+	msgbox SlateportCity_Text_OutfitterConfirm, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SlateportCity_EventScript_OutfitterCancel
+	special HMToolShop_Pay
+	updatemoneybox
+	playse SE_SHOP
+	waitse
+	hidemoneybox
+	giveitem VAR_0x8005
+	msgbox SlateportCity_Text_OutfitterThanks, MSGBOX_DEFAULT
+	goto SlateportCity_EventScript_OutfitterMenu
+
+SlateportCity_EventScript_OutfitterListCutters::
+	dynmultipush SlateportCity_Text_OutfitterCutters, HM_TOOL_CUTTERS
+	return
+
+SlateportCity_EventScript_OutfitterListFlashlight::
+	dynmultipush SlateportCity_Text_OutfitterFlashlight, HM_TOOL_FLASHLIGHT
+	return
+
+SlateportCity_EventScript_OutfitterListPickaxe::
+	dynmultipush SlateportCity_Text_OutfitterPickaxe, HM_TOOL_PICKAXE
+	return
+
+SlateportCity_EventScript_OutfitterShipping::
+	msgbox SlateportCity_Text_OutfitterShipping, MSGBOX_DEFAULT
+	goto SlateportCity_EventScript_OutfitterMenu
+
+SlateportCity_EventScript_OutfitterNoMoney::
+	msgbox SlateportCity_Text_OutfitterNoMoney, MSGBOX_DEFAULT
+	goto SlateportCity_EventScript_OutfitterMenu
+
+SlateportCity_EventScript_OutfitterCancel::
+	hidemoneybox
+	goto SlateportCity_EventScript_OutfitterMenu
+
+SlateportCity_EventScript_OutfitterSoldOut::
+	msgbox SlateportCity_Text_OutfitterSoldOut, MSGBOX_DEFAULT
+	release
+	end
+
+SlateportCity_EventScript_OutfitterEnd::
+	msgbox SlateportCity_Text_OutfitterComeAgain, MSGBOX_DEFAULT
+	release
+	end
+
+SlateportCity_Text_OutfitterWelcome:
+	.string "Welcome to the OUTFITTER'S STALL!\p"
+	.string "We sell gear for TRAINERS who'd\n"
+	.string "rather not ask their POKéMON to\l"
+	.string "chop every tree on the way.$"
+
+SlateportCity_Text_OutfitterWhichOne:
+	.string "What can I get for you?$"
+
+SlateportCity_Text_OutfitterCutters:
+	.string "CUTTERS$"
+
+SlateportCity_Text_OutfitterFlashlight:
+	.string "FLASHLIGHT$"
+
+SlateportCity_Text_OutfitterPickaxe:
+	.string "PICKAXE$"
+
+SlateportCity_Text_OutfitterShipping:
+	.string "Ah, the {STR_VAR_2}…\n"
+	.string "Sorry, they're still being shipped.\p"
+	.string "They should be here by the time\n"
+	.string "you've earned {STR_VAR_3} BADGES.$"
+
+SlateportCity_Text_OutfitterNoMoney:
+	.string "Oh, sorry, you don't have enough\n"
+	.string "money for the {STR_VAR_2}.$"
+
+SlateportCity_Text_OutfitterConfirm:
+	.string "The {STR_VAR_2}? That'll be ¥{STR_VAR_3}.\n"
+	.string "Is that okay?$"
+
+SlateportCity_Text_OutfitterThanks:
+	.string "Thank you! It's built to last.\n"
+	.string "You'll only ever need the one.$"
+
+SlateportCity_Text_OutfitterSoldOut:
+	.string "You've bought one of everything we\n"
+	.string "sell! Thanks for your business!$"
+
+SlateportCity_Text_OutfitterComeAgain:
+	.string "Come back anytime!$"
+
 @ Scene with Capt Sterns interview and Team Aqua announcing plans to steal Submarine
 SlateportCity_EventScript_CaptStern::
 	lockall
