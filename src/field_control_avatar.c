@@ -707,8 +707,8 @@ static bool32 TrySetupDiveEmergeScript(void)
     if (!CheckFollowerNPCFlag(FOLLOWER_NPC_FLAG_CAN_DIVE))
         return FALSE;
 
-    // Hack: HM tools. Or on the Wailmer Raft with its dive kit.
-    if (HMTools_CanTryDive(IsFieldMoveUnlocked(FIELD_MOVE_DIVE)) && gMapHeader.mapType == MAP_TYPE_UNDERWATER && TrySetDiveWarp() == 1)
+    // Hack: HM tools. Or on the Wailmer Raft.
+    if (HMTools_CanTrySurface(IsFieldMoveUnlocked(FIELD_MOVE_DIVE)) && gMapHeader.mapType == MAP_TYPE_UNDERWATER && TrySetDiveWarp() == 1)
     {
         ScriptContext_SetupScript(EventScript_UseDiveUnderwater);
         return TRUE;

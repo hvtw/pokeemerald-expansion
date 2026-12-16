@@ -426,10 +426,14 @@ EventScript_UseDiveUnderwater::
 	end
 
 @ Hack: HM tools. With no Pokémon that can Dive, the Wailmer Raft surfaces.
+@ A player who came down on the raft can always go back up on it, so they
+@ can't get stuck underwater.
 EventScript_SurfaceNoMon:
+	goto_if_set FLAG_RAFT_DIVE_IN_USE, EventScript_SurfaceOnRaft
 	goto_if_unset FLAG_RAFT_DIVE_KIT, EventScript_CantSurface
 	checkitem ITEM_WAILMER_RAFT
 	goto_if_eq VAR_RESULT, FALSE, EventScript_CantSurface
+EventScript_SurfaceOnRaft:
 	msgbox Text_WantToSurfaceOnRaft, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, EventScript_NoSurface
 	msgbox Text_PlayerSurfacedOnRaft, MSGBOX_DEFAULT

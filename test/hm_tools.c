@@ -169,6 +169,16 @@ TEST("HM tools: diving or surfacing is offered with the Mind Badge or the raft's
     EXPECT_EQ(HMTools_CanTryDive(unlocked), unlocked || kit);
 }
 
+TEST("HM tools: a player who dove on the Wailmer Raft can always surface on it")
+{
+    ClearBag();
+    FlagClear(FLAG_RAFT_DIVE_KIT);
+    HMTools_OnDiveStart(0);
+    EXPECT(!HMTools_CanTrySurface(FALSE));
+    HMTools_OnDiveStart(HM_TOOLS_NO_MON);
+    EXPECT(HMTools_CanTrySurface(FALSE));
+}
+
 TEST("HM tools: diving on the Wailmer Raft draws the player on it underwater")
 {
     HMTools_OnDiveStart(HM_TOOLS_NO_MON);
