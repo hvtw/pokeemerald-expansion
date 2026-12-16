@@ -246,7 +246,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_CAPTAIN",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 13,
       "y": 37,
       "elevation": 3,
@@ -259,7 +259,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_SPECIES(SWELLOW)",
+      "graphics_id": "OBJ_EVENT_GFX_SPECIES(SKARMORY)",
       "x": 12,
       "y": 37,
       "elevation": 3,
@@ -268,7 +268,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "FlyTaxi_EventScript_Rustboro",
+      "script": "FlyTaxi_EventScript_RustboroBird",
       "flag": "0"
     }
   ],

@@ -10,7 +10,8 @@
 #define FLY_TAXI_MOSSDEEP    5
 #define FLY_TAXI_SOOTOPOLIS  6
 #define FLY_TAXI_EVER_GRANDE 7
-#define FLY_TAXI_COUNT       8
+#define FLY_TAXI_PETALBURG   8
+#define FLY_TAXI_COUNT       9
 #define FLY_TAXI_NONE        0xFF
 
 #define FLY_TAXI_BADGES          1     // Open from the first badge.

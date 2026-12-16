@@ -1,5 +1,5 @@
-@ Hack: the Fly Taxi (src/fly_taxi.c). Each stand's attendant (and their bird)
-@ runs the same script with VAR_0x8004 = the stand.
+@ Hack: the Fly Taxi (src/fly_taxi.c). Each stand's attendant runs the same
+@ script with VAR_0x8004 = the stand; their bird just calls out.
 FlyTaxi_EventScript_Rustboro::
 	setvar VAR_0x8004, FLY_TAXI_RUSTBORO
 	goto FlyTaxi_EventScript_Stand
@@ -31,6 +31,59 @@ FlyTaxi_EventScript_Sootopolis::
 FlyTaxi_EventScript_EverGrande::
 	setvar VAR_0x8004, FLY_TAXI_EVER_GRANDE
 	goto FlyTaxi_EventScript_Stand
+
+FlyTaxi_EventScript_Petalburg::
+	setvar VAR_0x8004, FLY_TAXI_PETALBURG
+	goto FlyTaxi_EventScript_Stand
+
+FlyTaxi_EventScript_RustboroBird::
+	setvar VAR_0x8004, FLY_TAXI_RUSTBORO
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_SlateportBird::
+	setvar VAR_0x8004, FLY_TAXI_SLATEPORT
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_MauvilleBird::
+	setvar VAR_0x8004, FLY_TAXI_MAUVILLE
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_FortreeBird::
+	setvar VAR_0x8004, FLY_TAXI_FORTREE
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_LilycoveBird::
+	setvar VAR_0x8004, FLY_TAXI_LILYCOVE
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_MossdeepBird::
+	setvar VAR_0x8004, FLY_TAXI_MOSSDEEP
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_SootopolisBird::
+	setvar VAR_0x8004, FLY_TAXI_SOOTOPOLIS
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_EverGrandeBird::
+	setvar VAR_0x8004, FLY_TAXI_EVER_GRANDE
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_PetalburgBird::
+	setvar VAR_0x8004, FLY_TAXI_PETALBURG
+	goto FlyTaxi_EventScript_Bird
+
+FlyTaxi_EventScript_Bird::
+	lock
+	faceplayer
+	special FlyTaxi_GetBirdInfo
+	playmoncry VAR_0x8005, CRY_MODE_NORMAL
+	msgbox FlyTaxi_Text_BirdCall, MSGBOX_DEFAULT
+	waitmoncry
+	release
+	end
+
+FlyTaxi_Text_BirdCall:
+	.string "{STR_VAR_1}: {STR_VAR_2}$"
 
 FlyTaxi_EventScript_Stand::
 	lock
