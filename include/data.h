@@ -10,6 +10,8 @@
 #include "random_battle.h"
 #include "tournament.h"
 #include "random_dungeon.h"
+#include "test_battles.h"
+#include "constants/test_battles.h"
 
 #define MAX_TRAINER_ITEMS 4
 
@@ -297,6 +299,9 @@ static inline const struct Trainer *GetTrainerStructFromId(u16 trainerId)
     // Hack: random dungeons fight the trainer the player is facing, at scaled levels.
     if (trainerId == TRAINER_RANDOM_DUNGEON)
         return GetRandomDungeonTrainer();
+    // Temporary: the Space Center's test battles.
+    if (IsTestBattleTrainer(trainerId))
+        return GetTestBattleTrainer();
 
     if (IsPartnerTrainerId(trainerId))
     {

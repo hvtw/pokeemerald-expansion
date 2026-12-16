@@ -470,3 +470,90 @@ MossdeepCity_SpaceCenter_1F_Text_ReceivedDeoxys:
 
 MossdeepCity_SpaceCenter_1F_Text_DeoxysGiftDeclined:
 	.string "Come back anytime. We have plenty.$"
+
+@ Temporary: trainers for testing Mutation, Director, Side-Mounting and Reef Refuge in game
+@ (src/test_battles.c). They can be fought again and again; the party is healed before and
+@ after, and losing doesn't white out. Remove when the user is done testing.
+
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleMutation::
+	lock
+	faceplayer
+	setvar VAR_TEST_BATTLE_OPPONENT, TEST_BATTLE_MUTATION
+	msgbox MossdeepCity_SpaceCenter_1F_Text_TestBattleMutation, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDecline
+	goto MossdeepCity_SpaceCenter_1F_EventScript_TestBattleStart
+	end
+
+MossdeepCity_SpaceCenter_1F_Text_TestBattleMutation:
+	.string "My Deoxys changes its Forme with\nevery move. Want to see it?$"
+
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDirector::
+	lock
+	faceplayer
+	setvar VAR_TEST_BATTLE_OPPONENT, TEST_BATTLE_DIRECTOR
+	msgbox MossdeepCity_SpaceCenter_1F_Text_TestBattleDirector, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDecline
+	goto MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDouble
+	end
+
+MossdeepCity_SpaceCenter_1F_Text_TestBattleDirector:
+	.string "My Illumise directs my Volbeat!\nA double battle. Ready?$"
+
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleSideMounting::
+	lock
+	faceplayer
+	setvar VAR_TEST_BATTLE_OPPONENT, TEST_BATTLE_SIDE_MOUNTING
+	msgbox MossdeepCity_SpaceCenter_1F_Text_TestBattleSideMounting, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDecline
+	goto MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDouble
+	end
+
+MossdeepCity_SpaceCenter_1F_Text_TestBattleSideMounting:
+	.string "My Remoraid rides on my Mantine!\nA double battle. Ready?$"
+
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleReefRefuge::
+	lock
+	faceplayer
+	setvar VAR_TEST_BATTLE_OPPONENT, TEST_BATTLE_REEF_REFUGE
+	msgbox MossdeepCity_SpaceCenter_1F_Text_TestBattleReefRefuge, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDecline
+	goto MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDouble
+	end
+
+MossdeepCity_SpaceCenter_1F_Text_TestBattleReefRefuge:
+	.string "My Luvdisc hides in my Corsola!\nA double battle. Ready?$"
+
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDouble::
+	special HealPlayerParty
+	special HasEnoughMonsForDoubleBattle
+	goto_if_ne VAR_RESULT, PLAYER_HAS_TWO_USABLE_MONS, MossdeepCity_SpaceCenter_1F_EventScript_TestBattleNeedTwo
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleStart::
+	special HealPlayerParty
+	closemessage
+	@ Clear the flag first so these trainers can be fought again and again.
+	cleartrainerflag TRAINER_TEST_BATTLE
+	trainerbattle_no_intro TRAINER_TEST_BATTLE, MossdeepCity_SpaceCenter_1F_Text_TestBattleDefeat
+	special HealPlayerParty
+	msgbox MossdeepCity_SpaceCenter_1F_Text_TestBattleAgain, MSGBOX_DEFAULT
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleNeedTwo::
+	msgbox MossdeepCity_SpaceCenter_1F_Text_TestBattleNeedTwo, MSGBOX_DEFAULT
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_EventScript_TestBattleDecline::
+	msgbox MossdeepCity_SpaceCenter_1F_Text_TestBattleAgain, MSGBOX_DEFAULT
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_Text_TestBattleDefeat:
+	.string "Good battle!$"
+
+MossdeepCity_SpaceCenter_1F_Text_TestBattleAgain:
+	.string "Battle me again anytime!$"
+
+MossdeepCity_SpaceCenter_1F_Text_TestBattleNeedTwo:
+	.string "You need two Pokémon that can battle\n"
+	.string "for a double battle.$"

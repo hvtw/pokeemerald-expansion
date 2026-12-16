@@ -57,6 +57,7 @@
 #include "constants/ev_training.h"
 #include "constants/random_battle.h"
 #include "constants/tournament.h"
+#include "constants/test_battles.h"
 #include "constants/pokemon.h"
 #include "constants/pokemon_size_record.h"
 #include "constants/random_mon_generation.h"

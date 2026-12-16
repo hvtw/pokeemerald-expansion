@@ -1,0 +1,65 @@
+/*
+Temporary: trainers in Mossdeep's Space Center for testing abilities in game
+(see src/test_battles.c). Each one is fought as TRAINER_TEST_BATTLE.
+*/
+
+=== TEST_BATTLE_MUTATION ===
+Name: ASTRA
+Class: Psychic
+Pic: Psychic M
+Gender: Male
+Music: Intense
+Double Battle: No
+AI: Basic Trainer
+
+Deoxys
+Level: 30
+- Cosmic Ray
+- Knock Off
+- Cosmic Power
+- Leer
+
+=== TEST_BATTLE_DIRECTOR ===
+Name: LUMEN
+Class: Bug Maniac
+Pic: Bug Maniac
+Gender: Male
+Music: Suspicious
+Double Battle: Yes
+AI: Basic Trainer / Double Battle
+
+Illumise
+Level: 30
+
+Volbeat
+Level: 30
+
+=== TEST_BATTLE_SIDE_MOUNTING ===
+Name: REMY
+Class: Fisherman
+Pic: Fisherman
+Gender: Male
+Music: Hiker
+Double Battle: Yes
+AI: Basic Trainer / Double Battle
+
+Remoraid
+Level: 30
+
+Mantine
+Level: 30
+
+=== TEST_BATTLE_REEF_REFUGE ===
+Name: CORAL
+Class: Swimmer F
+Pic: Swimmer F
+Gender: Female
+Music: Swimmer
+Double Battle: Yes
+AI: Basic Trainer / Double Battle
+
+Luvdisc
+Level: 30
+
+Corsola
+Level: 30

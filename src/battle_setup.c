@@ -1636,7 +1636,8 @@ static void CB2_EndTrainerBattle(void)
     {
         // Hack: losing a Trainer Hill random battle or tournament match doesn't white out.
         if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE || InTrainerHillChallenge() || FlagGet(B_FLAG_NO_WHITEOUT)
-         || IsRandomBattleTrainer(TRAINER_BATTLE_PARAM.opponentA) || IsTournamentTrainer(TRAINER_BATTLE_PARAM.opponentA))
+         || IsRandomBattleTrainer(TRAINER_BATTLE_PARAM.opponentA) || IsTournamentTrainer(TRAINER_BATTLE_PARAM.opponentA)
+         || IsTestBattleTrainer(TRAINER_BATTLE_PARAM.opponentA)) // Temporary: test battles don't white out either.
             SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
         else
             SetMainCallback2(CB2_WhiteOut);

@@ -5012,7 +5012,8 @@ u8 GetTrainerEncounterMusicId(u16 trainerOpponentId)
     enum DifficultyLevel difficulty = GetTrainerDifficultyLevel(sanitizedTrainerId);
 
     // Hack: Trainer Hill random battles and tournaments (the pools aren't in gTrainers).
-    if (trainerOpponentId == TRAINER_RANDOM_BATTLE || trainerOpponentId == TRAINER_TOURNAMENT || trainerOpponentId == TRAINER_RANDOM_DUNGEON)
+    if (trainerOpponentId == TRAINER_RANDOM_BATTLE || trainerOpponentId == TRAINER_TOURNAMENT || trainerOpponentId == TRAINER_RANDOM_DUNGEON
+     || IsTestBattleTrainer(trainerOpponentId)) // Temporary: test battles.
         return GetTrainerStructFromId(trainerOpponentId)->encounterMusic;
     if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
         return GetTrainerEncounterMusicIdInBattlePyramid(trainerOpponentId);
