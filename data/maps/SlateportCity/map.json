@@ -522,8 +522,8 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_MAN_3",
-      "x": 16,
-      "y": 20,
+      "x": 15,
+      "y": 19,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_Slateport",
@@ -535,8 +535,8 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_SPECIES(PELIPPER)",
-      "x": 14,
-      "y": 19,
+      "x": 13,
+      "y": 18,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_SlateportBird",
