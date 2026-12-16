@@ -674,6 +674,7 @@ gSpecials::
 	def_special HMToolShop_CountStocked
 	def_special HMToolShop_CheckDiveKit
 	def_special FlyTaxi_GetStandInfo
+	def_special FlyTaxi_GetBirdInfo
 	def_special FlyTaxi_HasDestination
 	def_special FlyTaxi_CanAfford
 	def_special FlyTaxi_ChooseDestination

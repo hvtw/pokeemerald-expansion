@@ -1,5 +1,5 @@
 // Hack: the Fly Taxi, which replaces Fly (user's design). A stand in each of
-// eight cities (an attendant and their bird) flies the player to another stand
+// nine cities (an attendant and their bird) flies the player to another stand
 // for a fare: ¥1000, or ¥500 after the tenth ride. It opens with the first
 // badge; until the eighth, it only goes to cities the player has visited. The
 // destination is picked on Fly's region map, limited to the taxi stands, and
@@ -28,6 +28,7 @@ struct FlyTaxiStand
     u16 mapSec;
     u16 visitedFlag;
     u16 species; // The stand's bird.
+    const u8 *birdCall; // What it says when talked to.
     u8 mapGroup;
     u8 mapNum;
     u8 x, y;     // Where the player lands, in front of the attendant.
@@ -35,14 +36,15 @@ struct FlyTaxiStand
 
 static const struct FlyTaxiStand sFlyTaxiStands[FLY_TAXI_COUNT] =
 {
-    [FLY_TAXI_RUSTBORO]    = { MAPSEC_RUSTBORO_CITY,    FLAG_VISITED_RUSTBORO_CITY,    SPECIES_SWELLOW,  MAP_GROUP(MAP_RUSTBORO_CITY),    MAP_NUM(MAP_RUSTBORO_CITY),    13, 38 },
-    [FLY_TAXI_SLATEPORT]   = { MAPSEC_SLATEPORT_CITY,   FLAG_VISITED_SLATEPORT_CITY,   SPECIES_PELIPPER, MAP_GROUP(MAP_SLATEPORT_CITY),   MAP_NUM(MAP_SLATEPORT_CITY),   16, 19 },
-    [FLY_TAXI_MAUVILLE]    = { MAPSEC_MAUVILLE_CITY,    FLAG_VISITED_MAUVILLE_CITY,    SPECIES_SKARMORY, MAP_GROUP(MAP_MAUVILLE_CITY),    MAP_NUM(MAP_MAUVILLE_CITY),    18,  3 },
-    [FLY_TAXI_FORTREE]     = { MAPSEC_FORTREE_CITY,     FLAG_VISITED_FORTREE_CITY,     SPECIES_TROPIUS,  MAP_GROUP(MAP_FORTREE_CITY),     MAP_NUM(MAP_FORTREE_CITY),      2,  9 },
-    [FLY_TAXI_LILYCOVE]    = { MAPSEC_LILYCOVE_CITY,    FLAG_VISITED_LILYCOVE_CITY,    SPECIES_ALTARIA,  MAP_GROUP(MAP_LILYCOVE_CITY),    MAP_NUM(MAP_LILYCOVE_CITY),    23,  9 },
-    [FLY_TAXI_MOSSDEEP]    = { MAPSEC_MOSSDEEP_CITY,    FLAG_VISITED_MOSSDEEP_CITY,    SPECIES_XATU,     MAP_GROUP(MAP_MOSSDEEP_CITY),    MAP_NUM(MAP_MOSSDEEP_CITY),    29, 20 },
-    [FLY_TAXI_SOOTOPOLIS]  = { MAPSEC_SOOTOPOLIS_CITY,  FLAG_VISITED_SOOTOPOLIS_CITY,  SPECIES_PELIPPER, MAP_GROUP(MAP_SOOTOPOLIS_CITY),  MAP_NUM(MAP_SOOTOPOLIS_CITY),  46, 43 },
-    [FLY_TAXI_EVER_GRANDE] = { MAPSEC_EVER_GRANDE_CITY, FLAG_VISITED_EVER_GRANDE_CITY, SPECIES_SWELLOW,  MAP_GROUP(MAP_EVER_GRANDE_CITY), MAP_NUM(MAP_EVER_GRANDE_CITY), 23, 47 },
+    [FLY_TAXI_RUSTBORO]    = { MAPSEC_RUSTBORO_CITY,    FLAG_VISITED_RUSTBORO_CITY,    SPECIES_SKARMORY, COMPOUND_STRING("Skaaarr!"), MAP_GROUP(MAP_RUSTBORO_CITY),    MAP_NUM(MAP_RUSTBORO_CITY),    13, 38 },
+    [FLY_TAXI_SLATEPORT]   = { MAPSEC_SLATEPORT_CITY,   FLAG_VISITED_SLATEPORT_CITY,   SPECIES_PELIPPER, COMPOUND_STRING("Peli-peliii!"), MAP_GROUP(MAP_SLATEPORT_CITY),   MAP_NUM(MAP_SLATEPORT_CITY),   16, 19 },
+    [FLY_TAXI_MAUVILLE]    = { MAPSEC_MAUVILLE_CITY,    FLAG_VISITED_MAUVILLE_CITY,    SPECIES_SKARMORY, COMPOUND_STRING("Skaaarr!"), MAP_GROUP(MAP_MAUVILLE_CITY),    MAP_NUM(MAP_MAUVILLE_CITY),    18,  3 },
+    [FLY_TAXI_FORTREE]     = { MAPSEC_FORTREE_CITY,     FLAG_VISITED_FORTREE_CITY,     SPECIES_TROPIUS, COMPOUND_STRING("Troooo…"), MAP_GROUP(MAP_FORTREE_CITY),     MAP_NUM(MAP_FORTREE_CITY),      2,  9 },
+    [FLY_TAXI_LILYCOVE]    = { MAPSEC_LILYCOVE_CITY,    FLAG_VISITED_LILYCOVE_CITY,    SPECIES_ALTARIA, COMPOUND_STRING("Altaa~ria~!"), MAP_GROUP(MAP_LILYCOVE_CITY),    MAP_NUM(MAP_LILYCOVE_CITY),    23,  9 },
+    [FLY_TAXI_MOSSDEEP]    = { MAPSEC_MOSSDEEP_CITY,    FLAG_VISITED_MOSSDEEP_CITY,    SPECIES_XATU, COMPOUND_STRING("…Xa…tu."), MAP_GROUP(MAP_MOSSDEEP_CITY),    MAP_NUM(MAP_MOSSDEEP_CITY),    29, 20 },
+    [FLY_TAXI_SOOTOPOLIS]  = { MAPSEC_SOOTOPOLIS_CITY,  FLAG_VISITED_SOOTOPOLIS_CITY,  SPECIES_PELIPPER, COMPOUND_STRING("Peli-peliii!"), MAP_GROUP(MAP_SOOTOPOLIS_CITY),  MAP_NUM(MAP_SOOTOPOLIS_CITY),  46, 43 },
+    [FLY_TAXI_PETALBURG]   = { MAPSEC_PETALBURG_CITY,   FLAG_VISITED_PETALBURG_CITY,   SPECIES_SWELLOW, COMPOUND_STRING("Swelloo!"), MAP_GROUP(MAP_PETALBURG_CITY),   MAP_NUM(MAP_PETALBURG_CITY),   23, 15 },
+    [FLY_TAXI_EVER_GRANDE] = { MAPSEC_EVER_GRANDE_CITY, FLAG_VISITED_EVER_GRANDE_CITY, SPECIES_SWELLOW, COMPOUND_STRING("Swelloo!"), MAP_GROUP(MAP_EVER_GRANDE_CITY), MAP_NUM(MAP_EVER_GRANDE_CITY), 23, 47 },
 };
 
 // The stand the player is choosing a destination from, while the region map
@@ -99,14 +101,11 @@ u8 FlyTaxi_FilterMapsecType(u32 mapSec, u8 type)
     return type;
 }
 
-// Whether the region map draws a fly icon on this mapsec while choosing a taxi
-// destination (only on taxi stands), and if so whether it's lit.
-bool32 FlyTaxi_ShowFlyIcon(u32 mapSec, bool32 *canFly)
+// While choosing a taxi destination, a city's fly icon is lit (pink) only if
+// the taxi flies there; every other city is greyed out.
+bool32 FlyTaxi_CanFlyToMapsec(u32 mapSec)
 {
-    if (FlyTaxi_GetStandAtMapsec(mapSec) == FLY_TAXI_NONE)
-        return FALSE;
-    *canFly = IsDestinationMapsec(mapSec);
-    return TRUE;
+    return IsDestinationMapsec(mapSec);
 }
 
 // Called when the region map closes: back to the stand's script with
@@ -137,6 +136,17 @@ void FlyTaxi_GetStandInfo(void)
     StringCopy(gStringVar1, GetSpeciesName(sFlyTaxiStands[gSpecialVar_0x8004].species));
     ConvertIntToDecimalStringN(gStringVar2, FlyTaxi_GetFare(), STR_CONV_MODE_LEFT_ALIGN, 6);
     gSpecialVar_Result = GetPlayerBadgeCount() >= FLY_TAXI_BADGES;
+}
+
+// Special, VAR_0x8004 = the stand. Its bird: VAR_0x8005 = the species,
+// STR_VAR_1 = its name, STR_VAR_2 = what it says.
+void FlyTaxi_GetBirdInfo(void)
+{
+    const struct FlyTaxiStand *stand = &sFlyTaxiStands[gSpecialVar_0x8004];
+
+    gSpecialVar_0x8005 = stand->species;
+    StringCopy(gStringVar1, GetSpeciesName(stand->species));
+    StringCopy(gStringVar2, stand->birdCall);
 }
 
 // Special, VAR_0x8004 = the stand. VAR_RESULT = whether it flies anywhere yet.

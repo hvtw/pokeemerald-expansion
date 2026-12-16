@@ -2357,9 +2357,9 @@ static void CreateFlyDestIcons(void)
 
         if (sFlyLocations[i].regionMapType != regionMapType)
             continue;
-        // Hack: Fly Taxi. Icons only on its stands, lit where it flies to.
-        if (FlyTaxi_IsChoosing() && !FlyTaxi_ShowFlyIcon(sFlyLocations[i].mapsec, &canFly))
-            continue;
+        // Hack: Fly Taxi. Lit only where it flies to; every other city is grey.
+        if (FlyTaxi_IsChoosing())
+            canFly = FlyTaxi_CanFlyToMapsec(sFlyLocations[i].mapsec);
 
         GetMapSecDimensions(sFlyLocations[i].mapsec, &x, &y, &width, &height);
         x = (x + MAPCURSOR_X_MIN) * 8 + 4;

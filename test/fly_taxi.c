@@ -43,7 +43,8 @@ TEST("Fly Taxi: every stand is found by its city")
 {
     EXPECT_EQ(FlyTaxi_GetStandAtMapsec(MAPSEC_RUSTBORO_CITY), FLY_TAXI_RUSTBORO);
     EXPECT_EQ(FlyTaxi_GetStandAtMapsec(MAPSEC_EVER_GRANDE_CITY), FLY_TAXI_EVER_GRANDE);
-    EXPECT_EQ(FlyTaxi_GetStandAtMapsec(MAPSEC_PETALBURG_CITY), FLY_TAXI_NONE);
+    EXPECT_EQ(FlyTaxi_GetStandAtMapsec(MAPSEC_PETALBURG_CITY), FLY_TAXI_PETALBURG);
+    EXPECT_EQ(FlyTaxi_GetStandAtMapsec(MAPSEC_DEWFORD_TOWN), FLY_TAXI_NONE);
 }
 
 TEST("Fly Taxi: the region map is unchanged when not choosing a taxi destination")
