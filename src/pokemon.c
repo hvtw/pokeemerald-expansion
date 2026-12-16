@@ -28,6 +28,7 @@
 #include "follower_npc.h"
 #include "frontier_util.h"
 #include "graphics.h"
+#include "hm_tools.h"
 #include "item.h"
 #include "link.h"
 #include "m4a.h"
@@ -5502,6 +5503,8 @@ bool32 IsMoveHM(enum Move move)
 bool32 CannotForgetMove(enum Move move)
 {
     if (P_CAN_FORGET_HIDDEN_MOVE)
+        return FALSE;
+    if (HMTools_PlayerHasToolForMove(move)) // Hack: HM tools. The tool does the HM's job.
         return FALSE;
 
     return IsMoveHM(move);

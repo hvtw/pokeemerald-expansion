@@ -5,6 +5,7 @@
 
 // Hack: key items that replace HMs (see src/hm_tools.c).
 bool32 HMTools_FlashlightLightsCave(void);
+bool32 HMTools_PlayerHasToolForMove(enum Move move);
 u32 HMTools_GetPrice(u32 tool);
 u32 HMTools_GetBadgesNeeded(u32 tool);
 enum Item HMTools_GetItem(u32 tool);
