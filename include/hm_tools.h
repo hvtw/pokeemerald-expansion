@@ -9,11 +9,9 @@ bool32 HMTools_CanUseWailmerRaft(void);
 void HMTools_OnSurfStart(u32 monId);
 bool32 HMTools_IsOnWailmerRaft(void);
 bool32 HMTools_PlayerHasToolForMove(enum Move move);
-u32 HMTools_GetPrice(u32 tool);
 u32 HMTools_GetBadgesNeeded(u32 tool);
 enum Item HMTools_GetItem(u32 tool);
-void HMToolShop_Prepare(void);
-void HMToolShop_Pay(void);
-void HMToolShop_AnythingLeft(void);
+u32 HMToolShop_GetStockedCount(u32 badges);
+void HMToolShop_CountStocked(void);
 
 #endif // GUARD_HM_TOOLS_H

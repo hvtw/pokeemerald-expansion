@@ -3,7 +3,6 @@
 #include "field_player_avatar.h"
 #include "hm_tools.h"
 #include "item.h"
-#include "money.h"
 #include "field_screen_effect.h"
 #include "overworld.h"
 #include "pokemon.h"
@@ -31,45 +30,32 @@ TEST("HM tools: each tool is sold one badge after its HM can be used")
     EXPECT_EQ(HMTools_GetBadgesNeeded(HM_TOOL_WAILMER_RAFT), 6);
 }
 
-TEST("HM tools: the outfitter's answer depends on badges, money and the Bag")
+TEST("HM tools: the outfitter stocks each tool once the player has its badges")
 {
-    u32 badges = 8, money = 999999, expected = HM_TOOL_SHOP_OK;
-    bool32 owned = FALSE;
-    PARAMETRIZE { badges = 1; expected = HM_TOOL_SHOP_SHIPPING; }
-    PARAMETRIZE { badges = 2; expected = HM_TOOL_SHOP_OK; }
-    PARAMETRIZE { money = HMTools_GetPrice(HM_TOOL_CUTTERS) - 1; expected = HM_TOOL_SHOP_NO_MONEY; }
-    PARAMETRIZE { money = HMTools_GetPrice(HM_TOOL_CUTTERS); expected = HM_TOOL_SHOP_OK; }
-    PARAMETRIZE { owned = TRUE; expected = HM_TOOL_SHOP_OWNED; }
-    ClearBag();
-    SetBadges(badges);
-    SetMoney(&gSaveBlock1Ptr->money, money);
-    if (owned)
-        AddBagItem(ITEM_CUTTERS, 1);
-    gSpecialVar_0x8004 = HM_TOOL_CUTTERS;
-    HMToolShop_Prepare();
-    EXPECT_EQ(gSpecialVar_Result, expected);
-    EXPECT_EQ(gSpecialVar_0x8005, ITEM_CUTTERS);
+    EXPECT_EQ(HMToolShop_GetStockedCount(0), 0);
+    EXPECT_EQ(HMToolShop_GetStockedCount(1), 0);
+    EXPECT_EQ(HMToolShop_GetStockedCount(2), 1);
+    EXPECT_EQ(HMToolShop_GetStockedCount(3), 2);
+    EXPECT_EQ(HMToolShop_GetStockedCount(5), 3);
+    EXPECT_EQ(HMToolShop_GetStockedCount(6), 4);
+    EXPECT_EQ(HMToolShop_GetStockedCount(8), HM_TOOL_COUNT);
 }
 
-TEST("HM tools: paying takes the price")
+TEST("HM tools: the outfitter says how many badges the next tool needs")
 {
-    SetMoney(&gSaveBlock1Ptr->money, 10000);
-    gSpecialVar_0x8004 = HM_TOOL_PICKAXE;
-    HMToolShop_Pay();
-    EXPECT_EQ(GetMoney(&gSaveBlock1Ptr->money), 10000 - HMTools_GetPrice(HM_TOOL_PICKAXE));
+    SetBadges(3);
+    HMToolShop_CountStocked();
+    EXPECT_EQ(gSpecialVar_Result, 2);
+    EXPECT_EQ(gSpecialVar_0x8004, 4);
 }
 
-TEST("HM tools: the outfitter is sold out once every tool is bought")
+TEST("HM tools: every tool has a price and can't be sold back")
 {
-    ClearBag();
     for (u32 tool = 0; tool < HM_TOOL_COUNT; tool++)
     {
-        HMToolShop_AnythingLeft();
-        EXPECT_EQ(gSpecialVar_Result, TRUE);
-        AddBagItem(HMTools_GetItem(tool), 1);
+        EXPECT_GT(GetItemPrice(HMTools_GetItem(tool)), 0);
+        EXPECT(GetItemImportance(HMTools_GetItem(tool)));
     }
-    HMToolShop_AnythingLeft();
-    EXPECT_EQ(gSpecialVar_Result, FALSE);
 }
 
 TEST("HM tools: the Flashlight lights dark caves like Flash")

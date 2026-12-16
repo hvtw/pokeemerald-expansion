@@ -14570,7 +14570,7 @@ const struct ItemInfo gItemsInfo[] =
     [ITEM_CUTTERS] =
     {
         .name = ITEM_NAME("Cutters"),
-        .price = 0,
+        .price = 3000,
         .description = COMPOUND_STRING(
             "Sturdy shears that\n"
             "cut down small\n"
@@ -14586,7 +14586,7 @@ const struct ItemInfo gItemsInfo[] =
     [ITEM_FLASHLIGHT] =
     {
         .name = ITEM_NAME("Flashlight"),
-        .price = 0,
+        .price = 3000,
         .description = COMPOUND_STRING(
             "A bright light that\n"
             "lights up dark\n"
@@ -14602,7 +14602,7 @@ const struct ItemInfo gItemsInfo[] =
     [ITEM_PICKAXE] =
     {
         .name = ITEM_NAME("Pickaxe"),
-        .price = 0,
+        .price = 5000,
         .description = COMPOUND_STRING(
             "A tough pick that\n"
             "breaks rocks like\n"
@@ -14618,7 +14618,7 @@ const struct ItemInfo gItemsInfo[] =
     [ITEM_WAILMER_RAFT] =
     {
         .name = ITEM_NAME("Wailmer Raft"),
-        .price = 0,
+        .price = 10000,
         .description = COMPOUND_STRING(
             "A raft made to look\n"
             "like a WAILMER. Lets\n"
