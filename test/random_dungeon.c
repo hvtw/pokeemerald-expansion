@@ -433,14 +433,18 @@ TEST("Random dungeon: wild Pokémon levels follow the party within Lv. 7-20")
     u32 partyLevel, expectedMin = 0, expectedMax = 0, floor = 0;
     u32 i;
 
+    // 2-4 below the party's level on the first floor, one higher per floor.
     PARAMETRIZE { partyLevel = 5;  floor = 0; expectedMin = 7;  expectedMax = 7; }
-    PARAMETRIZE { partyLevel = 12; floor = 0; expectedMin = 9;  expectedMax = 11; }
-    PARAMETRIZE { partyLevel = 12; floor = 3; expectedMin = 12; expectedMax = 14; }
+    PARAMETRIZE { partyLevel = 12; floor = 0; expectedMin = 8;  expectedMax = 10; }
+    PARAMETRIZE { partyLevel = 12; floor = 3; expectedMin = 11; expectedMax = 13; }
     PARAMETRIZE { partyLevel = 50; floor = 0; expectedMin = 20; expectedMax = 20; }
 
+    // A low-level fourth Pokémon doesn't count: only the three strongest do.
     ZeroPlayerPartyMons();
-    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 5, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 2, 0, OTID_STRUCT_PLAYER_ID);
     CreateMon(&gParties[B_TRAINER_PLAYER][1], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][2], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][3], SPECIES_WOBBUFFET, partyLevel, 0, OTID_STRUCT_PLAYER_ID);
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 1, floor);
     for (i = 0; i < 30; i++)
     {
@@ -451,6 +455,32 @@ TEST("Random dungeon: wild Pokémon levels follow the party within Lv. 7-20")
         EXPECT_NE(species, SPECIES_NONE);
         EXPECT_GE(level, expectedMin);
         EXPECT_LE(level, expectedMax);
+    }
+}
+
+TEST("Random dungeon: levels follow the average of the party's three strongest Pokémon")
+{
+    u32 i;
+    bool8 isEgg = TRUE;
+
+    // (30 + 20 + 16) / 3 = 22; the Lv. 2 Pokémon and the Egg don't count.
+    // Granite Cave's first floor: wild Pokémon 2-4 below that.
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 30, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][1], SPECIES_WOBBUFFET, 2, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][2], SPECIES_WOBBUFFET, 20, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][3], SPECIES_WOBBUFFET, 16, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][4], SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(&gParties[B_TRAINER_PLAYER][4], MON_DATA_IS_EGG, &isEgg);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 1, 0);
+    for (i = 0; i < 30; i++)
+    {
+        u16 species;
+        u8 level;
+
+        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
+        EXPECT_GE(level, 18);
+        EXPECT_LE(level, 20);
     }
 }
 
@@ -638,8 +668,8 @@ TEST("Random dungeon: trainers' levels follow the party within Lv. 7-20")
     u32 i, top = 0;
 
     PARAMETRIZE { partyLevel = 5;  floor = 0; expectedTop = 7; }
-    PARAMETRIZE { partyLevel = 12; floor = 0; expectedTop = 11; }
-    PARAMETRIZE { partyLevel = 12; floor = 3; expectedTop = 14; }
+    PARAMETRIZE { partyLevel = 12; floor = 0; expectedTop = 10; }
+    PARAMETRIZE { partyLevel = 12; floor = 3; expectedTop = 13; }
     PARAMETRIZE { partyLevel = 50; floor = 2; expectedTop = 20; }
 
     ZeroPlayerPartyMons();

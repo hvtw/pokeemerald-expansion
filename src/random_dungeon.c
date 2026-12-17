@@ -169,8 +169,8 @@ struct RandomDungeon
     const u8 *trainerScript; // Starts with the trainerbattle the dungeon's trainers use.
     bool8 allowDig; // Escape Rope always works; Dig only where it makes sense.
     u8 darkFromFloor; // Floors from this one on (1 = the first) are dark like a cave needing Flash; 0 = never.
-    // Wild Pokémon in tall grass. Levels follow the party's strongest Pokémon
-    // (a little below it on the first floor, rising a level per floor), kept
+    // Wild Pokémon in tall grass. Levels follow the party's level (GetPartyLevel;
+    // a little below it on the first floor, rising a level per floor), kept
     // within minLevel..maxLevel.
     const struct RandomDungeonWildMon *wildMons;
     u8 numWildMons;
@@ -188,7 +188,7 @@ struct RandomDungeon
     u8 minItemsPerFloor;
     u8 maxItemsPerFloor;
     // Trainers standing around each floor, no two the same on a floor. Their
-    // strongest Pokémon is a level above the wild ones.
+    // strongest Pokémon is 2 below the party's level plus one per floor below the first.
     const struct RandomDungeonTrainer *trainers;
     u8 numTrainers;
     u8 minTrainersPerFloor;
@@ -7118,17 +7118,47 @@ static u32 DevolveToLevel(const struct EvoLookup *lookup, u32 species, u32 level
     return species;
 }
 
-static s32 GetPartyMaxLevel(void)
+// What dungeon levels scale with: the average level of the party's three
+// strongest Pokémon (rounded; fewer if the party is smaller, Eggs left out), so
+// one over-levelled Pokémon doesn't drag the dungeon up and low-level filler
+// can't drag it down (user's call).
+#define PARTY_LEVEL_TOP_COUNT 3
+
+static s32 GetPartyLevel(void)
 {
-    u32 i, partyMax = 1;
+    u32 top[PARTY_LEVEL_TOP_COUNT] = {0};
+    u32 i, j, count = 0, sum = 0;
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
         u32 species = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES_OR_EGG);
-        if (species != SPECIES_NONE && species != SPECIES_EGG)
-            partyMax = max(partyMax, GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_LEVEL));
+        u32 level;
+
+        if (species == SPECIES_NONE || species == SPECIES_EGG)
+            continue;
+        // Keep the highest levels, highest first.
+        level = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_LEVEL);
+        for (j = 0; j < PARTY_LEVEL_TOP_COUNT; j++)
+        {
+            if (level > top[j])
+            {
+                u32 swap = top[j];
+                top[j] = level;
+                level = swap;
+            }
+        }
     }
-    return partyMax;
+    for (j = 0; j < PARTY_LEVEL_TOP_COUNT; j++)
+    {
+        if (top[j] != 0)
+        {
+            sum += top[j];
+            count++;
+        }
+    }
+    if (count == 0)
+        return 1;
+    return (sum + count / 2) / count;
 }
 
 static u32 ClampDungeonLevel(const struct RandomDungeon *data, s32 level)
@@ -7136,11 +7166,11 @@ static u32 ClampDungeonLevel(const struct RandomDungeon *data, s32 level)
     return min(max(level, (s32)data->minLevel), (s32)data->maxLevel);
 }
 
-// The level of a wild Pokémon here: around the party's strongest, higher on
-// deeper floors, within the dungeon's range.
+// The level of a wild Pokémon here: 2-4 below the party's level on the first
+// floor (user's call), one higher per floor, within the dungeon's range.
 static u32 GetWildLevel(const struct RandomDungeon *data)
 {
-    return ClampDungeonLevel(data, GetPartyMaxLevel() - 3 + VarGet(VAR_RANDOM_DUNGEON_FLOOR) + Random() % 3);
+    return ClampDungeonLevel(data, GetPartyLevel() - 4 + VarGet(VAR_RANDOM_DUNGEON_FLOOR) + Random() % 3);
 }
 
 // ---------------------------------------------------------------------------
@@ -7251,8 +7281,8 @@ bool32 RandomDungeon_IsTrainerBeaten(u32 objectEventId)
 }
 
 // The trainer the player is facing (gSelectedObjectEvent, set both when talking to
-// them and when they spot the player), with their strongest Pokémon a level above
-// the wild ones here and the rest keeping their gap below it.
+// them and when they spot the player), with their strongest Pokémon 2 below the
+// party's level plus one per floor below the first, and the rest keeping their gap below it.
 const struct Trainer *GetRandomDungeonTrainer(void)
 {
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
@@ -7275,7 +7305,7 @@ const struct Trainer *GetRandomDungeonTrainer(void)
     sBattleTrainerSlot = sObjectTrainerSlots[index];
     for (i = 0; i < base->partySize; i++)
         topLevel = max(topLevel, base->party[i].lvl);
-    target = ClampDungeonLevel(&sRandomDungeons[dungeon], GetPartyMaxLevel() - 1 + VarGet(VAR_RANDOM_DUNGEON_FLOOR));
+    target = ClampDungeonLevel(&sRandomDungeons[dungeon], GetPartyLevel() - 2 + VarGet(VAR_RANDOM_DUNGEON_FLOOR));
     BuildEvoLookup(&lookup);
     for (i = 0; i < base->partySize && i < PARTY_SIZE; i++)
     {
@@ -8099,7 +8129,7 @@ static u32 GetRewardMonLevel(const struct RandomDungeon *data, enum RandomDungeo
 {
     u32 rngState = sRngState;
     u32 floors = RandomDungeon_GetFloorCount(dungeon, VarGet(VAR_RANDOM_DUNGEON_DAY));
-    s32 level = GetPartyMaxLevel() + 1 + (s32)floors - 1;
+    s32 level = GetPartyLevel() + (s32)floors - 1;
 
     sRngState = rngState;
     // It can be a little stronger than anything else in the dungeon.
