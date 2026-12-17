@@ -216,6 +216,34 @@ TEST("Random dungeon: Escape Rope works in the woods, Dig doesn't")
     EXPECT(!RandomDungeon_CanDig());
 }
 
+TEST("Random dungeon: Granite Cave's first floor is lit and the rest are dark, unless Flash is in use")
+{
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_GRANITE_CAVE), MAP_NUM(MAP_RANDOM_DUNGEON_GRANITE_CAVE));
+    FlagClear(FLAG_SYS_USE_FLASH);
+    RemoveBagItem(ITEM_FLASHLIGHT, MAX_BAG_ITEM_CAPACITY);
+    VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
+    EXPECT(!RandomDungeon_IsDarkFloor());
+    SetDefaultFlashLevel();
+    EXPECT_EQ(GetFlashLevel(), 0);
+    VarSet(VAR_RANDOM_DUNGEON_FLOOR, 1);
+    EXPECT(RandomDungeon_IsDarkFloor());
+    SetDefaultFlashLevel();
+    EXPECT_GT(GetFlashLevel(), 1);
+    FlagSet(FLAG_SYS_USE_FLASH);
+    SetDefaultFlashLevel();
+    EXPECT_EQ(GetFlashLevel(), 1);
+    FlagClear(FLAG_SYS_USE_FLASH);
+    VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
+}
+
+TEST("Random dungeon: the Woods' floors are never dark")
+{
+    gMapHeader = *Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_RANDOM_DUNGEON_FOREST), MAP_NUM(MAP_RANDOM_DUNGEON_FOREST));
+    VarSet(VAR_RANDOM_DUNGEON_FLOOR, 3);
+    EXPECT(!RandomDungeon_IsDarkFloor());
+    VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
+}
+
 TEST("Random dungeon: a floor is the same every time it's generated on the same day")
 {
     u32 i, size;

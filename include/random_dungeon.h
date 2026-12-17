@@ -16,6 +16,7 @@ void RandomDungeon_GetEntrancePosition(s16 *x, s16 *y);
 void RandomDungeon_SetArriveAtExit(bool32 arriveAtExit);
 const u8 *RandomDungeon_GetStepScript(struct MapPosition *position);
 bool32 RandomDungeon_CanDig(void);
+bool32 RandomDungeon_IsDarkFloor(void);
 u32 RandomDungeon_GetObjectEventCount(void);
 u32 RandomDungeon_CountPinwheels(void);
 u32 RandomDungeon_GetPinwheelsBroken(void);

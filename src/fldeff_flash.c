@@ -9,6 +9,7 @@
 #include "main.h"
 #include "map_preview_screen.h"
 #include "overworld.h"
+#include "random_dungeon.h"
 #include "palette.h"
 #include "party_menu.h"
 #include "script.h"
@@ -80,7 +81,7 @@ bool32 SetUpFieldMove_Flash(void)
         gPostMenuFieldCallback = SetUpPuzzleEffectRegisteel;
         return TRUE;
     }
-    else if (gMapHeader.cave == TRUE && !FlagGet(FLAG_SYS_USE_FLASH))
+    else if ((gMapHeader.cave == TRUE || RandomDungeon_IsDarkFloor()) && !FlagGet(FLAG_SYS_USE_FLASH)) // Hack: random dungeons. Some floors are dark.
     {
         gFieldCallback2 = FieldCallback_PrepareFadeInFromMenu;
         gPostMenuFieldCallback = FieldCallback_Flash;

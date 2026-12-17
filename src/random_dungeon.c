@@ -168,6 +168,7 @@ struct RandomDungeon
     const u8 *entranceScript;
     const u8 *trainerScript; // Starts with the trainerbattle the dungeon's trainers use.
     bool8 allowDig; // Escape Rope always works; Dig only where it makes sense.
+    u8 darkFromFloor; // Floors from this one on (1 = the first) are dark like a cave needing Flash; 0 = never.
     // Wild Pokémon in tall grass. Levels follow the party's strongest Pokémon
     // (a little below it on the first floor, rising a level per floor), kept
     // within minLevel..maxLevel.
@@ -2011,6 +2012,7 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .entranceScript = RandomDungeon_GraniteCave_EventScript_LadderUp,
         .trainerScript = RandomDungeon_GraniteCave_EventScript_Trainer,
         .allowDig = TRUE,
+        .darkFromFloor = 2, // User's call: the first floor is lit, the rest need Flash (or the Flashlight).
         .wildMons = sGraniteCaveWildMons,
         .numWildMons = ARRAY_COUNT(sGraniteCaveWildMons),
         .encounterRate = 10, // Pokémon can be met anywhere in a cave, not just in grass.
@@ -7841,6 +7843,17 @@ bool32 RandomDungeon_CanDig(void)
     enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
 
     return dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].allowDig;
+}
+
+// Whether the current floor is dark, needing Flash like a cave whose map
+// header says so (the floor map is shared by every floor, so the header can't).
+bool32 RandomDungeon_IsDarkFloor(void)
+{
+    enum RandomDungeonId dungeon = GetCurrentRandomDungeon();
+
+    if (dungeon == RANDOM_DUNGEON_NONE || sRandomDungeons[dungeon].darkFromFloor == 0)
+        return FALSE;
+    return VarGet(VAR_RANDOM_DUNGEON_FLOOR) + 1 >= sRandomDungeons[dungeon].darkFromFloor;
 }
 
 void RandomDungeon_IsFirstFloor(void)
