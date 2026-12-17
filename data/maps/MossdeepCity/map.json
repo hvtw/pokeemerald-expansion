@@ -264,24 +264,11 @@
       "y": 16,
       "elevation": 5,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
       "script": "FlyTaxi_EventScript_Mossdeep",
-      "movement_range_x": 0,
-      "movement_range_y": 0,
-      "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "0",
-      "flag": "0"
-    },
-    {
-      "graphics_id": "OBJ_EVENT_GFX_SPECIES(XATU)",
-      "x": 33,
-      "y": 16,
-      "elevation": 5,
-      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
-      "script": "FlyTaxi_EventScript_MossdeepBird",
-      "movement_range_x": 0,
-      "movement_range_y": 0,
-      "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "0",
       "flag": "0"
     }
   ],
@@ -513,14 +500,6 @@
       "elevation": 7,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "MossdeepCity_EventScript_WhiteRock"
-    },
-    {
-      "type": "sign",
-      "x": 32,
-      "y": 16,
-      "elevation": 5,
-      "player_facing_dir": "BG_EVENT_PLAYER_FACING_NORTH",
-      "script": "FlyTaxi_EventScript_Sign"
     }
   ]
 }
