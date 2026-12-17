@@ -1467,7 +1467,9 @@ static const struct RandomDungeonItem sPetalburgWoodsItems[] =
     {ITEM_PARALYZE_HEAL, { 5,  4,  2}},
     {ITEM_AWAKENING,     { 5,  4,  2}},
     {ITEM_TINY_MUSHROOM, { 6,  6,  3}},
-    {ITEM_REPEL,         { 4,  3,  2}},
+    {ITEM_REPEL,         { 6,  6,  4}}, // Repels everywhere (user's call); stronger ones get likelier deeper. Every one can turn up on the first floor, so none is a side-puzzle prize.
+    {ITEM_SUPER_REPEL,   { 1,  3,  4}},
+    {ITEM_MAX_REPEL,     { 1,  1,  2}},
     {ITEM_ESCAPE_ROPE,   { 3,  3,  2}},
     {ITEM_SUPER_POTION,  { 3,  8,  8}},
     {ITEM_GREAT_BALL,    { 2,  7,  8}},
@@ -1596,7 +1598,9 @@ static const struct RandomDungeonItem sGraniteCaveItems[] =
     {ITEM_ETHER,         {10, 10,  6}},
     {ITEM_STARDUST,      { 8,  8,  6}},
     {ITEM_ESCAPE_ROPE,   { 6,  4,  2}},
-    {ITEM_REPEL,         { 6,  4,  2}},
+    {ITEM_REPEL,         { 7,  6,  3}}, // Repels everywhere (user's call); stronger ones get likelier deeper. Every one can turn up on the first floor, so none is a side-puzzle prize.
+    {ITEM_SUPER_REPEL,   { 2,  5,  5}},
+    {ITEM_MAX_REPEL,     { 1,  2,  4}},
     {ITEM_ANTIDOTE,      { 5,  3,  2}},
     {ITEM_PARALYZE_HEAL, { 5,  3,  2}},
     {ITEM_AWAKENING,     { 4,  3,  2}},
@@ -1697,7 +1701,9 @@ static const struct RandomDungeonItem sFieryPathItems[] =
     {ITEM_ETHER,         {10, 10,  6}},
     {ITEM_BURN_HEAL,     {10,  6,  3}},
     {ITEM_RAWST_BERRY,   { 8,  5,  2}},
-    {ITEM_SUPER_REPEL,   { 4,  3,  2}},
+    {ITEM_REPEL,         { 4,  3,  2}}, // Repels everywhere (user's call); stronger ones get likelier deeper. Every one can turn up on the first floor, so none is a side-puzzle prize.
+    {ITEM_SUPER_REPEL,   { 6,  6,  5}},
+    {ITEM_MAX_REPEL,     { 2,  4,  5}},
     {ITEM_ESCAPE_ROPE,   { 3,  3,  2}},
     {ITEM_SUPER_POTION,  { 6, 10,  8}},
     {ITEM_GREAT_BALL,    { 4,  8,  8}},
@@ -1791,7 +1797,9 @@ static const struct RandomDungeonItem sDesertItems[] =
     {ITEM_ETHER,         {10,  6,  3}},
     {ITEM_STARDUST,      {12,  8,  4}},
     {ITEM_PARALYZE_HEAL, { 6,  4,  2}},
-    {ITEM_SUPER_REPEL,   { 4,  3,  2}},
+    {ITEM_REPEL,         { 4,  3,  2}}, // Repels everywhere (user's call); stronger ones get likelier deeper. Every one can turn up on the first floor, so none is a side-puzzle prize.
+    {ITEM_SUPER_REPEL,   { 6,  6,  5}},
+    {ITEM_MAX_REPEL,     { 2,  4,  5}},
     {ITEM_ESCAPE_ROPE,   { 3,  3,  2}},
     {ITEM_SUPER_ETHER,   { 4,  8,  8}},
     {ITEM_HYPER_POTION,  { 0,  4,  6}},
@@ -1885,7 +1893,9 @@ static const struct RandomDungeonItem sNewMauvilleItems[] =
     {ITEM_PARALYZE_HEAL, {10,  6,  3}}, // Everything down here paralyzes.
     {ITEM_ETHER,         { 8,  5,  2}},
     {ITEM_STARDUST,      { 8,  6,  3}},
-    {ITEM_SUPER_REPEL,   { 4,  3,  2}},
+    {ITEM_REPEL,         { 4,  3,  2}}, // Repels everywhere (user's call); stronger ones get likelier deeper. Every one can turn up on the first floor, so none is a side-puzzle prize.
+    {ITEM_SUPER_REPEL,   { 6,  6,  5}},
+    {ITEM_MAX_REPEL,     { 2,  4,  5}},
     {ITEM_ESCAPE_ROPE,   { 3,  3,  2}},
     {ITEM_SUPER_ETHER,   { 4,  8,  8}},
     {ITEM_HYPER_POTION,  { 0,  4,  6}},
