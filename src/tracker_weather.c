@@ -95,6 +95,12 @@ bool32 TryWeatherAbilityClash(enum BattlerId battler, enum Ability ability)
         gFieldTimers.weatherAbility = ABILITY_NONE;
         gBattleWeather = B_WEATHER_NONE;
         gBattleStruct->weatherDuration = 0;
+        // Every weather ability in battle is cancelled out: one comes back once the others have left.
+        for (enum BattlerId i = 0; i < gBattlersCount; i++)
+        {
+            if (i == battler || (IsBattlerAlive(i) && HasDifferentWeatherAbility(i, BATTLE_WEATHER_NONE)))
+                gBattleMons[i].volatiles.weatherAbilityCancelled = TRUE;
+        }
         return TRUE;
     }
     return FALSE;
@@ -120,6 +126,51 @@ bool32 IsWeatherHeldByAbility(void)
             return TRUE;
     }
     return FALSE;
+}
+
+// After a Pokémon leaves the field or loses its abilities: a weather ability that was cancelled out by a different one
+// comes back once no different one is left. Returns its battler (and the ability), or MAX_BATTLERS_COUNT if none.
+enum BattlerId GetWeatherAbilityToRestore(enum Ability *abilityOut)
+{
+    enum BattlerId found = MAX_BATTLERS_COUNT;
+    enum BattleWeather onlyWeather = BATTLE_WEATHER_NONE;
+
+    if (gBattleStruct->overworldWeatherPresent || (gBattleWeather & B_WEATHER_PRIMAL_ANY))
+        return MAX_BATTLERS_COUNT;
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (!IsBattlerAlive(battler))
+            continue;
+        for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+        {
+            enum Ability ability = GetAbilityForSlot(battler, GetBattlerAbility(battler), slot);
+            enum BattleWeather weather = GetWeatherAbilityWeather(ability);
+
+            if (weather == BATTLE_WEATHER_NONE)
+                continue;
+            if (onlyWeather == BATTLE_WEATHER_NONE)
+                onlyWeather = weather;
+            else if (weather != onlyWeather)
+                return MAX_BATTLERS_COUNT; // Still cancelled out.
+            if (found == MAX_BATTLERS_COUNT && gBattleMons[battler].volatiles.weatherAbilityCancelled)
+            {
+                found = battler;
+                *abilityOut = ability;
+            }
+        }
+    }
+    if (found == MAX_BATTLERS_COUNT)
+        return MAX_BATTLERS_COUNT;
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+        gBattleMons[battler].volatiles.weatherAbilityCancelled = FALSE;
+    if (gBattleWeather & gBattleWeatherInfo[onlyWeather].flag)
+    {
+        // The weather is already up (a weather move started it after the clash): the ability just holds it now.
+        if (gFieldTimers.weatherAbility == ABILITY_NONE)
+            HoldWeatherWithAbility(*abilityOut);
+        return MAX_BATTLERS_COUNT;
+    }
+    return found;
 }
 
 // At the end of each turn: once no Pokémon with the ability is in battle, its weather has 5 turns left.

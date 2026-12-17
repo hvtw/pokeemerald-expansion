@@ -12012,6 +12012,13 @@ void BS_TryToClearPrimalWeather(void)
         gBattleWeather &= ~B_WEATHER_STRONG_WINDS;
         PrepareStringBattleWithWait(STRINGID_STRONGWINDSDISSIPATED, gBattlerAttacker);
     }
+    else
+    {
+        // Hack: tracker weathers. A weather ability cancelled out by the one that just left comes back.
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        TryRestoreWeatherAbility();
+        return;
+    }
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 

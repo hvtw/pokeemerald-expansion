@@ -2180,6 +2180,20 @@ static bool32 TryWeatherAbility(enum BattlerId battler, enum Ability ability)
     return effect;
 }
 
+// Hack: tracker weathers. Called after a Pokémon leaves the field or loses its abilities: a weather ability that a
+// different one had cancelled out comes back. Returns TRUE if its script was called.
+bool32 TryRestoreWeatherAbility(void)
+{
+    enum Ability ability = ABILITY_NONE;
+    enum BattlerId battler = GetWeatherAbilityToRestore(&ability);
+
+    if (battler == MAX_BATTLERS_COUNT)
+        return FALSE;
+    gBattlerAbility = gBattleScripting.battler = battler;
+    gLastUsedAbility = ability;
+    return TryWeatherAbility(battler, ability);
+}
+
 enum WeatherFailure TryChangeBattleWeather(enum BattlerId battler, u32 battleWeatherId, enum Ability ability)
 {
     if (gBattleWeather & gBattleWeatherInfo[battleWeatherId].flag)

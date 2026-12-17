@@ -483,6 +483,64 @@ SINGLE_BATTLE_TEST("Weather abilities: one switching in against a different one 
     }
 }
 
+SINGLE_BATTLE_TEST("Weather abilities: a cancelled-out weather comes back when the other Pokémon faints")
+{
+    GIVEN {
+        ASSUME(GetMoveCategory(MOVE_SCRATCH) != DAMAGE_CATEGORY_STATUS);
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_THUNDER_WARNING); HP(1); }
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_DROUGHT); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SCRATCH); SEND_OUT(player, 1); }
+    } SCENE {
+        MESSAGE("The weather-summoning abilities canceled each other out!");
+        MESSAGE("Wobbuffet fainted!");
+        ABILITY_POPUP(opponent, ABILITY_DROUGHT);
+        MESSAGE("The sunlight turned harsh!");
+    } THEN {
+        EXPECT(gBattleWeather & B_WEATHER_SUN);
+        EXPECT_EQ(gFieldTimers.weatherAbility, ABILITY_DROUGHT);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: a cancelled-out weather comes back when the other Pokémon switches out")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_THUNDER_WARNING); }
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_DROUGHT); }
+    } WHEN {
+        TURN { SWITCH(player, 1); }
+        TURN { MOVE(player, MOVE_RAIN_DANCE); }
+    } SCENE {
+        MESSAGE("The weather-summoning abilities canceled each other out!");
+        ABILITY_POPUP(opponent, ABILITY_DROUGHT);
+        MESSAGE("The sunlight turned harsh!");
+        MESSAGE("Wynaut used Rain Dance!");
+        NOT MESSAGE("A heavy rain began to fall!");
+    } THEN {
+        EXPECT(gBattleWeather & B_WEATHER_SUN);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Weather abilities: a cancelled-out weather stays away while a different one is still on the field")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_THUNDER_WARNING); HP(1); }
+        PLAYER(SPECIES_WYNAUT) { Ability(ABILITY_SAND_STREAM); }
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_DROUGHT); }
+        OPPONENT(SPECIES_WYNAUT);
+    } WHEN {
+        TURN { MOVE(opponentLeft, MOVE_SCRATCH, target: playerLeft); SEND_OUT(playerLeft, 2); }
+    } SCENE {
+        MESSAGE("Wobbuffet fainted!");
+        NOT ABILITY_POPUP(opponentLeft, ABILITY_DROUGHT);
+    } THEN {
+        EXPECT_EQ(gBattleWeather, B_WEATHER_NONE);
+    }
+}
+
 SINGLE_BATTLE_TEST("Weather abilities: a weather move fails while the ability's Pokémon is on the field")
 {
     GIVEN {
