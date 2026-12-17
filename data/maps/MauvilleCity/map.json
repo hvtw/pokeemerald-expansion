@@ -184,8 +184,8 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_MAN_3",
-      "x": 19,
-      "y": 4,
+      "x": 20,
+      "y": 5,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_Mauville",
@@ -197,8 +197,8 @@
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_SPECIES(SKARMORY)",
-      "x": 17,
-      "y": 4,
+      "x": 18,
+      "y": 5,
       "elevation": 3,
       "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
       "script": "FlyTaxi_EventScript_MauvilleBird",
@@ -328,8 +328,8 @@
     },
     {
       "type": "sign",
-      "x": 18,
-      "y": 4,
+      "x": 19,
+      "y": 5,
       "elevation": 3,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_NORTH",
       "script": "FlyTaxi_EventScript_Sign"
