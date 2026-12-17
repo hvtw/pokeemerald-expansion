@@ -168,10 +168,6 @@ struct RandomDungeon
     const u8 *entranceScript;
     const u8 *trainerScript; // Starts with the trainerbattle the dungeon's trainers use.
     bool8 allowDig; // Escape Rope always works; Dig only where it makes sense.
-    // Over this many levels after an evolved form in the wild table starts
-    // appearing, its pre-evolution's weight passes to it bit by bit, until the
-    // pre-evolution is gone; 0 = never.
-    u8 wildEvoFadeLevels;
     u8 darkFromFloor; // Floors from this one on (1 = the first) are dark like a cave needing Flash; 0 = never.
     // Wild Pokémon in tall grass. Levels follow the party's strongest Pokémon
     // (a little below it on the first floor, rising a level per floor), kept
@@ -2027,7 +2023,6 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .trainerScript = RandomDungeon_GraniteCave_EventScript_Trainer,
         .allowDig = TRUE,
         .darkFromFloor = 2, // User's call: the first floor is lit, the rest need Flash (or the Flashlight).
-        .wildEvoFadeLevels = 5, // User's call: unevolved Pokémon fade out at higher levels.
         .wildMons = sGraniteCaveWildMons,
         .numWildMons = ARRAY_COUNT(sGraniteCaveWildMons),
         .encounterRate = 10, // Pokémon can be met anywhere in a cave, not just in grass.
@@ -7317,35 +7312,60 @@ u32 RandomDungeon_GetEncounterRate(void)
     return sRandomDungeons[dungeon].encounterRate;
 }
 
-// Once an evolved form in the table can appear, its pre-evolution hands its
-// weight over to it a share per level (wildEvoFadeLevels), so the family's
-// share stays the same while the unevolved Pokémon dies out. Pre-evolutions
-// come before their evolutions in the tables, so a three-stage line passes
-// weight down the chain.
-static void FadeUnevolvedWeights(const struct RandomDungeon *data, const struct EvoLookup *lookup,
-                                 const struct RandomDungeonWildMon *table, u32 count, u32 limit, u32 level, u16 *weights)
-{
-    u32 i, j, fade = data->wildEvoFadeLevels;
+// Over this many levels after an evolved form in a wild table starts
+// appearing, its pre-evolution's weight passes to it bit by bit, until the
+// pre-evolution is gone (user's call, every dungeon).
+#define WILD_EVO_FADE_LEVELS 5
 
-    if (fade == 0 || lookup->preEvolution == NULL)
+// Whether the species evolves into the target at a level (time of day and the
+// Diglett/Magnemite merge count). Only those fade out: evolving by item, trade
+// or friendship isn't a given, so Onix stays alongside Steelix (user's call).
+static bool32 EvolvesByLevel(u32 species, u32 target)
+{
+    const struct Evolution *evolutions = GetSpeciesEvolutions(species);
+    u32 i;
+
+    for (i = 0; evolutions != NULL && evolutions[i].method != EVOLUTIONS_END; i++)
+    {
+        // Friendship evolutions are EVO_LEVEL with no level (Pichu).
+        if (evolutions[i].targetSpecies == target)
+            return evolutions[i].method == EVO_LEVEL && evolutions[i].param > 0;
+    }
+    return FALSE;
+}
+
+// Once a level-up evolution in the table can appear, its pre-evolution hands
+// its weight over to it a share per level, so the family's share stays the
+// same while the unevolved Pokémon dies out (split evenly when it has more
+// than one, like Wurmple). Pre-evolutions come before their evolutions in the
+// tables, so a three-stage line passes weight down the chain.
+static void FadeUnevolvedWeights(const struct EvoLookup *lookup, const struct RandomDungeonWildMon *table,
+                                 u32 count, u32 level, u16 *weights)
+{
+    u32 i, j;
+
+    if (lookup->preEvolution == NULL)
         return;
     for (i = 0; i < count; i++)
     {
-        if (weights[i] == 0)
-            continue;
-        for (j = i + 1; j < count; j++)
-        {
-            u32 evoLevel, moved;
+        u32 evos[4], numEvos = 0, weight = weights[i];
 
-            if (lookup->preEvolution[table[j].species] != table[i].species || table[j].minFloor > limit)
-                continue;
-            evoLevel = GetSpeciesMinLevel(lookup, table[j].species);
-            if (evoLevel > level)
-                break;
-            moved = weights[i] * min(level - evoLevel, fade) / fade;
+        if (weight == 0)
+            continue;
+        for (j = i + 1; j < count && numEvos < ARRAY_COUNT(evos); j++)
+        {
+            // An evolution that can't appear yet (too low or too deep) gets nothing.
+            if (weights[j] != 0 && lookup->preEvolution[table[j].species] == table[i].species
+             && EvolvesByLevel(table[i].species, table[j].species))
+                evos[numEvos++] = j;
+        }
+        for (j = 0; j < numEvos; j++)
+        {
+            u32 evoLevel = GetSpeciesMinLevel(lookup, table[evos[j]].species);
+            u32 moved = weight * min(level - evoLevel, WILD_EVO_FADE_LEVELS) / WILD_EVO_FADE_LEVELS / numEvos;
+
             weights[i] -= moved;
-            weights[j] += moved;
-            break;
+            weights[evos[j]] += moved;
         }
     }
 }
@@ -7373,7 +7393,7 @@ static bool32 ChooseFromWildTable(const struct RandomDungeon *data, const struct
         else
             weights[i] = 0;
     }
-    FadeUnevolvedWeights(data, &lookup, table, count, limit, *level, weights);
+    FadeUnevolvedWeights(&lookup, table, count, *level, weights);
     FreeEvoLookup(&lookup);
     for (i = 0; i < count; i++)
         total += weights[i];
