@@ -244,6 +244,37 @@ TEST("Random dungeon: the Woods' floors are never dark")
     VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
 }
 
+TEST("Granite Cave dungeon: unevolved wild Pokémon fade out once their evolution has appeared for 5 levels")
+{
+    u32 i;
+    bool32 sawGolbat = FALSE, sawAron = FALSE;
+
+    // Wild Pokémon are Lv. 30 (the dungeon's cap): Zubat (Golbat at 22) and
+    // the others are gone, Aron (Lairon at 26) is fading.
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
+    LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 1, 3);
+    for (i = 0; i < 300; i++)
+    {
+        u16 species;
+        u8 level;
+
+        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
+        EXPECT_EQ(level, 30);
+        EXPECT_NE(species, SPECIES_ZUBAT);
+        EXPECT_NE(species, SPECIES_GEODUDE);
+        EXPECT_NE(species, SPECIES_WHISMUR);
+        EXPECT_NE(species, SPECIES_DIGLETT);
+        EXPECT_NE(species, SPECIES_ABRA);
+        EXPECT_NE(species, SPECIES_ONIX);
+        EXPECT_NE(species, SPECIES_NOSEPASS);
+        sawGolbat |= (species == SPECIES_GOLBAT);
+        sawAron |= (species == SPECIES_ARON);
+    }
+    EXPECT(sawGolbat);
+    EXPECT(sawAron);
+}
+
 TEST("Random dungeon: a floor is the same every time it's generated on the same day")
 {
     u32 i, size;

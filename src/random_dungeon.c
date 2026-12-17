@@ -168,6 +168,10 @@ struct RandomDungeon
     const u8 *entranceScript;
     const u8 *trainerScript; // Starts with the trainerbattle the dungeon's trainers use.
     bool8 allowDig; // Escape Rope always works; Dig only where it makes sense.
+    // Over this many levels after an evolved form in the wild table starts
+    // appearing, its pre-evolution's weight passes to it bit by bit, until the
+    // pre-evolution is gone; 0 = never.
+    u8 wildEvoFadeLevels;
     u8 darkFromFloor; // Floors from this one on (1 = the first) are dark like a cave needing Flash; 0 = never.
     // Wild Pokémon in tall grass. Levels follow the party's strongest Pokémon
     // (a little below it on the first floor, rising a level per floor), kept
@@ -2023,6 +2027,7 @@ static const struct RandomDungeon sRandomDungeons[RANDOM_DUNGEON_COUNT] =
         .trainerScript = RandomDungeon_GraniteCave_EventScript_Trainer,
         .allowDig = TRUE,
         .darkFromFloor = 2, // User's call: the first floor is lit, the rest need Flash (or the Flashlight).
+        .wildEvoFadeLevels = 5, // User's call: unevolved Pokémon fade out at higher levels.
         .wildMons = sGraniteCaveWildMons,
         .numWildMons = ARRAY_COUNT(sGraniteCaveWildMons),
         .encounterRate = 10, // Pokémon can be met anywhere in a cave, not just in grass.
@@ -7312,6 +7317,39 @@ u32 RandomDungeon_GetEncounterRate(void)
     return sRandomDungeons[dungeon].encounterRate;
 }
 
+// Once an evolved form in the table can appear, its pre-evolution hands its
+// weight over to it a share per level (wildEvoFadeLevels), so the family's
+// share stays the same while the unevolved Pokémon dies out. Pre-evolutions
+// come before their evolutions in the tables, so a three-stage line passes
+// weight down the chain.
+static void FadeUnevolvedWeights(const struct RandomDungeon *data, const struct EvoLookup *lookup,
+                                 const struct RandomDungeonWildMon *table, u32 count, u32 limit, u32 level, u16 *weights)
+{
+    u32 i, j, fade = data->wildEvoFadeLevels;
+
+    if (fade == 0 || lookup->preEvolution == NULL)
+        return;
+    for (i = 0; i < count; i++)
+    {
+        if (weights[i] == 0)
+            continue;
+        for (j = i + 1; j < count; j++)
+        {
+            u32 evoLevel, moved;
+
+            if (lookup->preEvolution[table[j].species] != table[i].species || table[j].minFloor > limit)
+                continue;
+            evoLevel = GetSpeciesMinLevel(lookup, table[j].species);
+            if (evoLevel > level)
+                break;
+            moved = weights[i] * min(level - evoLevel, fade) / fade;
+            weights[i] -= moved;
+            weights[j] += moved;
+            break;
+        }
+    }
+}
+
 // Picks from one of the dungeon's tables, by weight, leaving out what's too
 // deep (minFloor; a fishing table passes the rod instead) or below the level
 // it evolves at.
@@ -7320,32 +7358,34 @@ static bool32 ChooseFromWildTable(const struct RandomDungeon *data, const struct
 {
     struct EvoLookup lookup;
     u32 i, total = 0, roll;
-    u8 allowed[64];
+    u16 weights[64];
 
     if (count == 0)
         return FALSE;
+    count = min(count, ARRAY_COUNT(weights));
     *level = GetWildLevel(data);
 
     BuildEvoLookup(&lookup);
-    for (i = 0; i < count && i < ARRAY_COUNT(allowed); i++)
+    for (i = 0; i < count; i++)
     {
-        allowed[i] = (table[i].minFloor <= limit
-                   && GetSpeciesMinLevel(&lookup, table[i].species) <= *level);
-        if (allowed[i])
-            total += table[i].weight;
+        if (table[i].minFloor <= limit && GetSpeciesMinLevel(&lookup, table[i].species) <= *level)
+            weights[i] = table[i].weight;
+        else
+            weights[i] = 0;
     }
+    FadeUnevolvedWeights(data, &lookup, table, count, limit, *level, weights);
     FreeEvoLookup(&lookup);
+    for (i = 0; i < count; i++)
+        total += weights[i];
     if (total == 0)
         return FALSE;
 
     roll = Random() % total;
     for (i = 0; i < count; i++)
     {
-        if (!allowed[i])
-            continue;
-        if (roll < table[i].weight)
+        if (roll < weights[i])
             break;
-        roll -= table[i].weight;
+        roll -= weights[i];
     }
     *species = table[i].species;
     return TRUE;
