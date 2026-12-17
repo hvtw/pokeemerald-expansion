@@ -54,7 +54,8 @@ SINGLE_BATTLE_TEST("Sunny Day fails if Primordial Sea is active")
     PARAMETRIZE { item = ITEM_BLUE_ORB; }
 
     GIVEN {
-        PLAYER(SPECIES_KYOGRE) { Item(item); }
+        // Hack: tracker weathers. Its own weather ability would block the move while it's on the field.
+        PLAYER(SPECIES_KYOGRE) { Item(item); if (item == ITEM_NONE) Ability(ABILITY_PRESSURE); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(opponent, MOVE_SUNNY_DAY); }

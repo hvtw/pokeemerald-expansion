@@ -107,6 +107,21 @@ void HoldWeatherWithAbility(enum Ability ability)
     gBattleStruct->weatherDuration = 0;
 }
 
+// TRUE while the ability holding the weather up is on a Pokémon on the field: weather moves fail.
+bool32 IsWeatherHeldByAbility(void)
+{
+    enum Ability ability = gFieldTimers.weatherAbility;
+
+    if (ability == ABILITY_NONE || !(gBattleWeather & gBattleWeatherInfo[GetWeatherAbilityWeather(ability)].flag))
+        return FALSE;
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (IsBattlerAlive(battler) && BattlerHasAbilityIgnoreMoldBreaker(battler, ability))
+            return TRUE;
+    }
+    return FALSE;
+}
+
 // At the end of each turn: once no Pokémon with the ability is in battle, its weather has 5 turns left.
 void UpdateAbilityWeather(void)
 {

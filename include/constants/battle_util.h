@@ -124,6 +124,7 @@ enum WeatherFailure
     WEATHER_FAILURE_SAME_WEATHER,
     WEATHER_FAILURE_OVERWORLD,
     WEATHER_FAILURE_PRIMAL,
+    WEATHER_FAILURE_ABILITY_HELD, // Hack: tracker weathers. A weather ability's Pokémon is on the field.
     WEATHER_FAILURE_SUCCESS,
 };
 

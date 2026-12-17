@@ -483,19 +483,53 @@ SINGLE_BATTLE_TEST("Weather abilities: one switching in against a different one 
     }
 }
 
-SINGLE_BATTLE_TEST("Weather abilities: a weather move replaces the ability's weather for 5 turns")
+SINGLE_BATTLE_TEST("Weather abilities: a weather move fails while the ability's Pokémon is on the field")
 {
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_DRIZZLE); }
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_THUNDER_WARNING); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
-        TURN { MOVE(opponent, MOVE_SUNNY_DAY); }
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_SUNNY_DAY); }
+    } SCENE {
+        MESSAGE("A thunderstorm began to rumble!");
+        MESSAGE("The opposing Wobbuffet used Sunny Day!");
+        NOT MESSAGE("The sunlight turned harsh!");
+        MESSAGE("But it failed!");
+    } THEN {
+        EXPECT(gBattleWeather & B_WEATHER_THUNDERSTORM);
+        EXPECT_EQ(gFieldTimers.weatherAbility, ABILITY_THUNDER_WARNING);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: a weather move fails while an ally with the ability is on the field")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_DROUGHT); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_RAIN_DANCE); }
+    } SCENE {
+        MESSAGE("Wobbuffet used Rain Dance!");
+        NOT MESSAGE("A heavy rain began to fall!");
+    } THEN {
+        EXPECT(gBattleWeather & B_WEATHER_SUN);
+    }
+}
+
+SINGLE_BATTLE_TEST("Weather abilities: after the Pokémon leaves the field, a weather move replaces its weather for 5 turns")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_THUNDER_WARNING); }
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { SWITCH(player, 1); MOVE(opponent, MOVE_SUNNY_DAY); }
         TURN { }
         TURN { }
         TURN { }
         TURN { }
     } SCENE {
-        MESSAGE("A heavy rain began to fall!");
+        MESSAGE("A thunderstorm began to rumble!");
         MESSAGE("The sunlight turned harsh!");
         MESSAGE("The sunlight faded.");
     } THEN {

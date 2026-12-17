@@ -2149,6 +2149,8 @@ static bool32 TryChangeWeatherWithAbility(enum BattlerId battler, u32 battleWeat
     case WEATHER_FAILURE_PRIMAL:
         BattleScriptCall(BattleScript_BlockedByPrimalWeather);
         return TRUE;
+    case WEATHER_FAILURE_ABILITY_HELD: // Hack: tracker weathers. Only weather moves are blocked.
+        return FALSE;
     case WEATHER_FAILURE_SUCCESS:
         if (ability == ABILITY_ORICHALCUM_PULSE)
             BattleScriptCall(BattleScript_OrichalcumPulseActivates);
@@ -2193,6 +2195,10 @@ enum WeatherFailure TryChangeBattleWeather(enum BattlerId battler, u32 battleWea
     {
         return WEATHER_FAILURE_PRIMAL;
     }
+
+    // Hack: tracker weathers. A weather move can't replace an ability's weather while its Pokémon is on the field.
+    if (ability == ABILITY_NONE && IsWeatherHeldByAbility())
+        return WEATHER_FAILURE_ABILITY_HELD;
 
     if (GetConfig(B_ABILITY_WEATHER) < GEN_6 && ability != ABILITY_NONE)
     {

@@ -9,6 +9,7 @@
 #include "battle_ai_items.h"
 #include "battle_ai_switch.h"
 #include "battle_ai_main.h"
+#include "tracker_weather.h"
 #include "terrain.h"
 #include "battle_ai_record.h"
 #include "battle_stat_change.h"
@@ -2063,6 +2064,8 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         default:
             break;
         }
+        if (IsWeatherHeldByAbility()) // Hack: tracker weathers. The move fails while the ability's Pokémon is on the field.
+            ADJUST_SCORE(-8);
         if (HasPartner(battlerAtk) && AreMovesEquivalent(battlerAtk, GetPartnerBattler(battlerAtk), move, aiData->partnerMove))
             ADJUST_SCORE(-8);
         break;

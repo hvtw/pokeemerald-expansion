@@ -54,7 +54,8 @@ SINGLE_BATTLE_TEST("Drizzle fails if Desolate Land is active")
     PARAMETRIZE { item = ITEM_RED_ORB; }
 
     GIVEN {
-        PLAYER(SPECIES_GROUDON) { Item(item); }
+        // Hack: tracker weathers. Its own weather ability would block the move while it's on the field.
+        PLAYER(SPECIES_GROUDON) { Item(item); if (item == ITEM_NONE) Ability(ABILITY_PRESSURE); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(opponent, MOVE_RAIN_DANCE); }

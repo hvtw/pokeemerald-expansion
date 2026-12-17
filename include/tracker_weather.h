@@ -19,10 +19,11 @@ u32 GetWeatherHealAmount(enum BattleMoveEffects effect, u32 maxHP, u32 weather);
 
 // Weather abilities (Drizzle, Drought, Sand Stream, Snow Warning, Thunder Warning) start their weather on entry, and it
 // lasts until 5 turns after the Pokémon leaves battle. If another Pokémon in battle has a different weather ability,
-// both are negated and the weather is removed.
+// both are negated and the weather is removed. While a Pokémon with the ability is on the field, weather moves fail.
 enum BattleWeather GetWeatherAbilityWeather(enum Ability ability);
 bool32 TryWeatherAbilityClash(enum BattlerId battler, enum Ability ability);
 void HoldWeatherWithAbility(enum Ability ability);
+bool32 IsWeatherHeldByAbility(void);
 void UpdateAbilityWeather(void);
 
 #endif // GUARD_TRACKER_WEATHER_H

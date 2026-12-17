@@ -50,8 +50,8 @@ SINGLE_BATTLE_TEST("Refrigerate doesn't affect Weather Ball's type", s16 damage)
 {
     enum Move move;
     enum Ability ability;
-    PARAMETRIZE { move = MOVE_CELEBRATE; ability = ABILITY_SNOW_WARNING; }
-    PARAMETRIZE { move = MOVE_SUNNY_DAY; ability = ABILITY_SNOW_WARNING; }
+    PARAMETRIZE { move = MOVE_CELEBRATE; ability = ABILITY_ICE_BODY; }
+    PARAMETRIZE { move = MOVE_SUNNY_DAY; ability = ABILITY_ICE_BODY; }
     PARAMETRIZE { move = MOVE_CELEBRATE; ability = ABILITY_REFRIGERATE; }
     PARAMETRIZE { move = MOVE_SUNNY_DAY; ability = ABILITY_REFRIGERATE; }
     GIVEN {
@@ -61,6 +61,8 @@ SINGLE_BATTLE_TEST("Refrigerate doesn't affect Weather Ball's type", s16 damage)
         PLAYER(SPECIES_AMAURA) { Ability(ability); }
         OPPONENT(SPECIES_PINSIR);
     } WHEN {
+        // Hack: tracker weathers. Snow comes from the move, as a Snow Warning Pokémon on the field blocks Sunny Day.
+        TURN { MOVE(player, ability == ABILITY_ICE_BODY ? MOVE_HAIL : MOVE_CELEBRATE); }
         TURN { MOVE(player, move); }
         TURN { MOVE(player, MOVE_WEATHER_BALL); }
     } SCENE {
