@@ -4713,49 +4713,63 @@ Pic: Elite Four Sidney
 Gender: Male
 Music: Elite Four
 Items: Full Restore / Full Restore
-Double Battle: No
-AI: Basic Trainer / Force Setup First Turn
+Double Battle: Yes
+AI: Force Setup First Turn / Hp Aware / Smart Mon Choices / Predict Move / Smart Trainer
 Mugshot: Purple
 
-Mightyena
-Level: 46
-IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
-- Roar
-- Double Edge
-- Sand Attack
+Mightyena (M)
+Level: 77
+EVs: 300 HP / 30 Atk / 25 Def / 75 SpD / 300 Spe
+Ball: Luxury
+Nature: Jolly
+- Howl
+- Iron Jaws
+- Scary Face
 - Crunch
 
-Shiftry
-Level: 48
-IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
-- Torment
-- Double Team
-- Swagger
-- Extrasensory
+Houndoom @ Sitrus Berry
+Level: 77
+EVs: 300 HP / 75 Def / 300 SpA / 25 SpD / 300 Spe
+Ball: Luxury
+Nature: Timid
+- Flamethrower
+- Shadow Ball
+- Will-O-Wisp
+- Nasty Plot
 
-Cacturne
-Level: 46
-IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
+Zangoose
+Level: 77
 - Leech Seed
 - Feint Attack
 - Needle Arm
 - Cotton Spore
 
-Crawdaunt
-Level: 48
-IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
-- Surf
-- Swords Dance
-- Strength
-- Facade
+Shiftry
+Level: 78
+- Torment
+- Double Team
+- Swagger
+- Extrasensory
 
-Absol @ Sitrus Berry
-Level: 49
-IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
-- Aerial Ace
-- Rock Slide
-- Swords Dance
-- Slash
+Grumpig (F) @ Leftovers
+Level: 78
+EVs: 300 HP / 300 Def / 200 SpA / 100 SpD / 100 Spe
+Ball: Luxury
+Nature: Bold
+- Psychic
+- Nasty Plot
+- Follow Me
+- Shadow Ball
+
+Absol (M) @ Sitrus Berry
+Level: 79
+EVs: 200 HP / 200 Atk / 100 Def / 200 SpA / 100 SpD / 200 Spe
+Ball: Luxury
+Nature: Relaxed
+- Thunderbolt
+- Ice Beam
+- Night Slash
+- Protect
 
 === TRAINER_PHOEBE ===
 Name: PHOEBE
