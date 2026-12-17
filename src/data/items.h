@@ -14621,8 +14621,8 @@ const struct ItemInfo gItemsInfo[] =
         .price = 10000,
         .description = COMPOUND_STRING(
             "A raft made to look\n"
-            "like a WAILMER. Lets\n"
-            "you SURF on water."),
+            "like a WAILMER.\n"
+            "Lets you SURF."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
