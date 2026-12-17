@@ -7313,9 +7313,11 @@ u32 RandomDungeon_GetEncounterRate(void)
 }
 
 // Over this many levels after an evolved form in a wild table starts
-// appearing, its pre-evolution's weight passes to it bit by bit, until the
-// pre-evolution is gone (user's call, every dungeon).
-#define WILD_EVO_FADE_LEVELS 5
+// appearing, its pre-evolution's weight passes to it bit by bit, up to this
+// share of it: the unevolved Pokémon gets rarer but never goes away (user's
+// call, every dungeon).
+#define WILD_EVO_FADE_LEVELS  10
+#define WILD_EVO_FADE_PERCENT 75
 
 // Whether the species evolves into the target at a level (time of day and the
 // Diglett/Magnemite merge count). Only those fade out: evolving by item, trade
@@ -7336,7 +7338,7 @@ static bool32 EvolvesByLevel(u32 species, u32 target)
 
 // Once a level-up evolution in the table can appear, its pre-evolution hands
 // its weight over to it a share per level, so the family's share stays the
-// same while the unevolved Pokémon dies out (split evenly when it has more
+// same while the unevolved Pokémon gets rarer (split evenly when it has more
 // than one, like Wurmple). Pre-evolutions come before their evolutions in the
 // tables, so a three-stage line passes weight down the chain.
 static void FadeUnevolvedWeights(const struct EvoLookup *lookup, const struct RandomDungeonWildMon *table,
@@ -7362,7 +7364,8 @@ static void FadeUnevolvedWeights(const struct EvoLookup *lookup, const struct Ra
         for (j = 0; j < numEvos; j++)
         {
             u32 evoLevel = GetSpeciesMinLevel(lookup, table[evos[j]].species);
-            u32 moved = weight * min(level - evoLevel, WILD_EVO_FADE_LEVELS) / WILD_EVO_FADE_LEVELS / numEvos;
+            u32 moved = weight * WILD_EVO_FADE_PERCENT * min(level - evoLevel, WILD_EVO_FADE_LEVELS)
+                      / (WILD_EVO_FADE_LEVELS * 100) / numEvos;
 
             weights[i] -= moved;
             weights[evos[j]] += moved;

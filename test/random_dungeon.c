@@ -244,66 +244,56 @@ TEST("Random dungeon: the Woods' floors are never dark")
     VarSet(VAR_RANDOM_DUNGEON_FLOOR, 0);
 }
 
-TEST("Granite Cave dungeon: unevolved wild Pokémon fade out once their evolution has appeared for 5 levels")
+// Counts the wild Pokémon met in a run of encounters.
+static void CountWildMons(u32 rolls, u32 expectedLevel, const u16 *species, u32 *counts, u32 numSpecies)
 {
-    u32 i;
-    bool32 sawGolbat = FALSE, sawAron = FALSE, sawOnix = FALSE, sawNosepass = FALSE;
+    u32 i, j;
 
-    // Wild Pokémon are Lv. 30 (the dungeon's cap): Zubat (Golbat at 22) and
-    // the others are gone, Aron (Lairon at 26) is fading. Onix and Nosepass
-    // evolve by item, so they stay.
+    for (j = 0; j < numSpecies; j++)
+        counts[j] = 0;
+    for (i = 0; i < rolls; i++)
+    {
+        u16 met;
+        u8 level;
+
+        EXPECT(RandomDungeon_ChooseWildMon(&met, &level));
+        EXPECT_EQ(level, expectedLevel);
+        for (j = 0; j < numSpecies; j++)
+            counts[j] += (met == species[j]);
+    }
+}
+
+TEST("Granite Cave dungeon: unevolved wild Pokémon get rarer at higher levels but still appear")
+{
+    static const u16 species[] = {SPECIES_ZUBAT, SPECIES_GOLBAT, SPECIES_GEODUDE, SPECIES_GRAVELER, SPECIES_ONIX, SPECIES_STEELIX};
+    u32 counts[ARRAY_COUNT(species)];
+
+    // Wild Pokémon are Lv. 30 (the dungeon's cap). Onix evolves by item, so it
+    // doesn't fade and stays more common than Steelix.
     ZeroPlayerPartyMons();
     CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_GRANITE_CAVE, 1, 3);
-    for (i = 0; i < 300; i++)
-    {
-        u16 species;
-        u8 level;
-
-        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
-        EXPECT_EQ(level, 30);
-        EXPECT_NE(species, SPECIES_ZUBAT);
-        EXPECT_NE(species, SPECIES_GEODUDE);
-        EXPECT_NE(species, SPECIES_WHISMUR);
-        EXPECT_NE(species, SPECIES_DIGLETT);
-        EXPECT_NE(species, SPECIES_ABRA);
-        sawGolbat |= (species == SPECIES_GOLBAT);
-        sawAron |= (species == SPECIES_ARON);
-        sawOnix |= (species == SPECIES_ONIX);
-        sawNosepass |= (species == SPECIES_NOSEPASS);
-    }
-    EXPECT(sawGolbat);
-    EXPECT(sawAron);
-    EXPECT(sawOnix);
-    EXPECT(sawNosepass);
+    CountWildMons(1000, 30, species, counts, ARRAY_COUNT(species));
+    EXPECT_GT(counts[0], 0);
+    EXPECT_GT(counts[1], counts[0]);
+    EXPECT_GT(counts[2], 0);
+    EXPECT_GT(counts[3], counts[2]);
+    EXPECT_GT(counts[4], counts[5]);
 }
 
-TEST("Petalburg Woods: at Lv. 20 Wurmple's line has become Beautifly and Dustox, but Pichu and Sunkern stay")
+TEST("Petalburg Woods: at Lv. 20 Beautifly and Dustox outnumber Wurmple's other stages, and Pichu and Sunkern don't fade")
 {
-    u32 i;
-    bool32 sawPichu = FALSE, sawSunkern = FALSE, sawBeautifly = FALSE;
+    static const u16 species[] = {SPECIES_WURMPLE, SPECIES_SILCOON, SPECIES_CASCOON, SPECIES_BEAUTIFLY, SPECIES_DUSTOX, SPECIES_PICHU, SPECIES_SUNKERN};
+    u32 counts[ARRAY_COUNT(species)];
 
     ZeroPlayerPartyMons();
     CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_WOBBUFFET, 50, 0, OTID_STRUCT_PLAYER_ID);
     LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, 1, 0);
-    for (i = 0; i < 300; i++)
-    {
-        u16 species;
-        u8 level;
-
-        EXPECT(RandomDungeon_ChooseWildMon(&species, &level));
-        EXPECT_EQ(level, 20);
-        EXPECT_NE(species, SPECIES_WURMPLE);
-        EXPECT_NE(species, SPECIES_SILCOON);
-        EXPECT_NE(species, SPECIES_CASCOON);
-        EXPECT_NE(species, SPECIES_SEEDOT);
-        sawPichu |= (species == SPECIES_PICHU);
-        sawSunkern |= (species == SPECIES_SUNKERN);
-        sawBeautifly |= (species == SPECIES_BEAUTIFLY);
-    }
-    EXPECT(sawPichu);
-    EXPECT(sawSunkern);
-    EXPECT(sawBeautifly);
+    CountWildMons(1000, 20, species, counts, ARRAY_COUNT(species));
+    EXPECT_GT(counts[0], 0);
+    EXPECT_GT(counts[3] + counts[4], counts[0] + counts[1] + counts[2]);
+    EXPECT_GT(counts[5], 0);
+    EXPECT_GT(counts[6], 0);
 }
 
 TEST("Random dungeon: a floor is the same every time it's generated on the same day")
