@@ -13,7 +13,6 @@ bool32 FlyTaxi_CanFlyToMapsec(u32 mapSec);
 void FlyTaxi_EndChoosing(u32 mapSec, bool32 chose);
 bool32 FlyTaxi_RecordRide(u32 stand);
 void FlyTaxi_GetStandInfo(void);
-void FlyTaxi_GetBirdInfo(void);
 void FlyTaxi_HasDestination(void);
 void FlyTaxi_CanAfford(void);
 void FlyTaxi_ChooseDestination(void);
