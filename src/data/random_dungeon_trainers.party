@@ -7,7 +7,7 @@ the player's party and the others keep the same gap below it.
 
 
 === RANDOM_DUNGEON_WOODS_1 ===
-Name: ALBERT
+Name: Albert
 Class: Bug Catcher
 Pic: Bug Catcher
 Gender: Male
@@ -24,7 +24,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_2 ===
-Name: NATE
+Name: Nate
 Class: Bug Catcher
 Pic: Bug Catcher
 Gender: Male
@@ -45,7 +45,7 @@ Level: 9
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_3 ===
-Name: DEREK
+Name: Derek
 Class: Bug Maniac
 Pic: Bug Maniac
 Gender: Male
@@ -66,7 +66,7 @@ Level: 11
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_4 ===
-Name: JUNE
+Name: June
 Class: Lass
 Pic: Lass
 Gender: Female
@@ -83,7 +83,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_5 ===
-Name: GAVIN
+Name: Gavin
 Class: Camper
 Pic: Camper
 Gender: Male
@@ -100,7 +100,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_6 ===
-Name: HOLLY
+Name: Holly
 Class: Picnicker
 Pic: Picnicker
 Gender: Female
@@ -121,7 +121,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_7 ===
-Name: TYLER
+Name: Tyler
 Class: Youngster
 Pic: Youngster
 Gender: Male
@@ -138,7 +138,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_8 ===
-Name: OLIVIA
+Name: Olivia
 Class: Aroma Lady
 Pic: Aroma Lady
 Gender: Female
@@ -155,7 +155,7 @@ Level: 11
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_9 ===
-Name: KAITO
+Name: Kaito
 Class: Ninja Boy
 Pic: Ninja Boy
 Gender: Male
@@ -172,7 +172,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_WOODS_10 ===
-Name: MEG
+Name: Meg
 Class: Picnicker
 Pic: Picnicker
 Gender: Female
@@ -189,7 +189,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_1 ===
-Name: MARCUS
+Name: Marcus
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -210,7 +210,7 @@ Level: 9
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_2 ===
-Name: ELDON
+Name: Eldon
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -227,7 +227,7 @@ Level: 11
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_3 ===
-Name: TRENT
+Name: Trent
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -244,7 +244,7 @@ Level: 11
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_4 ===
-Name: FOSTER
+Name: Foster
 Class: Ruin Maniac
 Pic: Ruin Maniac
 Gender: Male
@@ -261,7 +261,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_5 ===
-Name: HARLAN
+Name: Harlan
 Class: Ruin Maniac
 Pic: Ruin Maniac
 Gender: Male
@@ -278,7 +278,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_6 ===
-Name: KENJI
+Name: Kenji
 Class: Black Belt
 Pic: Black Belt
 Gender: Male
@@ -295,7 +295,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_7 ===
-Name: RINA
+Name: Rina
 Class: Battle Girl
 Pic: Battle Girl
 Gender: Female
@@ -312,7 +312,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_8 ===
-Name: DAX
+Name: Dax
 Class: Camper
 Pic: Camper
 Gender: Male
@@ -333,7 +333,7 @@ Level: 11
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_9 ===
-Name: LILA
+Name: Lila
 Class: Picnicker
 Pic: Picnicker
 Gender: Female
@@ -354,7 +354,7 @@ Level: 11
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_GRANITE_10 ===
-Name: MORWEN
+Name: Morwen
 Class: Hex Maniac
 Pic: Hex Maniac
 Gender: Female
@@ -371,7 +371,7 @@ Level: 10
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_1 ===
-Name: CINDER
+Name: Cinder
 Class: Kindler
 Pic: Kindler
 Gender: Male
@@ -392,7 +392,7 @@ Level: 14
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_2 ===
-Name: ASHTON
+Name: Ashton
 Class: Kindler
 Pic: Kindler
 Gender: Male
@@ -409,7 +409,7 @@ Level: 16
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_3 ===
-Name: BLAZE
+Name: Blaze
 Class: Kindler
 Pic: Kindler
 Gender: Male
@@ -426,7 +426,7 @@ Level: 16
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_4 ===
-Name: GORDON
+Name: Gordon
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -447,7 +447,7 @@ Level: 16
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_5 ===
-Name: WALT
+Name: Walt
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -468,7 +468,7 @@ Level: 15
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_6 ===
-Name: TAKAO
+Name: Takao
 Class: Black Belt
 Pic: Black Belt
 Gender: Male
@@ -485,7 +485,7 @@ Level: 16
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_7 ===
-Name: ODETTE
+Name: Odette
 Class: Expert
 Pic: Expert F
 Gender: Female
@@ -502,7 +502,7 @@ Level: 16
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_8 ===
-Name: SELENE
+Name: Selene
 Class: Hex Maniac
 Pic: Hex Maniac
 Gender: Female
@@ -519,7 +519,7 @@ Level: 16
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_9 ===
-Name: MAISIE
+Name: Maisie
 Class: Picnicker
 Pic: Picnicker
 Gender: Female
@@ -536,7 +536,7 @@ Level: 15
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_FIERY_10 ===
-Name: RUSTY
+Name: Rusty
 Class: Camper
 Pic: Camper
 Gender: Male
@@ -557,7 +557,7 @@ Level: 16
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === RANDOM_DUNGEON_DESERT_1 ===
-Name: DUSTIN
+Name: Dustin
 Class: Ruin Maniac
 Pic: Ruin Maniac
 Gender: Male
@@ -574,7 +574,7 @@ Level: 20
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_2 ===
-Name: RAMSEY
+Name: Ramsey
 Class: Ruin Maniac
 Pic: Ruin Maniac
 Gender: Male
@@ -595,7 +595,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_3 ===
-Name: TRAVIS
+Name: Travis
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -612,7 +612,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_4 ===
-Name: HOLDEN
+Name: Holden
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -633,7 +633,7 @@ Level: 20
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_5 ===
-Name: SANDY
+Name: Sandy
 Class: Picnicker
 Pic: Picnicker
 Gender: Female
@@ -650,7 +650,7 @@ Level: 20
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_6 ===
-Name: REED
+Name: Reed
 Class: Camper
 Pic: Camper
 Gender: Male
@@ -671,7 +671,7 @@ Level: 20
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_7 ===
-Name: OMAR
+Name: Omar
 Class: Expert
 Pic: Expert M
 Gender: Male
@@ -688,7 +688,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_8 ===
-Name: SOLANA
+Name: Solana
 Class: Parasol Lady
 Pic: Parasol Lady
 Gender: Female
@@ -705,7 +705,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_9 ===
-Name: IRWIN
+Name: Irwin
 Class: Psychic
 Pic: Psychic M
 Gender: Male
@@ -722,7 +722,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_DESERT_10 ===
-Name: HAZEL
+Name: Hazel
 Class: Picnicker
 Pic: Picnicker
 Gender: Female
@@ -739,7 +739,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_1 ===
-Name: GRIFF
+Name: Griff
 Class: Guitarist
 Pic: Guitarist
 Gender: Male
@@ -760,7 +760,7 @@ Level: 30
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_2 ===
-Name: RANDALL
+Name: Randall
 Class: Guitarist
 Pic: Guitarist
 Gender: Male
@@ -781,7 +781,7 @@ Level: 31
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_3 ===
-Name: HOLLIS
+Name: Hollis
 Class: Ruin Maniac
 Pic: Ruin Maniac
 Gender: Male
@@ -798,7 +798,7 @@ Level: 31
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_4 ===
-Name: CALDER
+Name: Calder
 Class: Ruin Maniac
 Pic: Ruin Maniac
 Gender: Male
@@ -815,7 +815,7 @@ Level: 31
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_5 ===
-Name: BRODY
+Name: Brody
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -836,7 +836,7 @@ Level: 31
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_6 ===
-Name: FENWICK
+Name: Fenwick
 Class: Pokemaniac
 Pic: Pokemaniac
 Gender: Male
@@ -857,7 +857,7 @@ Level: 31
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_7 ===
-Name: TOBIAS
+Name: Tobias
 Class: School Kid
 Pic: School Kid M
 Gender: Male
@@ -874,7 +874,7 @@ Level: 30
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_8 ===
-Name: NELL
+Name: Nell
 Class: School Kid
 Pic: School Kid F
 Gender: Female
@@ -891,7 +891,7 @@ Level: 30
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_9 ===
-Name: MARGO
+Name: Margo
 Class: Expert
 Pic: Expert F
 Gender: Female
@@ -908,7 +908,7 @@ Level: 31
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === RANDOM_DUNGEON_NEW_MAUVILLE_10 ===
-Name: WESLEY
+Name: Wesley
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male

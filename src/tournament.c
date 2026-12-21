@@ -57,10 +57,10 @@ static const struct TournamentCup sCups[TOURNAMENT_CUP_COUNT] =
 {
     [TOURNAMENT_CUP_ROOKIE] =
     {
-        .name = COMPOUND_STRING("ROOKIE CUP"),
-        .info = COMPOUND_STRING("The ROOKIE CUP: single battles,\n"
-                                "POKéMON up to Lv. 15. No entry fee.\p"
-                                "No items in battle, and SET mode.\n"
+        .name = COMPOUND_STRING("Rookie Cup"),
+        .info = COMPOUND_STRING("The Rookie Cup: single battles,\n"
+                                "Pokémon up to Lv. 15. No entry fee.\p"
+                                "No items in battle, and Set mode.\n"
                                 "Will you enter?"),
         .badgesNeeded = 0,
         .levelCap = 15,
@@ -71,10 +71,10 @@ static const struct TournamentCup sCups[TOURNAMENT_CUP_COUNT] =
     },
     [TOURNAMENT_CUP_CHALLENGER] =
     {
-        .name = COMPOUND_STRING("CHALLENGER CUP"),
-        .info = COMPOUND_STRING("The CHALLENGER CUP: single battles,\n"
-                                "POKéMON up to Lv. 25. No entry fee.\p"
-                                "No items in battle, and SET mode.\n"
+        .name = COMPOUND_STRING("Challenger Cup"),
+        .info = COMPOUND_STRING("The Challenger Cup: single battles,\n"
+                                "Pokémon up to Lv. 25. No entry fee.\p"
+                                "No items in battle, and Set mode.\n"
                                 "Will you enter?"),
         .badgesNeeded = 2,
         .levelCap = 25,
@@ -85,10 +85,10 @@ static const struct TournamentCup sCups[TOURNAMENT_CUP_COUNT] =
     },
     [TOURNAMENT_CUP_ACE] =
     {
-        .name = COMPOUND_STRING("ACE CUP"),
-        .info = COMPOUND_STRING("The ACE CUP: double battles,\n"
-                                "POKéMON up to Lv. 35. Entry is ¥1000.\p"
-                                "No items in battle, and SET mode.\n"
+        .name = COMPOUND_STRING("Ace Cup"),
+        .info = COMPOUND_STRING("The Ace Cup: double battles,\n"
+                                "Pokémon up to Lv. 35. Entry is ¥1000.\p"
+                                "No items in battle, and Set mode.\n"
                                 "Will you enter?"),
         .badgesNeeded = 4,
         .levelCap = 35,
@@ -100,10 +100,10 @@ static const struct TournamentCup sCups[TOURNAMENT_CUP_COUNT] =
     },
     [TOURNAMENT_CUP_VETERAN] =
     {
-        .name = COMPOUND_STRING("VETERAN CUP"),
-        .info = COMPOUND_STRING("The VETERAN CUP: double battles,\n"
-                                "POKéMON up to Lv. 50. Entry is ¥2500.\p"
-                                "No items in battle, and SET mode.\n"
+        .name = COMPOUND_STRING("Veteran Cup"),
+        .info = COMPOUND_STRING("The Veteran Cup: double battles,\n"
+                                "Pokémon up to Lv. 50. Entry is ¥2500.\p"
+                                "No items in battle, and Set mode.\n"
                                 "Will you enter?"),
         .badgesNeeded = 6,
         .levelCap = 50,
@@ -115,10 +115,10 @@ static const struct TournamentCup sCups[TOURNAMENT_CUP_COUNT] =
     },
     [TOURNAMENT_CUP_OPEN] =
     {
-        .name = COMPOUND_STRING("OPEN CUP"),
-        .info = COMPOUND_STRING("The OPEN CUP: double battles,\n"
+        .name = COMPOUND_STRING("Open Cup"),
+        .info = COMPOUND_STRING("The Open Cup: double battles,\n"
                                 "no level limit. Entry is ¥5000.\p"
-                                "No items in battle, and SET mode.\n"
+                                "No items in battle, and Set mode.\n"
                                 "Will you enter?"),
         .badgesNeeded = NUM_BADGES, // Or win the Veteran Cup.
         .levelCap = 0,
@@ -296,9 +296,9 @@ void Tournament_PickOpponent(void)
     VarSet(VAR_TOURNAMENT_OPPONENT, opponent);
     trainer = GetTournamentTrainer();
     if (round == TOURNAMENT_ROUNDS - 1)
-        StringCopy(gStringVar1, COMPOUND_STRING("the FINAL"));
+        StringCopy(gStringVar1, COMPOUND_STRING("the Final"));
     else
-        StringCopy(gStringVar1, round == 0 ? COMPOUND_STRING("ROUND 1") : COMPOUND_STRING("ROUND 2"));
+        StringCopy(gStringVar1, round == 0 ? COMPOUND_STRING("Round 1") : COMPOUND_STRING("Round 2"));
     end = StringCopy(gStringVar2, gTrainerClasses[trainer->trainerClass].name);
     *end++ = CHAR_SPACE;
     StringCopy(end, trainer->trainerName);

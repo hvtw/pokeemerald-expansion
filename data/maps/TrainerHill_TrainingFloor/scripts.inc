@@ -152,33 +152,33 @@ TrainerHill_TrainingFloor_Movement_CoachWalkOut:
 
 TrainerHill_TrainingFloor_Text_CoachHP:
 	.string "Endurance is everything! I train\n"
-	.string "POKéMON to keep going and going.\p"
+	.string "Pokémon to keep going and going.\p"
 	.string "I train HP.$"
 
 TrainerHill_TrainingFloor_Text_CoachAttack:
 	.string "Hiyah! A thousand punches a day\n"
-	.string "makes a POKéMON hit like a truck!\p"
-	.string "I train ATTACK.$"
+	.string "makes a Pokémon hit like a truck!\p"
+	.string "I train Attack.$"
 
 TrainerHill_TrainingFloor_Text_CoachDefense:
 	.string "Hauling rocks up mountains builds\n"
 	.string "a body as hard as stone.\p"
-	.string "I train DEFENSE.$"
+	.string "I train Defense.$"
 
 TrainerHill_TrainingFloor_Text_CoachSpAtk:
 	.string "Focus the mind, and the power\n"
 	.string "follows…\p"
-	.string "I train SP. ATK.$"
+	.string "I train Sp. Atk.$"
 
 TrainerHill_TrainingFloor_Text_CoachSpDef:
-	.string "Calm meditation lets a POKéMON\n"
+	.string "Calm meditation lets a Pokémon\n"
 	.string "shrug off any special attack.\p"
-	.string "I train SP. DEF.$"
+	.string "I train Sp. Def.$"
 
 TrainerHill_TrainingFloor_Text_CoachSpeed:
 	.string "Laps, laps and more laps! Nothing\n"
-	.string "will outrun your POKéMON.\p"
-	.string "I train SPEED.$"
+	.string "will outrun your Pokémon.\p"
+	.string "I train Speed.$"
 
 TrainerHill_TrainingFloor_Text_LeaveItToMe:
 	.string "Leave {STR_VAR_1} to me!\n"
@@ -187,7 +187,7 @@ TrainerHill_TrainingFloor_Text_LeaveItToMe:
 TrainerHill_TrainingFloor_Text_CoachDecline:
 	.string "Come back when you're ready.$"
 TrainerHill_TrainingFloor_Text_TrainingRoomIntro:
-	.string "I'll train your POKéMON's EVs\n"
+	.string "I'll train your Pokémon's EVs\n"
 	.string "for ¥1000 each.\p"
 	.string "Up to 100 EVs in a stat at any level,\n"
 	.string "up to 199 from Lv. 20, and up to 300\l"
@@ -195,7 +195,7 @@ TrainerHill_TrainingFloor_Text_TrainingRoomIntro:
 	.string "Want some training?$"
 
 TrainerHill_TrainingFloor_Text_TrainingRoomWhichMon:
-	.string "Which POKéMON should I train?$"
+	.string "Which Pokémon should I train?$"
 
 TrainerHill_TrainingFloor_Text_TrainingRoomHowMany:
 	.string "How many EVs?$"
@@ -210,7 +210,7 @@ TrainerHill_TrainingFloor_Text_TrainingRoomDone:
 	.string "{STR_VAR_2} EVs!$"
 
 TrainerHill_TrainingFloor_Text_TrainingRoomEgg:
-	.string "I can't train an EGG!$"
+	.string "I can't train an Egg!$"
 
 TrainerHill_TrainingFloor_Text_TrainingRoomLevel:
 	.string "{STR_VAR_1} must be at least Lv. {STR_VAR_2}\n"

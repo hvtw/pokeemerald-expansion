@@ -6,7 +6,7 @@ Tier 0: 0-1 badges, 1: 2-3, 2: 4-5, 3: 6-7, 4: 8, 5: high stakes with 8 badges.
 
 
 === RANDOM_BATTLE_T0_1 ===
-Name: TOBY
+Name: Toby
 Class: Youngster
 Pic: Youngster
 Gender: Male
@@ -23,7 +23,7 @@ Level: 9
 IVs: 5 HP / 5 Atk / 5 Def / 5 SpA / 5 SpD / 5 Spe
 
 === RANDOM_BATTLE_T0_2 ===
-Name: MIA
+Name: Mia
 Class: Lass
 Pic: Lass
 Gender: Female
@@ -40,7 +40,7 @@ Level: 9
 IVs: 5 HP / 5 Atk / 5 Def / 5 SpA / 5 SpD / 5 Spe
 
 === RANDOM_BATTLE_T0_3 ===
-Name: RORY
+Name: Rory
 Class: Bug Catcher
 Pic: Bug Catcher
 Gender: Male
@@ -57,7 +57,7 @@ Level: 10
 IVs: 5 HP / 5 Atk / 5 Def / 5 SpA / 5 SpD / 5 Spe
 
 === RANDOM_BATTLE_T0_4 ===
-Name: DEAN
+Name: Dean
 Class: Camper
 Pic: Camper
 Gender: Male
@@ -74,7 +74,7 @@ Level: 10
 IVs: 5 HP / 5 Atk / 5 Def / 5 SpA / 5 SpD / 5 Spe
 
 === RANDOM_BATTLE_T0_5 ===
-Name: JUNE
+Name: June
 Class: Picnicker
 Pic: Picnicker
 Gender: Female
@@ -91,7 +91,7 @@ Level: 10
 IVs: 5 HP / 5 Atk / 5 Def / 5 SpA / 5 SpD / 5 Spe
 
 === RANDOM_BATTLE_T1_1 ===
-Name: BRANDT
+Name: Brandt
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male
@@ -112,7 +112,7 @@ Level: 22
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_BATTLE_T1_2 ===
-Name: KAYA
+Name: Kaya
 Class: Battle Girl
 Pic: Battle Girl
 Gender: Female
@@ -133,7 +133,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_BATTLE_T1_3 ===
-Name: PERRY
+Name: Perry
 Class: Bird Keeper
 Pic: Bird Keeper
 Gender: Male
@@ -154,7 +154,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_BATTLE_T1_4 ===
-Name: NOVA
+Name: Nova
 Class: Psychic
 Pic: Psychic F
 Gender: Female
@@ -175,7 +175,7 @@ Level: 21
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_BATTLE_T1_5 ===
-Name: CORBIN
+Name: Corbin
 Class: Kindler
 Pic: Kindler
 Gender: Male
@@ -196,7 +196,7 @@ Level: 23
 IVs: 10 HP / 10 Atk / 10 Def / 10 SpA / 10 SpD / 10 Spe
 
 === RANDOM_BATTLE_T2_1 ===
-Name: VERA
+Name: Vera
 Class: Cooltrainer
 Pic: Cooltrainer F
 Gender: Female
@@ -217,7 +217,7 @@ Level: 31
 IVs: 15 HP / 15 Atk / 15 Def / 15 SpA / 15 SpD / 15 Spe
 
 === RANDOM_BATTLE_T2_2 ===
-Name: GRANT
+Name: Grant
 Class: Expert
 Pic: Expert M
 Gender: Male
@@ -238,7 +238,7 @@ Level: 31
 IVs: 15 HP / 15 Atk / 15 Def / 15 SpA / 15 SpD / 15 Spe
 
 === RANDOM_BATTLE_T2_3 ===
-Name: OTTO
+Name: Otto
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -263,7 +263,7 @@ Level: 33
 IVs: 15 HP / 15 Atk / 15 Def / 15 SpA / 15 SpD / 15 Spe
 
 === RANDOM_BATTLE_T2_4 ===
-Name: MARINA
+Name: Marina
 Class: Swimmer F
 Pic: Swimmer F
 Gender: Female
@@ -284,7 +284,7 @@ Level: 32
 IVs: 15 HP / 15 Atk / 15 Def / 15 SpA / 15 SpD / 15 Spe
 
 === RANDOM_BATTLE_T2_5 ===
-Name: VESPER
+Name: Vesper
 Class: Hex Maniac
 Pic: Hex Maniac
 Gender: Female
@@ -305,7 +305,7 @@ Level: 33
 IVs: 15 HP / 15 Atk / 15 Def / 15 SpA / 15 SpD / 15 Spe
 
 === RANDOM_BATTLE_T3_1 ===
-Name: ROLAND
+Name: Roland
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male
@@ -330,7 +330,7 @@ Level: 42
 IVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe
 
 === RANDOM_BATTLE_T3_2 ===
-Name: KAI
+Name: Kai
 Class: Dragon Tamer
 Pic: Dragon Tamer
 Gender: Male
@@ -355,7 +355,7 @@ Level: 42
 IVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe
 
 === RANDOM_BATTLE_T3_3 ===
-Name: TAKUMI
+Name: Takumi
 Class: Black Belt
 Pic: Black Belt
 Gender: Male
@@ -380,7 +380,7 @@ Level: 42
 IVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe
 
 === RANDOM_BATTLE_T3_4 ===
-Name: CELESTE
+Name: Celeste
 Class: Beauty
 Pic: Beauty
 Gender: Female
@@ -405,7 +405,7 @@ Level: 41
 IVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe
 
 === RANDOM_BATTLE_T3_5 ===
-Name: AVERY
+Name: Avery
 Class: Bird Keeper
 Pic: Bird Keeper
 Gender: Male
@@ -430,7 +430,7 @@ Level: 42
 IVs: 20 HP / 20 Atk / 20 Def / 20 SpA / 20 SpD / 20 Spe
 
 === RANDOM_BATTLE_T4_1 ===
-Name: SELENE
+Name: Selene
 Class: Cooltrainer
 Pic: Cooltrainer F
 Gender: Female
@@ -459,7 +459,7 @@ Level: 50
 IVs: 25 HP / 25 Atk / 25 Def / 25 SpA / 25 SpD / 25 Spe
 
 === RANDOM_BATTLE_T4_2 ===
-Name: MAGDA
+Name: Magda
 Class: Expert
 Pic: Expert F
 Gender: Female
@@ -488,7 +488,7 @@ Level: 50
 IVs: 25 HP / 25 Atk / 25 Def / 25 SpA / 25 SpD / 25 Spe
 
 === RANDOM_BATTLE_T4_3 ===
-Name: ALISTAIR
+Name: Alistair
 Class: Gentleman
 Pic: Gentleman
 Gender: Male
@@ -517,7 +517,7 @@ Level: 50
 IVs: 25 HP / 25 Atk / 25 Def / 25 SpA / 25 SpD / 25 Spe
 
 === RANDOM_BATTLE_T4_4 ===
-Name: HUGO
+Name: Hugo
 Class: Pkmn Ranger
 Pic: Pokemon Ranger M
 Gender: Male
@@ -546,7 +546,7 @@ Level: 50
 IVs: 25 HP / 25 Atk / 25 Def / 25 SpA / 25 SpD / 25 Spe
 
 === RANDOM_BATTLE_T4_5 ===
-Name: RENJI
+Name: Renji
 Class: Ninja Boy
 Pic: Ninja Boy
 Gender: Male
@@ -575,7 +575,7 @@ Level: 50
 IVs: 25 HP / 25 Atk / 25 Def / 25 SpA / 25 SpD / 25 Spe
 
 === RANDOM_BATTLE_T5_1 ===
-Name: ORION
+Name: Orion
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male
@@ -608,7 +608,7 @@ Level: 59
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 
 === RANDOM_BATTLE_T5_2 ===
-Name: ASTRID
+Name: Astrid
 Class: Cooltrainer
 Pic: Cooltrainer F
 Gender: Female
@@ -641,7 +641,7 @@ Level: 60
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 
 === RANDOM_BATTLE_T5_3 ===
-Name: GORO
+Name: Goro
 Class: Expert
 Pic: Expert M
 Gender: Male
@@ -674,7 +674,7 @@ Level: 60
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 
 === RANDOM_BATTLE_T5_4 ===
-Name: RYU
+Name: Ryu
 Class: Dragon Tamer
 Pic: Dragon Tamer
 Gender: Male
@@ -707,7 +707,7 @@ Level: 58
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 
 === RANDOM_BATTLE_T5_5 ===
-Name: ELIAS
+Name: Elias
 Class: Psychic
 Pic: Psychic M
 Gender: Male

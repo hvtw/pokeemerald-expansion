@@ -80,9 +80,9 @@ static const struct WindowTemplate sListWindowTemplates[SIDE_COUNT] =
 };
 
 static const u8 sText_PCTitle[] = _("PC");
-static const u8 sText_Help[] = _("{A_BUTTON} Move  {L_BUTTON}{R_BUTTON} Pocket  {B_BUTTON} Back\n{DPAD_LEFTRIGHT} Switch between PC and BAG");
+static const u8 sText_Help[] = _("{A_BUTTON} Move  {L_BUTTON}{R_BUTTON} Pocket  {B_BUTTON} Back\n{DPAD_LEFTRIGHT} Switch between PC and Bag");
 static const u8 sText_HowMany[] = _("Move how many\n{STR_VAR_1}?  {STR_VAR_2}");
-static const u8 sText_NoRoomInBag[] = _("There is no more room in the BAG.");
+static const u8 sText_NoRoomInBag[] = _("There is no more room in the Bag.");
 static const u8 sText_NoRoomInPC[] = _("There's no room to store items.");
 static const u8 sText_CantStoreImportant[] = _("Important items can't be stored\nin the PC!");
 static const u8 sText_Times[] = _("×");

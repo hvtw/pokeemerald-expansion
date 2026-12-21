@@ -55,8 +55,8 @@ SootopolisCity_Mart_EventScript_GentlemanNoLegendaries::
 	end
 
 SootopolisCity_Mart_Text_PPUpIsGreat:
-	.string "PP DOWN is great!\p"
-	.string "It lowers the MP a POKéMON's move\n"
+	.string "PP Down is great!\p"
+	.string "It lowers the MP a Pokémon's move\n"
 	.string "costs to use.$"
 
 SootopolisCity_Mart_Text_TooScaryOutside:
@@ -66,7 +66,7 @@ SootopolisCity_Mart_Text_TooScaryOutside:
 	.string "scary to go outside.$"
 
 SootopolisCity_Mart_Text_FullRestoreItemOfDreams:
-	.string "Do you know FULL RESTORE?\p"
+	.string "Do you know Full Restore?\p"
 	.string "Full restoration of HP!\n"
 	.string "Eradication of all status problems!\p"
 	.string "It's truly an item of your dreams!$"

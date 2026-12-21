@@ -550,7 +550,7 @@ TrainerHill_Roof_Text_YouFinallyCameBravo:
 	.string "I know why you came all the way\l"
 	.string "here by yourself!\p"
 	.string "You wanted to see me, the owner\n"
-	.string "of the TRAINER HILL, because…\p"
+	.string "of the Trainer Hill, because…\p"
 	.string "You want to form a tag team with me!\n"
 	.string "Wa-hoo!\p"
 	.string "…Uh?\n"
@@ -587,7 +587,7 @@ TrainerHill_Roof_Text_ArriveZippierNextTime:
 
 @ Unused
 TrainerHill_Roof_Text_BuiltTrainerHillToFindPartner:
-	.string "I had the TRAINER HILL built for but\n"
+	.string "I had the Trainer Hill built for but\n"
 	.string "one reason and one only!\p"
 	.string "To find the most suitable partner\n"
 	.string "with whom I may form a tag team!$"
@@ -600,20 +600,20 @@ TrainerHill_Elevator_Text_ReturnToReception:
 	.string "the reception counter?$"
 
 TrainerHill_Entrance_Text_TrainingShopWelcome:
-	.string "Welcome to the TRAINER HILL, the\n"
+	.string "Welcome to the Trainer Hill, the\n"
 	.string "place to train and battle!\p"
 	.string "The clerk in the middle sells items\n"
-	.string "for POKéMON to hold in battle. Better\l"
+	.string "for Pokémon to hold in battle. Better\l"
 	.string "ones go on sale as you earn more\l"
-	.string "GYM BADGES.\p"
-	.string "The clerk on the right sells POWER\n"
+	.string "Gym Badges.\p"
+	.string "The clerk on the right sells Power\n"
 	.string "items, vitamins and EV-lowering\l"
-	.string "BERRIES.\p"
+	.string "Berries.\p"
 	.string "The clerk on the left sells TMs.\n"
 	.string "Stronger TMs go on sale as you\l"
-	.string "earn more GYM BADGES.\p"
+	.string "earn more Gym Badges.\p"
 	.string "Through the door behind me is the\n"
-	.string "BATTLE HALL. Its stairs lead up to\l"
+	.string "Battle Hall. Its stairs lead up to\l"
 	.string "our coaches, who train one stat\l"
 	.string "each for a fee, and above them to\l"
 	.string "sparring partners who battle you as\l"
@@ -681,21 +681,21 @@ TrainerHill_Entrance_EventScript_RandomBattleDecline::
 	end
 
 TrainerHill_Entrance_Text_RandomBattleWelcome:
-	.string "RANDOM BATTLES! Put down a wager and\n"
-	.string "face a random TRAINER. Win, and you\l"
+	.string "Random Battles! Put down a wager and\n"
+	.string "face a random Trainer. Win, and you\l"
 	.string "get double your wager back!\p"
 	.string "A standard match is ¥{STR_VAR_1}.\n"
 	.string "High stakes is ¥{STR_VAR_2}, against\l"
-	.string "a tougher TRAINER.$"
+	.string "a tougher Trainer.$"
 
 TrainerHill_Entrance_Text_OptStandard:
-	.string "STANDARD$"
+	.string "Standard$"
 
 TrainerHill_Entrance_Text_OptHighStakes:
-	.string "HIGH STAKES$"
+	.string "High Stakes$"
 
 TrainerHill_Entrance_Text_OptCancel:
-	.string "CANCEL$"
+	.string "Cancel$"
 
 TrainerHill_Entrance_Text_RandomBattleOpponent:
 	.string "Your opponent is {STR_VAR_1}\n"
@@ -714,7 +714,7 @@ TrainerHill_Entrance_Text_RandomBattleWon:
 TrainerHill_Entrance_Text_RandomBattleLost:
 	.string "That's the way it goes sometimes.\n"
 	.string "The wager stays with the house.\p"
-	.string "We've patched up your POKéMON.\n"
+	.string "We've patched up your Pokémon.\n"
 	.string "Better luck next time!$"
 
 TrainerHill_Entrance_Text_RandomBattleNoMoney:
@@ -725,17 +725,17 @@ TrainerHill_Entrance_Text_RandomBattleDecline:
 	.string "Come back when you feel lucky!$"
 
 TrainerHill_Entrance_Text_AttendantEggGiven:
-	.string "Here's the EGG you won in the\n"
+	.string "Here's the Egg you won in the\n"
 	.string "tournament. Take good care of it!\p"
-	.string "{PLAYER} received the EGG!$"
+	.string "{PLAYER} received the Egg!$"
 
 TrainerHill_Entrance_Text_AttendantEggNoRoom:
-	.string "I'm holding the EGG you won in the\n"
+	.string "I'm holding the Egg you won in the\n"
 	.string "tournament.\p"
 	.string "Make room in your party, and I'll\n"
 	.string "hand it over.$"
 
 TrainerHill_Entrance_Text_Closed:
-	.string "Sorry, the TRAINER HILL is closed\n"
+	.string "Sorry, the Trainer Hill is closed\n"
 	.string "for repairs right now.\p"
 	.string "Please come back another time!$"

@@ -32,10 +32,10 @@ EventScript_UseWailmerRaft::
 Text_WantToUseWailmerRaft:
 	.string "The water is dyed a deep blue…\p"
 	.string "Would you like to ride the\n"
-	.string "WAILMER RAFT?$"
+	.string "Wailmer Raft?$"
 
 Text_PlayerUsedWailmerRaft:
-	.string "{PLAYER} put the WAILMER RAFT in\n"
+	.string "{PLAYER} put the Wailmer Raft in\n"
 	.string "the water and hopped on!$"
 
 EventScript_CurrentTooFast::

@@ -212,12 +212,12 @@ TrainerHill_BattleHall_EventScript_Scoreboard::
 	end
 
 TrainerHill_BattleHall_Text_TrainerLeft:
-	.string "Hang in there, MACHOKE!\n"
-	.string "Use KARATE CHOP!$"
+	.string "Hang in there, Machoke!\n"
+	.string "Use Karate Chop!$"
 
 TrainerHill_BattleHall_Text_TrainerRight:
-	.string "Don't let up, BRELOOM!\n"
-	.string "MACH PUNCH, now!$"
+	.string "Don't let up, Breloom!\n"
+	.string "Mach Punch, now!$"
 
 TrainerHill_BattleHall_Text_Referee:
 	.string "Quiet, please! A match is\n"
@@ -227,7 +227,7 @@ TrainerHill_BattleHall_Text_FanNorth1:
 	.string "Whoa! Did you see that hit?$"
 
 TrainerHill_BattleHall_Text_FanNorth2:
-	.string "I'm cheering for BRELOOM!\n"
+	.string "I'm cheering for Breloom!\n"
 	.string "Go, go, go!$"
 
 TrainerHill_BattleHall_Text_FanNorth3:
@@ -235,7 +235,7 @@ TrainerHill_BattleHall_Text_FanNorth3:
 	.string "watch the matches. Such passion!$"
 
 TrainerHill_BattleHall_Text_FanSouth1:
-	.string "MACHOKE is tougher than it\n"
+	.string "Machoke is tougher than it\n"
 	.string "looks!$"
 
 TrainerHill_BattleHall_Text_FanSouth2:
@@ -249,16 +249,16 @@ TrainerHill_BattleHall_Text_FanEast:
 	.string "can last a while.$"
 
 TrainerHill_BattleHall_Text_Machoke:
-	.string "MACHOKE: Machooo!\p"
+	.string "Machoke: Machooo!\p"
 	.string "It's focused on the battle.$"
 
 TrainerHill_BattleHall_Text_Breloom:
-	.string "BRELOOM: Breee!\p"
+	.string "Breloom: Breee!\p"
 	.string "It's focused on the battle.$"
 
 TrainerHill_BattleHall_Text_Scoreboard:
-	.string "SCOREBOARD\p"
-	.string "MACHOKE vs. BRELOOM\n"
+	.string "Scoreboard\p"
+	.string "Machoke vs. Breloom\n"
 	.string "Match in progress!$"
 
 TrainerHill_BattleHall_Text_TournamentWelcome:
@@ -266,25 +266,25 @@ TrainerHill_BattleHall_Text_TournamentWelcome:
 	.string "Which cup would you like to enter?$"
 
 TrainerHill_BattleHall_Text_RookieCup:
-	.string "ROOKIE CUP$"
+	.string "Rookie Cup$"
 
 TrainerHill_BattleHall_Text_ChallengerCup:
-	.string "CHALLENGER CUP$"
+	.string "Challenger Cup$"
 
 TrainerHill_BattleHall_Text_AceCup:
-	.string "ACE CUP$"
+	.string "Ace Cup$"
 
 TrainerHill_BattleHall_Text_VeteranCup:
-	.string "VETERAN CUP$"
+	.string "Veteran Cup$"
 
 TrainerHill_BattleHall_Text_OpenCup:
-	.string "OPEN CUP$"
+	.string "Open Cup$"
 
 TrainerHill_BattleHall_Text_CupCancel:
-	.string "CANCEL$"
+	.string "Cancel$"
 
 TrainerHill_BattleHall_Text_TournamentBegin:
-	.string "Your POKéMON are healed and ready.\n"
+	.string "Your Pokémon are healed and ready.\n"
 	.string "Win three matches to take the cup!$"
 
 TrainerHill_BattleHall_Text_TournamentRound:
@@ -297,7 +297,7 @@ TrainerHill_BattleHall_Text_TournamentOpponentDefeat:
 
 TrainerHill_BattleHall_Text_TournamentNextRound:
 	.string "Well done! We've healed your\n"
-	.string "POKéMON for the next round.$"
+	.string "Pokémon for the next round.$"
 
 TrainerHill_BattleHall_Text_TournamentWon:
 	.string "Congratulations! You've won the\n"
@@ -309,10 +309,10 @@ TrainerHill_BattleHall_Text_TournamentPrizeItem:
 
 TrainerHill_BattleHall_Text_TournamentPrizeEggIntro:
 	.string "And today's prize is something\n"
-	.string "special… a POKéMON EGG!$"
+	.string "special… a Pokémon Egg!$"
 
 TrainerHill_BattleHall_Text_TournamentPrizeEgg:
-	.string "{PLAYER} received the EGG!$"
+	.string "{PLAYER} received the Egg!$"
 
 TrainerHill_BattleHall_Text_TournamentPrizeEggStored:
 	.string "Your party is full, so the attendant\n"
@@ -325,17 +325,17 @@ TrainerHill_BattleHall_Text_TournamentComeAgain:
 
 TrainerHill_BattleHall_Text_TournamentLost:
 	.string "That's the end of your run. We've\n"
-	.string "healed your POKéMON.\p"
+	.string "healed your Pokémon.\p"
 	.string "Better luck next time!$"
 
 TrainerHill_BattleHall_Text_TournamentOverCap:
 	.string "Sorry, {STR_VAR_1} is over Lv. {STR_VAR_2}.\n"
-	.string "Every POKéMON in your party has to\l"
+	.string "Every Pokémon in your party has to\l"
 	.string "be at or under the limit.$"
 
 TrainerHill_BattleHall_Text_TournamentTooFew:
 	.string "Sorry, this cup is double battles.\n"
-	.string "You need at least two POKéMON.$"
+	.string "You need at least two Pokémon.$"
 
 TrainerHill_BattleHall_Text_TournamentNoMoney:
 	.string "Sorry, you don't have enough money\n"
@@ -343,7 +343,7 @@ TrainerHill_BattleHall_Text_TournamentNoMoney:
 
 TrainerHill_BattleHall_Text_TournamentEggWaiting:
 	.string "The attendant in the lobby is still\n"
-	.string "holding the EGG you won.\p"
+	.string "holding the Egg you won.\p"
 	.string "Please pick it up before you enter\n"
 	.string "another tournament!$"
 

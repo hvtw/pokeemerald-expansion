@@ -333,14 +333,14 @@ NewMauville_Inside_EventScript_RandomDungeonNotice::
 
 NewMauville_Inside_Text_RandomDungeonNotice:
 	.string "A notice is tied to the barrier…\p"
-	.string "“PROJECT CANCELLED. While digging\n"
+	.string "“Project Cancelled. While digging\n"
 	.string "this wing, the crew broke through\l"
 	.string "into tunnels deep underground.\p"
 	.string "They were not on any plan, and they\n"
 	.string "do not stay the same from one day\l"
-	.string "to the next. NEW MAUVILLE is closed\l"
-	.string "for good. KEEP OUT.\l"
-	.string "-MAUVILLE CITY”$"
+	.string "to the next. New Mauville is closed\l"
+	.string "for good. Keep Out.\l"
+	.string "-Mauville City”$"
 
 NewMauville_Inside_Text_RandomDungeonEntrance:
 	.string "The floor has caved in. A ladder\n"

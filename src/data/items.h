@@ -14574,7 +14574,7 @@ const struct ItemInfo gItemsInfo[] =
         .description = COMPOUND_STRING(
             "Sturdy shears that\n"
             "cut down small\n"
-            "trees like CUT."),
+            "trees like Cut."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
@@ -14590,7 +14590,7 @@ const struct ItemInfo gItemsInfo[] =
         .description = COMPOUND_STRING(
             "A bright light that\n"
             "lights up dark\n"
-            "caves like FLASH."),
+            "caves like Flash."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
@@ -14606,7 +14606,7 @@ const struct ItemInfo gItemsInfo[] =
         .description = COMPOUND_STRING(
             "A tough pick that\n"
             "breaks rocks like\n"
-            "ROCK SMASH."),
+            "Rock Smash."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
@@ -14621,8 +14621,8 @@ const struct ItemInfo gItemsInfo[] =
         .price = 10000,
         .description = COMPOUND_STRING(
             "A raft made to look\n"
-            "like a WAILMER.\n"
-            "Lets you SURF."),
+            "like a Wailmer.\n"
+            "Lets you Surf."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,

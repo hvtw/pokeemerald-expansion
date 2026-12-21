@@ -2251,15 +2251,15 @@ TEST("Random dungeon: Pokémon met in a dungeon or its reward room get the dunge
     }
     gSaveBlock1Ptr->location = savedLocation;
     GetMapName(name, MAPSEC_PETALBURG_DEPTHS, 0);
-    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("PETALBURG DEPTHS")), 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("Petalburg Depths")), 0);
     GetMapName(name, MAPSEC_GRANITE_DEPTHS, 0);
-    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("GRANITE DEPTHS")), 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("Granite Depths")), 0);
     GetMapName(name, MAPSEC_FIERY_DEPTHS, 0);
-    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("FIERY DEPTHS")), 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("Fiery Depths")), 0);
     GetMapName(name, MAPSEC_DESERT_DEPTHS, 0);
-    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("DESERT DEPTHS")), 0);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("Desert Depths")), 0);
     GetMapName(name, MAPSEC_NEW_MAUVILLE_DEPTHS, 0);
-    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("MAUVILLE DEPTHS")), 0); // (16 letters at most.)
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("Mauville Depths")), 0); // (16 letters at most.)
 }
 
 TEST("Fiery Path puzzles: every vent field can be crossed and never shuts the player in")

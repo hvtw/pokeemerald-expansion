@@ -75,18 +75,18 @@ LilycoveCity_House2_EventScript_BallChangerNoBalls::
 	end
 
 LilycoveCity_House2_Text_BallChangerIntro:
-	.string "Hi! I just love POKé BALLS!\p"
-	.string "If you give me a POKé BALL, I can\n"
-	.string "move one of your POKéMON into it.\p"
-	.string "Want me to change a POKéMON's\n"
-	.string "POKé BALL?$"
+	.string "Hi! I just love Poké Balls!\p"
+	.string "If you give me a Poké Ball, I can\n"
+	.string "move one of your Pokémon into it.\p"
+	.string "Want me to change a Pokémon's\n"
+	.string "Poké Ball?$"
 
 LilycoveCity_House2_Text_BallChangerWhichMon:
-	.string "Which POKéMON should I move?$"
+	.string "Which Pokémon should I move?$"
 
 LilycoveCity_House2_Text_BallChangerWhichBall:
 	.string "{STR_VAR_1} is in a {STR_VAR_2}.\n"
-	.string "Which BALL should it go in?$"
+	.string "Which Ball should it go in?$"
 
 LilycoveCity_House2_Text_BallChangerDone:
 	.string "Ta-da! {STR_VAR_1} is in its new\n"
@@ -97,23 +97,23 @@ LilycoveCity_House2_Text_BallChangerDecline:
 	.string "a new look!$"
 
 LilycoveCity_House2_Text_BallChangerEgg:
-	.string "That's an EGG! I can't move it\n"
+	.string "That's an Egg! I can't move it\n"
 	.string "until it hatches.$"
 
 LilycoveCity_House2_Text_BallChangerCherish:
-	.string "{STR_VAR_1} is in a CHERISH BALL!\p"
-	.string "That BALL is a special memento.\n"
+	.string "{STR_VAR_1} is in a Cherish Ball!\p"
+	.string "That Ball is a special memento.\n"
 	.string "I wouldn't dream of changing it!$"
 
 LilycoveCity_House2_Text_BallChangerNotOwn:
 	.string "Hmm, {STR_VAR_1} was caught by\n"
-	.string "another TRAINER, wasn't it?\p"
-	.string "The BALL it came in is part of its\n"
+	.string "another Trainer, wasn't it?\p"
+	.string "The Ball it came in is part of its\n"
 	.string "story. I'd better not change it.$"
 
 LilycoveCity_House2_Text_BallChangerNoBalls:
 	.string "Hmm… You don't have any other\n"
-	.string "POKé BALLS I could move\l"
+	.string "Poké Balls I could move\l"
 	.string "{STR_VAR_1} into.$"
 
 LilycoveCity_House2_Text_NotAwakeYetHaveThis:

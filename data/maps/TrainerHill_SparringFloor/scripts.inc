@@ -125,27 +125,27 @@ TrainerHill_SparringFloor_Text_EVTrainerDecline:
 	.string "Come back when you're ready.$"
 
 TrainerHill_SparringFloor_Text_EVTrainerHP:
-	.string "My POKéMON build up HP EVs.\n"
+	.string "My Pokémon build up HP EVs.\n"
 	.string "Want to train with us?$"
 
 TrainerHill_SparringFloor_Text_EVTrainerAttack:
-	.string "My POKéMON build up ATTACK EVs.\n"
+	.string "My Pokémon build up Attack EVs.\n"
 	.string "Want to train with us?$"
 
 TrainerHill_SparringFloor_Text_EVTrainerDefense:
-	.string "My POKéMON build up DEFENSE EVs.\n"
+	.string "My Pokémon build up Defense EVs.\n"
 	.string "Want to train with us?$"
 
 TrainerHill_SparringFloor_Text_EVTrainerSpAttack:
-	.string "My POKéMON build up SP. ATK EVs.\n"
+	.string "My Pokémon build up Sp. Atk EVs.\n"
 	.string "Want to train with us?$"
 
 TrainerHill_SparringFloor_Text_EVTrainerSpDefense:
-	.string "My POKéMON build up SP. DEF EVs.\n"
+	.string "My Pokémon build up Sp. Def EVs.\n"
 	.string "Want to train with us?$"
 
 TrainerHill_SparringFloor_Text_EVTrainerSpeed:
-	.string "My POKéMON build up SPEED EVs.\n"
+	.string "My Pokémon build up Speed EVs.\n"
 	.string "Want to train with us?$"
 
 TrainerHill_SparringFloor_Text_FeeConfirm:

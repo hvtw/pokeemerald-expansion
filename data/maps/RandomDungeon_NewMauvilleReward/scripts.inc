@@ -97,5 +97,5 @@ RandomDungeon_NewMauvilleReward_Text_BackUp:
 
 RandomDungeon_NewMauvilleReward_Text_Exit:
 	.string "These stairs lead straight back up\n"
-	.string "to NEW MAUVILLE.\p"
+	.string "to New Mauville.\p"
 	.string "Leave the tunnels?$"

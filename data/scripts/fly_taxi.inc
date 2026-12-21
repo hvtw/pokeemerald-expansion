@@ -88,7 +88,7 @@ FlyTaxi_EventScript_ComeAgain::
 	end
 
 FlyTaxi_Text_Welcome:
-	.string "Welcome to the FLY TAXI!\p"
+	.string "Welcome to the Fly Taxi!\p"
 	.string "My {STR_VAR_1} can fly you to any\n"
 	.string "of our stands for ¥{STR_VAR_2}.\p"
 	.string "Would you like a ride?$"
@@ -105,8 +105,8 @@ FlyTaxi_Text_PassEarned:
 	.string "just ¥500.$"
 
 FlyTaxi_Text_Closed:
-	.string "Sorry, the FLY TAXI only takes\n"
-	.string "TRAINERS with a GYM BADGE.$"
+	.string "Sorry, the Fly Taxi only takes\n"
+	.string "Trainers with a Gym Badge.$"
 
 FlyTaxi_Text_NoDestinations:
 	.string "Hmm… You haven't been to a city\n"

@@ -5,7 +5,7 @@ below the cup's level cap; finalists are at it. Ace, Veteran and Open are double
 */
 
 === TOURNAMENT_ROOKIE_1 ===
-Name: DEXTER
+Name: Dexter
 Class: Youngster
 Pic: Youngster
 Gender: Male
@@ -22,7 +22,7 @@ Level: 11
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === TOURNAMENT_ROOKIE_2 ===
-Name: NADIA
+Name: Nadia
 Class: Lass
 Pic: Lass
 Gender: Female
@@ -39,7 +39,7 @@ Level: 12
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === TOURNAMENT_ROOKIE_3 ===
-Name: OSCAR
+Name: Oscar
 Class: Bug Catcher
 Pic: Bug Catcher
 Gender: Male
@@ -56,7 +56,7 @@ Level: 11
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === TOURNAMENT_ROOKIE_4 ===
-Name: REX
+Name: Rex
 Class: Camper
 Pic: Camper
 Gender: Male
@@ -73,7 +73,7 @@ Level: 12
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === TOURNAMENT_ROOKIE_5 ===
-Name: IVY
+Name: Ivy
 Class: Picnicker
 Pic: Picnicker
 Gender: Female
@@ -90,7 +90,7 @@ Level: 12
 IVs: 8 HP / 8 Atk / 8 Def / 8 SpA / 8 SpD / 8 Spe
 
 === TOURNAMENT_ROOKIE_FINAL_1 ===
-Name: TIMMY
+Name: Timmy
 Class: School Kid
 Pic: School Kid M
 Gender: Male
@@ -111,7 +111,7 @@ Level: 15
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === TOURNAMENT_ROOKIE_FINAL_2 ===
-Name: KIRA
+Name: Kira
 Class: Battle Girl
 Pic: Battle Girl
 Gender: Female
@@ -132,7 +132,7 @@ Level: 15
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === TOURNAMENT_ROOKIE_FINAL_3 ===
-Name: HECTOR
+Name: Hector
 Class: Kindler
 Pic: Kindler
 Gender: Male
@@ -153,7 +153,7 @@ Level: 15
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 
 === TOURNAMENT_CHALLENGER_1 ===
-Name: SKYLER
+Name: Skyler
 Class: Bird Keeper
 Pic: Bird Keeper
 Gender: Male
@@ -174,7 +174,7 @@ Level: 22
 IVs: 14 HP / 14 Atk / 14 Def / 14 SpA / 14 SpD / 14 Spe
 
 === TOURNAMENT_CHALLENGER_2 ===
-Name: GORDON
+Name: Gordon
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -195,7 +195,7 @@ Level: 22
 IVs: 14 HP / 14 Atk / 14 Def / 14 SpA / 14 SpD / 14 Spe
 
 === TOURNAMENT_CHALLENGER_3 ===
-Name: MARINA
+Name: Marina
 Class: Swimmer F
 Pic: Swimmer F
 Gender: Female
@@ -216,7 +216,7 @@ Level: 22
 IVs: 14 HP / 14 Atk / 14 Def / 14 SpA / 14 SpD / 14 Spe
 
 === TOURNAMENT_CHALLENGER_4 ===
-Name: LUNA
+Name: Luna
 Class: Psychic
 Pic: Psychic F
 Gender: Female
@@ -237,7 +237,7 @@ Level: 22
 IVs: 14 HP / 14 Atk / 14 Def / 14 SpA / 14 SpD / 14 Spe
 
 === TOURNAMENT_CHALLENGER_5 ===
-Name: KAITO
+Name: Kaito
 Class: Ninja Boy
 Pic: Ninja Boy
 Gender: Male
@@ -258,7 +258,7 @@ Level: 22
 IVs: 14 HP / 14 Atk / 14 Def / 14 SpA / 14 SpD / 14 Spe
 
 === TOURNAMENT_CHALLENGER_FINAL_1 ===
-Name: VINCENT
+Name: Vincent
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male
@@ -279,7 +279,7 @@ Level: 25
 IVs: 18 HP / 18 Atk / 18 Def / 18 SpA / 18 SpD / 18 Spe
 
 === TOURNAMENT_CHALLENGER_FINAL_2 ===
-Name: ALANA
+Name: Alana
 Class: Cooltrainer
 Pic: Cooltrainer F
 Gender: Female
@@ -304,7 +304,7 @@ Level: 25
 IVs: 18 HP / 18 Atk / 18 Def / 18 SpA / 18 SpD / 18 Spe
 
 === TOURNAMENT_CHALLENGER_FINAL_3 ===
-Name: RYU
+Name: Ryu
 Class: Black Belt
 Pic: Black Belt
 Gender: Male
@@ -325,7 +325,7 @@ Level: 25
 IVs: 18 HP / 18 Atk / 18 Def / 18 SpA / 18 SpD / 18 Spe
 
 === TOURNAMENT_ACE_1 ===
-Name: GARRETT
+Name: Garrett
 Class: Expert
 Pic: Expert M
 Gender: Male
@@ -350,7 +350,7 @@ Level: 32
 IVs: 18 HP / 18 Atk / 18 Def / 18 SpA / 18 SpD / 18 Spe
 
 === TOURNAMENT_ACE_2 ===
-Name: SERENA
+Name: Serena
 Class: Beauty
 Pic: Beauty
 Gender: Female
@@ -375,7 +375,7 @@ Level: 31
 IVs: 18 HP / 18 Atk / 18 Def / 18 SpA / 18 SpD / 18 Spe
 
 === TOURNAMENT_ACE_3 ===
-Name: FORREST
+Name: Forrest
 Class: Pkmn Ranger
 Pic: Pokemon Ranger M
 Gender: Male
@@ -400,7 +400,7 @@ Level: 32
 IVs: 18 HP / 18 Atk / 18 Def / 18 SpA / 18 SpD / 18 Spe
 
 === TOURNAMENT_ACE_4 ===
-Name: MORGAN
+Name: Morgan
 Class: Sailor
 Pic: Sailor
 Gender: Male
@@ -425,7 +425,7 @@ Level: 32
 IVs: 18 HP / 18 Atk / 18 Def / 18 SpA / 18 SpD / 18 Spe
 
 === TOURNAMENT_ACE_5 ===
-Name: MORGANA
+Name: Morgana
 Class: Hex Maniac
 Pic: Hex Maniac
 Gender: Female
@@ -450,7 +450,7 @@ Level: 31
 IVs: 18 HP / 18 Atk / 18 Def / 18 SpA / 18 SpD / 18 Spe
 
 === TOURNAMENT_ACE_FINAL_1 ===
-Name: SIENNA
+Name: Sienna
 Class: Cooltrainer
 Pic: Cooltrainer F
 Gender: Female
@@ -475,7 +475,7 @@ Level: 35
 IVs: 22 HP / 22 Atk / 22 Def / 22 SpA / 22 SpD / 22 Spe
 
 === TOURNAMENT_ACE_FINAL_2 ===
-Name: DRAKO
+Name: Drako
 Class: Dragon Tamer
 Pic: Dragon Tamer
 Gender: Male
@@ -500,7 +500,7 @@ Level: 35
 IVs: 22 HP / 22 Atk / 22 Def / 22 SpA / 22 SpD / 22 Spe
 
 === TOURNAMENT_ACE_FINAL_3 ===
-Name: ORION
+Name: Orion
 Class: Psychic
 Pic: Psychic M
 Gender: Male
@@ -525,7 +525,7 @@ Level: 35
 IVs: 22 HP / 22 Atk / 22 Def / 22 SpA / 22 SpD / 22 Spe
 
 === TOURNAMENT_VETERAN_1 ===
-Name: CHARLES
+Name: Charles
 Class: Gentleman
 Pic: Gentleman
 Gender: Male
@@ -550,7 +550,7 @@ Level: 45
 IVs: 22 HP / 22 Atk / 22 Def / 22 SpA / 22 SpD / 22 Spe
 
 === TOURNAMENT_VETERAN_2 ===
-Name: JADE
+Name: Jade
 Class: Battle Girl
 Pic: Battle Girl
 Gender: Female
@@ -575,7 +575,7 @@ Level: 46
 IVs: 22 HP / 22 Atk / 22 Def / 22 SpA / 22 SpD / 22 Spe
 
 === TOURNAMENT_VETERAN_3 ===
-Name: HELENA
+Name: Helena
 Class: Pkmn Breeder
 Pic: Pokemon Breeder F
 Gender: Female
@@ -604,7 +604,7 @@ Level: 45
 IVs: 22 HP / 22 Atk / 22 Def / 22 SpA / 22 SpD / 22 Spe
 
 === TOURNAMENT_VETERAN_4 ===
-Name: KAI
+Name: Kai
 Class: Swimmer M
 Pic: Swimmer M
 Gender: Male
@@ -629,7 +629,7 @@ Level: 46
 IVs: 22 HP / 22 Atk / 22 Def / 22 SpA / 22 SpD / 22 Spe
 
 === TOURNAMENT_VETERAN_5 ===
-Name: IGOR
+Name: Igor
 Class: Ruin Maniac
 Pic: Ruin Maniac
 Gender: Male
@@ -658,7 +658,7 @@ Level: 46
 IVs: 22 HP / 22 Atk / 22 Def / 22 SpA / 22 SpD / 22 Spe
 
 === TOURNAMENT_VETERAN_FINAL_1 ===
-Name: MIRIAM
+Name: Miriam
 Class: Expert
 Pic: Expert F
 Gender: Female
@@ -687,7 +687,7 @@ Level: 50
 IVs: 26 HP / 26 Atk / 26 Def / 26 SpA / 26 SpD / 26 Spe
 
 === TOURNAMENT_VETERAN_FINAL_2 ===
-Name: DERRICK
+Name: Derrick
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male
@@ -720,7 +720,7 @@ Level: 50
 IVs: 26 HP / 26 Atk / 26 Def / 26 SpA / 26 SpD / 26 Spe
 
 === TOURNAMENT_VETERAN_FINAL_3 ===
-Name: SORA
+Name: Sora
 Class: Dragon Tamer
 Pic: Dragon Tamer
 Gender: Male
@@ -749,7 +749,7 @@ Level: 50
 IVs: 26 HP / 26 Atk / 26 Def / 26 SpA / 26 SpD / 26 Spe
 
 === TOURNAMENT_OPEN_1 ===
-Name: NATALIE
+Name: Natalie
 Class: Cooltrainer
 Pic: Cooltrainer F
 Gender: Female
@@ -778,7 +778,7 @@ Level: 53
 IVs: 26 HP / 26 Atk / 26 Def / 26 SpA / 26 SpD / 26 Spe
 
 === TOURNAMENT_OPEN_2 ===
-Name: BORIS
+Name: Boris
 Class: Expert
 Pic: Expert M
 Gender: Male
@@ -807,7 +807,7 @@ Level: 54
 IVs: 26 HP / 26 Atk / 26 Def / 26 SpA / 26 SpD / 26 Spe
 
 === TOURNAMENT_OPEN_3 ===
-Name: ASTRID
+Name: Astrid
 Class: Psychic
 Pic: Psychic F
 Gender: Female
@@ -836,7 +836,7 @@ Level: 54
 IVs: 26 HP / 26 Atk / 26 Def / 26 SpA / 26 SpD / 26 Spe
 
 === TOURNAMENT_OPEN_4 ===
-Name: TORSTEN
+Name: Torsten
 Class: Hiker
 Pic: Hiker
 Gender: Male
@@ -865,7 +865,7 @@ Level: 55
 IVs: 26 HP / 26 Atk / 26 Def / 26 SpA / 26 SpD / 26 Spe
 
 === TOURNAMENT_OPEN_5 ===
-Name: AQUILA
+Name: Aquila
 Class: Bird Keeper
 Pic: Bird Keeper
 Gender: Female
@@ -898,7 +898,7 @@ Level: 54
 IVs: 26 HP / 26 Atk / 26 Def / 26 SpA / 26 SpD / 26 Spe
 
 === TOURNAMENT_OPEN_FINAL_1 ===
-Name: MAXIMUS
+Name: Maximus
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male
@@ -931,7 +931,7 @@ Level: 60
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 
 === TOURNAMENT_OPEN_FINAL_2 ===
-Name: ELEANOR
+Name: Eleanor
 Class: Expert
 Pic: Expert F
 Gender: Female
@@ -964,7 +964,7 @@ Level: 60
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 
 === TOURNAMENT_OPEN_FINAL_3 ===
-Name: RYUKO
+Name: Ryuko
 Class: Dragon Tamer
 Pic: Dragon Tamer
 Gender: Female

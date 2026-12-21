@@ -71,7 +71,7 @@ RandomDungeon_NewMauville_Text_LadderUp:
 
 RandomDungeon_NewMauville_Text_LadderUpOut:
 	.string "This ladder leads back up to\n"
-	.string "NEW MAUVILLE.\p"
+	.string "New Mauville.\p"
 	.string "Leave the tunnels?$"
 
 RandomDungeon_NewMauville_Text_TrainerIntro:
@@ -111,13 +111,13 @@ RandomDungeon_EventScript_HeavyCrateStrengthOn::
 
 RandomDungeon_Text_WantToPushCrate:
 	.string "It's a heavy steel crate, but a\n"
-	.string "POKéMON may be able to push it aside.\p"
-	.string "Would you like to use STRENGTH?$"
+	.string "Pokémon may be able to push it aside.\p"
+	.string "Would you like to use Strength?$"
 
 RandomDungeon_Text_CantPushCrate:
 	.string "It's a heavy steel crate, but a\n"
-	.string "POKéMON may be able to push it aside.$"
+	.string "Pokémon may be able to push it aside.$"
 
 RandomDungeon_Text_StrengthOnCrate:
-	.string "STRENGTH made it possible to move\n"
+	.string "Strength made it possible to move\n"
 	.string "the crate around.$"
