@@ -1319,6 +1319,31 @@ static const struct LevelUpMove sPersianLevelUpLearnset[] = {
     LEVEL_UP_END
 };
 
+// Hack: Empurror, from the Pokémon Tracker's Gen III data.
+static const struct LevelUpMove sEmpurrorLevelUpLearnset[] = {
+    LEVEL_UP_MOVE( 0, MOVE_SNATCH),
+    LEVEL_UP_MOVE( 1, MOVE_SCRATCH),
+    LEVEL_UP_MOVE( 1, MOVE_TAIL_WHIP),
+    LEVEL_UP_MOVE( 4, MOVE_FAKE_OUT),
+    LEVEL_UP_MOVE( 7, MOVE_BITE),
+    LEVEL_UP_MOVE(10, MOVE_QUICK_ATTACK),
+    LEVEL_UP_MOVE(13, MOVE_FURY_SWIPES),
+    LEVEL_UP_MOVE(16, MOVE_PAY_DAY),
+    LEVEL_UP_MOVE(19, MOVE_LICK),
+    LEVEL_UP_MOVE(22, MOVE_COVET),
+    LEVEL_UP_MOVE(22, MOVE_SCREECH),
+    LEVEL_UP_MOVE(25, MOVE_SLASH),
+    LEVEL_UP_MOVE(28, MOVE_AGILITY),
+    LEVEL_UP_MOVE(30, MOVE_NIGHT_SLASH),
+    LEVEL_UP_MOVE(31, MOVE_HYPER_FANG),
+    LEVEL_UP_MOVE(35, MOVE_TAUNT),
+    LEVEL_UP_MOVE(39, MOVE_SCARY_FACE),
+    LEVEL_UP_MOVE(43, MOVE_CRUNCH),
+    LEVEL_UP_MOVE(48, MOVE_EXTREME_SPEED),
+    LEVEL_UP_MOVE(53, MOVE_LEVEL_HEAD),
+    LEVEL_UP_END
+};
+
 #if P_ALOLAN_FORMS
 static const struct LevelUpMove sMeowthAlolaLevelUpLearnset[] = {
     LEVEL_UP_MOVE( 1, MOVE_GROWL),

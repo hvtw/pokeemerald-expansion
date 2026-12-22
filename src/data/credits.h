@@ -2,6 +2,7 @@ enum
 {
     PAGE_TITLE,
     PAGE_HACK_SPRITE_ARTISTS, // Hack: artists whose fan-made sprites are in the game.
+    PAGE_HACK_DESIGN_INSPIRATION, // Hack: artists whose fan art inspired a design.
     PAGE_DIRECTOR,
     PAGE_ART_DIRECTOR,
     PAGE_WORLD_DIRECTOR,
@@ -109,6 +110,9 @@ static const u8 sCreditsText_KenSugimori[]                    = _("Ken Sugimori"
 static const u8 sCreditsText_HackSpriteArtists[]             = _("Zinnia Sprites");
 static const u8 sCreditsText_Jart4115[]                       = _("Jart4115");
 static const u8 sCreditsText_MelodyCrystel[]                  = _("MelodyCrystel");
+// Hack: Empurror was redrawn from scratch, inspired by ManiacalMew's fan art.
+static const u8 sCreditsText_HackDesignInspiration[]         = _("Empurror Design Inspired by");
+static const u8 sCreditsText_ManiacalMew[]                    = _("ManiacalMew");
 static const u8 sCreditsText_ShigekiMorimoto[]                = _("Shigeki Morimoto");
 static const u8 sCreditsText_TetsuyaWatanabe[]                = _("Tetsuya Watanabe");
 static const u8 sCreditsText_HisashiSogabe[]                  = _("Hisashi Sogabe");
@@ -271,6 +275,8 @@ static const struct CreditsEntry sCreditsEntry_KenSugimori                      
 static const struct CreditsEntry sCreditsEntry_HackSpriteArtists               = { 9,  TRUE, sCreditsText_HackSpriteArtists};
 static const struct CreditsEntry sCreditsEntry_Jart4115                         = {12, FALSE, sCreditsText_Jart4115};
 static const struct CreditsEntry sCreditsEntry_MelodyCrystel                    = {10, FALSE, sCreditsText_MelodyCrystel};
+static const struct CreditsEntry sCreditsEntry_HackDesignInspiration           = { 9,  TRUE, sCreditsText_HackDesignInspiration};
+static const struct CreditsEntry sCreditsEntry_ManiacalMew                      = {11, FALSE, sCreditsText_ManiacalMew};
 static const struct CreditsEntry sCreditsEntry_ShigekiMorimoto                  = {11, FALSE, sCreditsText_ShigekiMorimoto};
 static const struct CreditsEntry sCreditsEntry_TetsuyaWatanabe                  = {11, FALSE, sCreditsText_TetsuyaWatanabe};
 static const struct CreditsEntry sCreditsEntry_HisashiSogabe                    = {11, FALSE, sCreditsText_HisashiSogabe};
@@ -404,6 +410,13 @@ static const struct CreditsEntry *const sCreditsEntryPointerTable[PAGE_COUNT][EN
         &sCreditsEntry_HackSpriteArtists,
         &sCreditsEntry_Jart4115,
         &sCreditsEntry_MelodyCrystel,
+        _,
+    },
+    [PAGE_HACK_DESIGN_INSPIRATION] = {
+        _,
+        &sCreditsEntry_HackDesignInspiration,
+        &sCreditsEntry_ManiacalMew,
+        _,
         _,
     },
     [PAGE_DIRECTOR] = {

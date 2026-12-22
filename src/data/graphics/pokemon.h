@@ -2220,6 +2220,16 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //OW_PKMN_OBJECTS_SHARE_PALETTES
 #endif //OW_POKEMON_OBJECT_EVENTS
 
+    // Hack: Empurror. Uses Persian's overworld sprite.
+    const u32 gMonFrontPic_Empurror[] = INCGFX_U32("graphics/pokemon/empurror/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Empurror[] = INCGFX_U16("graphics/pokemon/empurror/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Empurror[] = INCGFX_U32("graphics/pokemon/empurror/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Empurror[] = INCGFX_U16("graphics/pokemon/empurror/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Empurror[] = INCGFX_U8("graphics/pokemon/empurror/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Empurror[] = INCGFX_U8("graphics/pokemon/empurror/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+
 #if P_ALOLAN_FORMS
     const u32 gMonFrontPic_MeowthAlola[] = INCGFX_U32("graphics/pokemon/meowth/alola/anim_front.png", ".4bpp.smol");
     const u16 gMonPalette_MeowthAlola[] = INCGFX_U16("graphics/pokemon/meowth/alola/normal.pal", ".gbapal");

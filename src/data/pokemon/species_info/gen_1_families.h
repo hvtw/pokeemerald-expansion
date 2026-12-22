@@ -7376,6 +7376,77 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .levelUpLearnset = sPersianLevelUpLearnset,
         .teachableLearnset = sPersianTeachableLearnset,
         .formSpeciesIdTable = sPersianFormSpeciesIdTable,
+        .evolutions = EVOLUTION({EVO_LEVEL, 40, SPECIES_EMPURROR, CONDITIONS({IF_TIME, TIME_NIGHT})}),
+    },
+
+    // Hack: Persian's evolution, from the Pokémon Tracker.
+    [SPECIES_EMPURROR] =
+    {
+        .baseHP        = 80,
+        .baseAttack    = 105,
+        .baseDefense   = 75,
+        .baseSpeed     = 120,
+        .baseSpAttack  = 65,
+        .baseSpDefense = 75,
+        .types = MON_TYPES(TYPE_NORMAL, TYPE_DARK),
+        .catchRate = 45,
+        .expYield = 234,
+        .evYield_Attack = 1,
+        .evYield_Speed = 2,
+        .itemRare = ITEM_QUICK_CLAW,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_FAST,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_CREATURE),
+        .abilities = { ABILITY_UNNERVE, ABILITY_WICKED_POWER, ABILITY_NONE },
+        .bodyColor = BODY_COLOR_YELLOW,
+        .speciesName = _("Empurror"),
+        .cryId = CRY_PERSIAN,
+        .natDexNum = NATIONAL_DEX_EMPURROR,
+        .categoryName = _("Wicked Cat"),
+        .height = 13,
+        .weight = 1100,
+        .description = COMPOUND_STRING(
+            "It rules its territory by night. The gem\n"
+            "on its brow is said to gleam brighter\n"
+            "each time a foe backs down from its\n"
+            "cold, haughty stare."),
+        .pokemonScale = 272,
+        .pokemonOffset = 5,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Empurror,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 0,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 50),
+            ANIMCMD_FRAME(0, 20),
+        ),
+        .frontAnimId = ANIM_V_STRETCH,
+        .frontAnimDelay = 20,
+        .backPic = gMonBackPic_Empurror,
+        .backPicSize = MON_COORDS_SIZE(64, 64),
+        .backPicYOffset = 0,
+        .backAnimId = BACK_ANIM_TRIANGLE_DOWN,
+        .palette = gMonPalette_Empurror,
+        .shinyPalette = gMonShinyPalette_Empurror,
+        .iconSprite = gMonIcon_Empurror,
+        .iconPalIndex = 1,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(-2, 11, SHADOW_SIZE_XL_BATTLE_ONLY)
+        FOOTPRINT(Empurror)
+        OVERWORLD(
+            sPicTable_Persian,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Persian,
+            gShinyOverworldPalette_Persian
+        )
+        .levelUpLearnset = sEmpurrorLevelUpLearnset,
+        .teachableLearnset = sEmpurrorTeachableLearnset,
     },
 
 #if P_ALOLAN_FORMS

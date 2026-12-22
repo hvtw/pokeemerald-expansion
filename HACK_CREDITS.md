@@ -9,4 +9,12 @@ Fan-made art used in this hack. Thanks to these artists.
 | Jart4115 | Zinnia's overworld sprite | https://www.deviantart.com/jart4115/art/Zinnia-Sprites-730201457 |
 | MelodyCrystel | Zinnia's battle sprite | https://www.deviantart.com/melodycrystel/art/Zinnia-GBA-Ruby-Sapphire-Emerald-Sprite-512369491 |
 
-They are also named in the in-game credits (`PAGE_HACK_SPRITE_ARTISTS` in `src/data/credits.h`).
+## Design inspiration
+
+Art that inspired a design. The sprites themselves were drawn for this hack.
+
+| Artist | Inspired | Source |
+| --- | --- | --- |
+| ManiacalMew | Empurror (Persian's evolution): fan art of a maned Persian, changed a lot for the final design | DeviantArt, 2013 |
+
+They are all named in the in-game credits too (`PAGE_HACK_SPRITE_ARTISTS` and `PAGE_HACK_DESIGN_INSPIRATION` in `src/data/credits.h`).

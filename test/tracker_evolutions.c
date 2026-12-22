@@ -5,6 +5,8 @@
 #include "ev_rules.h"
 #include "party_menu.h"
 #include "ability_slots.h"
+#include "mp.h"
+#include "rtc.h"
 
 // Hack: evolution methods that follow the Pokémon Tracker.
 
@@ -197,4 +199,29 @@ TEST("Tracker evolutions: Shroomish evolves into Breloom at Lv. 25")
     ZeroPlayerPartyMons();
     CreateMon(mon, SPECIES_SHROOMISH, level, 0, OTID_STRUCT_PLAYER_ID);
     EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), level >= 25 ? SPECIES_BRELOOM : SPECIES_NONE);
+}
+
+TEST("Tracker evolutions: Persian evolves into Empurror at Lv. 40, only at night")
+{
+    u32 level, hour;
+    enum Species expected;
+    struct Time offset = gSaveBlock2Ptr->localTimeOffset;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { level = 39; hour = 23; expected = SPECIES_NONE; }
+    PARAMETRIZE { level = 40; hour = 12; expected = SPECIES_NONE; }
+    PARAMETRIZE { level = 40; hour = 23; expected = SPECIES_EMPURROR; }
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_PERSIAN, level, 0, OTID_STRUCT_PLAYER_ID);
+    RtcInitLocalTimeOffset(hour, 0);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), expected);
+    gSaveBlock2Ptr->localTimeOffset = offset;
+}
+
+TEST("Tracker evolutions: Empurror has the tracker's abilities and a fully evolved Pokémon's MP")
+{
+    EXPECT(SpeciesHasAbility(SPECIES_EMPURROR, ABILITY_UNNERVE));
+    EXPECT(SpeciesHasAbility(SPECIES_EMPURROR, ABILITY_WICKED_POWER));
+    EXPECT_EQ(GetMaxMP(SPECIES_MEOWTH, 10, 0), 100);
+    EXPECT_EQ(GetMaxMP(SPECIES_PERSIAN, 10, 0), 150);
+    EXPECT_EQ(GetMaxMP(SPECIES_EMPURROR, 10, 0), 200);
 }
