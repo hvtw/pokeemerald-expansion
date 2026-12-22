@@ -113,6 +113,9 @@ static const u8 sCreditsText_MelodyCrystel[]                  = _("MelodyCrystel
 // Hack: Empurror was redrawn from scratch, inspired by ManiacalMew's fan art.
 static const u8 sCreditsText_HackDesignInspiration[]         = _("Empurror Design Inspired by");
 static const u8 sCreditsText_ManiacalMew[]                    = _("ManiacalMew");
+// Hack: Tangrowth was redrawn from scratch, inspired by raciebeep's recreation of its beta sprite.
+static const u8 sCreditsText_HackTangrowthInspiration[]      = _("Tangrowth Design Inspired by");
+static const u8 sCreditsText_Raciebeep[]                      = _("raciebeep");
 static const u8 sCreditsText_ShigekiMorimoto[]                = _("Shigeki Morimoto");
 static const u8 sCreditsText_TetsuyaWatanabe[]                = _("Tetsuya Watanabe");
 static const u8 sCreditsText_HisashiSogabe[]                  = _("Hisashi Sogabe");
@@ -277,6 +280,8 @@ static const struct CreditsEntry sCreditsEntry_Jart4115                         
 static const struct CreditsEntry sCreditsEntry_MelodyCrystel                    = {10, FALSE, sCreditsText_MelodyCrystel};
 static const struct CreditsEntry sCreditsEntry_HackDesignInspiration           = { 9,  TRUE, sCreditsText_HackDesignInspiration};
 static const struct CreditsEntry sCreditsEntry_ManiacalMew                      = {11, FALSE, sCreditsText_ManiacalMew};
+static const struct CreditsEntry sCreditsEntry_HackTangrowthInspiration        = { 9,  TRUE, sCreditsText_HackTangrowthInspiration};
+static const struct CreditsEntry sCreditsEntry_Raciebeep                        = {12, FALSE, sCreditsText_Raciebeep};
 static const struct CreditsEntry sCreditsEntry_ShigekiMorimoto                  = {11, FALSE, sCreditsText_ShigekiMorimoto};
 static const struct CreditsEntry sCreditsEntry_TetsuyaWatanabe                  = {11, FALSE, sCreditsText_TetsuyaWatanabe};
 static const struct CreditsEntry sCreditsEntry_HisashiSogabe                    = {11, FALSE, sCreditsText_HisashiSogabe};
@@ -413,11 +418,11 @@ static const struct CreditsEntry *const sCreditsEntryPointerTable[PAGE_COUNT][EN
         _,
     },
     [PAGE_HACK_DESIGN_INSPIRATION] = {
-        _,
         &sCreditsEntry_HackDesignInspiration,
         &sCreditsEntry_ManiacalMew,
         _,
-        _,
+        &sCreditsEntry_HackTangrowthInspiration,
+        &sCreditsEntry_Raciebeep,
     },
     [PAGE_DIRECTOR] = {
         _,

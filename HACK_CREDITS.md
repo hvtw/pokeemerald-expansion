@@ -16,5 +16,6 @@ Art that inspired a design. The sprites themselves were drawn for this hack.
 | Artist | Inspired | Source |
 | --- | --- | --- |
 | ManiacalMew | Empurror (Persian's evolution): fan art of a maned Persian, changed a lot for the final design | DeviantArt, 2013 |
+| raciebeep | Tangrowth: a recreation of its beta design, shared by Dr. Lava | https://x.com/DrLavaYT/status/1227967208845762561 |
 
 They are all named in the in-game credits too (`PAGE_HACK_SPRITE_ARTISTS` and `PAGE_HACK_DESIGN_INSPIRATION` in `src/data/credits.h`).

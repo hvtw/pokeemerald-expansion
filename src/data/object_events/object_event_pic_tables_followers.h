@@ -975,16 +975,6 @@ static const struct SpriteFrameImage sPicTable_Blissey[] = {
 static const struct SpriteFrameImage sPicTable_Tangela[] = {
     overworld_ascending_frames(gObjectEventPic_Tangela, 4, 4),
 };
-#if P_GEN_4_CROSS_EVOS
-static const struct SpriteFrameImage sPicTable_Tangrowth[] = {
-    overworld_ascending_frames(gObjectEventPic_Tangrowth, 4, 4),
-};
-#if P_GENDER_DIFFERENCES
-static const struct SpriteFrameImage sPicTable_TangrowthF[] = {
-    overworld_ascending_frames(gObjectEventPic_TangrowthF, 4, 4),
-};
-#endif //P_GENDER_DIFFERENCES
-#endif //P_GEN_4_CROSS_EVOS
 #endif //P_FAMILY_TANGELA
 
 #if P_FAMILY_KANGASKHAN
