@@ -225,3 +225,16 @@ TEST("Tracker evolutions: Empurror has the tracker's abilities and a fully evolv
     EXPECT_EQ(GetMaxMP(SPECIES_PERSIAN, 10, 0), 150);
     EXPECT_EQ(GetMaxMP(SPECIES_EMPURROR, 10, 0), 200);
 }
+
+TEST("Tracker species: the male Kangaskhan is his own species with the tracker's abilities")
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    CreateMon(mon, SPECIES_KANGASKHAN_M, 10, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(GetMonGender(mon), MON_MALE);
+    EXPECT(SpeciesHasAbility(SPECIES_KANGASKHAN_M, ABILITY_INTIMIDATE));
+    EXPECT(SpeciesHasAbility(SPECIES_KANGASKHAN_M, ABILITY_INNER_FOCUS));
+    EXPECT(!SpeciesHasAbility(SPECIES_KANGASKHAN_M, ABILITY_UNNERVE));
+    EXPECT_EQ(GetMaxMP(SPECIES_KANGASKHAN_M, 10, 0), 200);
+    EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_KANGASKHAN_M), NATIONAL_DEX_KANGASKHAN);
+    EXPECT_EQ(NationalPokedexNumToSpecies(NATIONAL_DEX_KANGASKHAN), SPECIES_KANGASKHAN);
+}

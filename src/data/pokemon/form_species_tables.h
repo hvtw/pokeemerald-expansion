@@ -465,6 +465,7 @@ static const u16 sKangaskhanFormSpeciesIdTable[] = {
 #if P_MEGA_EVOLUTIONS
     SPECIES_KANGASKHAN_MEGA,
 #endif
+    SPECIES_KANGASKHAN_M,
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_KANGASKHAN

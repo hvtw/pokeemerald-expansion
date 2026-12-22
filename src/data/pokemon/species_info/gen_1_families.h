@@ -15461,6 +15461,79 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .formChangeTable = sKangaskhanFormChangeTable,
     },
 
+    // Hack: the male Kangaskhan, from the Pokémon Tracker. He shares the female's Pokédex number,
+    // cry and moves; he has no Mega Evolution, so no form change table.
+    [SPECIES_KANGASKHAN_M] =
+    {
+        .baseHP        = 100,
+        .baseAttack    = 120,
+        .baseDefense   = 100,
+        .baseSpeed     = 90,
+        .baseSpAttack  = 40,
+        .baseSpDefense = 80,
+        .types = MON_TYPES(TYPE_NORMAL),
+        .catchRate = 45,
+        .expYield = (P_UPDATED_EXP_YIELDS >= GEN_5) ? 172 : 175,
+        .evYield_Attack = 2,
+        .genderRatio = MON_MALE,
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_BEAST),
+        .abilities = { ABILITY_INTIMIDATE, ABILITY_INNER_FOCUS, ABILITY_NONE },
+        .bodyColor = BODY_COLOR_PURPLE,
+        .speciesName = _("Kangaskhan"),
+        .cryId = CRY_KANGASKHAN,
+        .natDexNum = NATIONAL_DEX_KANGASKHAN,
+        .categoryName = _("Father"),
+        .height = 25,
+        .weight = 2200,
+        .description = COMPOUND_STRING(
+            "The father keeps watch while the mother\n"
+            "raises their young. It stands its ground\n"
+            "and roars at anything that comes near,\n"
+            "trusting its thick hide to take the blows."),
+        .pokemonScale = 256,
+        .pokemonOffset = 0,
+        .trainerScale = 387,
+        .trainerOffset = 8,
+        .frontPic = gMonFrontPic_KangaskhanM,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 2,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 10),
+            ANIMCMD_FRAME(0, 15),
+            ANIMCMD_FRAME(1, 40),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_H_SHAKE,
+        .frontAnimDelay = 25,
+        .backPic = gMonBackPic_KangaskhanM,
+        .backPicSize = MON_COORDS_SIZE(64, 56),
+        .backPicYOffset = 6,
+        .backAnimId = BACK_ANIM_CONCAVE_ARC_SMALL,
+        .palette = gMonPalette_KangaskhanM,
+        .shinyPalette = gMonShinyPalette_KangaskhanM,
+        .iconSprite = gMonIcon_KangaskhanM,
+        .iconPalIndex = 2,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(-4, 9, SHADOW_SIZE_XL_BATTLE_ONLY)
+        FOOTPRINT(KangaskhanM)
+        OVERWORLD(
+            sPicTable_KangaskhanM,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_KangaskhanM,
+            gShinyOverworldPalette_KangaskhanM
+        )
+        .levelUpLearnset = sKangaskhanLevelUpLearnset,
+        .teachableLearnset = sKangaskhanTeachableLearnset,
+        .eggMoveLearnset = sKangaskhanEggMoveLearnset,
+        .formSpeciesIdTable = sKangaskhanFormSpeciesIdTable,
+    },
+
 #if P_MEGA_EVOLUTIONS
     [SPECIES_KANGASKHAN_MEGA] =
     {

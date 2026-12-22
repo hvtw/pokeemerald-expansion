@@ -981,6 +981,9 @@ static const struct SpriteFrameImage sPicTable_Tangela[] = {
 static const struct SpriteFrameImage sPicTable_Kangaskhan[] = {
     overworld_ascending_frames(gObjectEventPic_Kangaskhan, 4, 4),
 };
+static const struct SpriteFrameImage sPicTable_KangaskhanM[] = {
+    overworld_ascending_frames(gObjectEventPic_KangaskhanM, 4, 4),
+};
 #if OW_BATTLE_ONLY_FORMS
 #if P_MEGA_EVOLUTIONS
 static const struct SpriteFrameImage sPicTable_KangaskhanMega[] = {

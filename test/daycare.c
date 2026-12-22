@@ -221,6 +221,29 @@ TEST("(Daycare) Female Nidoran can make eggs of the male or female version")
     EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), randomChild[maleChild]);
 }
 
+TEST("(Daycare) Kangaskhan can make eggs of the male or female version")
+{
+    enum Species randomChild[2] = {SPECIES_KANGASKHAN, SPECIES_KANGASKHAN_M};
+    bool32 maleChild = FALSE;
+    enum Species mother = SPECIES_NONE;
+    ZeroPlayerPartyMons();
+
+    PARAMETRIZE { mother = SPECIES_KANGASKHAN; maleChild = FALSE; }
+    PARAMETRIZE { mother = SPECIES_KANGASKHAN; maleChild = TRUE; }
+    PARAMETRIZE { mother = SPECIES_DITTO; maleChild = FALSE; }
+    PARAMETRIZE { mother = SPECIES_DITTO; maleChild = TRUE; }
+
+    SetConfig(CONFIG_NIDORAN_M_DITTO_BREED, GEN_5);
+    SET_RNG(RNG_DAYCARE_MALE_CHILD, maleChild);
+    VarSet(VAR_0x8000, mother);
+    RUN_OVERWORLD_SCRIPT(givemon VAR_0x8000, 1);
+    RUN_OVERWORLD_SCRIPT(givemon SPECIES_KANGASKHAN_M, 1);
+
+    STORE_IN_DAYCARE_AND_GET_EGG();
+
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), randomChild[maleChild]);
+}
+
 TEST("(Daycare) Male Pokemon from gender divergent species can make eggs of the male or female version when breeding with Ditto (gen 5+)")
 {
     enum Species *randomChild = NULL;
