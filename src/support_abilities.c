@@ -20,7 +20,7 @@ enum Species GetSupportAbilityPartner(enum Ability ability)
     case ABILITY_SIDE_MOUNTING:
         return SPECIES_MANTINE;
     case ABILITY_REEF_REFUGE:
-        return SPECIES_CORSOLA; // Polypolony in the tracker, which isn't in the game yet.
+        return SPECIES_POLYPOLONY;
     default:
         return SPECIES_NONE;
     }

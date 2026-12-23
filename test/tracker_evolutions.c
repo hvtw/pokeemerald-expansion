@@ -281,3 +281,64 @@ TEST("Tracker evolutions: Shellix has the tracker's types, abilities and a fully
     EXPECT_EQ(GetMaxMP(SPECIES_SHELLDER, 10, 0), 150);
     EXPECT_EQ(GetMaxMP(SPECIES_SHELLIX, 10, 0), 200);
 }
+
+TEST("Tracker evolutions: Corsola evolves at Lv. 20 only with another Lv. 20 Corsola in the party")
+{
+    enum Species partner;
+    u32 level, partnerLevel;
+    enum Species target;
+    PARAMETRIZE { level = 20; partner = SPECIES_CORSOLA; partnerLevel = 20; target = SPECIES_POLYPOLONY; }
+    PARAMETRIZE { level = 20; partner = SPECIES_CORSOLA; partnerLevel = 19; target = SPECIES_NONE; }
+    PARAMETRIZE { level = 19; partner = SPECIES_CORSOLA; partnerLevel = 20; target = SPECIES_NONE; }
+    PARAMETRIZE { level = 20; partner = SPECIES_WOBBUFFET; partnerLevel = 20; target = SPECIES_NONE; }
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_CORSOLA, level, 0, OTID_STRUCT_PLAYER_ID);
+    CreateMon(&gParties[B_TRAINER_PLAYER][1], partner, partnerLevel, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(&gParties[B_TRAINER_PLAYER][0], EVO_MODE_NORMAL, ITEM_NONE), target);
+}
+
+TEST("Tracker evolutions: merging Corsola takes one partner and leaves a third Corsola in the party")
+{
+    enum Species species = SPECIES_POLYPOLONY;
+    enum Move moves[] = { MOVE_WATER_GUN, MOVE_RECOVER, MOVE_FLAIL };
+    ZeroPlayerPartyMons();
+    for (u32 i = 0; i < 3; i++)
+    {
+        CreateMon(&gParties[B_TRAINER_PLAYER][i], SPECIES_CORSOLA, 20, 0, OTID_STRUCT_PLAYER_ID);
+        for (u32 j = 0; j < MAX_MON_MOVES; j++)
+        {
+            enum Move move = j == 0 ? moves[i] : MOVE_NONE;
+            SetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_MOVE1 + j, &move);
+        }
+    }
+    CalculatePlayerPartyCount();
+    // The evolution scene has already turned the first one into Polypolony.
+    SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES, &species);
+    MergeEvolutionPartners(SPECIES_CORSOLA, SPECIES_POLYPOLONY, &gParties[B_TRAINER_PLAYER][0]);
+    EXPECT_EQ(gPartiesCount[B_TRAINER_PLAYER], 2);
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_POLYPOLONY);
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_SPECIES), SPECIES_CORSOLA);
+    EXPECT(MonKnowsMove(&gParties[B_TRAINER_PLAYER][0], moves[0]));
+    EXPECT(MonKnowsMove(&gParties[B_TRAINER_PLAYER][0], moves[1]));
+    EXPECT(!MonKnowsMove(&gParties[B_TRAINER_PLAYER][0], moves[2]));
+    EXPECT(MonKnowsMove(&gParties[B_TRAINER_PLAYER][1], moves[2]));
+}
+
+TEST("Tracker evolutions: Corsola and Polypolony have the tracker's stats, abilities and MP")
+{
+    enum Species species;
+    u32 hp, atk, def, spAtk, spDef, speed, maxMP;
+    PARAMETRIZE { species = SPECIES_CORSOLA; hp = 65; atk = 55; def = 95; spAtk = 65; spDef = 95; speed = 30; maxMP = 150; }
+    PARAMETRIZE { species = SPECIES_POLYPOLONY; hp = 80; atk = 70; def = 125; spAtk = 80; spDef = 125; speed = 20; maxMP = 200; }
+    EXPECT_EQ(GetSpeciesBaseHP(species), hp);
+    EXPECT_EQ(GetSpeciesBaseAttack(species), atk);
+    EXPECT_EQ(GetSpeciesBaseDefense(species), def);
+    EXPECT_EQ(GetSpeciesBaseSpAttack(species), spAtk);
+    EXPECT_EQ(GetSpeciesBaseSpDefense(species), spDef);
+    EXPECT_EQ(GetSpeciesBaseSpeed(species), speed);
+    EXPECT_EQ(GetSpeciesType(species, 0), TYPE_WATER);
+    EXPECT_EQ(GetSpeciesType(species, 1), TYPE_ROCK);
+    EXPECT(SpeciesHasAbility(species, ABILITY_ROUGH_SKIN));
+    EXPECT(SpeciesHasAbility(species, ABILITY_NATURAL_CURE));
+    EXPECT_EQ(GetMaxMP(species, 10, 0), maxMP);
+}

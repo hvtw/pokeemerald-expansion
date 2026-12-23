@@ -2670,7 +2670,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_REEF_REFUGE] =
     {
         .name = _("Reef Refuge"),
-        .description = COMPOUND_STRING("The Pokémon swims around an ally Corsola, making it stronger."),
+        .description = COMPOUND_STRING("The Pokémon swims around an ally Polypolony, making it stronger."),
         .aiRating = 6,
         .cantBeCopied = TRUE,
         .cantBeSwapped = TRUE,

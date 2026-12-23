@@ -7,9 +7,8 @@
 // - Director (Illumise): ally Volbeat gets +2 Attack, Defense, Sp. Atk, Sp. Def and Speed.
 // - Side-Mounting (Remoraid): ally Mantine gets +1 Sp. Atk, Water moves x1.5, and Sharpshooter and
 //   Sniper (in its empty ability slots).
-// - Reef Refuge (Luvdisc): ally Corsola gets +2 Defense and Sp. Def, Water moves x1.5, and heals 1/16
-//   of its max HP at the end of each turn. The tracker's partner is Polypolony, which isn't in the
-//   game; Corsola stands in for it (and has Polypolony's stats).
+// - Reef Refuge (Luvdisc): ally Polypolony gets +2 Defense and Sp. Def, Water moves x1.5, and heals
+//   1/16 of its max HP at the end of each turn.
 // Like Dondozo, the supported ally can't switch out. Engine code calls into these with small "Hack: support abilities" hooks; the hiding itself is
 // Commander's (STATE_COMMANDER and commanderSpecies).
 

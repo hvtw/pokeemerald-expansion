@@ -552,7 +552,7 @@ static void CB2_TradeEvolutionSceneUpdate(void)
     RunTasks();
 }
 
-// Hack: evolutions like three Diglett into Dugtrio (IF_MERGE_SAME_SPECIES, per the Pokémon Tracker).
+// Hack: evolutions like three Diglett into Dugtrio or two Corsola into Polypolony (IF_MERGE_SAME_SPECIES, per the Pokémon Tracker).
 // The evolved Pokémon takes each of these at random from one of the merging Pokémon: each IV,
 // each EV, nature, held item and each move (from all of their moves); it's shiny if any of
 // them is. The other

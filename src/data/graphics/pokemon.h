@@ -9056,6 +9056,16 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //OW_PKMN_OBJECTS_SHARE_PALETTES
 #endif //OW_POKEMON_OBJECT_EVENTS
 #endif //P_GALARIAN_FORMS
+
+    // Hack: Polypolony. Uses Corsola's overworld sprite.
+    const u32 gMonFrontPic_Polypolony[] = INCGFX_U32("graphics/pokemon/polypolony/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Polypolony[] = INCGFX_U16("graphics/pokemon/polypolony/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Polypolony[] = INCGFX_U32("graphics/pokemon/polypolony/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Polypolony[] = INCGFX_U16("graphics/pokemon/polypolony/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Polypolony[] = INCGFX_U8("graphics/pokemon/polypolony/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Polypolony[] = INCGFX_U8("graphics/pokemon/polypolony/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
 #endif //P_FAMILY_CORSOLA
 
 #if P_FAMILY_REMORAID

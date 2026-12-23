@@ -6597,12 +6597,12 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
 #if P_FAMILY_CORSOLA
     [SPECIES_CORSOLA] =
     {
-        .baseHP        = 80, // Hack: support abilities. Polypolony's stats (Reef Refuge's partner, per the user).
-        .baseAttack    = 70,
-        .baseDefense   = 125,
-        .baseSpeed     = 20,
-        .baseSpAttack  = 80,
-        .baseSpDefense = 125,
+        .baseHP        = 65,
+        .baseAttack    = 55,
+        .baseDefense   = 95,
+        .baseSpeed     = 30,
+        .baseSpAttack  = 65,
+        .baseSpDefense = 95,
         .types = MON_TYPES(TYPE_WATER, TYPE_ROCK),
         .catchRate = 60,
     #if P_UPDATED_EXP_YIELDS >= GEN_7
@@ -6672,6 +6672,7 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
         .teachableLearnset = sCorsolaTeachableLearnset,
         .eggMoveLearnset = sCorsolaEggMoveLearnset,
         .formSpeciesIdTable = sCorsolaFormSpeciesIdTable,
+        .evolutions = EVOLUTION({EVO_LEVEL, 20, SPECIES_POLYPOLONY, CONDITIONS({IF_MERGE_SAME_SPECIES, 1, 20})}), // Hack: two Lv. 20 Corsola merge.
     },
 
 #if P_GALARIAN_FORMS
@@ -6806,6 +6807,79 @@ const struct SpeciesInfo gSpeciesInfoGen2[] =
         .teachableLearnset = sCursolaTeachableLearnset,
     },
 #endif //P_GALARIAN_FORMS
+
+    // Hack: Corsola's evolution, two Corsola grown into a colony, from the Pokémon Tracker.
+    [SPECIES_POLYPOLONY] =
+    {
+        .baseHP        = 80,
+        .baseAttack    = 70,
+        .baseDefense   = 125,
+        .baseSpeed     = 20,
+        .baseSpAttack  = 80,
+        .baseSpDefense = 125,
+        .types = MON_TYPES(TYPE_WATER, TYPE_ROCK),
+        .catchRate = 60,
+        .expYield = 175,
+        .evYield_Defense = 1,
+        .evYield_SpDefense = 1,
+        .itemRare = ITEM_LUMINOUS_MOSS,
+        .genderRatio = PERCENT_FEMALE(75),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_MINERAL),
+        .abilities = { ABILITY_ROUGH_SKIN, ABILITY_NATURAL_CURE, ABILITY_NONE },
+        .bodyColor = BODY_COLOR_PINK,
+        .noFlip = TRUE,
+        .speciesName = _("Polypolony"),
+        .cryId = CRY_CORSOLA,
+        .natDexNum = NATIONAL_DEX_POLYPOLONY,
+        .categoryName = _("Colony"),
+        .height = 14,
+        .weight = 1200,
+        .description = COMPOUND_STRING(
+            "Two Corsola whose branches have grown\n"
+            "together into one reef. New young bud from\n"
+            "it all the time, and Luvdisc like to\n"
+            "shelter in the hollow under its arch."),
+        .pokemonScale = 256,
+        .pokemonOffset = 0,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Polypolony,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 0,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 15),
+            ANIMCMD_FRAME(1, 25),
+            ANIMCMD_FRAME(0, 12),
+            ANIMCMD_FRAME(1, 25),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_V_SQUISH_AND_BOUNCE_SLOW,
+        .backPic = gMonBackPic_Polypolony,
+        .backPicSize = MON_COORDS_SIZE(64, 56),
+        .backPicYOffset = 6,
+        .backAnimId = BACK_ANIM_H_SLIDE,
+        .palette = gMonPalette_Polypolony,
+        .shinyPalette = gMonShinyPalette_Polypolony,
+        .iconSprite = gMonIcon_Polypolony,
+        .iconPalIndex = 0,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(1, 11, SHADOW_SIZE_L)
+        FOOTPRINT(Polypolony)
+        OVERWORLD(
+            sPicTable_Corsola,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Corsola,
+            gShinyOverworldPalette_Corsola
+        )
+        .levelUpLearnset = sCorsolaLevelUpLearnset,
+        .teachableLearnset = sPolypolonyTeachableLearnset,
+    },
 #endif //P_FAMILY_CORSOLA
 
 #if P_FAMILY_REMORAID

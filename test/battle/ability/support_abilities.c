@@ -5,7 +5,7 @@
 // Hack: support abilities (per the Pokémon Tracker), which work like Commander. Next to the right
 // ally in a double battle, the Pokémon hides to make that ally stronger until the ally faints:
 // Director (Illumise -> Volbeat), Side-Mounting (Remoraid -> Mantine), Reef Refuge (Luvdisc ->
-// Corsola, standing in for the tracker's Polypolony).
+// Polypolony).
 
 DOUBLE_BATTLE_TEST("Director raises all of an ally Volbeat's stats by 2 stages")
 {
@@ -136,7 +136,27 @@ DOUBLE_BATTLE_TEST("Side-Mounting raises an ally Mantine's Sp. Atk and gives it 
     }
 }
 
-DOUBLE_BATTLE_TEST("Reef Refuge raises an ally Corsola's Defense and Sp. Def by 2 stages")
+DOUBLE_BATTLE_TEST("Reef Refuge raises an ally Polypolony's Defense and Sp. Def by 2 stages")
+{
+    GIVEN {
+        PLAYER(SPECIES_LUVDISC) { Ability(ABILITY_REEF_REFUGE); }
+        PLAYER(SPECIES_POLYPOLONY);
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN {}
+    } SCENE {
+        ABILITY_POPUP(playerLeft, ABILITY_REEF_REFUGE);
+        MESSAGE("Luvdisc took refuge in Polypolony's reef!");
+        MESSAGE("Polypolony's Defense rose sharply!");
+        MESSAGE("Polypolony's Sp. Def rose sharply!");
+    } THEN {
+        EXPECT_EQ(playerRight->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 2);
+        EXPECT_EQ(playerRight->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE + 2);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Reef Refuge doesn't activate next to Corsola, only its evolution Polypolony")
 {
     GIVEN {
         PLAYER(SPECIES_LUVDISC) { Ability(ABILITY_REEF_REFUGE); }
@@ -144,19 +164,14 @@ DOUBLE_BATTLE_TEST("Reef Refuge raises an ally Corsola's Defense and Sp. Def by 
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
-        TURN {}
+        TURN { MOVE(playerLeft, MOVE_TACKLE, target: opponentLeft); }
     } SCENE {
-        ABILITY_POPUP(playerLeft, ABILITY_REEF_REFUGE);
-        MESSAGE("Luvdisc took refuge in Corsola's reef!");
-        MESSAGE("Corsola's Defense rose sharply!");
-        MESSAGE("Corsola's Sp. Def rose sharply!");
-    } THEN {
-        EXPECT_EQ(playerRight->statStages[STAT_DEF], DEFAULT_STAT_STAGE + 2);
-        EXPECT_EQ(playerRight->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE + 2);
+        NOT ABILITY_POPUP(playerLeft, ABILITY_REEF_REFUGE);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, playerLeft);
     }
 }
 
-DOUBLE_BATTLE_TEST("Reef Refuge powers up an ally Corsola's Water moves by 50%", s16 damage)
+DOUBLE_BATTLE_TEST("Reef Refuge powers up an ally Polypolony's Water moves by 50%", s16 damage)
 {
     enum Ability ability;
     PARAMETRIZE { ability = ABILITY_SWIFT_SWIM; }
@@ -164,7 +179,7 @@ DOUBLE_BATTLE_TEST("Reef Refuge powers up an ally Corsola's Water moves by 50%",
     GIVEN {
         ASSUME(GetMoveType(MOVE_WATER_GUN) == TYPE_WATER);
         PLAYER(SPECIES_LUVDISC) { Ability(ability); }
-        PLAYER(SPECIES_CORSOLA);
+        PLAYER(SPECIES_POLYPOLONY);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -177,18 +192,18 @@ DOUBLE_BATTLE_TEST("Reef Refuge powers up an ally Corsola's Water moves by 50%",
     }
 }
 
-DOUBLE_BATTLE_TEST("Reef Refuge heals an ally Corsola by 1/16 of its max HP at the end of each turn")
+DOUBLE_BATTLE_TEST("Reef Refuge heals an ally Polypolony by 1/16 of its max HP at the end of each turn")
 {
     GIVEN {
         PLAYER(SPECIES_LUVDISC) { Ability(ABILITY_REEF_REFUGE); }
-        PLAYER(SPECIES_CORSOLA) { MaxHP(160); HP(80); }
+        PLAYER(SPECIES_POLYPOLONY) { MaxHP(160); HP(80); }
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN {}
     } SCENE {
         ABILITY_POPUP(playerLeft, ABILITY_REEF_REFUGE);
-        MESSAGE("Corsola's reef restored its HP!");
+        MESSAGE("Polypolony's reef restored its HP!");
         HP_BAR(playerRight, damage: -10);
     }
 }
