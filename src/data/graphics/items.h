@@ -1876,6 +1876,9 @@ const u16 gItemIconPalette_TypeChart[] = INCGFX_U16("graphics/items/icon_palette
 // Hack: HM replacement tools (src/hm_tools.c).
 const u32 gItemIcon_WailmerRaft[] = INCGFX_U32("graphics/items/icons/wailmer_raft.png", ".4bpp.smol");
 const u16 gItemIconPalette_WailmerRaft[] = INCGFX_U16("graphics/items/icon_palettes/wailmer_raft.pal", ".gbapal");
+
+const u32 gItemIcon_SlowpokeTail[] = INCGFX_U32("graphics/items/icons/slowpoke_tail.png", ".4bpp.smol");
+const u16 gItemIconPalette_SlowpokeTail[] = INCGFX_U16("graphics/items/icon_palettes/slowpoke_tail.pal", ".gbapal");
 const u32 gItemIcon_Cutters[] = INCGFX_U32("graphics/items/icons/cutters.png", ".4bpp.smol");
 const u16 gItemIconPalette_Cutters[] = INCGFX_U16("graphics/items/icon_palettes/cutters.pal", ".gbapal");
 const u32 gItemIcon_Pickaxe[] = INCGFX_U32("graphics/items/icons/pickaxe.png", ".4bpp.smol");

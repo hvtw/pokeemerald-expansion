@@ -257,3 +257,27 @@ TEST("Tracker evolutions: Mallar'kee has the tracker's abilities and a fully evo
     EXPECT_EQ(GetMaxMP(SPECIES_FARFETCHD, 10, 0), 150);
     EXPECT_EQ(GetMaxMP(SPECIES_MALLARKEE, 10, 0), 200);
 }
+
+TEST("Tracker evolutions: Shellder evolves into Shellix with a Slowpoke Tail and into Cloyster with a Water Stone")
+{
+    enum Item item;
+    enum Species target;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { item = ITEM_SLOWPOKE_TAIL; target = SPECIES_SHELLIX; }
+    PARAMETRIZE { item = ITEM_WATER_STONE; target = SPECIES_CLOYSTER; }
+    PARAMETRIZE { item = ITEM_MOON_STONE; target = SPECIES_NONE; }
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_SHELLDER, 20, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_ITEM_USE, item), target);
+}
+
+TEST("Tracker evolutions: Shellix has the tracker's types, abilities and a fully evolved Pokémon's MP")
+{
+    EXPECT_EQ(GetSpeciesType(SPECIES_SHELLIX, 0), TYPE_ROCK);
+    EXPECT_EQ(GetSpeciesType(SPECIES_SHELLIX, 1), TYPE_POISON);
+    EXPECT(SpeciesHasAbility(SPECIES_SHELLIX, ABILITY_SHELL_ARMOR));
+    EXPECT(SpeciesHasAbility(SPECIES_SHELLIX, ABILITY_OVERCOAT));
+    EXPECT(SpeciesHasAbility(SPECIES_SHELLIX, ABILITY_ROUGH_SKIN));
+    EXPECT_EQ(GetMaxMP(SPECIES_SHELLDER, 10, 0), 150);
+    EXPECT_EQ(GetMaxMP(SPECIES_SHELLIX, 10, 0), 200);
+}

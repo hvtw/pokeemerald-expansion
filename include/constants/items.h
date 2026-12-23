@@ -1067,6 +1067,8 @@ enum __attribute__((packed)) Item
     ITEM_FLASHLIGHT = 880,
     ITEM_PICKAXE = 881,
     ITEM_WAILMER_RAFT = 882,
+    // Hack: evolves Shellder into Shellix.
+    ITEM_SLOWPOKE_TAIL = 883,
 
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,

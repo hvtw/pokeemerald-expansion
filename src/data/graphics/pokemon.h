@@ -3770,6 +3770,16 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
     const u16 gShinyOverworldPalette_Cloyster[] = INCGFX_U16("graphics/pokemon/cloyster/overworld_shiny.pal", ".gbapal");
 #endif //OW_PKMN_OBJECTS_SHARE_PALETTES
 #endif //OW_POKEMON_OBJECT_EVENTS
+
+    // Hack: Shellix. Uses Shellder's overworld sprite.
+    const u32 gMonFrontPic_Shellix[] = INCGFX_U32("graphics/pokemon/shellix/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Shellix[] = INCGFX_U16("graphics/pokemon/shellix/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Shellix[] = INCGFX_U32("graphics/pokemon/shellix/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Shellix[] = INCGFX_U16("graphics/pokemon/shellix/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Shellix[] = INCGFX_U8("graphics/pokemon/shellix/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Shellix[] = INCGFX_U8("graphics/pokemon/shellix/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
 #endif //P_FAMILY_SHELLDER
 
 #if P_FAMILY_GASTLY

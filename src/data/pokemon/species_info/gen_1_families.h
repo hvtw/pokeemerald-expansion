@@ -12289,7 +12289,8 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .levelUpLearnset = sShellderLevelUpLearnset,
         .teachableLearnset = sShellderTeachableLearnset,
         .eggMoveLearnset = sShellderEggMoveLearnset,
-        .evolutions = EVOLUTION({EVO_ITEM, ITEM_WATER_STONE, SPECIES_CLOYSTER}),
+        .evolutions = EVOLUTION({EVO_ITEM, ITEM_WATER_STONE, SPECIES_CLOYSTER},
+                                {EVO_ITEM, ITEM_SLOWPOKE_TAIL, SPECIES_SHELLIX}),
     },
 
     [SPECIES_CLOYSTER] =
@@ -12364,6 +12365,77 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         )
         .levelUpLearnset = sCloysterLevelUpLearnset,
         .teachableLearnset = sCloysterTeachableLearnset,
+    },
+
+    // Hack: Shellder's other evolution (cut from Gen II), from the Pokémon Tracker.
+    [SPECIES_SHELLIX] =
+    {
+        .baseHP        = 50,
+        .baseAttack    = 100,
+        .baseDefense   = 180,
+        .baseSpeed     = 20,
+        .baseSpAttack  = 45,
+        .baseSpDefense = 95,
+        .types = MON_TYPES(TYPE_ROCK, TYPE_POISON),
+        .catchRate = 60,
+        .expYield = 184,
+        .evYield_Defense = 2,
+        .itemCommon = ITEM_PEARL,
+        .itemRare = ITEM_BIG_PEARL,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_MOLLUSK),
+        .abilities = { ABILITY_SHELL_ARMOR, ABILITY_OVERCOAT, ABILITY_ROUGH_SKIN },
+        .bodyColor = BODY_COLOR_GRAY,
+        .speciesName = _("Shellix"),
+        .cryId = CRY_CLOYSTER,
+        .natDexNum = NATIONAL_DEX_SHELLIX,
+        .categoryName = _("Turban"),
+        .height = 9,
+        .weight = 600,
+        .description = COMPOUND_STRING(
+            "The sweet sap of a Slowpoke's tail made\n"
+            "its shell grow into a heavy spiral. Once\n"
+            "its jaw clamps down on something, it\n"
+            "won't let go until it has had its fill."),
+        .pokemonScale = 363,
+        .pokemonOffset = 14,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Shellix,
+        .frontPicSize = MON_COORDS_SIZE(56, 64),
+        .frontPicYOffset = 4,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 20),
+            ANIMCMD_FRAME(0, 10),
+            ANIMCMD_FRAME(1, 25),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_V_SHAKE_TWICE,
+        .backPic = gMonBackPic_Shellix,
+        .backPicSize = MON_COORDS_SIZE(64, 64),
+        .backPicYOffset = 5,
+        .backAnimId = BACK_ANIM_TRIANGLE_DOWN,
+        .palette = gMonPalette_Shellix,
+        .shinyPalette = gMonShinyPalette_Shellix,
+        .iconSprite = gMonIcon_Shellix,
+        .iconPalIndex = 0,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(0, 8, SHADOW_SIZE_M)
+        FOOTPRINT(Shellix)
+        OVERWORLD(
+            sPicTable_Shellder,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_SPOT,
+            sAnimTable_Following,
+            gOverworldPalette_Shellder,
+            gShinyOverworldPalette_Shellder
+        )
+        .levelUpLearnset = sShellixLevelUpLearnset,
+        .teachableLearnset = sShellixTeachableLearnset,
     },
 #endif //P_FAMILY_SHELLDER
 
