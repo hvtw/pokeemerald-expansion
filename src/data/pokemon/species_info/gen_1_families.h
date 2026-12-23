@@ -11381,6 +11381,79 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .teachableLearnset = sFarfetchdTeachableLearnset,
         .eggMoveLearnset = sFarfetchdEggMoveLearnset,
         .formSpeciesIdTable = sFarfetchdFormSpeciesIdTable,
+        .evolutions = EVOLUTION({EVO_LEVEL, 34, SPECIES_MALLARKEE}),
+    },
+
+    // Hack: Farfetch'd's evolution, from the Pokémon Tracker (which has no moves for it: it learns Farfetch'd's).
+    [SPECIES_MALLARKEE] =
+    {
+        .baseHP        = 77,
+        .baseAttack    = 115,
+        .baseDefense   = 80,
+        .baseSpeed     = 80,
+        .baseSpAttack  = 58,
+        .baseSpDefense = 77,
+        .types = MON_TYPES(TYPE_NORMAL, TYPE_FLYING),
+        .catchRate = 45,
+        .expYield = 170,
+        .evYield_Attack = 2,
+        .itemRare = ITEM_LEEK,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_FAST,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_BIRD),
+        .abilities = { ABILITY_HYPER_CUTTER, ABILITY_DEFIANT, ABILITY_NONE },
+        .bodyColor = BODY_COLOR_BROWN,
+        .noFlip = TRUE,
+        .speciesName = _("Mallar'kee"),
+        .cryId = CRY_FARFETCHD,
+        .natDexNum = NATIONAL_DEX_MALLARKEE,
+        .categoryName = _("Plume"),
+        .height = 14,
+        .weight = 120,
+        .description = COMPOUND_STRING(
+            "It fans out its heavy plumes to look\n"
+            "larger than it is. It guards its prized\n"
+            "stalk day and night, and glares at any\n"
+            "Pokémon that strays too close to it."),
+        .pokemonScale = 265,
+        .pokemonOffset = 4,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Mallarkee,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 1,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 15),
+            ANIMCMD_FRAME(0, 10),
+            ANIMCMD_FRAME(1, 25),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_V_STRETCH,
+        .backPic = gMonBackPic_Mallarkee,
+        .backPicSize = MON_COORDS_SIZE(64, 56),
+        .backPicYOffset = 0,
+        .backAnimId = BACK_ANIM_H_SLIDE,
+        .palette = gMonPalette_Mallarkee,
+        .shinyPalette = gMonShinyPalette_Mallarkee,
+        .iconSprite = gMonIcon_Mallarkee,
+        .iconPalIndex = 5,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(-1, 11, SHADOW_SIZE_L)
+        FOOTPRINT(Mallarkee)
+        OVERWORLD(
+            sPicTable_Farfetchd,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_NONE,
+            sAnimTable_Following_Asym,
+            gOverworldPalette_Farfetchd,
+            gShinyOverworldPalette_Farfetchd
+        )
+        .isSkyBattleBanned = B_SKY_BATTLE_STRICT_ELIGIBILITY,
+        .levelUpLearnset = sFarfetchdLevelUpLearnset,
+        .teachableLearnset = sFarfetchdTeachableLearnset,
     },
 
 #if P_GALARIAN_FORMS

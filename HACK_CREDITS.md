@@ -11,7 +11,7 @@ Fan-made art used in this hack. Thanks to these artists.
 
 ## Design inspiration
 
-Art that inspired a design. The sprites themselves were drawn for this hack.
+Art that inspired a design. The sprites themselves were drawn for this hack, unless noted.
 
 | Artist | Inspired | Source |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Art that inspired a design. The sprites themselves were drawn for this hack.
 | raciebeep | Tangrowth: a recreation of its beta design, shared by Dr. Lava | https://x.com/DrLavaYT/status/1227967208845762561 |
 | DelgAlessio | Male Kangaskhan: fan art of a purple male | https://delgalessio.deviantart.com |
 | just_drawings709 | Male Kangaskhan: fan art of a purple male | Instagram, @just_drawings709 |
+| Unknown (sprite and color art shared by Dr. Lava on Twitter) | Mallar'kee (Farfetch'd's evolution): its front and back sprites are edited from the sprite reference, colored after the color art | Original artists not known; please get in touch to be named |
 | The Pokémon fan community | Male Kangaskhan: general ideas for a male design | |
 
-They are all named in the in-game credits too (`PAGE_HACK_SPRITE_ARTISTS` and `PAGE_HACK_DESIGN_INSPIRATION` / `_2` in `src/data/credits.h`).
+They are all named in the in-game credits too (`PAGE_HACK_SPRITE_ARTISTS` and `PAGE_HACK_DESIGN_INSPIRATION` / `_2` / `_3` in `src/data/credits.h`).

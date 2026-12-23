@@ -238,3 +238,22 @@ TEST("Tracker species: the male Kangaskhan is his own species with the tracker's
     EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_KANGASKHAN_M), NATIONAL_DEX_KANGASKHAN);
     EXPECT_EQ(NationalPokedexNumToSpecies(NATIONAL_DEX_KANGASKHAN), SPECIES_KANGASKHAN);
 }
+
+TEST("Tracker evolutions: Farfetch'd evolves into Mallar'kee at Lv. 34")
+{
+    u32 level;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { level = 33; }
+    PARAMETRIZE { level = 34; }
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_FARFETCHD, level, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), level >= 34 ? SPECIES_MALLARKEE : SPECIES_NONE);
+}
+
+TEST("Tracker evolutions: Mallar'kee has the tracker's abilities and a fully evolved Pokémon's MP")
+{
+    EXPECT(SpeciesHasAbility(SPECIES_MALLARKEE, ABILITY_HYPER_CUTTER));
+    EXPECT(SpeciesHasAbility(SPECIES_MALLARKEE, ABILITY_DEFIANT));
+    EXPECT_EQ(GetMaxMP(SPECIES_FARFETCHD, 10, 0), 150);
+    EXPECT_EQ(GetMaxMP(SPECIES_MALLARKEE, 10, 0), 200);
+}

@@ -8525,6 +8525,7 @@ static inline bool32 IsBattlerLeekAffected(enum BattlerId battler, enum HoldEffe
     if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_LEEK))
     {
         return GET_BASE_SPECIES_ID(gBattleMons[battler].species) == SPECIES_FARFETCHD
+            || gBattleMons[battler].species == SPECIES_MALLARKEE // Hack: Farfetch'd's evolution.
             || gBattleMons[battler].species == SPECIES_SIRFETCHD;
     }
     return FALSE;

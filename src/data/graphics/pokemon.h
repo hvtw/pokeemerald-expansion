@@ -3462,6 +3462,16 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //OW_PKMN_OBJECTS_SHARE_PALETTES
 #endif //OW_POKEMON_OBJECT_EVENTS
 
+    // Hack: Mallar'kee. Uses Farfetch'd's overworld sprite.
+    const u32 gMonFrontPic_Mallarkee[] = INCGFX_U32("graphics/pokemon/mallarkee/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Mallarkee[] = INCGFX_U16("graphics/pokemon/mallarkee/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Mallarkee[] = INCGFX_U32("graphics/pokemon/mallarkee/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Mallarkee[] = INCGFX_U16("graphics/pokemon/mallarkee/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Mallarkee[] = INCGFX_U8("graphics/pokemon/mallarkee/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Mallarkee[] = INCGFX_U8("graphics/pokemon/mallarkee/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+
 #if P_GALARIAN_FORMS
     const u32 gMonFrontPic_FarfetchdGalar[] = INCGFX_U32("graphics/pokemon/farfetchd/galar/front.png", ".4bpp.smol");
     const u16 gMonPalette_FarfetchdGalar[] = INCGFX_U16("graphics/pokemon/farfetchd/galar/normal.pal", ".gbapal");

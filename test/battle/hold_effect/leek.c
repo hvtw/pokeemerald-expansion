@@ -35,3 +35,19 @@ SINGLE_BATTLE_TEST("Leek increases critical hit ratio by 2 stages for the Farfet
         MESSAGE("A critical hit!");
     }
 }
+
+SINGLE_BATTLE_TEST("Leek increases critical hit ratio by 2 stages for Mallar'kee")
+{
+    PASSES_RANDOMLY(1, 2, RNG_CRITICAL_HIT);
+    GIVEN {
+        WITH_CONFIG(B_CRIT_CHANCE, GEN_9);
+        ASSUME(gItemsInfo[ITEM_LEEK].holdEffect == HOLD_EFFECT_LEEK);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_MALLARKEE) { Item(ITEM_LEEK); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SCRATCH); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
+        MESSAGE("A critical hit!");
+    }
+}
