@@ -5,6 +5,7 @@
 #include "constants/items.h"
 #include "script.h"
 #include "decompress.h"
+#include "dex_variants.h"
 #include "task.h"
 #include "palette.h"
 #include "main.h"
@@ -307,7 +308,6 @@ static const s16 sEggShardVelocities[][2] =
 static void AddHatchedMonToParty(u8 id)
 {
     enum Species species;
-    enum NationalDexOrder nationalDexNum;
     u8 name[POKEMON_NAME_LENGTH + 1];
     u32 metLevel, friendship;
     enum Language language;
@@ -321,9 +321,8 @@ static void AddHatchedMonToParty(u8 id)
     StringCopy(name, GetSpeciesName(species));
     SetMonData(mon, MON_DATA_NICKNAME, name);
 
-    nationalDexNum = SpeciesToNationalPokedexNum(species);
-    GetSetPokedexFlag(nationalDexNum, FLAG_SET_SEEN);
-    GetSetPokedexFlag(nationalDexNum, FLAG_SET_CAUGHT);
+    GetSetSpeciesPokedexFlag(species, FLAG_SET_SEEN);
+    GetSetSpeciesPokedexFlag(species, FLAG_SET_CAUGHT);
 
     GetMonNickname(mon, gStringVar1);
 

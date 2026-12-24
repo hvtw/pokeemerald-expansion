@@ -7,6 +7,7 @@
 #include "data.h"
 #include "daycare.h"
 #include "decompress.h"
+#include "dex_variants.h"
 #include "event_data.h"
 #include "evolution_scene.h"
 #include "field_screen_effect.h"
@@ -3065,9 +3066,8 @@ static void UpdatePokedexForReceivedMon(u8 partyIdx)
     {
         enum Species species = GetMonData(mon, MON_DATA_SPECIES);
         u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
-        enum NationalDexOrder dexNum = SpeciesToNationalPokedexNum(species);
-        GetSetPokedexFlag(dexNum, FLAG_SET_SEEN);
-        HandleSetPokedexFlag(dexNum, FLAG_SET_CAUGHT, personality);
+        GetSetSpeciesPokedexFlag(species, FLAG_SET_SEEN);
+        HandleSetPokedexFlag(species, FLAG_SET_CAUGHT, personality);
     }
 }
 

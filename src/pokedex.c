@@ -4,6 +4,7 @@
 #include "bg.h"
 #include "data.h"
 #include "decompress.h"
+#include "dex_variants.h"
 #include "event_data.h"
 #include "gpu_regs.h"
 #include "graphics.h"
@@ -1373,6 +1374,7 @@ void ResetPokedex(void)
         gSaveBlock1Ptr->dexCaught[i] = 0;
         gSaveBlock1Ptr->dexSeen[i] = 0;
     }
+    ResetDexVariants(); // Hack: shared Pokédex numbers.
 }
 
 void ResetPokedexScrollPositions(void)
@@ -3207,6 +3209,12 @@ static u8 LoadInfoScreen(struct PokedexListItem *item, u8 monSpriteId)
     return taskId;
 }
 
+// Hack: shared Pokédex numbers: sPokedexListItem->owned is for the number, this is for the Pokémon on show.
+static bool32 IsShownMonOwned(void)
+{
+    return GetSetSpeciesPokedexFlag(NationalPokedexNumToSpeciesForm(sPokedexListItem->dexNum), FLAG_GET_CAUGHT);
+}
+
 static bool8 IsInfoScreenScrolling(u8 taskId)
 {
     if (!gTasks[taskId].tScrolling && gTasks[taskId].func == Task_HandleInfoScreenInput)
@@ -3270,8 +3278,8 @@ void Task_LoadInfoScreen(u8 taskId)
         gMain.state++;
         break;
     case 4:
-        PrintMonInfo(sPokedexListItem->dexNum, sPokedexView->dexMode == DEX_MODE_HOENN ? FALSE : TRUE, sPokedexListItem->owned, 0);
-        if (!sPokedexListItem->owned)
+        PrintMonInfo(sPokedexListItem->dexNum, sPokedexView->dexMode == DEX_MODE_HOENN ? FALSE : TRUE, IsShownMonOwned(), 0);
+        if (!IsShownMonOwned())
             LoadPalette(&gPlttBufferUnfaded[BG_PLTT_ID(0) + 1], BG_PLTT_ID(3) + 1, PLTT_SIZEOF(16 - 1));
         CopyWindowToVram(WIN_INFO, COPYWIN_FULL);
         CopyBgTilemapBufferToVram(1);
@@ -3381,6 +3389,13 @@ void Task_HandleInfoScreenInput(u8 taskId)
     if (TryHandleInfoScreenInput_HGSS(taskId))
         return;
 
+    // Hack: shared Pokédex numbers: on to the next regional variant the player has seen.
+    if (JOY_NEW(SELECT_BUTTON) && ShowNextDexVariant(sPokedexListItem->dexNum))
+    {
+        StartInfoScreenScroll(sPokedexListItem, taskId);
+        return;
+    }
+
     if (JOY_NEW(A_BUTTON))
     {
         switch (sPokedexView->selectedScreen)
@@ -3398,7 +3413,7 @@ void Task_HandleInfoScreenInput(u8 taskId)
             PlaySE(SE_PIN);
             break;
         case SIZE_SCREEN:
-            if (!sPokedexListItem->owned)
+            if (!IsShownMonOwned())
             {
                 PlaySE(SE_FAILURE);
             }
@@ -3712,7 +3727,7 @@ void Task_HandleCryScreenInput(u8 taskId)
         if (JOY_NEW(DPAD_RIGHT)
          || (JOY_NEW(R_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
         {
-            if (!sPokedexListItem->owned)
+            if (!IsShownMonOwned())
             {
                 PlaySE(SE_FAILURE);
             }
@@ -4062,6 +4077,7 @@ static void Task_DisplayCaughtMonDexPage(u8 taskId)
         gTasks[taskId].tState++;
         break;
     case 3:
+        ShowDexVariant(species); // Hack: shared Pokédex numbers.
         PrintMonInfo(dexNum, IsNationalPokedexEnabled(), 1, 1);
         CopyWindowToVram(WIN_INFO, COPYWIN_FULL);
         CopyBgTilemapBufferToVram(2);
@@ -4172,11 +4188,27 @@ static void SpriteCB_SlideCaughtMonToCenter(struct Sprite *sprite)
 #undef tPersonalityLo
 #undef tPersonalityHi
 
+// Hack: shared Pokédex numbers: a small SELECT button in the corner of the picture, as pink as the page's other buttons.
+static void DrawSelectVariantHint(void)
+{
+    static const u8 sText_Select[] = _("SELECT");
+    static const u8 sColor[] = {TEXT_COLOR_TRANSPARENT, TEXT_DYNAMIC_COLOR_6, TEXT_COLOR_TRANSPARENT};
+    u32 x = 18, y = 25;
+    u32 width = GetStringWidth(FONT_SMALL_NARROWER, sText_Select, 0) + 5;
+
+    FillWindowPixelRect(WIN_INFO, PIXEL_FILL(TEXT_DYNAMIC_COLOR_2), x + 1, y, width - 2, 9);
+    FillWindowPixelRect(WIN_INFO, PIXEL_FILL(TEXT_DYNAMIC_COLOR_2), x, y + 1, width, 7);
+    AddTextPrinterParameterized4(WIN_INFO, FONT_SMALL_NARROWER, x + 3, y - 2, 0, 0, sColor, TEXT_SKIP_DRAW, sText_Select);
+}
+
+#define INFO_SCREEN_TEXT_RIGHT 215 // The right edge of the box behind the name and the category.
+
 // u32 value is re-used, but passed as a bool that's TRUE if national dex is enabled
 static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
 {
     u8 str[0x10];
     u8 str2[0x30];
+    u8 variantName[0x30];
     enum Species species;
     const u8 *name;
     const u8 *category;
@@ -4197,6 +4229,18 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
         name = GetSpeciesName(species);
     else
         name = sText_TenDashes2;
+    // Hack: shared Pokédex numbers: "Hoennian Lapras", and a hint when there's another one to see.
+    if (GetDexVariantLabel(species) != NULL)
+    {
+        u32 x = 114 + (6 * digitCount);
+        u8 *end = StringCopy(variantName, GetDexVariantLabel(species));
+        *end++ = CHAR_SPACE;
+        end = StringCopy(end, name);
+        WrapFontIdToFit(variantName, end, FONT_NORMAL, INFO_SCREEN_TEXT_RIGHT - x);
+        name = variantName;
+    }
+    if (!newEntry && HasSeenSeveralDexVariants(num))
+        DrawSelectVariantHint();
     PrintInfoScreenText(name, 114 + (6 * digitCount), 0x19);
 
     if (owned)
@@ -4933,12 +4977,57 @@ u16 CreateSizeScreenTrainerPic(u16 species, s16 x, s16 y, s8 paletteSlot)
     return CreateTrainerPicSprite(species, TRUE, x, y, paletteSlot, TAG_NONE);
 }
 
+static bool32 DoesSpeciesMatchSearch(enum Species species, u8 abcGroup, enum BodyColor bodyColor, enum Type type1, enum Type type2)
+{
+    if (abcGroup != 0xFF)
+    {
+        u8 firstLetter = GetSpeciesName(species)[0];
+        if (!LETTER_IN_RANGE_UPPER(firstLetter, abcGroup) && !LETTER_IN_RANGE_LOWER(firstLetter, abcGroup))
+            return FALSE;
+    }
+
+    if (bodyColor != 0xFF && bodyColor != gSpeciesInfo[species].bodyColor)
+        return FALSE;
+
+    if (type1 != TYPE_NONE || type2 != TYPE_NONE)
+    {
+        enum Type types[2] = { GetSpeciesType(species, 0), GetSpeciesType(species, 1) };
+
+        // Types are only known once it's caught.
+        if (!GetSetSpeciesPokedexFlag(species, FLAG_GET_CAUGHT))
+            return FALSE;
+        if (type1 == TYPE_NONE || type2 == TYPE_NONE)
+        {
+            enum Type type = (type1 == TYPE_NONE) ? type2 : type1;
+            return types[0] == type || types[1] == type;
+        }
+        return (types[0] == type1 && types[1] == type2) || (types[0] == type2 && types[1] == type1);
+    }
+    return TRUE;
+}
+
+// Hack: shared Pokédex numbers: if the Pokémon an entry shows doesn't match the search but a regional variant of it does,
+// the entry shows that one. If none does, it goes all the way round, back to the first.
+static bool32 ShowDexVariantForSearch(enum NationalDexOrder dexNum, u8 abcGroup, enum BodyColor bodyColor, enum Type type1, enum Type type2)
+{
+    enum Species first = NationalPokedexNumToSpeciesForm(dexNum);
+    enum Species species = first;
+
+    do
+    {
+        if (DoesSpeciesMatchSearch(species, abcGroup, bodyColor, type1, type2))
+            return TRUE;
+        if (!ShowNextDexVariant(dexNum))
+            return FALSE;
+        species = NationalPokedexNumToSpeciesForm(dexNum);
+    } while (species != first);
+    return FALSE;
+}
+
 static int DoPokedexSearch(u8 dexMode, u8 order, u8 abcGroup, enum BodyColor bodyColor, enum Type type1, enum Type type2)
 {
-    enum Species species;
     u16 i;
     u16 resultsCount;
-    enum Type types[2];
 
     CreatePokedexList(dexMode, order);
 
@@ -4952,83 +5041,16 @@ static int DoPokedexSearch(u8 dexMode, u8 order, u8 abcGroup, enum BodyColor bod
     }
     sPokedexView->pokemonListCount = resultsCount;
 
-    // Search by name
-    if (abcGroup != 0xFF)
+    // Hack: shared Pokédex numbers: one check for the whole search, as all of it has to fit the same variant.
+    // Skipped when only the order was chosen, as looking up every species is slow.
+    if (abcGroup != 0xFF || bodyColor != 0xFF || type1 != TYPE_NONE || type2 != TYPE_NONE)
     {
         for (i = 0, resultsCount = 0; i < sPokedexView->pokemonListCount; i++)
         {
-            u8 firstLetter;
-
-            species = NationalPokedexNumToSpeciesForm(sPokedexView->pokedexList[i].dexNum);
-            firstLetter = GetSpeciesName(species)[0];
-            if (LETTER_IN_RANGE_UPPER(firstLetter, abcGroup) || LETTER_IN_RANGE_LOWER(firstLetter, abcGroup))
+            if (ShowDexVariantForSearch(sPokedexView->pokedexList[i].dexNum, abcGroup, bodyColor, type1, type2))
             {
                 sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
                 resultsCount++;
-            }
-        }
-        sPokedexView->pokemonListCount = resultsCount;
-    }
-
-    // Search by body color
-    if (bodyColor != 0xFF)
-    {
-        for (i = 0, resultsCount = 0; i < sPokedexView->pokemonListCount; i++)
-        {
-            species = NationalPokedexNumToSpeciesForm(sPokedexView->pokedexList[i].dexNum);
-
-            if (bodyColor == gSpeciesInfo[species].bodyColor)
-            {
-                sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
-                resultsCount++;
-            }
-        }
-        sPokedexView->pokemonListCount = resultsCount;
-    }
-
-    // Search by type
-    if (type1 != TYPE_NONE || type2 != TYPE_NONE)
-    {
-        if (type1 == TYPE_NONE)
-        {
-            type1 = type2;
-            type2 = TYPE_NONE;
-        }
-
-        if (type2 == TYPE_NONE)
-        {
-            for (i = 0, resultsCount = 0; i < sPokedexView->pokemonListCount; i++)
-            {
-                if (sPokedexView->pokedexList[i].owned)
-                {
-                    species = NationalPokedexNumToSpeciesForm(sPokedexView->pokedexList[i].dexNum);
-
-                    types[0] = GetSpeciesType(species, 0);
-                    types[1] = GetSpeciesType(species, 1);
-                    if (types[0] == type1 || types[1] == type1)
-                    {
-                        sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
-                        resultsCount++;
-                    }
-                }
-            }
-        }
-        else
-        {
-            for (i = 0, resultsCount = 0; i < sPokedexView->pokemonListCount; i++)
-            {
-                if (sPokedexView->pokedexList[i].owned)
-                {
-                    species = NationalPokedexNumToSpeciesForm(sPokedexView->pokedexList[i].dexNum);
-
-                    types[0] = GetSpeciesType(species, 0);
-                    types[1] = GetSpeciesType(species, 1);
-                    if ((types[0] == type1 && types[1] == type2) || (types[0] == type2 && types[1] == type1))
-                    {
-                        sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
-                        resultsCount++;
-                    }
-                }
             }
         }
         sPokedexView->pokemonListCount = resultsCount;
@@ -5927,7 +5949,7 @@ enum Species NationalPokedexNumToSpeciesForm(enum NationalDexOrder nationalNum)
     if (POKEDEX_PLUS_HGSS && nationalNum && sPokedexView && sPokedexView->formSpecies)
         return sPokedexView->formSpecies;
 
-    return NationalPokedexNumToSpecies(nationalNum);
+    return GetShownDexSpecies(nationalNum); // Hack: shared Pokédex numbers.
 }
 
 void LoadSpriteSilhouettePalette(u32 spriteId)

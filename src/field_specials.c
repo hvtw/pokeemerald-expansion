@@ -7,6 +7,7 @@
 #include "data.h"
 #include "daycare.h"
 #include "decoration.h"
+#include "dex_variants.h"
 #include "diploma.h"
 #include "event_data.h"
 #include "event_object_movement.h"
@@ -4707,7 +4708,7 @@ bool8 HasLearnedAllMovesFromCapeBrinkTutor(void)
 
 void SetSeenMon(void)
 {
-    GetSetPokedexFlag(SpeciesToNationalPokedexNum(gSpecialVar_0x8004), 2);
+    GetSetSpeciesPokedexFlag(gSpecialVar_0x8004, FLAG_SET_SEEN);
 }
 
 #define tTimer data[0]

@@ -323,6 +323,8 @@ struct SaveBlock3
 
 extern struct SaveBlock3 *gSaveBlock3Ptr;
 
+#define NUM_DEX_VARIANT_BYTES 8 // Hack: room for 64 Pokémon that share a Pokédex number.
+
 struct Pokedex
 {
     /*0x00*/ u8 order;
@@ -332,8 +334,12 @@ struct Pokedex
     /*0x04*/ u32 unownPersonality; // set when you first see Unown
     /*0x08*/ u32 spindaPersonality; // set when you first see Spinda
     /*0x0C*/ u32 unknown3;
+    // Hack: shared Pokédex numbers (src/dex_variants.c), in what was the start of the filler.
+    /*0x10*/ u8 variantsSeen[NUM_DEX_VARIANT_BYTES];
+    /*0x18*/ u8 variantsCaught[NUM_DEX_VARIANT_BYTES];
+    /*0x20*/ u8 variantsShown[NUM_DEX_VARIANT_BYTES];
 #if FREE_EXTRA_SEEN_FLAGS_SAVEBLOCK2 == FALSE
-    /*0x10*/ u8 filler[0x68]; // Previously Dex Flags, feel free to remove.
+    /*0x28*/ u8 filler[0x68 - 3 * NUM_DEX_VARIANT_BYTES]; // Previously Dex Flags, feel free to remove.
 #endif //FREE_EXTRA_SEEN_FLAGS_SAVEBLOCK2
 };
 

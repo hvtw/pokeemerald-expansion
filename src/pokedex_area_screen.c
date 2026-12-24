@@ -1,6 +1,7 @@
 #include "global.h"
 #include "bg.h"
 #include "decompress.h"
+#include "dex_variants.h"
 #include "event_data.h"
 #include "gpu_regs.h"
 #include "graphics.h"
@@ -877,7 +878,7 @@ static void Task_HandlePokedexAreaScreenInput(u8 taskId)
         }
         else if (JOY_NEW(DPAD_RIGHT) || (JOY_NEW(R_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
         {
-            if (!GetSetPokedexFlag(SpeciesToNationalPokedexNum(sPokedexAreaScreen->species), FLAG_GET_CAUGHT))
+            if (!GetSetSpeciesPokedexFlag(sPokedexAreaScreen->species, FLAG_GET_CAUGHT))
             {
                 PlaySE(SE_FAILURE);
                 return;

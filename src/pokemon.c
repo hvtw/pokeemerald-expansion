@@ -17,6 +17,7 @@
 #include "caps.h"
 #include "data.h"
 #include "daycare.h"
+#include "dex_variants.h"
 #include "dexnav.h"
 #include "event_data.h"
 #include "event_object_movement.h"
@@ -5904,15 +5905,16 @@ enum TrainerPicID PlayerGenderToFrontTrainerPicId(enum Gender playerGender)
         return FacilityClassToPicIndex(IS_FRLG ? FACILITY_CLASS_RED : FACILITY_CLASS_BRENDAN);
 }
 
-void HandleSetPokedexFlag(enum NationalDexOrder nationalNum, u8 caseId, u32 personality)
+// Hack: shared Pokédex numbers: takes the species instead of its number, which a regional variant shares.
+void HandleSetPokedexFlag(enum Species species, u8 caseId, u32 personality)
 {
     u8 getFlagCaseId = (caseId == FLAG_SET_SEEN) ? FLAG_GET_SEEN : FLAG_GET_CAUGHT;
-    if (!GetSetPokedexFlag(nationalNum, getFlagCaseId)) // don't set if it's already set
+    if (!GetSetSpeciesPokedexFlag(species, getFlagCaseId)) // don't set if it's already set
     {
-        GetSetPokedexFlag(nationalNum, caseId);
-        if (NationalPokedexNumToSpecies(nationalNum) == SPECIES_UNOWN)
+        GetSetSpeciesPokedexFlag(species, caseId);
+        if (GET_BASE_SPECIES_ID(species) == SPECIES_UNOWN)
             gSaveBlock2Ptr->pokedex.unownPersonality = personality;
-        if (NationalPokedexNumToSpecies(nationalNum) == SPECIES_SPINDA)
+        if (GET_BASE_SPECIES_ID(species) == SPECIES_SPINDA)
             gSaveBlock2Ptr->pokedex.spindaPersonality = personality;
     }
 }
@@ -5920,9 +5922,8 @@ void HandleSetPokedexFlag(enum NationalDexOrder nationalNum, u8 caseId, u32 pers
 void HandleSetPokedexFlagFromMon(struct Pokemon *mon, u32 caseId)
 {
     u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
-    enum NationalDexOrder nationalNum = SpeciesToNationalPokedexNum(GetMonData(mon, MON_DATA_SPECIES));
 
-    HandleSetPokedexFlag(nationalNum, caseId, personality);
+    HandleSetPokedexFlag(GetMonData(mon, MON_DATA_SPECIES), caseId, personality);
 }
 
 bool8 HasTwoFramesAnimation(enum Species species)

@@ -13,6 +13,7 @@
 #include "text.h"
 #include "sound.h"
 #include "decompress.h"
+#include "dex_variants.h"
 #include "task.h"
 #include "util.h"
 #include "gpu_regs.h"
@@ -1865,7 +1866,7 @@ void TryAddPokeballIconToHealthbox(u8 healthboxSpriteId, bool8 noStatus)
         return;
     if (GetBattlerSide(battler) == B_SIDE_OPPONENT && IsGhostBattleWithoutScope())
         return;
-    if (!GetSetPokedexFlag(SpeciesToNationalPokedexNum(GetMonData(GetBattlerMon(battler), MON_DATA_SPECIES)), FLAG_GET_CAUGHT))
+    if (!GetSetSpeciesPokedexFlag(GetMonData(GetBattlerMon(battler), MON_DATA_SPECIES), FLAG_GET_CAUGHT))
         return;
 
     healthBarSpriteId = gSprites[healthboxSpriteId].hMain_HealthBarSpriteId;

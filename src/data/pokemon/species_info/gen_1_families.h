@@ -18537,7 +18537,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
             "It hangs its head low to watch the\n"
             "waves and hums to calm its passengers."),
         .pokemonScale = 257,
-        .pokemonOffset = 10,
+        .pokemonOffset = -3,
         .trainerScale = 423,
         .trainerOffset = 8,
         .frontPic = gMonFrontPic_LaprasHoenn,
