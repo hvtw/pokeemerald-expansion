@@ -191,3 +191,14 @@ TEST("Incubator: the Egg can't be taken out into a full party")
     EXPECT(!Incubator_TakeEggOut());
     EXPECT(Incubator_HasEgg());
 }
+
+TEST("Incubator: it's empty in a save from before it existed")
+{
+    ZeroPlayerPartyMons();
+    // Older saves have zeros where the Egg is now.
+    memset(gSaveBlock3Ptr->incubatorEgg, 0, sizeof(gSaveBlock3Ptr->incubatorEgg));
+    EXPECT(!Incubator_HasEgg());
+    EXPECT(!Incubator_CountEggCycle());
+    EXPECT(!Incubator_TakeEggOut());
+    EXPECT_EQ(CalculatePlayerPartyCount(), 0);
+}
