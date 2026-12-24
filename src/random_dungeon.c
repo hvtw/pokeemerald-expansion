@@ -2681,6 +2681,9 @@ static void PlaceEntrance(const struct RandomDungeonTheme *theme, struct FloorPl
 #define MAX_CRACKED 64 // Bits of progress saved (RandomDungeonPuzzleProgress.visited).
 
 #define METATILE_Forest_Bush       0x00F
+// A bush right above a tree, with the top of the tree in front of it.
+#define METATILE_Forest_Bush_TreeLeft   0x35E
+#define METATILE_Forest_Bush_TreeRight  0x35F
 #define METATILE_Forest_MossyRock  0x2C1
 #define METATILE_Forest_Flowers    0x004
 #define METATILE_Cave_Rubble       0x202
@@ -2858,12 +2861,19 @@ static bool32 IsOnRim(const struct RandomDungeonTheme *theme, const struct Puzzl
         && y + 1 < ROOM_TILES && CellOfTile(room, x, y + 1) == CELL_WALL && CellOfTile(room, x, y) != CELL_WALL;
 }
 
-// In the forest the leaves of a tree hang over the ground above it, so nothing
-// may be drawn there.
+// In the forest the leaves of a tree hang over the ground above it, so only
+// tiles drawn with those leaves may go there.
 static bool32 IsUnderLeaves(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room, s32 x, s32 y)
 {
     return theme->puzzleType == PUZZLE_TYPE_GATES && (y % RANDOM_DUNGEON_CELL_SIZE) == RANDOM_DUNGEON_CELL_SIZE - 1
         && y + 1 < ROOM_TILES && CellOfTile(room, x, y + 1) == CELL_WALL && CellOfTile(room, x, y) != CELL_WALL;
+}
+
+static u16 Forest_BushFor(const struct RandomDungeonTheme *theme, const struct PuzzleRoom *room, s32 x, s32 y)
+{
+    if (!IsUnderLeaves(theme, room, x, y))
+        return METATILE_Forest_Bush;
+    return (x % 2 == 0) ? METATILE_Forest_Bush_TreeLeft : METATILE_Forest_Bush_TreeRight;
 }
 
 static u32 GetPuzzleBit(const struct PuzzleRoom *room)
@@ -6207,7 +6217,7 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
                 *metatile = raised ? METATILE_Facility_Barrier_Green : METATILE_Facility_Barrier_Green_Down;
         }
         else if (raised)
-            *metatile = METATILE_Forest_Bush;
+            *metatile = Forest_BushFor(theme, room, x, y);
         else if (IsUnderLeaves(theme, room, x, y))
             *metatile = (x % 2 == 0) ? METATILE_General_TallGrass_TreeLeft : METATILE_General_TallGrass_TreeRight;
         else
@@ -6217,7 +6227,7 @@ static bool32 GetPuzzleMetatile(const struct RandomDungeonTheme *theme, const st
     }
     case PUZZLE_TILE_LEAVES:
         // A bush in front of the tree, so the way is shut by something that shows.
-        *metatile = METATILE_Forest_Bush;
+        *metatile = Forest_BushFor(theme, room, x, y);
         *blocked = TRUE;
         return TRUE;
     case PUZZLE_TILE_SWITCH:

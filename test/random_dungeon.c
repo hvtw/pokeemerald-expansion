@@ -1941,6 +1941,12 @@ static bool32 LooksWalkable(u32 id)
         || id == METATILE_General_TallGrass_TreeLeft || id == METATILE_General_TallGrass_TreeRight;
 }
 
+// A raised bush: on open ground, or with the top of the tree below it in front.
+static bool32 IsBush(u32 id)
+{
+    return id == 0x00F || id == 0x35E || id == 0x35F;
+}
+
 TEST("Petalburg Woods: no invisible walls, before or after the puzzles are solved")
 {
     u32 day, floor, pass;
@@ -2030,11 +2036,11 @@ TEST("Petalburg Woods puzzles: stepping on flowers flips the bushes, and leaving
             bool32 tallGrass = (before[y][x] == METATILE_General_TallGrass || before[y][x] == METATILE_General_TallGrass_TreeLeft
                              || before[y][x] == METATILE_General_TallGrass_TreeRight);
 
-            if (before[y][x] == 0x00F && now == 0x00F) // A fixed bush (rock under a tree's leaves).
+            if (IsBush(before[y][x]) && now == before[y][x]) // A fixed bush (rock under a tree's leaves).
             {
                 EXPECT_NE(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
             }
-            else if (before[y][x] == 0x00F) // Bush: sunk into grass (under leaves, if it's under a tree).
+            else if (IsBush(before[y][x])) // Bush: sunk into grass (under leaves, if it's under a tree).
             {
                 EXPECT(now == METATILE_General_TallGrass || now == METATILE_General_TallGrass_TreeLeft || now == METATILE_General_TallGrass_TreeRight);
                 EXPECT_EQ(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
@@ -2042,7 +2048,7 @@ TEST("Petalburg Woods puzzles: stepping on flowers flips the bushes, and leaving
             }
             else if (tallGrass && puzzle[y][x]) // Sunken gate: risen.
             {
-                EXPECT_EQ(now, 0x00F);
+                EXPECT(IsBush(now));
                 EXPECT_NE(MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + MAP_OFFSET), 0);
                 changed++;
             }
@@ -2079,9 +2085,43 @@ TEST("Petalburg Woods puzzles: reaching the way down solves the puzzle, and the 
     // Only the fixed bushes in front of trees are left.
     for (y = 0; y < PUZZLE_ROOM; y++)
         for (x = 0; x < PUZZLE_ROOM; x++)
-            if (TileAt(bx + x, by + y) == 0x00F)
-                EXPECT(TileAt(bx + x, by + y + 1) != 0x00F && MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + 1 + MAP_OFFSET) != 0);
+            if (IsBush(TileAt(bx + x, by + y)))
+                EXPECT(!IsBush(TileAt(bx + x, by + y + 1)) && MapGridGetCollisionAt(bx + x + MAP_OFFSET, by + y + 1 + MAP_OFFSET) != 0);
     RandomDungeon_ClearRecords();
+}
+
+TEST("Petalburg Woods: no tree's top is cut off by what stands above it")
+{
+    u32 day, floor;
+
+    RandomDungeon_ClearRecords();
+    for (day = 0; day < 6; day++)
+    {
+        for (floor = 0; floor < 4; floor++)
+        {
+            s32 w, h, x, y;
+
+            LoadDungeonFloor(MAP_RANDOM_DUNGEON_FOREST, day * 53 + 7, floor);
+            w = gBackupMapLayout.width - MAP_OFFSET_W;
+            h = gBackupMapLayout.height - MAP_OFFSET_H;
+            for (y = 1; y < h; y++)
+            {
+                for (x = 0; x < w; x++)
+                {
+                    u32 id = TileAt(x, y), above = TileAt(x, y - 1);
+
+                    if (above >= 0x1D4 && above <= 0x1E7) // Another tree.
+                        continue;
+                    if (above == METATILE_General_SecretBase_TreeLeft || above == METATILE_General_SecretBase_TreeRight) // The way down.
+                        continue;
+                    if (id == 0x1D4 || id == 0x1D6)
+                        EXPECT(above == METATILE_General_Grass_TreeLeft || above == METATILE_General_TallGrass_TreeLeft || above == 0x35E);
+                    if (id == 0x1D5 || id == 0x1D7)
+                        EXPECT(above == METATILE_General_Grass_TreeRight || above == METATILE_General_TallGrass_TreeRight || above == 0x35F);
+                }
+            }
+        }
+    }
 }
 
 // The cracked tiles of the first puzzle on a Granite Cave floor.
