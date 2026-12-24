@@ -70,6 +70,11 @@ TEST("CreateNPCTrainerPartyForTrainer generates customized Pokémon")
     EXPECT(GetMonData(&testParty[0], MON_DATA_LEVEL, 0) == 67);
     EXPECT(GetMonData(&testParty[1], MON_DATA_LEVEL, 0) == 5);
 
+    // Hack: "EXP: 90%" and "EXP: 0".
+    const u32 *expTable = gExperienceTables[gSpeciesInfo[SPECIES_WOBBUFFET].growthRate];
+    EXPECT_EQ(GetMonData(&testParty[0], MON_DATA_EXP), expTable[67] + (expTable[68] - expTable[67]) * 90 / 100);
+    EXPECT_EQ(GetMonData(&testParty[1], MON_DATA_EXP), expTable[5]);
+
     EXPECT(GetMonData(&testParty[0], MON_DATA_MOVE1, 0) == MOVE_AIR_SLASH);
     EXPECT(GetMonData(&testParty[0], MON_DATA_MOVE2, 0) == MOVE_BARRIER);
     EXPECT(GetMonData(&testParty[0], MON_DATA_MOVE3, 0) == MOVE_SOLAR_BEAM);

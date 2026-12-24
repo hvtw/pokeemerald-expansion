@@ -189,6 +189,21 @@ void OpponentHandleExpUpdate(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = CompleteOnLevelUpAnimDone;
 }
 
+// Puts the Pokémon exactly this % of the way from its level to the next, rounded down.
+void SetExpProgress(struct Pokemon *mon, u32 percent)
+{
+    const u32 *expTable = gExperienceTables[gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].growthRate];
+    u32 level = GetMonData(mon, MON_DATA_LEVEL);
+    u32 toNextLevel, exp;
+
+    if (level >= MAX_LEVEL)
+        return;
+
+    toNextLevel = expTable[level + 1] - expTable[level];
+    exp = expTable[level] + min(toNextLevel * percent / 100, toNextLevel - 1);
+    SetMonData(mon, MON_DATA_EXP, &exp);
+}
+
 void RandomizeExpProgress(struct Pokemon *mon, u32 maxPercent)
 {
     const u32 *expTable = gExperienceTables[gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].growthRate];

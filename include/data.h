@@ -64,6 +64,10 @@ struct TrainerPicInfo
 // Hack: trainer EVs are u16 so they can reach MAX_PER_STAT_EVS (300).
 #define TRAINER_PARTY_EVS(hp, atk, def, speed, spatk, spdef) ((const u16[6]){hp,atk,def,spatk,spdef,speed})
 
+// Hack: opponents gain EXP. "EXP: 50%" in a .party file: how far to the next level the Pokémon starts (0-99%).
+#define TRAINER_MON_EXP_PROGRESS_RANDOM 0 // Not given: random (B_TRAINER_EXP_PROGRESS_MAX).
+#define TRAINER_MON_EXP_PROGRESS(percent) ((percent) + 1)
+
 // Shared by both trainer and frontier mons
 // See CreateNPCTrainerPartyFromTrainer and CreateFacilityMon
 struct TrainerMon
@@ -88,6 +92,7 @@ struct TrainerMon
     u8 padding1:1;
     u8 dynamaxLevel:4;
     u8 padding2:4;
+    u8 expProgress; // Hack: opponents gain EXP. TRAINER_MON_EXP_PROGRESS.
     u32 tags;
 };
 

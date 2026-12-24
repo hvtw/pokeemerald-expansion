@@ -50,6 +50,8 @@ Optional fields for Pokemon:
           (Order does not matter)
     - Ball (Poke, Great, Master, Dive, etc.; defaults to Poke)
     - Happiness (Number between 1 and 255)
+    - EXP (0% to 99%, how far the Pokemon already is from its level to the next;
+           defaults to a random amount every battle, see B_TRAINER_EXP_PROGRESS_MAX)
     - Nature (Rash or NATURE_RASH, defaults to Hardy)
     - Shiny (Yes/No, defaults to No)
     - Dynamax Level (Number between 0 and 10, default 10, also sets "shouldDynamax" to True)

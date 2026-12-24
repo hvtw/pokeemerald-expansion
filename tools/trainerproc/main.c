@@ -78,6 +78,9 @@ struct Pokemon
     int friendship;
     int friendship_line;
 
+    int exp_progress; // Hack: how far to the next level, in %.
+    int exp_progress_line;
+
     struct String nature;
     int nature_line;
 
@@ -880,6 +883,32 @@ static bool token_gender(struct Parser *p, const struct Token *t, enum Gender *g
     }
 }
 
+// Hack: "50" or "50%". 100% would be the next level already.
+static bool token_exp_progress(struct Parser *p, const struct Token *t, int *percent)
+{
+    struct Source source = {
+        .path = p->source->path,
+        .buffer = p->source->buffer,
+        .buffer_n = t->end,
+    };
+    struct Parser p_ = {
+        .source = &source,
+        .location = t->location,
+        .offset = t->begin,
+    };
+
+    skip_whitespace(&p_);
+    if (!match_int(&p_, percent))
+        return set_parse_error(p, p_.location, "expected a percentage from 0% to 99%");
+    skip_whitespace(&p_);
+    if (match_exact(&p_, "%"))
+        skip_whitespace(&p_);
+    if (p_.offset != t->end || *percent < 0 || *percent > 99)
+        return set_parse_error(p, t->location, "expected a percentage from 0% to 99%");
+
+    return true;
+}
+
 static bool token_battle_type(struct Parser *p, const struct Token *t, enum BattleType *g)
 {
     if (is_literal_token(t, "Single") || is_literal_token(t, "Singles"))
@@ -1473,6 +1502,14 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
                 if (!token_int(p, &value, &pokemon->friendship))
                     any_error = !show_parse_error(p);
             }
+            else if (is_literal_token(&key, "EXP"))
+            {
+                if (pokemon->exp_progress_line)
+                    any_error = !set_show_parse_error(p, key.location, "duplicate 'EXP'");
+                pokemon->exp_progress_line = value.location.line;
+                if (!token_exp_progress(p, &value, &pokemon->exp_progress))
+                    any_error = !show_parse_error(p);
+            }
             else if (is_literal_token(&key, "Nature"))
             {
                 if (pokemon->nature_line)
@@ -1521,7 +1558,7 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
             }
             else
             {
-                any_error = !set_show_parse_error(p, key.location, "expected one of 'EVs', 'IVs', 'Ability', 'Level', 'Ball', 'Happiness', 'Nature', 'Shiny', 'Dynamax Level', 'Gigantamax', or 'Tera Type'");
+                any_error = !set_show_parse_error(p, key.location, "expected one of 'EVs', 'IVs', 'Ability', 'Level', 'Ball', 'Happiness', 'EXP', 'Nature', 'Shiny', 'Dynamax Level', 'Gigantamax', or 'Tera Type'");
             }
         }
 
@@ -2082,6 +2119,12 @@ static void fprint_trainers(const char *output_path, FILE *f, struct Parsed *par
             {
                 fprintf(f, "#line %d\n", pokemon->friendship_line);
                 fprintf(f, "            .friendship = %d,\n", pokemon->friendship);
+            }
+
+            if (pokemon->exp_progress_line)
+            {
+                fprintf(f, "#line %d\n", pokemon->exp_progress_line);
+                fprintf(f, "            .expProgress = TRAINER_MON_EXP_PROGRESS(%d),\n", pokemon->exp_progress);
             }
 
             if (pokemon->nature_line)

@@ -138,7 +138,11 @@ void GenerateMonFromTrainerMon(struct Pokemon *mon, const struct TrainerMon *tra
     personality |= genderValue;
     ModifyPersonalityForNature(&personality, trainerMon->nature);
     CreateMon(mon, trainerMon->species, trainerMon->lvl, personality, trainer->otID);
-    RandomizeExpProgress(mon, B_TRAINER_EXP_PROGRESS_MAX); // Hack: opponents gain EXP.
+    // Hack: opponents gain EXP.
+    if (trainerMon->expProgress != TRAINER_MON_EXP_PROGRESS_RANDOM)
+        SetExpProgress(mon, trainerMon->expProgress - TRAINER_MON_EXP_PROGRESS(0));
+    else
+        RandomizeExpProgress(mon, B_TRAINER_EXP_PROGRESS_MAX);
     if (trainerMon->nickname != NULL)
         SetMonData(mon, MON_DATA_NICKNAME, trainerMon->nickname);
     if (trainerMon->ev) //ev in struct TrainerMon are stored in Showdown order not vanilla Emerald order

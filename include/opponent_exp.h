@@ -17,5 +17,6 @@ void OpponentHandleExpUpdate(enum BattlerId battler);
 // Wild and Trainers' Pokémon are created part of the way to their next level (B_WILD_EXP_PROGRESS_MAX
 // and B_TRAINER_EXP_PROGRESS_MAX), instead of with the least EXP their level can have.
 void RandomizeExpProgress(struct Pokemon *mon, u32 maxPercent);
+void SetExpProgress(struct Pokemon *mon, u32 percent);
 
 #endif // GUARD_OPPONENT_EXP_H
