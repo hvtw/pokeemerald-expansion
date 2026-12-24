@@ -426,6 +426,7 @@ extern const u8 EventScript_UseCut[];
 extern const u8 EventScript_UseRockSmash[];
 extern const u8 EventScript_CutTree[];
 extern const u8 EventScript_RockSmash[];
+extern const u8 EventScript_FishedUpItem[]; // Hack: fishing items.
 extern const u8 EventScript_UseDig[];
 extern const u8 EventScript_UseCutGrass[];
 extern const u8 EventScript_UseDefog[];

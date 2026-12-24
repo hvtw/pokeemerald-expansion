@@ -1,8 +1,11 @@
 #include "global.h"
 #include "ability_slots.h"
 #include "main.h"
+#include "event_data.h"
 #include "event_object_movement.h"
+#include "event_scripts.h"
 #include "fieldmap.h"
+#include "fishing_items.h"
 #include "field_effect_helpers.h"
 #include "field_player_avatar.h"
 #include "menu.h"
@@ -64,6 +67,7 @@ static u32 CalculateFishingTimeOfDayBoost(void);
 
 static const u8 sText_OhABite[] = _("Oh! A bite!");
 static const u8 sText_PokemonOnHook[] = _("A Pokémon's on the hook!{PAUSE_UNTIL_PRESS}");
+static const u8 sText_ItemOnHook[] = _("There's an item on the hook!{PAUSE_UNTIL_PRESS}"); // Hack: fishing items.
 static const u8 sText_NotEvenANibble[] = _("Not even a nibble…{PAUSE_UNTIL_PRESS}");
 static const u8 sText_ItGotAway[] = _("It got away…{PAUSE_UNTIL_PRESS}");
 
@@ -134,6 +138,7 @@ static bool32 (*const sFishingStateFuncs[])(struct Task *) =
 #define tFrameCounter      data[1]
 #define tNumDots           data[2]
 #define tDotsRequired      data[3]
+#define tFishedItem        data[4] // Hack: fishing items.
 #define tRoundsPlayed      data[12]
 #define tMinRoundsRequired data[13]
 #define tPlayerGfxId       data[14]
@@ -366,7 +371,8 @@ static bool32 Fishing_MonOnHook(struct Task *task)
 {
     AlignFishingAnimationFrames();
     FillWindowPixelBuffer(0, PIXEL_FILL(1));
-    AddTextPrinterParameterized2(0, FONT_NORMAL, sText_PokemonOnHook, 1, 0, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY);
+    task->tFishedItem = RollFishedItem(task->tFishingRod); // Hack: fishing sometimes brings up an item.
+    AddTextPrinterParameterized2(0, FONT_NORMAL, (task->tFishedItem != ITEM_NONE) ? sText_ItemOnHook : sText_PokemonOnHook, 1, 0, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY);
     task->tStep = FISHING_START_ENCOUNTER;
     task->tFrameCounter = 0;
     return FALSE;
@@ -401,8 +407,16 @@ static bool32 Fishing_StartEncounter(struct Task *task)
     {
         gPlayerAvatar.preventStep = FALSE;
         UnlockPlayerFieldControls();
-        FishingWildEncounter(task->tFishingRod);
-        RecordFishingAttemptForTV(TRUE);
+        if (task->tFishedItem != ITEM_NONE) // Hack: fishing items.
+        {
+            gSpecialVar_0x8004 = task->tFishedItem;
+            ScriptContext_SetupScript(EventScript_FishedUpItem);
+        }
+        else
+        {
+            FishingWildEncounter(task->tFishingRod);
+            RecordFishingAttemptForTV(TRUE);
+        }
         DestroyTask(FindTaskIdByFunc(Task_Fishing));
     }
     return FALSE;
