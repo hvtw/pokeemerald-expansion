@@ -18532,10 +18532,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 25,
         .weight = 2200,
         .description = COMPOUND_STRING(
-            "It glides over the sea on its broad\n"
-            "flippers, giving tired travelers a ride.\n"
-            "It hangs its head low to watch the\n"
-            "waves and hums to calm its passengers."),
+            "Loves carrying people and Pokémon while\n"
+            "flying. It flies silently, offering a\n"
+            "perfect ride. When tired, it rests on the\n"
+            "sea, floating and resting its wings."),
         .pokemonScale = 257,
         .pokemonOffset = -3,
         .trainerScale = 423,
