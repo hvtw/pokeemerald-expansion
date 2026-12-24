@@ -342,3 +342,43 @@ TEST("Tracker evolutions: Corsola and Polypolony have the tracker's stats, abili
     EXPECT(SpeciesHasAbility(species, ABILITY_NATURAL_CURE));
     EXPECT_EQ(GetMaxMP(species, 10, 0), maxMP);
 }
+
+TEST("Tracker species: Pengpin has the tracker's stats, types and abilities")
+{
+    EXPECT_EQ(GetSpeciesBaseHP(SPECIES_PENGPIN), 40);
+    EXPECT_EQ(GetSpeciesBaseAttack(SPECIES_PENGPIN), 45);
+    EXPECT_EQ(GetSpeciesBaseDefense(SPECIES_PENGPIN), 35);
+    EXPECT_EQ(GetSpeciesBaseSpAttack(SPECIES_PENGPIN), 30);
+    EXPECT_EQ(GetSpeciesBaseSpDefense(SPECIES_PENGPIN), 35);
+    EXPECT_EQ(GetSpeciesBaseSpeed(SPECIES_PENGPIN), 80);
+    EXPECT_EQ(GetSpeciesType(SPECIES_PENGPIN, 0), TYPE_ICE);
+    EXPECT_EQ(GetSpeciesType(SPECIES_PENGPIN, 1), TYPE_NORMAL);
+    EXPECT(SpeciesHasAbility(SPECIES_PENGPIN, ABILITY_WOBBLE));
+    EXPECT(SpeciesHasAbility(SPECIES_PENGPIN, ABILITY_SWIFT_SWIM));
+    EXPECT(SpeciesHasAbility(SPECIES_PENGPIN, ABILITY_ICE_BODY));
+}
+
+TEST("Tracker species: Pengpott has the tracker's stats, types and abilities")
+{
+    EXPECT_EQ(GetSpeciesBaseHP(SPECIES_PENGPOTT), 100);
+    EXPECT_EQ(GetSpeciesBaseAttack(SPECIES_PENGPOTT), 110);
+    EXPECT_EQ(GetSpeciesBaseDefense(SPECIES_PENGPOTT), 95);
+    EXPECT_EQ(GetSpeciesBaseSpAttack(SPECIES_PENGPOTT), 60);
+    EXPECT_EQ(GetSpeciesBaseSpDefense(SPECIES_PENGPOTT), 85);
+    EXPECT_EQ(GetSpeciesBaseSpeed(SPECIES_PENGPOTT), 50);
+    EXPECT_EQ(GetSpeciesType(SPECIES_PENGPOTT, 0), TYPE_ICE);
+    EXPECT_EQ(GetSpeciesType(SPECIES_PENGPOTT, 1), TYPE_NORMAL);
+    EXPECT(SpeciesHasAbility(SPECIES_PENGPOTT, ABILITY_STRONG_JAW));
+    EXPECT(SpeciesHasAbility(SPECIES_PENGPOTT, ABILITY_ICE_BODY));
+}
+
+TEST("Tracker evolutions: Pengpin becomes Pengpott at level 33")
+{
+    u32 level;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { level = 32; }
+    PARAMETRIZE { level = 33; }
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_PENGPIN, level, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), level >= 33 ? SPECIES_PENGPOTT : SPECIES_NONE);
+}

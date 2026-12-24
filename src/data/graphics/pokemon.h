@@ -14317,6 +14317,26 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //OW_POKEMON_OBJECT_EVENTS
 #endif //P_FAMILY_DEOXYS
 
+    // Hack: Pengpin. Uses Delibird's overworld sprite.
+    const u32 gMonFrontPic_Pengpin[] = INCGFX_U32("graphics/pokemon/pengpin/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Pengpin[] = INCGFX_U16("graphics/pokemon/pengpin/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Pengpin[] = INCGFX_U32("graphics/pokemon/pengpin/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Pengpin[] = INCGFX_U16("graphics/pokemon/pengpin/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Pengpin[] = INCGFX_U8("graphics/pokemon/pengpin/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Pengpin[] = INCGFX_U8("graphics/pokemon/pengpin/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+
+    // Hack: Pengpott. Uses Delibird's overworld sprite.
+    const u32 gMonFrontPic_Pengpott[] = INCGFX_U32("graphics/pokemon/pengpott/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Pengpott[] = INCGFX_U16("graphics/pokemon/pengpott/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Pengpott[] = INCGFX_U32("graphics/pokemon/pengpott/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Pengpott[] = INCGFX_U16("graphics/pokemon/pengpott/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Pengpott[] = INCGFX_U8("graphics/pokemon/pengpott/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Pengpott[] = INCGFX_U8("graphics/pokemon/pengpott/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+
 #if P_FAMILY_TURTWIG
     const u32 gMonFrontPic_Turtwig[] = INCGFX_U32("graphics/pokemon/turtwig/anim_front.png", ".4bpp.smol");
     const u16 gMonPalette_Turtwig[] = INCGFX_U16("graphics/pokemon/turtwig/normal.pal", ".gbapal");

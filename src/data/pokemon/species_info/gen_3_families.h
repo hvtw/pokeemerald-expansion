@@ -13620,6 +13620,143 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
     },
 #endif //P_FAMILY_DEOXYS
 
+    // Hack: a Pokémon cut from Gen III and its evolution, from the Pokémon Tracker.
+    [SPECIES_PENGPIN] =
+    {
+        .baseHP        = 40,
+        .baseAttack    = 45,
+        .baseDefense   = 35,
+        .baseSpeed     = 80,
+        .baseSpAttack  = 30,
+        .baseSpDefense = 35,
+        .types = MON_TYPES(TYPE_ICE, TYPE_NORMAL),
+        .catchRate = 190,
+        .expYield = 56,
+        .evYield_Speed = 1,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_CREATURE),
+        .abilities = { ABILITY_WOBBLE, ABILITY_SWIFT_SWIM, ABILITY_ICE_BODY },
+        .bodyColor = BODY_COLOR_WHITE,
+        .speciesName = _("Pengpin"),
+        .cryId = CRY_DELIBIRD,
+        .natDexNum = NATIONAL_DEX_PENGPIN,
+        .categoryName = _("Pin"),
+        .height = 6,
+        .weight = 80,
+        .description = COMPOUND_STRING(
+            "It rocks from side to side as it walks\n"
+            "but hardly ever falls. If something\n"
+            "knocks it over, it pops straight back\n"
+            "up as if nothing had happened."),
+        .pokemonScale = 410,
+        .pokemonOffset = 15,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Pengpin,
+        .frontPicSize = MON_COORDS_SIZE(32, 48),
+        .frontPicYOffset = 8,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 15),
+            ANIMCMD_FRAME(0, 15),
+            ANIMCMD_FRAME(1, 15),
+            ANIMCMD_FRAME(0, 15),
+        ),
+        .frontAnimId = ANIM_SWING_CONCAVE,
+        .backPic = gMonBackPic_Pengpin,
+        .backPicSize = MON_COORDS_SIZE(40, 64),
+        .backPicYOffset = 0,
+        .backAnimId = BACK_ANIM_CONCAVE_ARC_SMALL,
+        .palette = gMonPalette_Pengpin,
+        .shinyPalette = gMonShinyPalette_Pengpin,
+        .iconSprite = gMonIcon_Pengpin,
+        .iconPalIndex = 3,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NORMAL,
+        SHADOW(-1, 5, SHADOW_SIZE_S)
+        FOOTPRINT(Pengpin)
+        OVERWORLD(
+            sPicTable_Delibird,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Delibird,
+            gShinyOverworldPalette_Delibird
+        )
+        .levelUpLearnset = sPengpinLevelUpLearnset,
+        .teachableLearnset = sPengpinTeachableLearnset,
+        .evolutions = EVOLUTION({EVO_LEVEL, 33, SPECIES_PENGPOTT}),
+    },
+
+    [SPECIES_PENGPOTT] =
+    {
+        .baseHP        = 100,
+        .baseAttack    = 110,
+        .baseDefense   = 95,
+        .baseSpeed     = 50,
+        .baseSpAttack  = 60,
+        .baseSpDefense = 85,
+        .types = MON_TYPES(TYPE_ICE, TYPE_NORMAL),
+        .catchRate = 60,
+        .expYield = 175,
+        .evYield_Attack = 2,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_CREATURE),
+        .abilities = { ABILITY_STRONG_JAW, ABILITY_ICE_BODY },
+        .bodyColor = BODY_COLOR_GRAY,
+        .speciesName = _("Pengpott"),
+        .cryId = CRY_PELIPPER,
+        .natDexNum = NATIONAL_DEX_PENGPOTT,
+        .categoryName = _("Pinsetter"),
+        .height = 15,
+        .weight = 1000,
+        .description = COMPOUND_STRING(
+            "It lies on the ice with its beak open.\n"
+            "Its teeth look just like Pengpin. When\n"
+            "a Spheal rolls in to knock them down,\n"
+            "they fold back and the beak snaps shut."),
+        .pokemonScale = 256,
+        .pokemonOffset = 0,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Pengpott,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 0,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 20),
+            ANIMCMD_FRAME(1, 30),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_BACK_AND_LUNGE,
+        .backPic = gMonBackPic_Pengpott,
+        .backPicSize = MON_COORDS_SIZE(64, 64),
+        .backPicYOffset = 0,
+        .backAnimId = BACK_ANIM_JOLT_RIGHT,
+        .palette = gMonPalette_Pengpott,
+        .shinyPalette = gMonShinyPalette_Pengpott,
+        .iconSprite = gMonIcon_Pengpott,
+        .iconPalIndex = 3,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(0, 12, SHADOW_SIZE_L)
+        FOOTPRINT(Pengpott)
+        OVERWORLD(
+            sPicTable_Delibird,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Delibird,
+            gShinyOverworldPalette_Delibird
+        )
+        .levelUpLearnset = sPengpottLevelUpLearnset,
+        .teachableLearnset = sPengpottTeachableLearnset,
+    },
+
 #ifdef __INTELLISENSE__
 };
 #endif

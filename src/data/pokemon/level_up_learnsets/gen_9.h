@@ -9929,6 +9929,47 @@ static const struct LevelUpMove sDeoxysSpeedLevelUpLearnset[] = {
 };
 #endif //P_FAMILY_DEOXYS
 
+// Hack: Pengpin (cut from Gen III). The Pokémon Tracker has no moves for it.
+static const struct LevelUpMove sPengpinLevelUpLearnset[] = {
+    LEVEL_UP_MOVE( 1, MOVE_TACKLE),
+    LEVEL_UP_MOVE( 1, MOVE_GROWL),
+    LEVEL_UP_MOVE( 5, MOVE_POWDER_SNOW),
+    LEVEL_UP_MOVE( 9, MOVE_PECK),
+    LEVEL_UP_MOVE(13, MOVE_DEFENSE_CURL),
+    LEVEL_UP_MOVE(17, MOVE_SNOWBALL),
+    LEVEL_UP_MOVE(21, MOVE_HEADBUTT),
+    LEVEL_UP_MOVE(25, MOVE_ICY_WIND),
+    LEVEL_UP_MOVE(29, MOVE_AGILITY),
+    LEVEL_UP_MOVE(33, MOVE_TAKE_DOWN),
+    LEVEL_UP_MOVE(37, MOVE_AURORA_BEAM),
+    LEVEL_UP_MOVE(41, MOVE_BODY_SLAM),
+    LEVEL_UP_MOVE(45, MOVE_DOUBLE_EDGE),
+    LEVEL_UP_MOVE(49, MOVE_BLIZZARD),
+    LEVEL_UP_END
+};
+
+// Hack: Pengpott. The Pokémon Tracker has no moves for it either; biting moves go with its Strong Jaw.
+static const struct LevelUpMove sPengpottLevelUpLearnset[] = {
+    LEVEL_UP_MOVE( 0, MOVE_ICE_FANG),
+    LEVEL_UP_MOVE( 1, MOVE_ICE_FANG),
+    LEVEL_UP_MOVE( 1, MOVE_TACKLE),
+    LEVEL_UP_MOVE( 1, MOVE_GROWL),
+    LEVEL_UP_MOVE( 1, MOVE_POWDER_SNOW),
+    LEVEL_UP_MOVE( 9, MOVE_PECK),
+    LEVEL_UP_MOVE(13, MOVE_DEFENSE_CURL),
+    LEVEL_UP_MOVE(17, MOVE_SNOWBALL),
+    LEVEL_UP_MOVE(21, MOVE_HEADBUTT),
+    LEVEL_UP_MOVE(25, MOVE_ICY_WIND),
+    LEVEL_UP_MOVE(29, MOVE_AGILITY),
+    LEVEL_UP_MOVE(35, MOVE_TAKE_DOWN),
+    LEVEL_UP_MOVE(39, MOVE_CRUNCH),
+    LEVEL_UP_MOVE(43, MOVE_GOBBLE_UP),
+    LEVEL_UP_MOVE(47, MOVE_BODY_SLAM),
+    LEVEL_UP_MOVE(52, MOVE_DOUBLE_EDGE),
+    LEVEL_UP_MOVE(58, MOVE_BLIZZARD),
+    LEVEL_UP_END
+};
+
 #if P_FAMILY_TURTWIG
 static const struct LevelUpMove sTurtwigLevelUpLearnset[] = {
     LEVEL_UP_MOVE( 1, MOVE_TACKLE),
