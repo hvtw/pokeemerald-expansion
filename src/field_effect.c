@@ -1486,7 +1486,8 @@ void ReturnToFieldFromFlyMapSelect(void)
     gFieldCallback = FieldCallback_UseFly;
 }
 
-// Hack: Fly Taxi. Fly from the field (a script) without a party Pokémon.
+// Hack: Fly Taxi. Fly from the field (a script) without a party Pokémon. Set until
+// the player has landed, as the bird isn't theirs to put back in its ball.
 static EWRAM_DATA bool8 sFlyWithoutMon = FALSE;
 
 void StartFlyWithoutMon(void)
@@ -1499,6 +1500,7 @@ void StartFlyWithoutMon(void)
 
 void FieldCallback_UseFly(void)
 {
+    sFlyWithoutMon = FALSE;
     FadeInFromBlack();
     CreateTask(Task_UseFly, 0);
     LockPlayerFieldControls();
@@ -1546,7 +1548,6 @@ static void Task_UseFly(u8 taskId)
                 gFieldEffectArguments[0] = 0;
             if (sFlyWithoutMon) // Hack: Fly Taxi. No party Pokémon comes out.
                 gFieldEffectArguments[0] = HM_TOOLS_NO_MON;
-            sFlyWithoutMon = FALSE;
 
             FieldEffectStart(FLDEFF_USE_FLY);
             fieldEffectStarted = TRUE;
@@ -3860,6 +3861,8 @@ static void (*const sFlyInFieldEffectFuncs[])(struct Task *) = {
     FlyInFieldEffect_End,
 };
 
+#define FLY_IN_STATE_END (ARRAY_COUNT(sFlyInFieldEffectFuncs) - 1)
+
 static void Task_FlyIn(u8 taskId)
 {
     sFlyInFieldEffectFuncs[gTasks[taskId].tState](&gTasks[taskId]);
@@ -3952,6 +3955,14 @@ static void FlyInFieldEffect_FieldMovePose(struct Task *task)
         sprite->x2 = 0;
         sprite->y2 = 0;
         sprite->coordOffsetEnabled = TRUE;
+        if (sFlyWithoutMon) // Hack: Fly Taxi. Its bird has flown off, and no Poké Ball is held up.
+        {
+            sFlyWithoutMon = FALSE;
+            DestroySprite(&gSprites[task->tBirdSpriteId]);
+            task->data[1] = 1; // FlyInFieldEffect_End's timer.
+            task->tState = FLY_IN_STATE_END;
+            return;
+        }
         SetPlayerAvatarFieldMove();
         ObjectEventSetHeldMovement(objectEvent, MOVEMENT_ACTION_START_ANIM_IN_DIRECTION);
         task->tState++;

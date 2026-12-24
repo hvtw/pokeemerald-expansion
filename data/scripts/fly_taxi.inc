@@ -41,6 +41,7 @@ FlyTaxi_EventScript_Stand::
 	faceplayer
 	special FlyTaxi_GetStandInfo
 	goto_if_eq VAR_RESULT, FALSE, FlyTaxi_EventScript_Closed
+	showmoneybox 0, 0
 	msgbox FlyTaxi_Text_Welcome, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, FlyTaxi_EventScript_ComeAgain
 	special FlyTaxi_HasDestination
@@ -49,16 +50,21 @@ FlyTaxi_EventScript_Stand::
 	goto_if_eq VAR_RESULT, FALSE, FlyTaxi_EventScript_NoMoney
 	msgbox FlyTaxi_Text_WhereTo, MSGBOX_DEFAULT
 	closemessage
+	hidemoneybox
 	fadescreen FADE_TO_BLACK
 	special FlyTaxi_ChooseDestination
 	waitstate
+	showmoneybox 0, 0
 	goto_if_eq VAR_RESULT, FLY_TAXI_NONE, FlyTaxi_EventScript_ComeAgain
 	copyvar VAR_0x8005, VAR_RESULT
+	delay 30 @ So the money before the fare can be seen.
 	special FlyTaxi_PayAndRecordRide
+	updatemoneybox
 	playse SE_SHOP
 	call_if_eq VAR_RESULT, TRUE, FlyTaxi_EventScript_PassEarned
 	msgbox FlyTaxi_Text_HoldOn, MSGBOX_DEFAULT
 	closemessage
+	hidemoneybox
 	special FlyTaxi_StartFlight
 	end
 
@@ -74,16 +80,19 @@ FlyTaxi_EventScript_Closed::
 
 FlyTaxi_EventScript_NoDestinations::
 	msgbox FlyTaxi_Text_NoDestinations, MSGBOX_DEFAULT
+	hidemoneybox
 	release
 	end
 
 FlyTaxi_EventScript_NoMoney::
 	msgbox FlyTaxi_Text_NoMoney, MSGBOX_DEFAULT
+	hidemoneybox
 	release
 	end
 
 FlyTaxi_EventScript_ComeAgain::
 	msgbox FlyTaxi_Text_ComeAgain, MSGBOX_DEFAULT
+	hidemoneybox
 	release
 	end
 
