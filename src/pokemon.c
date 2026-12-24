@@ -17,6 +17,7 @@
 #include "caps.h"
 #include "data.h"
 #include "daycare.h"
+#include "dex_numbers.h"
 #include "dex_variants.h"
 #include "dexnav.h"
 #include "event_data.h"
@@ -5266,7 +5267,8 @@ u16 SpeciesToPokedexNum(enum Species species)
 {
     if (IsNationalPokedexEnabled())
     {
-        return SpeciesToNationalPokedexNum(species);
+        u32 number = GetDexNumber(SpeciesToNationalPokedexNum(species)); // Hack: the tracker's numbers.
+        return number != 0 ? number : 0xFFFF;
     }
     else
     {

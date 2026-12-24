@@ -9,6 +9,7 @@
 #include "daycare.h"
 #include "debug.h"
 #include "decompress.h"
+#include "dex_numbers.h"
 #include "event_data.h"
 #include "gpu_regs.h"
 #include "graphics.h"
@@ -1763,13 +1764,13 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     const u8 *name;
     const u8 *category;
     const u8 *description;
-    u8 digitCount = (NATIONAL_DEX_COUNT > 999 && value != 0) ? 4 : 3;
+    u8 digitCount = DEX_NUMBER_DIGITS;
 
     if (value == 0)
         value = NationalToRegionalOrder(num);
     else
-        value = num;
-    ConvertIntToDecimalStringN(StringCopy(str, gText_NumberClear01), value, STR_CONV_MODE_LEADING_ZEROS, digitCount);
+        value = GetDexNumber(num);
+    CopyDexNumberText(StringCopy(str, gText_NumberClear01), value);
     PrintInfoScreenTextWhite(str, 123, 17);
     species = NationalPokedexNumToSpeciesForm(num);
     if (species)
@@ -2448,8 +2449,8 @@ static void PrintStatsScreen_NameGender(u8 taskId, u32 num, u32 value)
     if (value == 0)
         value = NationalToRegionalOrder(num);
     else
-        value = num;
-    ConvertIntToDecimalStringN(StringCopy(str, gText_NumberClear01), value, STR_CONV_MODE_LEADING_ZEROS, 4);
+        value = GetDexNumber(num);
+    CopyDexNumberText(StringCopy(str, gText_NumberClear01), value);
     PrintStatsScreenTextSmall(WIN_STATS_NAME_GENDER, str, base_x, base_y + 10);
 
     //Gender ratio //MON_GENDERLESS == 0xFF

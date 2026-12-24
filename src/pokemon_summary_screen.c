@@ -15,6 +15,7 @@
 #include "data.h"
 #include "daycare.h"
 #include "decompress.h"
+#include "dex_numbers.h"
 #include "dynamic_placeholder_text_util.h"
 #include "event_data.h"
 #include "gpu_regs.h"
@@ -3272,9 +3273,8 @@ static void PrintNotEggInfo(void)
 
     if (dexNum != 0xFFFF)
     {
-        u8 digitCount = (NATIONAL_DEX_COUNT > 999 && IsNationalPokedexEnabled()) ? 4 : 3;
         StringCopy(gStringVar1, &gText_NumberClear01[0]);
-        ConvertIntToDecimalStringN(gStringVar2, dexNum, STR_CONV_MODE_LEADING_ZEROS, digitCount);
+        CopyDexNumberText(gStringVar2, dexNum);
         StringAppend(gStringVar1, gStringVar2);
         if (!IsMonShiny(mon))
         {

@@ -4,6 +4,7 @@
 #include "bg.h"
 #include "data.h"
 #include "decompress.h"
+#include "dex_numbers.h"
 #include "dex_variants.h"
 #include "event_data.h"
 #include "gpu_regs.h"
@@ -2136,7 +2137,7 @@ void CreatePokedexList(u8 dexMode, u8 order)
             }
             else
             {
-                temp_dexNum = i + 1;
+                temp_dexNum = GetDexNumberOrder(i); // Hack: in the order of the tracker's numbers.
                 if (GetSetPokedexFlag(temp_dexNum, FLAG_GET_SEEN))
                     r10 = 1;
             }
@@ -2360,16 +2361,10 @@ void CreateMonDexNum(u16 entryNum, u8 left, u8 top, u16 unused)
     dexNum = sPokedexView->pokedexList[entryNum].dexNum;
     if (sPokedexView->dexMode == DEX_MODE_HOENN)
         dexNum = NationalToRegionalOrder(dexNum);
+    else
+        dexNum = GetDexNumber(dexNum);
     memcpy(text, sText_No0000, ARRAY_COUNT(sText_No0000));
-    if (NATIONAL_DEX_COUNT > 999 && sPokedexView->dexMode != DEX_MODE_HOENN)
-    {
-        text[offset] = CHAR_0 + dexNum / 1000;
-        offset++;
-    }
-    text[offset++] = CHAR_0 + (dexNum % 1000) / 100;
-    text[offset++] = CHAR_0 + ((dexNum % 1000) % 100) / 10;
-    text[offset++] = CHAR_0 + ((dexNum % 1000) % 100) % 10;
-    text[offset++] = EOS;
+    CopyDexNumberText(&text[offset], dexNum);
 
     if (P_SKIP_POKEDEX_GAPS == SKIP_GAPS_EXCEPT_ONE && !sPokedexView->pokedexList[entryNum].seen)
     {
@@ -4213,16 +4208,16 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     const u8 *name;
     const u8 *category;
     const u8 *description;
-    u8 digitCount = (NATIONAL_DEX_COUNT > 999 && IsNationalPokedexEnabled()) ? 4 : 3;
+    u8 digitCount = DEX_NUMBER_DIGITS;
 
     if (newEntry)
         PrintInfoScreenText(sText_PokedexRegistration, GetStringCenterAlignXOffset(FONT_NORMAL, sText_PokedexRegistration, DISPLAY_WIDTH), 0);
     if (value == 0)
         value = NationalToRegionalOrder(num);
     else
-        value = num;
+        value = GetDexNumber(num);
 
-    ConvertIntToDecimalStringN(StringCopy(str, gText_NumberClear01), value, STR_CONV_MODE_LEADING_ZEROS, digitCount);
+    CopyDexNumberText(StringCopy(str, gText_NumberClear01), value);
     PrintInfoScreenText(str, 0x60, 0x19);
     species = NationalPokedexNumToSpeciesForm(num);
     if (species)
