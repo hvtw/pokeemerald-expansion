@@ -128,11 +128,11 @@ bool32 FlyTaxi_RecordRide(u32 stand)
     return rides + 1 == FLY_TAXI_PASS_RIDES;
 }
 
-// Special, VAR_0x8004 = the stand. STR_VAR_1 = its bird, STR_VAR_2 = the fare,
-// VAR_RESULT = whether the taxi is open.
+// Special, VAR_0x8004 = the stand. STR_VAR_2 = the fare, STR_VAR_3 = its bird (not
+// STR_VAR_1, which the money box overwrites), VAR_RESULT = whether the taxi is open.
 void FlyTaxi_GetStandInfo(void)
 {
-    StringCopy(gStringVar1, GetSpeciesName(sFlyTaxiStands[gSpecialVar_0x8004].species));
+    StringCopy(gStringVar3, GetSpeciesName(sFlyTaxiStands[gSpecialVar_0x8004].species));
     ConvertIntToDecimalStringN(gStringVar2, FlyTaxi_GetFare(), STR_CONV_MODE_LEFT_ALIGN, 6);
     gSpecialVar_Result = GetPlayerBadgeCount() >= FLY_TAXI_BADGES;
 }

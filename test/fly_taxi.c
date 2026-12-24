@@ -2,6 +2,7 @@
 #include "event_data.h"
 #include "fly_taxi.h"
 #include "region_map.h"
+#include "string_util.h"
 #include "test/test.h"
 #include "constants/region_map_sections.h"
 
@@ -37,6 +38,18 @@ TEST("Fly Taxi: it flies to visited cities' stands, and to all of them from 8 ba
     EXPECT(FlyTaxi_IsDestination(FLY_TAXI_SLATEPORT, FLY_TAXI_RUSTBORO, FLY_TAXI_ANYWHERE_BADGES));
     EXPECT(!FlyTaxi_IsDestination(FLY_TAXI_MAUVILLE, FLY_TAXI_MAUVILLE, FLY_TAXI_ANYWHERE_BADGES));
     EXPECT(!FlyTaxi_IsDestination(FLY_TAXI_NONE, FLY_TAXI_RUSTBORO, FLY_TAXI_ANYWHERE_BADGES));
+}
+
+TEST("Fly Taxi: the attendant names their bird, not the player's money")
+{
+    extern const u8 FlyTaxi_Text_Welcome[];
+
+    VarSet(VAR_FLY_TAXI_RIDES, 0);
+    gSpecialVar_0x8004 = FLY_TAXI_FORTREE;
+    FlyTaxi_GetStandInfo();
+    StringCopy(gStringVar1, COMPOUND_STRING("3000")); // As the money box does before the text is shown.
+    StringExpandPlaceholders(gStringVar4, FlyTaxi_Text_Welcome);
+    EXPECT_EQ(StringCompare(gStringVar4, COMPOUND_STRING("Welcome to the Fly Taxi!\pMy Tropius can fly you to any\nof our stands for ¥1000.\pWould you like a ride?")), 0);
 }
 
 TEST("Fly Taxi: every stand is found by its city")

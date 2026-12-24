@@ -96,9 +96,10 @@ FlyTaxi_EventScript_ComeAgain::
 	release
 	end
 
-FlyTaxi_Text_Welcome:
+@ The bird is in STR_VAR_3, as the money box overwrites STR_VAR_1.
+FlyTaxi_Text_Welcome::
 	.string "Welcome to the Fly Taxi!\p"
-	.string "My {STR_VAR_1} can fly you to any\n"
+	.string "My {STR_VAR_3} can fly you to any\n"
 	.string "of our stands for ¥{STR_VAR_2}.\p"
 	.string "Would you like a ride?$"
 
