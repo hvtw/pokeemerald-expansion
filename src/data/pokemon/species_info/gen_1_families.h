@@ -18505,6 +18505,76 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .formChangeTable = sLaprasFormChangeTable,
     },
 
+    // Hack: Hoennian Lapras, from the Pokémon Tracker (Puruun, cut from Gen III). It shares Lapras's Pokédex number and cry.
+    [SPECIES_LAPRAS_HOENN] =
+    {
+        .baseHP        = 130,
+        .baseAttack    = 75,
+        .baseDefense   = 85,
+        .baseSpeed     = 65,
+        .baseSpAttack  = 85,
+        .baseSpDefense = 120,
+        .types = MON_TYPES(TYPE_FLYING),
+        .catchRate = 45,
+        .expYield = (P_UPDATED_EXP_YIELDS >= GEN_5) ? 187 : 219,
+        .evYield_HP = 2,
+        .genderRatio = PERCENT_FEMALE(75),
+        .eggCycles = 40,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_REPTILE, EGG_GROUP_BEAST),
+        .abilities = { ABILITY_WATER_ABSORB, ABILITY_PIGGYBACK, ABILITY_NONE },
+        .bodyColor = BODY_COLOR_WHITE,
+        .speciesName = _("Lapras"),
+        .cryId = CRY_LAPRAS,
+        .natDexNum = NATIONAL_DEX_LAPRAS,
+        .categoryName = _("Air Transport"),
+        .height = 25,
+        .weight = 2200,
+        .description = COMPOUND_STRING(
+            "It glides over the sea on its broad\n"
+            "flippers, giving tired travelers a ride.\n"
+            "It hangs its head low to watch the\n"
+            "waves and hums to calm its passengers."),
+        .pokemonScale = 257,
+        .pokemonOffset = 10,
+        .trainerScale = 423,
+        .trainerOffset = 8,
+        .frontPic = gMonFrontPic_LaprasHoenn,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 0,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 30),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_V_STRETCH,
+        .enemyMonElevation = 6,
+        .backPic = gMonBackPic_LaprasHoenn,
+        .backPicSize = MON_COORDS_SIZE(64, 56),
+        .backPicYOffset = 4,
+        .backAnimId = BACK_ANIM_SHAKE_GLOW_BLUE,
+        .palette = gMonPalette_LaprasHoenn,
+        .shinyPalette = gMonShinyPalette_LaprasHoenn,
+        .iconSprite = gMonIcon_LaprasHoenn,
+        .iconPalIndex = 5,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(-1, 17, SHADOW_SIZE_L)
+        FOOTPRINT(LaprasHoenn)
+        OVERWORLD(
+            sPicTable_Lapras,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_NONE,
+            sAnimTable_Following,
+            gOverworldPalette_LaprasHoenn,
+            gShinyOverworldPalette_LaprasHoenn
+        )
+        .levelUpLearnset = sLaprasHoennLevelUpLearnset,
+        .teachableLearnset = sLaprasHoennTeachableLearnset,
+        .eggMoveLearnset = sLaprasEggMoveLearnset,
+        .formSpeciesIdTable = sLaprasFormSpeciesIdTable,
+    },
+
 #if P_GIGANTAMAX_FORMS
     [SPECIES_LAPRAS_GMAX] =
     {

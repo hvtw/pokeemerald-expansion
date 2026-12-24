@@ -5680,6 +5680,20 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //P_FAMILY_MAGIKARP
 
 #if P_FAMILY_LAPRAS
+    // Hack: Hoennian Lapras. Its overworld sprite is Lapras's with its own colours.
+    const u32 gMonFrontPic_LaprasHoenn[] = INCGFX_U32("graphics/pokemon/lapras/hoenn/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_LaprasHoenn[] = INCGFX_U16("graphics/pokemon/lapras/hoenn/normal.pal", ".gbapal");
+    const u32 gMonBackPic_LaprasHoenn[] = INCGFX_U32("graphics/pokemon/lapras/hoenn/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_LaprasHoenn[] = INCGFX_U16("graphics/pokemon/lapras/hoenn/shiny.pal", ".gbapal");
+    const u8 gMonIcon_LaprasHoenn[] = INCGFX_U8("graphics/pokemon/lapras/hoenn/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_LaprasHoenn[] = INCGFX_U8("graphics/pokemon/lapras/hoenn/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+#if OW_POKEMON_OBJECT_EVENTS && OW_PKMN_OBJECTS_SHARE_PALETTES == FALSE
+    const u16 gOverworldPalette_LaprasHoenn[] = INCGFX_U16("graphics/pokemon/lapras/hoenn/overworld_normal.pal", ".gbapal");
+    const u16 gShinyOverworldPalette_LaprasHoenn[] = INCGFX_U16("graphics/pokemon/lapras/hoenn/overworld_shiny.pal", ".gbapal");
+#endif //OW_POKEMON_OBJECT_EVENTS && OW_PKMN_OBJECTS_SHARE_PALETTES
+
 #if !P_GBA_STYLE_SPECIES_GFX
     const u32 gMonFrontPic_Lapras[] = INCGFX_U32("graphics/pokemon/lapras/anim_front.png", ".4bpp.smol");
     const u16 gMonPalette_Lapras[] = INCGFX_U16("graphics/pokemon/lapras/normal.pal", ".gbapal");

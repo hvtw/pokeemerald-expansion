@@ -4052,6 +4052,26 @@ static const struct LevelUpMove sLaprasLevelUpLearnset[] = {
     LEVEL_UP_MOVE(65, MOVE_SHEER_COLD),
     LEVEL_UP_END
 };
+
+// Hack: Hoennian Lapras. The Pokémon Tracker lists no moves for it, so these follow Lapras's there, with Flying moves for its Water and Ice ones.
+static const struct LevelUpMove sLaprasHoennLevelUpLearnset[] = {
+    LEVEL_UP_MOVE( 1, MOVE_GROWL),
+    LEVEL_UP_MOVE( 1, MOVE_GUST),
+    LEVEL_UP_MOVE( 5, MOVE_WITHDRAW),
+    LEVEL_UP_MOVE(13, MOVE_SING),
+    LEVEL_UP_MOVE(17, MOVE_WING_ATTACK),
+    LEVEL_UP_MOVE(21, MOVE_WATER_PULSE),
+    LEVEL_UP_MOVE(25, MOVE_CONFUSE_RAY),
+    LEVEL_UP_MOVE(29, MOVE_BODY_SLAM),
+    LEVEL_UP_MOVE(33, MOVE_HELPING_HAND),
+    LEVEL_UP_MOVE(37, MOVE_MIST),
+    LEVEL_UP_MOVE(41, MOVE_TAILWIND),
+    LEVEL_UP_MOVE(45, MOVE_SAFEGUARD),
+    LEVEL_UP_MOVE(49, MOVE_RAIN_DANCE),
+    LEVEL_UP_MOVE(53, MOVE_SKY_ATTACK),
+    LEVEL_UP_MOVE(57, MOVE_PERISH_SONG),
+    LEVEL_UP_END
+};
 #endif //P_FAMILY_LAPRAS
 
 #if P_FAMILY_DITTO

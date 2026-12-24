@@ -241,6 +241,29 @@ TEST("(Daycare) Kangaskhan's eggs hatch into Kangaskhid, whichever parent is the
     EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_KANGASKHID);
 }
 
+TEST("(Daycare) Lapras and Hoennian Lapras lay Eggs of the mother's form")
+{
+    enum Species mother = SPECIES_NONE, father = SPECIES_NONE, egg = SPECIES_NONE;
+    ZeroPlayerPartyMons();
+
+    PARAMETRIZE { mother = SPECIES_LAPRAS_HOENN; father = SPECIES_LAPRAS_HOENN; egg = SPECIES_LAPRAS_HOENN; }
+    PARAMETRIZE { mother = SPECIES_LAPRAS_HOENN; father = SPECIES_LAPRAS; egg = SPECIES_LAPRAS_HOENN; }
+    PARAMETRIZE { mother = SPECIES_LAPRAS; father = SPECIES_LAPRAS_HOENN; egg = SPECIES_LAPRAS; }
+    PARAMETRIZE { mother = SPECIES_DITTO; father = SPECIES_LAPRAS_HOENN; egg = SPECIES_LAPRAS_HOENN; }
+
+    VarSet(VAR_0x8000, mother);
+    if (mother == SPECIES_DITTO)
+        RUN_OVERWORLD_SCRIPT(givemon VAR_0x8000, 1);
+    else
+        RUN_OVERWORLD_SCRIPT(givemon VAR_0x8000, 1, gender=MON_FEMALE);
+    VarSet(VAR_0x8000, father);
+    RUN_OVERWORLD_SCRIPT(givemon VAR_0x8000, 1, gender=MON_MALE);
+
+    STORE_IN_DAYCARE_AND_GET_EGG();
+
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), egg);
+}
+
 TEST("(Daycare) Male Pokemon from gender divergent species can make eggs of the male or female version when breeding with Ditto (gen 5+)")
 {
     enum Species *randomChild = NULL;

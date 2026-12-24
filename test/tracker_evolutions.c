@@ -483,6 +483,30 @@ TEST("Tracker species: both Kangaskhan's Eggs hatch into Kangaskhid")
     EXPECT_EQ(GetEggSpecies(species), SPECIES_KANGASKHID);
 }
 
+TEST("Tracker species: Hoennian Lapras is a Flying form of Lapras with its own stats and abilities")
+{
+    EXPECT_EQ(GetSpeciesType(SPECIES_LAPRAS_HOENN, 0), TYPE_FLYING);
+    EXPECT_EQ(GetSpeciesType(SPECIES_LAPRAS_HOENN, 1), TYPE_FLYING);
+    EXPECT_EQ(GetSpeciesBaseHP(SPECIES_LAPRAS_HOENN), 130);
+    EXPECT_EQ(GetSpeciesBaseAttack(SPECIES_LAPRAS_HOENN), 75);
+    EXPECT_EQ(GetSpeciesBaseDefense(SPECIES_LAPRAS_HOENN), 85);
+    EXPECT_EQ(GetSpeciesBaseSpAttack(SPECIES_LAPRAS_HOENN), 85);
+    EXPECT_EQ(GetSpeciesBaseSpDefense(SPECIES_LAPRAS_HOENN), 120);
+    EXPECT_EQ(GetSpeciesBaseSpeed(SPECIES_LAPRAS_HOENN), 65);
+    EXPECT(SpeciesHasAbility(SPECIES_LAPRAS_HOENN, ABILITY_WATER_ABSORB));
+    EXPECT(SpeciesHasAbility(SPECIES_LAPRAS_HOENN, ABILITY_PIGGYBACK));
+    EXPECT(!SpeciesHasAbility(SPECIES_LAPRAS_HOENN, ABILITY_SHELL_ARMOR));
+    EXPECT(SpeciesHasAbility(SPECIES_LAPRAS, ABILITY_SHELL_ARMOR));
+    EXPECT_EQ(GetMaxMP(SPECIES_LAPRAS_HOENN, 10, 0), 200);
+}
+
+TEST("Pokédex: Hoennian Lapras shares Lapras's number")
+{
+    EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_LAPRAS_HOENN), NATIONAL_DEX_LAPRAS);
+    EXPECT_EQ(NationalPokedexNumToSpecies(NATIONAL_DEX_LAPRAS), SPECIES_LAPRAS);
+    EXPECT_EQ(GetFormSpeciesId(SPECIES_LAPRAS, GetFormIdFromFormSpeciesId(SPECIES_LAPRAS_HOENN)), SPECIES_LAPRAS_HOENN);
+}
+
 TEST("Pokédex: Kangaskhid's number has a flag in the save")
 {
     // It has the place of a switched-off Pokémon, so no other number moved.

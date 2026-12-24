@@ -540,6 +540,7 @@ static const u16 sLaprasFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_LAPRAS_GMAX,
 #endif
+    SPECIES_LAPRAS_HOENN,
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_LAPRAS

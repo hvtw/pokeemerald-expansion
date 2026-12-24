@@ -8,6 +8,7 @@ enum
     PAGE_HACK_DESIGN_INSPIRATION_4,
     PAGE_HACK_DESIGN_INSPIRATION_5,
     PAGE_HACK_DESIGN_INSPIRATION_6,
+    PAGE_HACK_DESIGN_INSPIRATION_7,
     PAGE_DIRECTOR,
     PAGE_ART_DIRECTOR,
     PAGE_WORLD_DIRECTOR,
@@ -138,6 +139,9 @@ static const u8 sCreditsText_Pokeeprof[]                      = _("pokeeprof");
 // Hack: Kangaskhid was drawn from scratch, its design inspired by Qobrosi's fan art of a baby Kangaskhan.
 static const u8 sCreditsText_HackKangaskhidInspiration[]     = _("Kangaskhid Design Inspired by");
 static const u8 sCreditsText_Qobrosi[]                        = _("Qobrosi");
+// Hack: Hoennian Lapras is based on Puruun, a Pokémon cut from Gen III, whose sprites came from makio_jroses's gallery.
+static const u8 sCreditsText_HackLaprasInspiration[]         = _("Hoennian Lapras Design References");
+static const u8 sCreditsText_MakioJroses[]                    = _("makio_jroses");
 static const u8 sCreditsText_ShigekiMorimoto[]                = _("Shigeki Morimoto");
 static const u8 sCreditsText_TetsuyaWatanabe[]                = _("Tetsuya Watanabe");
 static const u8 sCreditsText_HisashiSogabe[]                  = _("Hisashi Sogabe");
@@ -316,6 +320,8 @@ static const struct CreditsEntry sCreditsEntry_HackSlycerInspiration           =
 static const struct CreditsEntry sCreditsEntry_Pokeeprof                        = {12, FALSE, sCreditsText_Pokeeprof};
 static const struct CreditsEntry sCreditsEntry_HackKangaskhidInspiration       = { 8,  TRUE, sCreditsText_HackKangaskhidInspiration};
 static const struct CreditsEntry sCreditsEntry_Qobrosi                          = {12, FALSE, sCreditsText_Qobrosi};
+static const struct CreditsEntry sCreditsEntry_HackLaprasInspiration           = { 7,  TRUE, sCreditsText_HackLaprasInspiration};
+static const struct CreditsEntry sCreditsEntry_MakioJroses                      = {11, FALSE, sCreditsText_MakioJroses};
 static const struct CreditsEntry sCreditsEntry_ShigekiMorimoto                  = {11, FALSE, sCreditsText_ShigekiMorimoto};
 static const struct CreditsEntry sCreditsEntry_TetsuyaWatanabe                  = {11, FALSE, sCreditsText_TetsuyaWatanabe};
 static const struct CreditsEntry sCreditsEntry_HisashiSogabe                    = {11, FALSE, sCreditsText_HisashiSogabe};
@@ -490,6 +496,13 @@ static const struct CreditsEntry *const sCreditsEntryPointerTable[PAGE_COUNT][EN
         _,
         &sCreditsEntry_HackKangaskhidInspiration,
         &sCreditsEntry_Qobrosi,
+        _,
+        _,
+    },
+    [PAGE_HACK_DESIGN_INSPIRATION_7] = {
+        _,
+        &sCreditsEntry_HackLaprasInspiration,
+        &sCreditsEntry_MakioJroses,
         _,
         _,
     },
