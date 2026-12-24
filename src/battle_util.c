@@ -6350,6 +6350,14 @@ enum IronBallCheck
     IGNORE_IRON_BALL
 };
 
+// Hack: Piggyback gives the Pokémon's allies a ride, so they're off the ground as if they had Levitate.
+static bool32 IsBattlerCarriedByPiggyback(enum BattlerId battler)
+{
+    enum BattlerId partner = GetPartnerBattler(battler);
+
+    return IsDoubleBattle() && IsBattlerAlive(partner) && BattlerHasAbility(partner, ABILITY_PIGGYBACK);
+}
+
 static bool32 IsBattlerUngroundedByAbilityItemOrEffect(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
 {
     if (gBattleMons[battler].volatiles.telekinesis)
@@ -6359,6 +6367,8 @@ static bool32 IsBattlerUngroundedByAbilityItemOrEffect(enum BattlerId battler, e
     if (HAS_HOLD_EFFECT(battler, holdEffect, HOLD_EFFECT_AIR_BALLOON))
         return TRUE;
     if (HAS_ABILITY(battler, ability, ABILITY_LEVITATE) || ability == ABILITY_EELEVATE)
+        return TRUE;
+    if (IsBattlerCarriedByPiggyback(battler))
         return TRUE;
     return FALSE;
 }
@@ -8941,6 +8951,12 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(struct DamageCont
         else if (HAS_HOLD_EFFECT(ctx->battlerDef, ctx->holdEffects[ctx->battlerDef], HOLD_EFFECT_AIR_BALLOON))
         {
             ctx->airBalloonBlocked = TRUE;
+        }
+        else if (ctx->updateFlags && !IS_BATTLER_OF_TYPE(ctx->battlerDef, TYPE_FLYING) && IsBattlerCarriedByPiggyback(ctx->battlerDef))
+        {
+            gBattleStruct->moveResultFlags[ctx->battlerDef] |= (MOVE_RESULT_MISSED | MOVE_RESULT_DOESNT_AFFECT_FOE);
+            gLastUsedAbility = ABILITY_PIGGYBACK;
+            ctx->abilityBlocked = TRUE;
         }
     }
     else if (MoveHasNoEffectOnSameType(ctx->move) && IS_BATTLER_OF_TYPE(ctx->battlerDef, GetMoveType(ctx->move)))

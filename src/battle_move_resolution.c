@@ -2305,7 +2305,10 @@ static enum CancelerResult CancelerTargetFailure(struct BattleCalcValues *cv)
             {
                 gSpecialStatuses[cv->battlerDef].updateStallMons = TRUE;
                 gBattleStruct->moveResultFlags[cv->battlerDef] = MOVE_RESULT_FAILED;
-                gBattlerAbility = cv->battlerDef;
+                if (gLastUsedAbility == ABILITY_PIGGYBACK) // Hack: Piggyback protects its user's allies, so the pop-up is its user's.
+                    gBattlerAbility = GetPartnerBattler(cv->battlerDef);
+                else
+                    gBattlerAbility = cv->battlerDef;
                 RecordAbilityBattle(cv->battlerDef, cv->abilities[cv->battlerDef]);
                 BattleScriptCall(BattleScript_AbilityProtectedTarget);
                 return TargetAvoidedAttack(cv->battlerAtk, cv->battlerDef);

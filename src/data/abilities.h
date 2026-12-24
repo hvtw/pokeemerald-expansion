@@ -2677,6 +2677,14 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .cantBeTraced = TRUE,
     },
 
+    [ABILITY_PIGGYBACK] =
+    {
+        .name = _("Piggyback"),
+        .description = COMPOUND_STRING("The Pokémon helps its allies by giving them a ride."),
+        .aiRating = 5,
+        .breakable = TRUE,
+    },
+
     [ABILITY_STEADY_WINGS] =
     {
         .name = _("Steady Wings"),

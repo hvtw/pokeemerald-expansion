@@ -396,6 +396,8 @@ enum __attribute__((packed)) Ability
     ABILITY_DIRECTOR,
     ABILITY_SIDE_MOUNTING,
     ABILITY_REEF_REFUGE,
+    // Hack: Piggyback (IsBattlerCarriedByPiggyback in src/battle_util.c).
+    ABILITY_PIGGYBACK,
     ABILITIES_COUNT,
 };
 
