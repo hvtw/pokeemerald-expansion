@@ -3,6 +3,7 @@
 #include "terrain.h"
 #include "ability_slots.h"
 #include "mp.h"
+#include "opponent_exp.h"
 #include "battle.h"
 #include "tracker_moves.h"
 #include "tracker_weather.h"
@@ -2129,7 +2130,7 @@ static void Cmd_jumpbasedontype(void)
 
 FEATURE_FLAG_ASSERT(I_EXP_SHARE_FLAG, YouNeedToSetTheExpShareFlagToAnUnusedFlag);
 
-static bool32 BattleTypeAllowsExp(void)
+bool32 BattleTypeAllowsExp(void)
 {
     if (RECORDED_WILD_BATTLE)
         return TRUE;
@@ -9345,19 +9346,65 @@ void ApplyExperienceMultipliers(s32 *expAmount, u8 expGetterMonId, u8 faintedBat
         *expAmount = (*expAmount * 4915) / 4096;
     if (CheckBagHasItem(ITEM_EXP_CHARM, 1)) //is also for other exp boosting Powers if/when implemented
         *expAmount = (*expAmount * 150) / 100;
+    *expAmount = ScaleExpToLevels(*expAmount, gBattleMons[faintedBattler].level, GetMonData(&gParties[B_TRAINER_PLAYER][expGetterMonId], MON_DATA_LEVEL));
+}
+
+// Hack: opponents gain EXP. Split from ApplyExperienceMultipliers so opposing Pokémon can use it too.
+s32 ScaleExpToLevels(s32 expAmount, u32 faintedLevel, u32 expGetterLevel)
+{
     if (GetConfig(B_SCALED_EXP) >= GEN_5 && GetConfig(B_SCALED_EXP) != GEN_6)
     {
         // Note: There is an edge case where if a Pokémon receives a large amount of exp, it wouldn't be properly calculated
         //       because of multiplying by scaling factor(the value would simply be larger than an u32 can hold). Hence u64 is needed.
-        u64 value = *expAmount;
-        u8 faintedLevel = gBattleMons[faintedBattler].level;
-        u8 expGetterLevel = GetMonData(&gParties[B_TRAINER_PLAYER][expGetterMonId], MON_DATA_LEVEL);
+        u64 value = expAmount;
 
         value *= sExperienceScalingFactors[(faintedLevel * 2) + 10];
         value /= sExperienceScalingFactors[faintedLevel + expGetterLevel + 10];
 
-        *expAmount = value + 1;
+        expAmount = value + 1;
     }
+    return expAmount;
+}
+
+// Hack: opponents gain EXP (src/opponent_exp.c).
+void BS_JumpIfOpponentsGainNoExp(void)
+{
+    NATIVE_ARGS(u8 battler, const u8 *jumpInstr);
+
+    if (ShouldOpponentsGainExp(GetBattlerForBattleScript(cmd->battler)))
+        gBattlescriptCurrInstr = cmd->nextInstr;
+    else
+        gBattlescriptCurrInstr = cmd->jumpInstr;
+}
+
+void BS_GiveExpToNextOpponent(void)
+{
+    NATIVE_ARGS(const u8 *allDoneInstr);
+
+    if (GiveExpToNextOpponent())
+        gBattlescriptCurrInstr = cmd->nextInstr;
+    else
+        gBattlescriptCurrInstr = cmd->allDoneInstr;
+}
+
+void BS_TryOpponentLevelUp(void)
+{
+    NATIVE_ARGS(const u8 *sameLevelInstr);
+
+    if (TryOpponentLevelUp())
+        gBattlescriptCurrInstr = cmd->nextInstr;
+    else
+        gBattlescriptCurrInstr = cmd->sameLevelInstr;
+}
+
+void BS_TryOpponentLearnMove(void)
+{
+    NATIVE_ARGS(const u8 *nothingToLearnInstr);
+
+    if (TryOpponentLearnMove())
+        gBattlescriptCurrInstr = cmd->nextInstr;
+    else
+        gBattlescriptCurrInstr = cmd->nothingToLearnInstr;
 }
 
 void BS_ItemRestoreHP(void)

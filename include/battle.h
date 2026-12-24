@@ -567,7 +567,8 @@ struct PartyState
     u32 isKnockedOff:1;
     u32 freezeTurns:2;
     u32 phoenixDownUsed:1; // Hack: Phoenix Down revives a Pokémon only once per battle.
-    u32 padding:2;
+    u32 gaveOpponentsExp:1; // Hack: opponents gain EXP. Set once they got theirs for this Pokémon fainting.
+    u32 padding:1;
     enum Item usedHeldItem;
 };
 
@@ -730,6 +731,11 @@ struct BattleStruct
     u16 delayedDamage[MAX_BATTLERS_COUNT]; // Hack: Delay. Damage held back until the end of the turn.
     u8 delayAnnounced:4; // Hack: Delay. Bit per battler: "putting off the damage" shown this turn.
     u8 delayEndOfTurn:1; // Hack: Delay. Set while the end-of-turn effects run: damage then is taken at once.
+    // Hack: opponents gain EXP (src/opponent_exp.c).
+    u8 opponentExpNextBattler;
+    enum BattlerId opponentExpBattler; // The one gaining EXP now.
+    u8 opponentExpOldLevel;
+    u8 opponentExpLearnsetPos;
     u16 innardsOutHpLost[MAX_BATTLERS_COUNT];
     u32 moveResultFlags[MAX_BATTLERS_COUNT];
     u32 savedMoveResultFlags[MAX_BATTLERS_COUNT]; // for Bounced moves

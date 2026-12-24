@@ -13,6 +13,7 @@
 #include "battle_util.h"
 #include "tournament.h"
 #include "mp.h"
+#include "opponent_exp.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
 #include "battle_setup.h"
@@ -1941,6 +1942,11 @@ bool32 HandleFaintedMonActions(void)
             do
             {
                 gBattlerFainted = gBattlerTarget = gBattleStruct->eventState.faintedActionBattler;
+                if (ShouldOpponentsGainExp(gBattlerFainted)) // Hack: opponents gain EXP. Comes back to this battler afterwards.
+                {
+                    BattleScriptExecute(BattleScript_OpponentsGainExp);
+                    return TRUE;
+                }
                 if (gBattleMons[gBattlerFainted].hp == 0
                  && !(gBattleStruct->givenExpMons[GetBattlerTrainer(gBattlerFainted) & BIT_FLANK] & (1u << gBattlerPartyIndexes[gBattlerFainted]))
                  && !(gAbsentBattlerFlags & (1u << gBattlerFainted)))

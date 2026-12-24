@@ -28,6 +28,8 @@ u32 GetBattlerTurnOrderNum(enum BattlerId battler);
 u32 GetBattlerRawSpeedOrder(enum BattlerId battler);
 bool32 NoAliveMonsForBattlerSide(enum BattlerId battler);
 bool32 NoAliveMonsForPlayer(void);
+bool32 BattleTypeAllowsExp(void);
+s32 ScaleExpToLevels(s32 expAmount, u32 faintedLevel, u32 expGetterLevel);
 bool32 NoAliveMonsForEitherParty(void);
 bool32 TrySetReflect(enum BattlerId battler);
 bool32 TrySetLightScreen(enum BattlerId battler);

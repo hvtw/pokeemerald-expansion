@@ -2150,6 +2150,28 @@
 	callnative BS_TrackerCelebrate
 	.endm
 
+	@ Hack: opponents gain EXP (src/opponent_exp.c).
+	.macro jumpifopponentsgainnoexp battler:req, jumpInstr:req
+	callnative BS_JumpIfOpponentsGainNoExp
+	.byte \battler
+	.4byte \jumpInstr
+	.endm
+
+	.macro giveexptonextopponent allDoneInstr:req
+	callnative BS_GiveExpToNextOpponent
+	.4byte \allDoneInstr
+	.endm
+
+	.macro tryopponentlevelup sameLevelInstr:req
+	callnative BS_TryOpponentLevelUp
+	.4byte \sameLevelInstr
+	.endm
+
+	.macro tryopponentlearnmove nothingToLearnInstr:req
+	callnative BS_TryOpponentLearnMove
+	.4byte \nothingToLearnInstr
+	.endm
+
 	@ Hack: terrains (src/terrain.c).
 	.macro trysportremoveterrain jumpInstr:req
 	callnative BS_TrySportRemoveTerrain

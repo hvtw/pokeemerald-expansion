@@ -1437,6 +1437,8 @@ BattleScript_EffectHitEscape::
 	jumpiffainted BS_TARGET, FALSE, BattleScript_HitEscapeSwitch
 	setbyte sGIVEEXP_STATE, 0
 	getexp BS_TARGET
+	jumpifopponentsgainnoexp BS_TARGET, BattleScript_HitEscapeSwitch @ Hack: opponents gain EXP, before the user leaves.
+	call BattleScript_OpponentsGainExpLoop
 BattleScript_HitEscapeSwitch:
 	call BattleScript_MoveSwitchPursuitRet
 	return
@@ -2806,6 +2808,23 @@ BattleScript_GiveExp::
 	setbyte sGIVEEXP_STATE, 0
 	getexp BS_TARGET
 	end
+
+@ Hack: opponents gain EXP (src/opponent_exp.c).
+BattleScript_OpponentsGainExp::
+	call BattleScript_OpponentsGainExpLoop
+	end
+
+BattleScript_OpponentsGainExpLoop:
+	giveexptonextopponent BattleScript_OpponentsGainExpRet
+	printstring STRINGID_PKMNGAINEDEXP
+	tryopponentlevelup BattleScript_OpponentsGainExpLoop
+	printstring STRINGID_PKMNGREWTOLV
+BattleScript_OpponentLearnMoveLoop:
+	tryopponentlearnmove BattleScript_OpponentsGainExpLoop
+	printstring STRINGID_PKMNLEARNEDMOVE
+	goto BattleScript_OpponentLearnMoveLoop
+BattleScript_OpponentsGainExpRet:
+	return
 
 BattleScript_HandleFaintedMon::
 	setbyte sSHIFT_SWITCHED, 0
