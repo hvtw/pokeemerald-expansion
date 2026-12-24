@@ -2688,6 +2688,15 @@
 #define SPECIAL_FLAGS_END                       (SPECIAL_FLAGS_START + 0x7F)
 #define NUM_SPECIAL_FLAGS                       (SPECIAL_FLAGS_END - SPECIAL_FLAGS_START + 1)
 
+// Hack: flags of key items and tools that are only given out in Hoenn.
+#define FLAG_RECEIVED_PC_LINK                   0
+#define FLAG_CLIMBING_SHOES                     0
+#define FLAG_TYPE_CHART_ON                      0
+#define FLAG_RECEIVED_TYPE_CHART                0
+#define FLAG_WAILMER_RAFT_IN_USE                0
+#define FLAG_RAFT_DIVE_IN_USE                   0
+#define FLAG_RAFT_DIVE_KIT                      0
+
 // Temp flag aliases
 #define FLAG_TEMP_SKIP_GABBY_INTERVIEW          FLAG_TEMP_1
 #define FLAG_TEMP_REGICE_PUZZLE_STARTED         FLAG_TEMP_2
