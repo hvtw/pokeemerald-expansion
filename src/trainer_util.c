@@ -3,6 +3,7 @@
 #include "main.h"
 #include "data.h"
 #include "move.h"
+#include "opponent_exp.h"
 #include "random.h"
 #include "string_util.h"
 #include "trainer_util.h"
@@ -137,6 +138,7 @@ void GenerateMonFromTrainerMon(struct Pokemon *mon, const struct TrainerMon *tra
     personality |= genderValue;
     ModifyPersonalityForNature(&personality, trainerMon->nature);
     CreateMon(mon, trainerMon->species, trainerMon->lvl, personality, trainer->otID);
+    RandomizeExpProgress(mon, B_TRAINER_EXP_PROGRESS_MAX); // Hack: opponents gain EXP.
     if (trainerMon->nickname != NULL)
         SetMonData(mon, MON_DATA_NICKNAME, trainerMon->nickname);
     if (trainerMon->ev) //ev in struct TrainerMon are stored in Showdown order not vanilla Emerald order

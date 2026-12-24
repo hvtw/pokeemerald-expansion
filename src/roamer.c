@@ -1,5 +1,6 @@
 #include "global.h"
 #include "event_data.h"
+#include "opponent_exp.h"
 #include "ow_abilities.h"
 #include "pokemon.h"
 #include "random.h"
@@ -250,6 +251,7 @@ void CreateRoamerMonInstance(u32 roamerIndex)
     struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A][0];
     ZeroEnemyPartyMons();
     CreateMonWithIVsPersonality(mon, ROAMER(roamerIndex)->species, ROAMER(roamerIndex)->level, ROAMER(roamerIndex)->ivs, ROAMER(roamerIndex)->personality);
+    RandomizeExpProgress(mon, B_WILD_EXP_PROGRESS_MAX); // Hack: opponents gain EXP.
     SetMonData(mon, MON_DATA_STATUS, &status);
     SetMonData(mon, MON_DATA_HP, &ROAMER(roamerIndex)->hp);
     SetMonData(mon, MON_DATA_COOL, &ROAMER(roamerIndex)->cool);
@@ -281,6 +283,7 @@ void UpdateRoamerHPStatus(struct Pokemon *mon)
     u32 status = GetMonData(mon, MON_DATA_STATUS);
 
     ROAMER(gEncounteredRoamerIndex)->hp = GetMonData(mon, MON_DATA_HP);
+    ROAMER(gEncounteredRoamerIndex)->level = GetMonData(mon, MON_DATA_LEVEL); // Hack: opponents gain EXP. Its HP can be above its old level's.
     ROAMER(gEncounteredRoamerIndex)->statusA = status;
     ROAMER(gEncounteredRoamerIndex)->statusB = status >> 8;
 

@@ -9,11 +9,14 @@
 #include "battle_util.h"
 #include "config_changes.h"
 #include "opponent_exp.h"
+#include "item.h"
 #include "pokemon.h"
+#include "random.h"
 #include "tail_bundle.h"
 #include "constants/battle_anim.h"
 #include "constants/battle_string_ids.h"
 #include "constants/hold_effects.h"
+#include "constants/items.h"
 
 static bool32 CanOpponentGainExp(enum BattlerId battler)
 {
@@ -28,8 +31,8 @@ bool32 ShouldOpponentsGainExp(enum BattlerId battlerFainted)
     struct PartyState *state;
 
     if (!B_OPPONENTS_GAIN_EXP
-     || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER)
      || !IsOnPlayerSide(battlerFainted)
+     || IsGhostBattleWithoutScope() // The message would name the ghost.
      || IsAiVsAiBattle()
      || !BattleTypeAllowsExp())
         return FALSE;
@@ -184,4 +187,18 @@ void OpponentHandleExpUpdate(enum BattlerId battler)
 {
     InitAndLaunchSpecialAnimation(battler, battler, battler, B_ANIM_LVL_UP);
     gBattlerControllerFuncs[battler] = CompleteOnLevelUpAnimDone;
+}
+
+void RandomizeExpProgress(struct Pokemon *mon, u32 maxPercent)
+{
+    const u32 *expTable = gExperienceTables[gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].growthRate];
+    u32 level = GetMonData(mon, MON_DATA_LEVEL);
+    u32 toNextLevel, exp;
+
+    if (level >= MAX_LEVEL || maxPercent == 0)
+        return;
+
+    toNextLevel = expTable[level + 1] - expTable[level];
+    exp = expTable[level] + Random32() % min(toNextLevel * maxPercent / 100 + 1, toNextLevel);
+    SetMonData(mon, MON_DATA_EXP, &exp);
 }

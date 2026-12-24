@@ -2,8 +2,12 @@
 #include "test/battle.h"
 #include "mp.h"
 #include "opponent_exp.h"
+#include "battle_setup.h"
+#include "roamer.h"
+#include "wild_encounter.h"
 
-// Hack: opposing Trainers' Pokémon gain EXP during the battle (src/opponent_exp.c).
+// Hack: opposing Pokémon gain EXP during the battle, and start part of the way to their next level
+// (src/opponent_exp.c).
 // AI tests, as the other Trainer battle tests are link battles, which give no EXP.
 
 #define OPPONENT_MON (&gParties[B_TRAINER_OPPONENT_A][0])
@@ -192,17 +196,106 @@ AI_SINGLE_BATTLE_TEST("Opponent EXP: a fainted Pokémon gives it once, and again
     }
 }
 
-WILD_BATTLE_TEST("Opponent EXP: wild Pokémon don't gain any")
+// The battle isn't played on after the faint, as the tests can't answer "Use next Pokémon?".
+WILD_BATTLE_TEST("Opponent EXP: wild Pokémon gain it too")
 {
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET);
-        OPPONENT(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET) { Level(30); }
+        PLAYER(SPECIES_WOBBUFFET) { Level(30); }
+        OPPONENT(SPECIES_WOBBUFFET) { Level(10); }
     } WHEN {
         TURN { }
     } THEN {
         u32 hp = player->hp;
         player->hp = 0;
-        EXPECT(!ShouldOpponentsGainExp(B_BATTLER_0));
+        EXPECT(ShouldOpponentsGainExp(B_BATTLER_0));
+        EXPECT(GiveExpToNextOpponent());
+        EXPECT(!GiveExpToNextOpponent());
+        EXPECT_GT(GetLevelFromMonExp(OPPONENT_MON), 10);
         player->hp = hp;
     }
+}
+
+static void CheckExpProgress(struct Pokemon *mon, u32 level, u32 *least, u32 *most)
+{
+    enum Species species = GetMonData(mon, MON_DATA_SPECIES);
+    u32 exp = GetMonData(mon, MON_DATA_EXP);
+
+    EXPECT_EQ(GetMonData(mon, MON_DATA_LEVEL), level);
+    EXPECT_EQ(GetLevelFromMonExp(mon), level);
+    exp = (exp - START_EXP(species, level)) * 100 / (START_EXP(species, level + 1) - START_EXP(species, level));
+    *least = min(*least, exp);
+    *most = max(*most, exp);
+}
+
+TEST("Opponent EXP: wild Pokémon appear anywhere between their level and the next")
+{
+    u32 least = 100, most = 0;
+
+    ASSUME(B_WILD_EXP_PROGRESS_MAX == 99);
+    for (u32 i = 0; i < 100; i++)
+    {
+        CreateWildMon(SPECIES_ZIGZAGOON, 2 + i % 60);
+        CheckExpProgress(OPPONENT_MON, 2 + i % 60, &least, &most);
+    }
+    EXPECT_LT(least, 20);
+    EXPECT_GT(most, 80);
+}
+
+TEST("Opponent EXP: Trainers' Pokémon start anywhere between their level and the next")
+{
+    static const struct TrainerMon party[] = 
+    {
+        {.species = SPECIES_WOBBUFFET, .lvl = 20, .gender = TRAINER_MON_RANDOM_GENDER},
+        {.species = SPECIES_ZIGZAGOON, .lvl = 99, .gender = TRAINER_MON_RANDOM_GENDER},
+        {.species = SPECIES_ZIGZAGOON, .lvl = 100, .gender = TRAINER_MON_RANDOM_GENDER},
+    };
+    static const struct Trainer trainer = {.trainerName = _("Test"), .party = TRAINER_PARTY(party)};
+    u32 least = 100, most = 0;
+
+    ASSUME(B_TRAINER_EXP_PROGRESS_MAX == 99);
+    for (u32 i = 0; i < 50; i++)
+    {
+        CreateNPCTrainerPartyFromTrainer(gParties[B_TRAINER_OPPONENT_A], &trainer);
+        CheckExpProgress(&gParties[B_TRAINER_OPPONENT_A][0], 20, &least, &most);
+        CheckExpProgress(&gParties[B_TRAINER_OPPONENT_A][1], 99, &least, &most);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][2], MON_DATA_EXP), START_EXP(SPECIES_ZIGZAGOON, 100));
+    }
+    EXPECT_LT(least, 20);
+    EXPECT_GT(most, 80);
+}
+
+TEST("Opponent EXP: the most progress can be set, down to none")
+{
+    struct Pokemon mon;
+    u32 exp;
+
+    for (u32 i = 0; i < 50; i++)
+    {
+        CreateMon(&mon, SPECIES_ZIGZAGOON, 50, Random32(), OTID_STRUCT_PLAYER_ID);
+        RandomizeExpProgress(&mon, 0);
+        EXPECT_EQ(GetMonData(&mon, MON_DATA_EXP), START_EXP(SPECIES_ZIGZAGOON, 50));
+        RandomizeExpProgress(&mon, 25);
+        exp = GetMonData(&mon, MON_DATA_EXP) - START_EXP(SPECIES_ZIGZAGOON, 50);
+        EXPECT_LE(exp * 4, START_EXP(SPECIES_ZIGZAGOON, 51) - START_EXP(SPECIES_ZIGZAGOON, 50));
+    }
+}
+
+TEST("Opponent EXP: a roaming Pokémon keeps the level it grew to")
+{
+    u32 exp = START_EXP(SPECIES_LATIOS, 42);
+
+    ZeroPlayerPartyMons();
+    DeactivateAllRoamers();
+    EXPECT(TryAddRoamer(SPECIES_LATIOS, 40));
+    CreateRoamerMonInstance(0);
+    gEncounteredRoamerIndex = 0;
+    EXPECT_EQ(GetMonData(OPPONENT_MON, MON_DATA_LEVEL), 40);
+    SetMonData(OPPONENT_MON, MON_DATA_EXP, &exp);
+    CalculateMonStats(OPPONENT_MON);
+    UpdateRoamerHPStatus(OPPONENT_MON);
+    CreateRoamerMonInstance(0);
+    EXPECT_EQ(GetMonData(OPPONENT_MON, MON_DATA_LEVEL), 42);
+    EXPECT_EQ(GetMonData(OPPONENT_MON, MON_DATA_HP), GetMonData(OPPONENT_MON, MON_DATA_MAX_HP));
+    DeactivateAllRoamers();
 }

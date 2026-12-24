@@ -14,6 +14,7 @@
 #include "link_rfu.h"
 #include "main.h"
 #include "menu.h"
+#include "opponent_exp.h"
 #include "overworld.h"
 #include "ow_abilities.h"
 #include "palette.h"
@@ -133,6 +134,7 @@ void CreateScriptedWildMon(enum Species species, u8 level, enum Item item)
     CreateMonWithIVs(&gParties[B_TRAINER_OPPONENT_A][0], species, level, personality, OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
     GiveMonInitialMoveset(&gParties[B_TRAINER_OPPONENT_A][0]);
     GiveWildMonEVs(&gParties[B_TRAINER_OPPONENT_A][0]); // Hack: EV rules.
+    RandomizeExpProgress(&gParties[B_TRAINER_OPPONENT_A][0], B_WILD_EXP_PROGRESS_MAX); // Hack: opponents gain EXP.
     if (item)
     {
         heldItem[0] = item;
@@ -153,6 +155,7 @@ void CreateScriptedDoubleWildMon(enum Species species1, u8 level1, enum Item ite
     CreateMonWithIVs(&gParties[B_TRAINER_OPPONENT_A][0], species1, level1, personality, OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
     GiveMonInitialMoveset(&gParties[B_TRAINER_OPPONENT_A][0]);
     GiveWildMonEVs(&gParties[B_TRAINER_OPPONENT_A][0]); // Hack: EV rules.
+    RandomizeExpProgress(&gParties[B_TRAINER_OPPONENT_A][0], B_WILD_EXP_PROGRESS_MAX); // Hack: opponents gain EXP.
     if (item1)
     {
         heldItem1[0] = item1;
@@ -167,6 +170,7 @@ void CreateScriptedDoubleWildMon(enum Species species1, u8 level1, enum Item ite
     CreateMonWithIVs(&gParties[B_TRAINER_OPPONENT_A][1], species2, level2, personality, OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
     GiveMonInitialMoveset(&gParties[B_TRAINER_OPPONENT_A][1]);
     GiveWildMonEVs(&gParties[B_TRAINER_OPPONENT_A][1]); // Hack: EV rules.
+    RandomizeExpProgress(&gParties[B_TRAINER_OPPONENT_A][1], B_WILD_EXP_PROGRESS_MAX); // Hack: opponents gain EXP.
     if (item2)
     {
         heldItem2[0] = item2;

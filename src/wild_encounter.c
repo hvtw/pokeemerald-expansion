@@ -14,6 +14,7 @@
 #include "field_player_avatar.h"
 #include "link.h"
 #include "mass_outbreak.h"
+#include "opponent_exp.h"
 #include "metatile_behavior.h"
 #include "overworld.h"
 #include "ow_abilities.h"
@@ -521,6 +522,7 @@ void CreateWildMon(enum Species species, u8 level)
     CreateMonWithIVs(&gParties[B_TRAINER_OPPONENT_A][0], species, level, personality, OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
     GiveMonInitialMoveset(&gParties[B_TRAINER_OPPONENT_A][0]);
     GiveWildMonEVs(&gParties[B_TRAINER_OPPONENT_A][0]); // Hack: EV rules.
+    RandomizeExpProgress(&gParties[B_TRAINER_OPPONENT_A][0], B_WILD_EXP_PROGRESS_MAX); // Hack: opponents gain EXP.
 }
 
 #ifdef BUGFIX

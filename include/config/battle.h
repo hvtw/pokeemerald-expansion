@@ -285,7 +285,9 @@
 // Hack: battle gimmicks.
 #define B_BATTLE_INFO_SCREEN        TRUE  // If TRUE, pressing R while choosing an action shows the field conditions and every Pokémon's effects and stat stages.
 #define B_BATTLE_GIMMICKS           FALSE // If FALSE, no one can Mega Evolve, use Z-Moves or Ultra Burst, Dynamax or Terastallize. Mechanics are limited to Gen III.
-#define B_OPPONENTS_GAIN_EXP        TRUE  // If TRUE, opposing Trainers' Pokémon gain EXP when they knock out the player's, and can grow levels during the battle.
+#define B_OPPONENTS_GAIN_EXP        TRUE  // If TRUE, opposing Pokémon (wild and Trainers') gain EXP when the player's faint, and can grow levels during the battle.
+#define B_WILD_EXP_PROGRESS_MAX     99    // Wild Pokémon appear with a random 0% to this % of the EXP between their level and the next. 0: always just at their level, like in the original games.
+#define B_TRAINER_EXP_PROGRESS_MAX  99    // The same for Trainers' Pokémon, rolled every battle.
 
 // Other battle flags
 #define B_FLAG_INVERSE_BATTLE       0     // If this flag is set, the battle's type chart inverted. For example, Fire is super effective against Water.
