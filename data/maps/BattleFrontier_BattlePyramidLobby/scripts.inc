@@ -741,7 +741,7 @@ BattleFrontier_BattlePyramidLobby_Text_HintPPWaste:
 	.string "unrequited anger…\p"
 	.string "It is a curse…\p"
 	.string "…And, I see your Pokémon drained of\n"
-	.string "Power Points and having no recourse\l"
+	.string "MP and having no recourse\l"
 	.string "but to use Struggle…$"
 
 BattleFrontier_BattlePyramidLobby_Text_HintLevitate:

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "mp.h"
 #include "test/battle.h"
 
 ASSUMPTIONS
@@ -35,7 +36,7 @@ SINGLE_BATTLE_TEST("Bug Bite eats the target's berry and immediately gains its e
     PARAMETRIZE { item = ITEM_SALAC_BERRY; effect = HOLD_EFFECT_SPEED_UP; statId = STAT_SPEED; }
 
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { HP(399); MaxHP(400); Status1(status1); Moves(MOVE_SLEEP_TALK, MOVE_BUG_BITE); }
+        PLAYER(SPECIES_WOBBUFFET) { HP(399); MaxHP(400); Status1(status1); Moves(MOVE_SLEEP_TALK, MOVE_BUG_BITE); if (effect == HOLD_EFFECT_RESTORE_PP) MP(100); }
         OPPONENT(SPECIES_WOBBUFFET) { Item(item); }
     } WHEN {
         // Chesto Berry can only be applied if the Pokémon is asleep and uses Sleep Talk.
@@ -93,7 +94,7 @@ SINGLE_BATTLE_TEST("Bug Bite eats the target's berry and immediately gains its e
         if (effect == HOLD_EFFECT_RESTORE_HP) {
             EXPECT_EQ(player->hp, player->maxHP);
         } else if (effect == HOLD_EFFECT_RESTORE_PP) {
-            EXPECT_EQ(player->pp[1], 20);
+            EXPECT_EQ(player->mp, 100 + LEPPA_BERRY_MP_RESTORE - GetMoveBaseMPCost(MOVE_BUG_BITE)); // MP system.
         } else if (status1 != STATUS1_NONE) {
             EXPECT_EQ(player->status1, STATUS1_NONE);
         }

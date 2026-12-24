@@ -187,6 +187,18 @@ void SpendBattlerMP(enum BattlerId battler, u32 moveIndex)
     MarkBattlerForControllerExec(battler);
 }
 
+void RestoreBattlerMP(enum BattlerId battler, u32 amount)
+{
+    u32 mp = gBattleMons[battler].mp + amount;
+
+    if (mp > gBattleMons[battler].maxMP)
+        mp = gBattleMons[battler].maxMP;
+    gBattleMons[battler].mp = mp;
+
+    BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, REQUEST_MP_BATTLE, 0, sizeof(gBattleMons[battler].mp), &gBattleMons[battler].mp);
+    MarkBattlerForControllerExec(battler);
+}
+
 // PP Downs. The old PP Up count (2 bits per move in MON_DATA_PP_BONUSES) only goes to 3, so the
 // 3rd bit of each move's count is kept in MON_DATA_PP_DOWNS_HIGH (bit N = move slot N).
 u32 GetPPDowns(u32 ppBonuses, u32 ppDownsHigh, u32 moveIndex)
@@ -237,7 +249,7 @@ void ShiftBoxMonPPDownsHighDown(struct BoxPokemon *boxMon)
     SetBoxMonData(boxMon, MON_DATA_PP_DOWNS_HIGH, &high);
 }
 
-// MP items. Ether, Super Ether, Hyper Ether and Max Ether restore MP; Elixir and Max Elixir became MP Up and MP Max
+// MP items. Ether, Super Ether, Hyper Ether, Max Ether and Leppa Berry restore MP; Elixir and Max Elixir became MP Up and MP Max
 // (raise max MP); PP Up and PP Max became PP Down and PP Min (lower one move's MP cost).
 static const u8 sText_MPWasRestored[] = _("{STR_VAR_1}'s MP was restored.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_MaxMPRose[] = _("{STR_VAR_1}'s max MP rose.{PAUSE_UNTIL_PRESS}");
@@ -251,6 +263,7 @@ bool32 IsMPItem(enum Item item)
     case ITEM_SUPER_ETHER:
     case ITEM_HYPER_ETHER:
     case ITEM_MAX_ETHER:
+    case ITEM_LEPPA_BERRY:
     case ITEM_ELIXIR:
     case ITEM_MAX_ELIXIR:
     case ITEM_PP_UP:
@@ -269,6 +282,7 @@ bool32 CanMPItemHaveEffect(struct Pokemon *mon, enum Item item, u32 moveIndex)
     case ITEM_SUPER_ETHER:
     case ITEM_HYPER_ETHER:
     case ITEM_MAX_ETHER:
+    case ITEM_LEPPA_BERRY:
         return GetMonData(mon, MON_DATA_MP) < GetMonMaxMP(mon);
     case ITEM_ELIXIR:
     case ITEM_MAX_ELIXIR:
@@ -300,6 +314,7 @@ bool32 UseMPItem(struct Pokemon *mon, enum Item item, u32 moveIndex)
     case ITEM_SUPER_ETHER:
     case ITEM_HYPER_ETHER:
     case ITEM_MAX_ETHER:
+    case ITEM_LEPPA_BERRY:
         maxMP = GetMonMaxMP(mon);
         mp = GetMonData(mon, MON_DATA_MP);
         if (item == ITEM_MAX_ETHER)
@@ -308,6 +323,8 @@ bool32 UseMPItem(struct Pokemon *mon, enum Item item, u32 moveIndex)
             mp += HYPER_ETHER_MP_RESTORE;
         else if (item == ITEM_SUPER_ETHER)
             mp += SUPER_ETHER_MP_RESTORE;
+        else if (item == ITEM_LEPPA_BERRY)
+            mp += LEPPA_BERRY_MP_RESTORE;
         else
             mp += ETHER_MP_RESTORE;
         if (mp > maxMP)

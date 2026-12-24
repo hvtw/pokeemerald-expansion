@@ -11180,12 +11180,13 @@ const struct ItemInfo gItemsInfo[] =
         .price = (I_BERRY_PRICE >= GEN_8) ? 80 : 20,
         .holdEffect = HOLD_EFFECT_RESTORE_PP,
         .holdEffectParam = 10,
+        // MP system: restores LEPPA_BERRY_MP_RESTORE MP.
         .description = COMPOUND_STRING(
             "A held item that\n"
-            "restores 10 PP in\n"
+            "restores 100 MP in\n"
             "battle."),
         .pocket = POCKET_BERRIES,
-        .type = ITEM_USE_PARTY_MENU_MOVES,
+        .type = ITEM_USE_PARTY_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_PPRecovery,
         .battleUsage = EFFECT_ITEM_RESTORE_PP,
         .effect = gItemEffect_LeppaBerry,

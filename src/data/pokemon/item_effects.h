@@ -375,9 +375,10 @@ const u8 gItemEffect_EvoItem[6] = {
     [4] = ITEM4_EVO_STONE,
 };
 
+// MP system: used on a Pokémon, not on one of its moves (see UseMPItem).
 const u8 gItemEffect_LeppaBerry[7] = {
-    [4] = ITEM4_HEAL_PP_ONE | ITEM4_HEAL_PP,
-    [6] = 10, // Amount of PP to recover
+    [4] = ITEM4_HEAL_PP,
+    [6] = 10,
 };
 
 const u8 gItemEffect_OranBerry[7] = {

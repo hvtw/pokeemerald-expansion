@@ -9,6 +9,7 @@
 #include "battle_stat_change.h"
 #include "battle_scripts.h"
 #include "item.h"
+#include "mp.h"
 #include "string_util.h"
 #include "data/hold_effects.h"
 #include "constants/berry.h"
@@ -844,70 +845,29 @@ static enum ItemEffect ItemHealHp(enum BattlerId battler, enum Item itemId, enum
     return effect;
 }
 
-static enum ItemEffect ItemRestorePp(enum BattlerId battler, enum Item itemId)
+// MP system: the Leppa Berry restores MP. A held one is eaten once MP is at or below
+// LEPPA_BERRY_MP_PERCENT of max MP; a forced one (Fling, Bug Bite) whenever any is missing.
+static enum ItemEffect ItemRestoreMP(enum BattlerId battler)
 {
-    enum ItemEffect effect = ITEM_NO_EFFECT;
-    struct Pokemon *mon = GetBattlerMon(battler);
-    u32 changedPP = 0;
-    u32 restoreMove = MAX_MON_MOVES;
-    u32 missingMove = MAX_MON_MOVES;
-    u32 ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
-    bool32 override = gBattleScripting.overrideBerryRequirements;
-    enum Ability ability = GetBattlerAbility(battler);
+    u32 mp = gBattleMons[battler].mp;
+    u32 maxMP = gBattleMons[battler].maxMP;
+    u32 amount = LEPPA_BERRY_MP_RESTORE;
 
-    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+    if (mp >= maxMP)
+        return ITEM_NO_EFFECT;
+    if (!gBattleScripting.overrideBerryRequirements && mp * 100 > maxMP * LEPPA_BERRY_MP_PERCENT)
+        return ITEM_NO_EFFECT;
+
+    if (GetBattlerAbility(battler) == ABILITY_RIPEN)
     {
-        enum Move move = GetMonData(mon, MON_DATA_MOVE1 + i);
-        u32 currentPP = GetMonData(mon, MON_DATA_PP1 + i);
-        if (move == MOVE_NONE)
-            continue;
-
-        if (currentPP == 0)
-        {
-            restoreMove = i;
-            break;
-        }
-
-        if (override && missingMove == MAX_MON_MOVES)
-        {
-            u32 maxPP = CalculatePPWithBonus(move, ppBonuses, i);
-
-            if (currentPP < maxPP)
-                missingMove = i;
-        }
+        amount *= 2;
+        gBattlerAbility = battler;
     }
 
-    if (restoreMove == MAX_MON_MOVES && override)
-        restoreMove = missingMove;
-
-    if (restoreMove != MAX_MON_MOVES)
-    {
-        enum Move move = GetMonData(mon, MON_DATA_MOVE1 + restoreMove);
-        u32 currentPP = GetMonData(mon, MON_DATA_PP1 + restoreMove);
-        u32 maxPP = CalculatePPWithBonus(move, ppBonuses, restoreMove);
-        u32 ppRestored = GetItemHoldEffectParam(itemId);
-
-        if (ability == ABILITY_RIPEN)
-        {
-            ppRestored *= 2;
-            gBattlerAbility = battler;
-        }
-        changedPP = currentPP + ppRestored;
-        if (changedPP > maxPP)
-            changedPP = maxPP;
-
-        PREPARE_MOVE_BUFFER(gBattleTextBuff1, move);
-
-        BattleScriptCall(BattleScript_BerryPPHeal);
-
-        gBattleScripting.battler = battler;
-        BtlController_EmitSetMonData(battler, B_COMM_TO_CONTROLLER, restoreMove + REQUEST_PPMOVE1_BATTLE, 0, 1, &changedPP);
-        MarkBattlerForControllerExec(battler);
-        if (MOVE_IS_PERMANENT(battler, restoreMove))
-            gBattleMons[battler].pp[restoreMove] = changedPP;
-        effect = ITEM_PP_CHANGE;
-    }
-    return effect;
+    BattleScriptCall(BattleScript_BerryPPHeal);
+    gBattleScripting.battler = battler;
+    RestoreBattlerMP(battler, amount);
+    return ITEM_PP_CHANGE;
 }
 
 static enum ItemEffect HealConfuseBerry(enum BattlerId battler, enum Item itemId, enum Flavor flavorId)
@@ -1210,7 +1170,7 @@ static enum ItemEffect ItemBattleEffectsInSlotI(enum BattlerId itemBattler, enum
         effect = ItemHealHp(itemBattler, item, PERCENT_HEAL_AMOUNT);
         break;
     case HOLD_EFFECT_RESTORE_PP: // Leppa Berry
-        effect = ItemRestorePp(itemBattler, item);
+        effect = ItemRestoreMP(itemBattler);
         break;
     case HOLD_EFFECT_CONFUSE_FLAVOR: // Figy Berry etc.
         effect = HealConfuseBerry(itemBattler, item, GetItemSecondaryId(item));

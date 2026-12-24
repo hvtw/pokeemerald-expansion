@@ -4483,7 +4483,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
     {
         .name = COMPOUND_STRING("Struggle"),
         .description = COMPOUND_STRING(
-            "Used only if all PP are gone.\n"
+            "Used only if out of MP.\n"
             "Also hurts the user a little."),
         .effect = B_UPDATED_MOVE_DATA >= GEN_4 ? EFFECT_STRUGGLE : EFFECT_RECOIL,
         .power = 50,

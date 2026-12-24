@@ -42,7 +42,7 @@ MossdeepCity_Mart_Text_ReviveIsFantastic:
 	.string "Give it to a fainted Pokémon,\n"
 	.string "and the Pokémon will arise.\p"
 	.string "But be careful, Revive doesn't restore\n"
-	.string "the used-up PP of moves.$"
+	.string "the MP it has used up.$"
 
 MossdeepCity_Mart_Text_MaxRepelLastsLongest:
 	.string "Max Repel keeps all weak Pokémon away.\p"
