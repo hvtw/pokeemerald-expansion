@@ -8,6 +8,7 @@
 #include "dexnav.h"
 #include "faraway_island.h"
 #include "follower_npc.h"
+#include "incubator.h"
 #include "event_data.h"
 #include "event_object_movement.h"
 #include "event_scripts.h"
@@ -817,7 +818,7 @@ static bool8 TryStartStepCountScript(u16 metatileBehavior)
         if (ShouldEggHatch())
         {
             IncrementGameStat(GAME_STAT_HATCHED_EGGS);
-            ScriptContext_SetupScript(EventScript_EggHatch);
+            ScriptContext_SetupScript(Incubator_IsEggHatching() ? Incubator_EventScript_EggHatch : EventScript_EggHatch); // Hack: the Incubator.
             return TRUE;
         }
         if (AbnormalWeatherHasExpired() == TRUE)

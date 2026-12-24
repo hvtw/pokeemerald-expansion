@@ -14567,6 +14567,23 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_TypeChart,
     },
 
+    // Hack: holds an Egg outside the party and hatches it (src/incubator.c).
+    [ITEM_INCUBATOR] =
+    {
+        .name = ITEM_NAME("Incubator"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Holds one Egg and\n"
+            "hatches it as you\n"
+            "walk."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Incubator,
+        .iconPic = gItemIcon_Incubator,
+        .iconPalette = gItemIconPalette_Incubator,
+    },
+
     // Hack: HM replacement tools, sold by the Slateport outfitter (src/hm_tools.c).
     [ITEM_CUTTERS] =
     {

@@ -82,6 +82,7 @@ static void Task_CloseCantUseKeyItemMessage(u8);
 static void SetDistanceOfClosestHiddenItem(u8, s16, s16);
 static void CB2_OpenPokeblockFromBag(void);
 static void ItemUseOnFieldCB_Honey(u8 taskId);
+static void ItemUseOnFieldCB_Incubator(u8 taskId);
 static bool32 IsValidLocationForVsSeeker(void);
 
 static const u8 sText_CantDismountBike[] = _("You can't dismount your Bike here.{PAUSE_UNTIL_PRESS}");
@@ -294,6 +295,20 @@ void ItemUseOutOfBattle_TypeChart(u8 taskId)
         DisplayItemMessageOnField(taskId, text, Task_CloseCantUseKeyItemMessage);
     else
         DisplayItemMessage(taskId, FONT_NORMAL, text, CloseItemMessage);
+}
+
+// Hack: the Incubator holds one Egg and hatches it as the player walks (src/incubator.c).
+void ItemUseOutOfBattle_Incubator(u8 taskId)
+{
+    sItemUseOnFieldCB = ItemUseOnFieldCB_Incubator;
+    SetUpItemUseOnFieldCallback(taskId);
+}
+
+static void ItemUseOnFieldCB_Incubator(u8 taskId)
+{
+    LockPlayerFieldControls();
+    ScriptContext_SetupScript(Incubator_EventScript_Use);
+    DestroyTask(taskId);
 }
 
 void ItemUseOutOfBattle_Bike(u8 taskId)

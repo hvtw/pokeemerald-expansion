@@ -679,3 +679,10 @@ gSpecials::
 	def_special FlyTaxi_ChooseDestination
 	def_special FlyTaxi_PayAndRecordRide
 	def_special FlyTaxi_StartFlight
+	def_special Incubator_HasEgg
+	def_special Incubator_CountPartyEggs
+	def_special Incubator_PutEggIn
+	def_special Incubator_TakeEggOut
+	def_special Incubator_BufferEggState
+	def_special Incubator_PrepareHatch
+	def_special Incubator_FinishHatch

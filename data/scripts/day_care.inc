@@ -34,6 +34,7 @@ Route117_EventScript_DaycareReceiveEgg::
 	waitbuttonpress
 	msgbox Route117_Text_TakeGoodCareOfIt, MSGBOX_DEFAULT
 	special GiveEggFromDaycare
+	call_if_unset FLAG_RECEIVED_INCUBATOR, Route117_EventScript_GiveIncubator @ Hack: the Incubator.
 	release
 	end
 

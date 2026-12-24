@@ -1069,6 +1069,8 @@ enum __attribute__((packed)) Item
     ITEM_WAILMER_RAFT = 882,
     // Hack: evolves Shellder into Shellix.
     ITEM_SLOWPOKE_TAIL = 883,
+    // Hack: key item that hatches an Egg outside the party (src/incubator.c).
+    ITEM_INCUBATOR = 884,
 
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,

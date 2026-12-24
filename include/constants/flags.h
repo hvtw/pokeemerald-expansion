@@ -58,8 +58,8 @@
 #define FLAG_WAILMER_RAFT_IN_USE    0x24 // Hack: the player surfs on the Wailmer Raft, not a Pokémon (src/hm_tools.c).
 #define FLAG_RAFT_DIVE_IN_USE       0x25 // Hack: the player dove on the Wailmer Raft, not a Pokémon (src/hm_tools.c).
 #define FLAG_RAFT_DIVE_KIT          0x26 // Hack: the Wailmer Raft has the outfitter's dive kit (src/hm_tools.c).
-#define FLAG_UNUSED_0x027    0x27 // Unused Flag
-#define FLAG_UNUSED_0x028    0x28 // Unused Flag
+#define FLAG_RECEIVED_INCUBATOR     0x27 // Hack: the Day-Care Man gave the player the Incubator.
+#define FLAG_INCUBATOR_HEATER       0x28 // Hack: the Incubator has the heater upgrade (src/incubator.c).
 #define FLAG_UNUSED_0x029    0x29 // Unused Flag
 #define FLAG_UNUSED_0x02A    0x2A // Unused Flag
 #define FLAG_UNUSED_0x02B    0x2B // Unused Flag

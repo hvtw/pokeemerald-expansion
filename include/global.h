@@ -318,6 +318,7 @@ struct SaveBlock3
     // Hack: random dungeons: a bit per item ball behind an HM obstacle taken
     // today (floor * 2 + item), per dungeon; cleared with the day record.
     u16 randomDungeonNookItemsTaken[RANDOM_DUNGEON_SAVE_SLOTS];
+    u32 incubatorEgg[20]; // Hack: the Egg in the Incubator, a struct BoxPokemon (src/incubator.c).
 }; /* max size 1624 bytes */
 
 extern struct SaveBlock3 *gSaveBlock3Ptr;

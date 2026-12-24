@@ -10,6 +10,7 @@
 #include "random.h"
 #include "main.h"
 #include "egg_hatch.h"
+#include "incubator.h"
 #include "text.h"
 #include "menu.h"
 #include "international_string_util.h"
@@ -1146,6 +1147,7 @@ static bool32 TryToHatchEgg(struct DayCare *daycare)
 
     u32 eggCycles;
     u8 toSub = GetEggCyclesToSubtract();
+    bool32 isIncubatorEggReady = Incubator_CountEggCycle(); // Hack: the Incubator.
 
     for (u32 i = 0; i < gPartiesCount[B_TRAINER_PLAYER]; i++)
     {
@@ -1170,7 +1172,7 @@ static bool32 TryToHatchEgg(struct DayCare *daycare)
             return TRUE;
         }
     }
-    return FALSE;
+    return isIncubatorEggReady && Incubator_TryStartHatch(); // Hack: the Incubator.
 }
 
 bool8 ShouldEggHatch(void)

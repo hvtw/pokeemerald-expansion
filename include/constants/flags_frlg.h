@@ -2696,6 +2696,8 @@
 #define FLAG_WAILMER_RAFT_IN_USE                0
 #define FLAG_RAFT_DIVE_IN_USE                   0
 #define FLAG_RAFT_DIVE_KIT                      0
+#define FLAG_RECEIVED_INCUBATOR                 0
+#define FLAG_INCUBATOR_HEATER                   0
 
 // Temp flag aliases
 #define FLAG_TEMP_SKIP_GABBY_INTERVIEW          FLAG_TEMP_1

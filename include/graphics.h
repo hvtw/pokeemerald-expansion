@@ -1598,6 +1598,8 @@ extern const u32 gItemIcon_WailmerPail[];
 extern const u16 gItemIconPalette_WailmerPail[];
 extern const u32 gItemIcon_PcLink[];
 extern const u16 gItemIconPalette_PcLink[];
+extern const u32 gItemIcon_Incubator[];
+extern const u16 gItemIconPalette_Incubator[];
 extern const u32 gItemIcon_TypeChart[];
 extern const u16 gItemIconPalette_TypeChart[];
 extern const u32 gItemIcon_WailmerRaft[];

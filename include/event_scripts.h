@@ -426,6 +426,8 @@ extern const u8 EventScript_UseCut[];
 extern const u8 EventScript_UseRockSmash[];
 extern const u8 EventScript_CutTree[];
 extern const u8 EventScript_RockSmash[];
+extern const u8 Incubator_EventScript_Use[]; // Hack: the Incubator.
+extern const u8 Incubator_EventScript_EggHatch[];
 extern const u8 EventScript_IcyRock[]; // Hack: icy caves.
 extern const u8 EventScript_FishedUpItem[]; // Hack: fishing items.
 extern const u8 EventScript_UseDig[];
