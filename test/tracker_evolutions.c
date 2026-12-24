@@ -456,7 +456,7 @@ TEST("Pokédex flags: the last Pokémon's flags fit without moving the rest of t
     gSaveBlock1Ptr->dexCaught[NUM_DEX_FLAG_BYTES - 1] = caught;
 }
 
-TEST("Pokédex completion: Pokémon that are switched off don't count")
+TEST("Pokédex completion: Pokémon that are switched off or can't be caught don't count")
 {
     u8 seen[NUM_DEX_FLAG_BYTES], caught[NUM_DEX_FLAG_BYTES];
     memcpy(seen, gSaveBlock1Ptr->dexSeen, sizeof(seen));
@@ -464,9 +464,10 @@ TEST("Pokédex completion: Pokémon that are switched off don't count")
     memset(gSaveBlock1Ptr->dexCaught, 0, sizeof(gSaveBlock1Ptr->dexCaught));
     for (enum Species species = SPECIES_NONE + 1; species < NUM_SPECIES; species++)
     {
-        if (gSpeciesInfo[species].natDexNum != NATIONAL_DEX_NONE)
+        if (gSpeciesInfo[species].natDexNum != NATIONAL_DEX_NONE && !IsSpeciesUncatchable(species))
             GetSetPokedexFlag(gSpeciesInfo[species].natDexNum, FLAG_SET_CAUGHT);
     }
+    EXPECT(!GetSetPokedexFlag(NATIONAL_DEX_KYOGRE, FLAG_GET_CAUGHT));
     EXPECT(HasAllMons());
     EXPECT(HasAllHoennMons());
     gSaveBlock1Ptr->dexCaught[(NATIONAL_DEX_TREECKO - 1) / 8] &= ~(1 << ((NATIONAL_DEX_TREECKO - 1) % 8));

@@ -1162,6 +1162,9 @@ static u32 GetBallThrowableState(void)
     if (IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT))
      && IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT)))
         return BALL_THROW_UNABLE_TWO_MONS;
+    // Hack: checks the wild Pokémon itself, not what it may have transformed into.
+    else if (IsSpeciesUncatchable(GetMonData(GetBattlerMon(GetCatchingBattler()), MON_DATA_SPECIES)))
+        return BALL_THROW_UNABLE_UNCATCHABLE;
     else if (IsPlayerPartyAndPokemonStorageFull() == TRUE)
         return BALL_THROW_UNABLE_NO_ROOM;
     else if (GetConfig(B_SEMI_INVULNERABLE_CATCH) >= GEN_4 &&  IsSemiInvulnerable(GetCatchingBattler(), CHECK_ALL))
@@ -1180,6 +1183,7 @@ bool32 CanThrowBall(void)
 static const u8 sText_CantThrowPokeBall_TwoMons[] = _("Cannot throw a ball!\nThere are two Pokémon out there!\p");
 static const u8 sText_CantThrowPokeBall_SemiInvulnerable[] = _("Cannot throw a ball!\nThere's no Pokémon in sight!\p");
 static const u8 sText_CantThrowPokeBall_Disabled[] = _("Poké Balls cannot be used\nright now!\p");
+static const u8 sText_CantThrowPokeBall_Uncatchable[] = _("Cannot throw a ball!\nThis Pokémon can't be caught!\p");
 
 static void ItemUseInBattle_ShowPartyMenu(u8 taskId)
 {
@@ -1292,6 +1296,10 @@ bool32 CannotUseItemsInBattle(enum Item itemId, struct Pokemon *mon)
             break;
         case BALL_THROW_UNABLE_DISABLED_FLAG:
             failStr = sText_CantThrowPokeBall_Disabled;
+            cannotUse = TRUE;
+            break;
+        case BALL_THROW_UNABLE_UNCATCHABLE:
+            failStr = sText_CantThrowPokeBall_Uncatchable;
             cannotUse = TRUE;
             break;
         }

@@ -6650,6 +6650,20 @@ bool32 IsSpeciesEnabled(enum Species species)
     return gSpeciesInfo[species].baseHP > 0 || species == SPECIES_EGG;
 }
 
+// Hack: Groudon, Kyogre and Rayquaza can be battled but never caught, so the Pokédex can be completed without them.
+bool32 IsSpeciesUncatchable(enum Species species)
+{
+    switch (GET_BASE_SPECIES_ID(species))
+    {
+    case SPECIES_KYOGRE:
+    case SPECIES_GROUDON:
+    case SPECIES_RAYQUAZA:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
 void TryToSetBattleFormChangeMoves(struct Pokemon *mon, enum FormChanges method)
 {
     int i, j;

@@ -999,6 +999,7 @@ u8 CalculatePartyCount(enum BattleTrainer trainer);
 u8 CalculatePartyCountOfSide(enum BattlerId battler);
 enum Species SanitizeSpeciesId(enum Species species);
 bool32 IsSpeciesEnabled(enum Species species);
+bool32 IsSpeciesUncatchable(enum Species species); // Hack: the weather trio.
 enum PokemonCry GetCryIdBySpecies(enum Species species);
 enum Species GetSpeciesPreEvolution(enum Species species);
 void HealPokemon(struct Pokemon *mon);
