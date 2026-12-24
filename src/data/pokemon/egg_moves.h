@@ -1352,6 +1352,39 @@ static const u16 sLaprasEggMoveLearnset[] = {
     MOVE_FREEZE_DRY,
     MOVE_UNAVAILABLE,
 };
+
+// Hack: Hoennian Lapras has its own Egg moves, from the Pokémon Tracker.
+static const u16 sLaprasHoennEggMoveLearnset[] = {
+    MOVE_BUBBLE,
+    MOVE_CHARM,
+    MOVE_WATER_SPORT,
+    MOVE_ENDURE,
+    MOVE_QUICK_ATTACK,
+    MOVE_RAZOR_WIND,
+    MOVE_YAWN,
+    MOVE_WHIRLWIND,
+    MOVE_AURORA_BEAM,
+    MOVE_BUBBLE_BEAM,
+    MOVE_DRAGON_BREATH,
+    MOVE_ICY_WIND,
+    MOVE_SLEEP_TALK,
+    MOVE_SNORE,
+    MOVE_AERIAL_ACE,
+    MOVE_BATON_PASS,
+    MOVE_SLAM,
+    MOVE_DRAGON_TAIL,
+    MOVE_HAZE,
+    MOVE_IRON_TAIL,
+    MOVE_PROTECT,
+    MOVE_DRAGON_PULSE,
+    MOVE_REFRESH,
+    MOVE_HEAT_WAVE,
+    MOVE_WIND_DANCE,
+    MOVE_BUBBLE_BLAST,
+    MOVE_ICE_BEAM,
+    MOVE_RAIN_DANCE,
+    MOVE_UNAVAILABLE,
+};
 #endif //P_FAMILY_LAPRAS
 
 #if P_FAMILY_EEVEE

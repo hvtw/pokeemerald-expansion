@@ -18571,7 +18571,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         )
         .levelUpLearnset = sLaprasHoennLevelUpLearnset,
         .teachableLearnset = sLaprasHoennTeachableLearnset,
-        .eggMoveLearnset = sLaprasEggMoveLearnset,
+        .eggMoveLearnset = sLaprasHoennEggMoveLearnset,
         .formSpeciesIdTable = sLaprasFormSpeciesIdTable,
     },
 

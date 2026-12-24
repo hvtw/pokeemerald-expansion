@@ -264,6 +264,21 @@ TEST("(Daycare) Lapras and Hoennian Lapras lay Eggs of the mother's form")
     EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), egg);
 }
 
+TEST("(Daycare) Hoennian Lapras has its own Egg moves")
+{
+    ZeroPlayerPartyMons();
+    ASSUME(!SpeciesHasEggMove(SPECIES_LAPRAS, MOVE_WIND_DANCE));
+
+    RUN_OVERWORLD_SCRIPT(
+        givemon SPECIES_LAPRAS_HOENN, 1, gender=MON_FEMALE;
+        givemon SPECIES_LAPRAS_HOENN, 1, gender=MON_MALE, move1=MOVE_WIND_DANCE;
+    );
+    STORE_IN_DAYCARE_AND_GET_EGG();
+
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_LAPRAS_HOENN);
+    EXPECT(MonKnowsMove(&gParties[B_TRAINER_PLAYER][0], MOVE_WIND_DANCE));
+}
+
 TEST("(Daycare) Male Pokemon from gender divergent species can make eggs of the male or female version when breeding with Ditto (gen 5+)")
 {
     enum Species *randomChild = NULL;
