@@ -418,6 +418,7 @@ enum
     OBJ_EVENT_GFX_ZINNIA,          // Hack: Zinnia (fan-made GBA-style sprite by Jart4115).
     OBJ_EVENT_GFX_BRENDAN_UNDERWATER_RAFT, // Hack: HM tools (diving on the Wailmer Raft).
     OBJ_EVENT_GFX_MAY_UNDERWATER_RAFT,        // Hack: HM tools (diving on the Wailmer Raft).
+    OBJ_EVENT_GFX_ICY_ROCK,        // Hack: icy caves (an ice boulder Rock Smash breaks).
     NUM_OBJ_EVENT_GFX,
 };
 
@@ -576,6 +577,7 @@ enum
 #define OBJ_EVENT_PAL_TAG_SAND_DUNE               0x1134 // Hack: random dungeons.
 #define OBJ_EVENT_PAL_TAG_CRATES                  0x1135 // Hack: random dungeons.
 #define OBJ_EVENT_PAL_TAG_ZINNIA                  0x1136 // Hack: Zinnia.
+#define OBJ_EVENT_PAL_TAG_ICY_ROCK                0x116B // Hack: icy caves.
 #define OBJ_EVENT_PAL_TAG_WAILMER_RAFT            0x1137 // Hack: HM tools.
 
 #if OW_FOLLOWERS_POKEBALLS

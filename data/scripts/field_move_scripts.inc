@@ -231,6 +231,7 @@ EventScript_RockSmashNoMon:
 	checkitem ITEM_PICKAXE
 	goto_if_eq VAR_RESULT, FALSE, EventScript_CantSmashRock
 	msgbox Text_WantToUsePickaxe, MSGBOX_YESNO
+EventScript_UsePickaxe: @ fallthrough
 	goto_if_eq VAR_RESULT, NO, EventScript_CancelSmash
 	msgbox Text_PlayerUsedPickaxe, MSGBOX_DEFAULT
 	closemessage
@@ -244,6 +245,43 @@ Text_WantToUsePickaxe:
 
 Text_PlayerUsedPickaxe:
 	.string "{PLAYER} used the Pickaxe!$"
+
+@ Hack: icy caves. A boulder of ice, broken like a rock.
+EventScript_IcyRock::
+	lockall
+	checkfieldmove FIELD_MOVE_ROCK_SMASH, TRUE
+	goto_if_eq VAR_RESULT, PARTY_SIZE, EventScript_IcyRockNoMon
+	setfieldeffectargument 0, VAR_RESULT
+	bufferpartymonnick STR_VAR_1, VAR_RESULT
+	buffermovename STR_VAR_2, MOVE_ROCK_SMASH
+	msgbox Text_WantToSmashIce, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, EventScript_CancelSmash
+	msgbox Text_MonUsedFieldMove, MSGBOX_DEFAULT
+	closemessage
+	goto EventScript_RockSmashCommon
+
+EventScript_IcyRockNoMon:
+	checkitem ITEM_PICKAXE
+	goto_if_eq VAR_RESULT, FALSE, EventScript_CantSmashIce
+	msgbox Text_WantToUsePickaxeOnIce, MSGBOX_YESNO
+	goto EventScript_UsePickaxe
+
+EventScript_CantSmashIce:
+	msgbox Text_CantSmashIce, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Text_WantToSmashIce:
+	.string "This boulder of ice looks breakable.\n"
+	.string "Would you like to use Rock Smash?$"
+
+Text_WantToUsePickaxeOnIce:
+	.string "This boulder of ice looks breakable.\n"
+	.string "Would you like to use the Pickaxe?$"
+
+Text_CantSmashIce:
+	.string "It's a boulder of solid ice, but a\n"
+	.string "Pokémon may be able to smash it.$"
 
 EventScript_CantSmashRock::
 	msgbox Text_CantSmash, MSGBOX_DEFAULT

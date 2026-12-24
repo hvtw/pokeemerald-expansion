@@ -354,6 +354,11 @@ static const struct SpriteFrameImage sPicTable_BreakableRock[] = {
     overworld_ascending_frames(gObjectEventPic_BreakableRock, 2, 2),
 };
 
+// Hack: icy caves.
+static const struct SpriteFrameImage sPicTable_IcyRock[] = {
+    overworld_ascending_frames(gObjectEventPic_IcyRock, 2, 2),
+};
+
 static const struct SpriteFrameImage sPicTable_PushableBoulder[] = {
     obj_frame_tiles(gObjectEventPic_PushableBoulder),
 };

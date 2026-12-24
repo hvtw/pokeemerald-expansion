@@ -112,6 +112,7 @@ extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_BrendanUnde
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_MayUnderwater;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_MovingBox;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_SandDune;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_IcyRock;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_HeavyCrate;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Zinnia;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_BrendanUnderwaterRaft;
@@ -521,6 +522,7 @@ const struct ObjectEventGraphicsInfo *const gObjectEventGraphicsInfoPointers[NUM
     [OBJ_EVENT_GFX_BRENDAN_UNDERWATER] =       &gObjectEventGraphicsInfo_BrendanUnderwater,
     [OBJ_EVENT_GFX_MAY_UNDERWATER] =           &gObjectEventGraphicsInfo_MayUnderwater,
     [OBJ_EVENT_GFX_MOVING_BOX] =               &gObjectEventGraphicsInfo_MovingBox,
+    [OBJ_EVENT_GFX_ICY_ROCK] =                 &gObjectEventGraphicsInfo_IcyRock, // Hack: icy caves.
     [OBJ_EVENT_GFX_SAND_DUNE] =                &gObjectEventGraphicsInfo_SandDune, // Hack: random dungeons.
     [OBJ_EVENT_GFX_HEAVY_CRATE] =              &gObjectEventGraphicsInfo_HeavyCrate, // Hack: random dungeons.
     [OBJ_EVENT_GFX_ZINNIA] =                   &gObjectEventGraphicsInfo_Zinnia, // Hack: Zinnia.

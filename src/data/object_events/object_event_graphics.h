@@ -355,6 +355,9 @@ const u16 gObjectEventPal_SandDune[] = INCGFX_U16("graphics/object_events/palett
 // Hack: random dungeons. Crates in New Mauville Depths' HM gaps.
 const u32 gObjectEventPic_HeavyCrate[] = INCGFX_U32("graphics/object_events/pics/misc/heavy_crate.png", ".4bpp");
 const u16 gObjectEventPal_Crates[] = INCGFX_U16("graphics/object_events/palettes/crates.pal", ".gbapal");
+// Hack: icy caves. The breakable rock made of ice.
+const u32 gObjectEventPic_IcyRock[] = INCGFX_U32("graphics/object_events/pics/misc/icy_rock.png", ".4bpp", "-mwidth 2 -mheight 2");
+const u16 gObjectEventPal_IcyRock[] = INCGFX_U16("graphics/object_events/palettes/icy_rock.pal", ".gbapal");
 // Hack: Zinnia. Overworld sprite by Jart4115 (DeviantArt), credit requested.
 const u32 gObjectEventPic_Zinnia[] = INCGFX_U32("graphics/object_events/pics/people/zinnia.png", ".4bpp", "-mwidth 2 -mheight 4");
 const u16 gObjectEventPal_Zinnia[] = INCGFX_U16("graphics/object_events/palettes/zinnia.pal", ".gbapal");
