@@ -40,6 +40,9 @@ void StartSweetScentFieldEffect(void);
 // teleport
 bool32 SetUpFieldMove_Teleport(void);
 bool8 FldEff_UseTeleport(void);
+void Teleport_SetChoosing(bool32 choosing);
+bool32 Teleport_IsChoosing(void);
+void ReturnToFieldFromTeleportMapSelect(void);
 
 // dig
 bool32 SetUpFieldMove_Dig(void);

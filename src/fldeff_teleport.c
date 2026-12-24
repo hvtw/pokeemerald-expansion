@@ -2,6 +2,7 @@
 #include "field_effect.h"
 #include "field_player_avatar.h"
 #include "fldeff.h"
+#include "main.h"
 #include "follower_npc.h"
 #include "party_menu.h"
 #include "overworld.h"
@@ -11,18 +12,35 @@
 static void FieldCallback_Teleport(void);
 static void StartTeleportFieldEffect(void);
 
+// Hack: Teleport goes to any city the player has visited, picked on Fly's
+// region map, instead of the last healing spot. Set while that map is open for it.
+static EWRAM_DATA bool8 sChoosingDestination = FALSE;
+
+void Teleport_SetChoosing(bool32 choosing)
+{
+    sChoosingDestination = choosing;
+}
+
+bool32 Teleport_IsChoosing(void)
+{
+    return sChoosingDestination;
+}
+
+// Called when a destination is picked on the region map, which also sets the warp.
+void ReturnToFieldFromTeleportMapSelect(void)
+{
+    sChoosingDestination = FALSE;
+    SetMainCallback2(CB2_ReturnToField);
+    gFieldCallback2 = FieldCallback_PrepareFadeInForTeleport;
+    gPostMenuFieldCallback = FieldCallback_Teleport;
+}
+
 bool32 SetUpFieldMove_Teleport(void)
 {
     if (!CheckFollowerNPCFlag(FOLLOWER_NPC_FLAG_CAN_LEAVE_ROUTE))
         return FALSE;
 
-    if (Overworld_MapTypeAllowsTeleportAndFly(gMapHeader.mapType) == TRUE)
-    {
-        gFieldCallback2 = FieldCallback_PrepareFadeInForTeleport;
-        gPostMenuFieldCallback = FieldCallback_Teleport;
-        return TRUE;
-    }
-    return FALSE;
+    return Overworld_MapTypeAllowsTeleportAndFly(gMapHeader.mapType) == TRUE;
 }
 
 static void FieldCallback_Teleport(void)
