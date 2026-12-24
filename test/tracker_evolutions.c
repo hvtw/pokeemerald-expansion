@@ -455,3 +455,23 @@ TEST("Pokédex flags: the last Pokémon's flags fit without moving the rest of t
     gSaveBlock1Ptr->dexSeen[NUM_DEX_FLAG_BYTES - 1] = seen;
     gSaveBlock1Ptr->dexCaught[NUM_DEX_FLAG_BYTES - 1] = caught;
 }
+
+TEST("Pokédex completion: Pokémon that are switched off don't count")
+{
+    u8 seen[NUM_DEX_FLAG_BYTES], caught[NUM_DEX_FLAG_BYTES];
+    memcpy(seen, gSaveBlock1Ptr->dexSeen, sizeof(seen));
+    memcpy(caught, gSaveBlock1Ptr->dexCaught, sizeof(caught));
+    memset(gSaveBlock1Ptr->dexCaught, 0, sizeof(gSaveBlock1Ptr->dexCaught));
+    for (enum Species species = SPECIES_NONE + 1; species < NUM_SPECIES; species++)
+    {
+        if (gSpeciesInfo[species].natDexNum != NATIONAL_DEX_NONE)
+            GetSetPokedexFlag(gSpeciesInfo[species].natDexNum, FLAG_SET_CAUGHT);
+    }
+    EXPECT(HasAllMons());
+    EXPECT(HasAllHoennMons());
+    gSaveBlock1Ptr->dexCaught[(NATIONAL_DEX_TREECKO - 1) / 8] &= ~(1 << ((NATIONAL_DEX_TREECKO - 1) % 8));
+    EXPECT(!HasAllMons());
+    EXPECT(!HasAllHoennMons());
+    memcpy(gSaveBlock1Ptr->dexSeen, seen, sizeof(seen));
+    memcpy(gSaveBlock1Ptr->dexCaught, caught, sizeof(caught));
+}

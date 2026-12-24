@@ -2077,8 +2077,22 @@ bool32 ShouldSkipPokedexListEntry(enum NationalDexOrder dexNum)
     return TRUE;
 }
 
+// Hack: marks the Dex numbers that have a Pokémon. Those of switched-off Pokémon (include/config/species_enabled.h) don't.
+// One pass over the species, as looking up each number with NationalPokedexNumToSpecies is slow.
+static void MarkDexNumbersInUse(u8 *inUse)
+{
+    memset(inUse, 0, NUM_DEX_FLAG_BYTES);
+    for (enum Species species = SPECIES_NONE + 1; species < NUM_SPECIES; species++)
+    {
+        enum NationalDexOrder dexNum = gSpeciesInfo[species].natDexNum;
+        if (dexNum != NATIONAL_DEX_NONE)
+            inUse[(dexNum - 1) / 8] |= 1 << ((dexNum - 1) % 8);
+    }
+}
+
 void CreatePokedexList(u8 dexMode, u8 order)
 {
+    u8 dexNumsInUse[NUM_DEX_FLAG_BYTES]; // Hack: skips switched-off Pokémon.
     u32 vars[3]; //I have no idea why three regular variables are stored in an array, but whatever.
 #define temp_dexCount   vars[0]
 #define temp_isHoennDex vars[1]
@@ -2111,6 +2125,7 @@ void CreatePokedexList(u8 dexMode, u8 order)
     switch (order)
     {
     case ORDER_NUMERICAL:
+        MarkDexNumbersInUse(dexNumsInUse);
         for (i = 0, r5 = 0, r10 = 0; i < temp_dexCount; i++)
         {
             if (temp_isHoennDex)
@@ -2123,6 +2138,9 @@ void CreatePokedexList(u8 dexMode, u8 order)
                 if (GetSetPokedexFlag(temp_dexNum, FLAG_GET_SEEN))
                     r10 = 1;
             }
+
+            if (!(dexNumsInUse[(temp_dexNum - 1) / 8] & (1 << ((temp_dexNum - 1) % 8))))
+                continue;
 
             if (ShouldSkipPokedexListEntry(temp_dexNum))
                 continue;
@@ -4627,6 +4645,8 @@ bool16 HasAllMons(void)
     for (i = 1; i < NATIONAL_DEX_COUNT + 1; i++)
     {
         j = NationalPokedexNumToSpecies(i);
+        if (j == SPECIES_NONE) // Hack: a switched-off Pokémon.
+            continue;
         if (!(gSpeciesInfo[j].isMythical && !gSpeciesInfo[j].dexForceRequired) && !GetSetPokedexFlag(i, FLAG_GET_CAUGHT))
             return FALSE;
     }
