@@ -7,6 +7,8 @@
 #include "ability_slots.h"
 #include "mp.h"
 #include "rtc.h"
+#include "daycare.h"
+#include "pokedex.h"
 
 // Hack: evolution methods that follow the Pokémon Tracker.
 
@@ -381,4 +383,75 @@ TEST("Tracker evolutions: Pengpin becomes Pengpott at level 33")
     ZeroPlayerPartyMons();
     CreateMon(mon, SPECIES_PENGPIN, level, 0, OTID_STRUCT_PLAYER_ID);
     EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), level >= 33 ? SPECIES_PENGPOTT : SPECIES_NONE);
+}
+
+TEST("Tracker species: Slycer has the tracker's stats, type, ability and egg group")
+{
+    EXPECT_EQ(GetSpeciesBaseHP(SPECIES_SLYCER), 40);
+    EXPECT_EQ(GetSpeciesBaseAttack(SPECIES_SLYCER), 60);
+    EXPECT_EQ(GetSpeciesBaseDefense(SPECIES_SLYCER), 40);
+    EXPECT_EQ(GetSpeciesBaseSpAttack(SPECIES_SLYCER), 30);
+    EXPECT_EQ(GetSpeciesBaseSpDefense(SPECIES_SLYCER), 40);
+    EXPECT_EQ(GetSpeciesBaseSpeed(SPECIES_SLYCER), 60);
+    EXPECT_EQ(GetSpeciesType(SPECIES_SLYCER, 0), TYPE_BUG);
+    EXPECT_EQ(GetSpeciesType(SPECIES_SLYCER, 1), TYPE_BUG);
+    EXPECT(SpeciesHasAbility(SPECIES_SLYCER, ABILITY_HUSTLE));
+    EXPECT_EQ(gSpeciesInfo[SPECIES_SLYCER].eggGroups[0], EGG_GROUP_NO_EGGS_DISCOVERED);
+    EXPECT_EQ(GetMaxMP(SPECIES_SLYCER, 10, 0), 150);
+    EXPECT_EQ(GetMaxMP(SPECIES_SCYTHER, 10, 0), 200);
+}
+
+TEST("Tracker evolutions: Slycer becomes Scyther once it knows Double Team")
+{
+    enum Move move;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { move = MOVE_SCRATCH; }
+    PARAMETRIZE { move = MOVE_DOUBLE_TEAM; }
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_SLYCER, 20, 0, OTID_STRUCT_PLAYER_ID);
+    SetMonData(mon, MON_DATA_MOVE1, &move);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), move == MOVE_DOUBLE_TEAM ? SPECIES_SCYTHER : SPECIES_NONE);
+}
+
+TEST("Tracker evolutions: Scizor and Kleavor evolve from Slycer, not Scyther")
+{
+    enum Species species, target;
+    enum Item item;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { species = SPECIES_SLYCER; item = ITEM_METAL_COAT; target = SPECIES_SCIZOR; }
+    PARAMETRIZE { species = SPECIES_SLYCER; item = ITEM_BLACK_AUGURITE; target = SPECIES_KLEAVOR; }
+    PARAMETRIZE { species = SPECIES_SCYTHER; item = ITEM_METAL_COAT; target = SPECIES_NONE; }
+    PARAMETRIZE { species = SPECIES_SCYTHER; item = ITEM_BLACK_AUGURITE; target = SPECIES_NONE; }
+    ZeroPlayerPartyMons();
+    CreateMon(mon, species, 20, 0, OTID_STRUCT_PLAYER_ID);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_ITEM_USE, item), target);
+}
+
+TEST("Tracker species: Scyther, Scizor and Kleavor Eggs hatch into Slycer")
+{
+    enum Species species;
+    PARAMETRIZE { species = SPECIES_SCYTHER; }
+    PARAMETRIZE { species = SPECIES_SCIZOR; }
+    PARAMETRIZE { species = SPECIES_KLEAVOR; }
+    EXPECT_EQ(GetEggSpecies(species), SPECIES_SLYCER);
+}
+
+TEST("Pokédex flags: the last Pokémon's flags fit without moving the rest of the save")
+{
+    u8 seen = gSaveBlock1Ptr->dexSeen[NUM_DEX_FLAG_BYTES - 1];
+    u8 caught = gSaveBlock1Ptr->dexCaught[NUM_DEX_FLAG_BYTES - 1];
+    u8 nextToSeen = gSaveBlock1Ptr->dexCaught[0];
+    // Growing past this moves everything after the flags, which breaks existing saves.
+    EXPECT_EQ(NUM_DEX_FLAG_BYTES, 129);
+    gSaveBlock1Ptr->dexSeen[NUM_DEX_FLAG_BYTES - 1] = 0;
+    gSaveBlock1Ptr->dexCaught[NUM_DEX_FLAG_BYTES - 1] = 0;
+    EXPECT(!GetSetPokedexFlag(NATIONAL_DEX_COUNT, FLAG_GET_SEEN));
+    GetSetPokedexFlag(NATIONAL_DEX_COUNT, FLAG_SET_SEEN);
+    EXPECT(GetSetPokedexFlag(NATIONAL_DEX_COUNT, FLAG_GET_SEEN));
+    EXPECT(!GetSetPokedexFlag(NATIONAL_DEX_COUNT, FLAG_GET_CAUGHT));
+    GetSetPokedexFlag(NATIONAL_DEX_COUNT, FLAG_SET_CAUGHT);
+    EXPECT(GetSetPokedexFlag(NATIONAL_DEX_COUNT, FLAG_GET_CAUGHT));
+    EXPECT_EQ(gSaveBlock1Ptr->dexCaught[0], nextToSeen);
+    gSaveBlock1Ptr->dexSeen[NUM_DEX_FLAG_BYTES - 1] = seen;
+    gSaveBlock1Ptr->dexCaught[NUM_DEX_FLAG_BYTES - 1] = caught;
 }

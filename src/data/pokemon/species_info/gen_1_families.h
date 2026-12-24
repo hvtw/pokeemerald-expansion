@@ -16678,6 +16678,85 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
 #endif //P_FAMILY_MR_MIME
 
 #if P_FAMILY_SCYTHER
+    // Hack: Scyther's baby from the Pokémon Tracker, where Scizor and Kleavor evolve straight from it too.
+    [SPECIES_SLYCER] =
+    {
+        .baseHP        = 40,
+        .baseAttack    = 60,
+        .baseDefense   = 40,
+        .baseSpeed     = 60,
+        .baseSpAttack  = 30,
+        .baseSpDefense = 40,
+        .types = MON_TYPES(TYPE_BUG),
+        .catchRate = 120,
+        .expYield = 54,
+        .evYield_Attack = 1,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 25,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_FAST,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_NO_EGGS_DISCOVERED),
+        .abilities = { ABILITY_HUSTLE },
+        .bodyColor = BODY_COLOR_GREEN,
+        .speciesName = _("Slycer"),
+        .cryId = CRY_SCYTHER,
+        .natDexNum = NATIONAL_DEX_SLYCER,
+        .categoryName = _("Tiny Mantis"),
+        .height = 6,
+        .weight = 40,
+        .description = COMPOUND_STRING(
+            "It makes hand signs to copy itself, but\n"
+            "nothing ever happens. It hides behind\n"
+            "its own sleeve and truly believes that\n"
+            "no one can see it."),
+        .pokemonScale = 410,
+        .pokemonOffset = 15,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Slycer,
+        .frontPicSize = MON_COORDS_SIZE(56, 48),
+        .frontPicYOffset = 2,
+        // It ducks behind its sleeve, blinks out of sight and is still there.
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 60),
+            ANIMCMD_FRAME(1, 45),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_FLICKER,
+        .frontAnimDelay = 15,
+        .backPic = gMonBackPic_Slycer,
+        .backPicSize = MON_COORDS_SIZE(56, 48),
+        .backPicYOffset = 8,
+        .backAnimId = BACK_ANIM_H_SLIDE,
+        .palette = gMonPalette_Slycer,
+        .shinyPalette = gMonShinyPalette_Slycer,
+        .iconSprite = gMonIcon_Slycer,
+        .iconPalIndex = 1,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NORMAL,
+        SHADOW(0, 2, SHADOW_SIZE_M)
+        FOOTPRINT(Slycer)
+        OVERWORLD(
+            sPicTable_Scyther,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Scyther,
+            gShinyOverworldPalette_Scyther
+        )
+        .levelUpLearnset = sSlycerLevelUpLearnset,
+        .teachableLearnset = sSlycerTeachableLearnset,
+        .eggMoveLearnset = sScytherEggMoveLearnset,
+        .evolutions = EVOLUTION({EVO_LEVEL, 0, SPECIES_SCYTHER, CONDITIONS({IF_KNOWS_MOVE, MOVE_DOUBLE_TEAM})}
+                            #if P_GEN_2_CROSS_EVOS
+                                ,{EVO_ITEM, ITEM_METAL_COAT, SPECIES_SCIZOR}
+                            #endif
+                            #if P_GEN_8_CROSS_EVOS
+                                ,{EVO_ITEM, ITEM_BLACK_AUGURITE, SPECIES_KLEAVOR}
+                            #endif
+                               ),
+    },
+
     [SPECIES_SCYTHER] =
     {
         .baseHP        = 70,
@@ -16765,20 +16844,6 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .levelUpLearnset = sScytherLevelUpLearnset,
         .teachableLearnset = sScytherTeachableLearnset,
         .eggMoveLearnset = sScytherEggMoveLearnset,
-    #if P_GEN_2_CROSS_EVOS || P_GEN_8_CROSS_EVOS
-        .evolutions = EVOLUTION(
-                            #if P_GEN_2_CROSS_EVOS
-                                {EVO_TRADE, 0, SPECIES_SCIZOR, CONDITIONS({IF_HOLD_ITEM, ITEM_METAL_COAT})},
-                                {EVO_ITEM, ITEM_METAL_COAT, SPECIES_SCIZOR}
-                            #if P_GEN_8_CROSS_EVOS
-                                ,
-                            #endif
-                            #endif
-                            #if P_GEN_8_CROSS_EVOS
-                                {EVO_ITEM, ITEM_BLACK_AUGURITE, SPECIES_KLEAVOR}
-                            #endif
-                            ),
-    #endif
     },
 
 #if P_GEN_2_CROSS_EVOS

@@ -5151,6 +5151,16 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //P_FAMILY_MR_MIME
 
 #if P_FAMILY_SCYTHER
+    // Hack: Slycer. Uses Scyther's overworld sprite.
+    const u32 gMonFrontPic_Slycer[] = INCGFX_U32("graphics/pokemon/slycer/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Slycer[] = INCGFX_U16("graphics/pokemon/slycer/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Slycer[] = INCGFX_U32("graphics/pokemon/slycer/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Slycer[] = INCGFX_U16("graphics/pokemon/slycer/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Slycer[] = INCGFX_U8("graphics/pokemon/slycer/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Slycer[] = INCGFX_U8("graphics/pokemon/slycer/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+
 #if !P_GBA_STYLE_SPECIES_GFX
     const u32 gMonFrontPic_Scyther[] = INCGFX_U32("graphics/pokemon/scyther/anim_front.png", ".4bpp.smol");
     const u16 gMonPalette_Scyther[] = INCGFX_U16("graphics/pokemon/scyther/normal.pal", ".gbapal");

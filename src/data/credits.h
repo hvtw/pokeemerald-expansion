@@ -6,6 +6,7 @@ enum
     PAGE_HACK_DESIGN_INSPIRATION_2,
     PAGE_HACK_DESIGN_INSPIRATION_3,
     PAGE_HACK_DESIGN_INSPIRATION_4,
+    PAGE_HACK_DESIGN_INSPIRATION_5,
     PAGE_DIRECTOR,
     PAGE_ART_DIRECTOR,
     PAGE_WORLD_DIRECTOR,
@@ -130,6 +131,9 @@ static const u8 sCreditsText_SharedByDrLava[]                 = _("Shared by Dr.
 static const u8 sCreditsText_ArtistsUnknown[]                 = _("Original artists unknown");
 // Hack: Shellix is based on its beta sprites and artwork shared by Dr. Lava.
 static const u8 sCreditsText_HackShellixInspiration[]        = _("Shellix Design References");
+// Hack: Slycer was drawn from scratch, its anatomy inspired by pokeeprof's fan art of a baby Scyther.
+static const u8 sCreditsText_HackSlycerInspiration[]         = _("Slycer Design Inspired by");
+static const u8 sCreditsText_Pokeeprof[]                      = _("pokeeprof");
 static const u8 sCreditsText_ShigekiMorimoto[]                = _("Shigeki Morimoto");
 static const u8 sCreditsText_TetsuyaWatanabe[]                = _("Tetsuya Watanabe");
 static const u8 sCreditsText_HisashiSogabe[]                  = _("Hisashi Sogabe");
@@ -304,6 +308,8 @@ static const struct CreditsEntry sCreditsEntry_HackMallarkeeInspiration        =
 static const struct CreditsEntry sCreditsEntry_SharedByDrLava                   = {10, FALSE, sCreditsText_SharedByDrLava};
 static const struct CreditsEntry sCreditsEntry_ArtistsUnknown                   = { 9, FALSE, sCreditsText_ArtistsUnknown};
 static const struct CreditsEntry sCreditsEntry_HackShellixInspiration          = {10,  TRUE, sCreditsText_HackShellixInspiration};
+static const struct CreditsEntry sCreditsEntry_HackSlycerInspiration           = {10,  TRUE, sCreditsText_HackSlycerInspiration};
+static const struct CreditsEntry sCreditsEntry_Pokeeprof                        = {12, FALSE, sCreditsText_Pokeeprof};
 static const struct CreditsEntry sCreditsEntry_ShigekiMorimoto                  = {11, FALSE, sCreditsText_ShigekiMorimoto};
 static const struct CreditsEntry sCreditsEntry_TetsuyaWatanabe                  = {11, FALSE, sCreditsText_TetsuyaWatanabe};
 static const struct CreditsEntry sCreditsEntry_HisashiSogabe                    = {11, FALSE, sCreditsText_HisashiSogabe};
@@ -465,6 +471,13 @@ static const struct CreditsEntry *const sCreditsEntryPointerTable[PAGE_COUNT][EN
         &sCreditsEntry_HackShellixInspiration,
         &sCreditsEntry_SharedByDrLava,
         &sCreditsEntry_ArtistsUnknown,
+        _,
+    },
+    [PAGE_HACK_DESIGN_INSPIRATION_5] = {
+        _,
+        &sCreditsEntry_HackSlycerInspiration,
+        &sCreditsEntry_Pokeeprof,
+        _,
         _,
     },
     [PAGE_DIRECTOR] = {
