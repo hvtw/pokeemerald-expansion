@@ -401,9 +401,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .weight = 85,
         .description = COMPOUND_STRING(
             "The flame that burns at the tip of its\n"
-            "tail is an indication of its emotions.\n"
+            "tail is an indication of its health.\n"
             "The flame wavers when Charmander is\n"
-            "happy, and blazes when it is enraged."),
+            "weak, and blazes when it is healthy."),
         .pokemonScale = 444,
         .pokemonOffset = 18,
         .trainerScale = 256,
@@ -1341,9 +1341,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .weight = 38,
         .description = COMPOUND_STRING(
             "It has a superior ability to search for\n"
-            "delicious honey from flowers. It can seek,\n"
-            "extract, and carry honey from flowers\n"
-            "blooming over six miles away."),
+            "delicious honey from flowers. It can\n"
+            "seek, extract, and carry honey from\n"
+            "flowers blooming over ten miles away."),
         .pokemonScale = 312,
         .pokemonOffset = 2,
         .trainerScale = 256,
@@ -1499,8 +1499,8 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .description = COMPOUND_STRING(
             "A Weedle has an extremely acute sense\n"
             "of smell. It distinguishes its favorite\n"
-            "kinds of leaves from those it dislikes by\n"
-            "sniffing with its big red nose."),
+            "kinds of leaves from those it dislikes\n"
+            "by sniffing with its big red proboscis."),
         .pokemonScale = 455,
         .pokemonOffset = 22,
         .trainerScale = 256,
@@ -2521,10 +2521,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 3,
         .weight = 6,
         .description = COMPOUND_STRING(
-            "Its loud cry can be heard over half a mile\n"
-            "away. If its high, keening cry is heard\n"
-            "echoing all around, it is a sign that they\n"
-            "are warning each other of danger."),
+            "Eats bugs in grassy areas. It has to\n"
+            "flap its short wings at high speed to\n"
+            "stay airborne."),
         .pokemonScale = 571,
         .pokemonOffset = 22,
         .trainerScale = 256,
@@ -5133,10 +5132,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 3,
         .weight = 30,
         .description = COMPOUND_STRING(
-            "On nights with many shooting stars,\n"
-            "Cleffa can be seen dancing in a ring.\n"
-            "They dance until daybreak, when they\n"
-            "quench their thirst with the morning dew."),
+            "A recently discovered species, Cleffa\n"
+            "can only be found on the moon. They\n"
+            "have been observed dancing in a ring\n"
+            "around other Clefairy and Clefable."),
         .pokemonScale = 462,
         .pokemonOffset = 23,
         .trainerScale = 256,
@@ -6599,9 +6598,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 3,
         .weight = 54,
         .description = COMPOUND_STRING(
-            "A Paras has parasitic tochukaso\n"
-            "mushrooms growing on its back. They grow\n"
-            "by drawing nutrients from the host. They\n"
+            "A Paras has parasitic mushrooms\n"
+            "growing on its back. They grow by\n"
+            "drawing nutrients from the host. They\n"
             "are valued as a medicine for long life."),
         .pokemonScale = 593,
         .pokemonOffset = 22,
@@ -7014,10 +7013,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 7,
         .weight = 333,
         .description = COMPOUND_STRING(
-            "Because the triplets originally split from\n"
-            "one body, they think exactly alike.\n"
-            "They work cooperatively to burrow\n"
-            "endlessly through the ground."),
+            "{FONT_NARROW}Because the triplets are originally from\n"
+            "three different bodies, they often have\n"
+            "disagreements. Early on, they struggle to work\n"
+            "cooperatively to burrow through the ground."),
         .pokemonScale = 406,
         .pokemonOffset = 18,
         .trainerScale = 256,
@@ -8855,10 +8854,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 13,
         .weight = 305,
         .description = COMPOUND_STRING(
-            "It is rumored that a boy with psychic\n"
-            "abilities suddenly transformed into\n"
-            "Kadabra while he was assisting research\n"
-            "into extrasensory powers."),
+            "{FONT_NARROWER}Kadabra holds a silver spoon in its hand. The spoon is\n"
+            "used to amplify the alpha waves in its brain. Without\n"
+            "the spoon, the Pokémon is said to be limited to half\n"
+            "the usual amount of its telekinetic powers."),
         .pokemonScale = 256,
         .pokemonOffset = 3,
         .trainerScale = 256,
@@ -9800,9 +9799,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .weight = 1000,
         .description = COMPOUND_STRING(
             "It lives in complex rock formations on\n"
-            "the ocean floor and traps prey using its\n"
-            "80 tentacles. Its red orbs glow when it\n"
-            "grows excited or agitated."),
+            "the ocean floor and traps prey using\n"
+            "its many tentacles. Its red orbs glow\n"
+            "when it grows excited or agitated."),
         .pokemonScale = 256,
         .pokemonOffset = 0,
         .trainerScale = 312,
@@ -13445,9 +13444,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .weight = 104,
         .description = COMPOUND_STRING(
             "It bears an uncanny and unexplained\n"
-            "resemblance to a Poké Ball. Because it\n"
-            "explodes at the slightest shock, even\n"
-            "veteran Trainers treat it with caution."),
+            "resemblance to a Poké Ball. It is\n"
+            "dangerous because it may\n"
+            "electrocute or explode on contact."),
         .pokemonScale = 364,
         .pokemonOffset = -8,
         .trainerScale = 256,
@@ -15486,10 +15485,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 20,
         .weight = 1286,
         .description = COMPOUND_STRING(
-            "It ensnares prey by extending arms made\n"
-            "of vines. Even if one of its arms is eaten,\n"
-            "it's fine. The Pokémon regenerates quickly\n"
-            "and will go right back to normal."),
+            "When it remains still, it appears to be\n"
+            "a large shrub. Unsuspecting prey\n"
+            "that wander near get ensnared by its\n"
+            "vines."),
         .pokemonScale = 261,
         .pokemonOffset = 1,
         .trainerScale = 334,
@@ -15633,10 +15632,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 22,
         .weight = 1500,
         .description = COMPOUND_STRING(
-            "If you come across a young Kangaskhan\n"
-            "playing by itself, never try to catch it.\n"
-            "The baby's parent is sure to be in the area,\n"
-            "and it will become violently enraged."),
+            "It raises its offspring in its belly\n"
+            "pouch. It lets the baby out to play\n"
+            "only when it feels safe."),
         .pokemonScale = 256,
         .pokemonOffset = 0,
         .trainerScale = 387,
@@ -16563,17 +16561,17 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_HUMAN_LIKE),
         .abilities = { ABILITY_SOUNDPROOF, ABILITY_FILTER, ABILITY_TECHNICIAN },
         .bodyColor = BODY_COLOR_PINK,
-        .speciesName = _("Mr. Mime"),
+        .speciesName = _("Mimen"),
         .cryId = CRY_MR_MIME,
         .natDexNum = NATIONAL_DEX_MR_MIME,
-        .categoryName = _("Barrier"),
+        .categoryName = _("Mime"),
         .height = 13,
-        .weight = 545,
+        .weight = 350,
         .description = COMPOUND_STRING(
-            "A Mr. Mime is a master of pantomime. It can\n"
-            "convince others that something unseeable\n"
-            "actually exists. Once believed, the\n"
-            "imaginary object does become real."),
+            "A Mimen is a master of pantomime. It can\n"
+            "convince others that something\n"
+            "unseeable actually exists. Once believed,\n"
+            "the imaginary object does become real."),
         .pokemonScale = 258,
         .pokemonOffset = 6,
         .trainerScale = 256,
@@ -16636,7 +16634,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_HUMAN_LIKE),
         .abilities = { ABILITY_VITAL_SPIRIT, ABILITY_SCREEN_CLEANER, ABILITY_ICE_BODY },
         .bodyColor = BODY_COLOR_WHITE,
-        .speciesName = _("Mr. Mime"),
+        .speciesName = _("Mimen"),
         .cryId = CRY_MR_MIME,
         .natDexNum = NATIONAL_DEX_MR_MIME,
         .categoryName = _("Dancing"),
@@ -18667,10 +18665,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 3,
         .weight = 40,
         .description = COMPOUND_STRING(
-            "A Ditto rearranges its cell structure to\n"
-            "transform itself. However, if it tries to\n"
-            "change based on its memory, it will get\n"
-            "details wrong."),
+            "{FONT_NARROW}Recently discovered migrating in large\n"
+            "swarms through the ocean, this Pokémon's\n"
+            "origin is a mystery. It seemingly rearranges\n"
+            "its cell structure to transform itself."),
         .pokemonScale = 633,
         .pokemonOffset = 23,
         .trainerScale = 256,
@@ -19308,10 +19306,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 10,
         .weight = 255,
         .description = COMPOUND_STRING(
-            "Its cellular composition is closer to\n"
-            "that of a plant than an animal. It uses\n"
-            "photosynthesis to produce its energy\n"
-            "supply without eating food."),
+            "Just like a plant, it uses\n"
+            "photosynthesis. As a result, it is\n"
+            "always enveloped in clear air."),
         .pokemonScale = 305,
         .pokemonOffset = 8,
         .trainerScale = 257,
@@ -19905,10 +19902,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 5,
         .weight = 60,
         .description = COMPOUND_STRING(
-            "It is a Pokémon that has been regenerated\n"
-            "from a fossil. However, in rare cases, living\n"
-            "examples have been discovered. Kabuto\n"
-            "have not changed for 300 million years."),
+            "It is a Pokémon that has been\n"
+            "regenerated from a fossil. However,\n"
+            "it is suspected that these Pokémon\n"
+            "could have survived into current day."),
         .pokemonScale = 454,
         .pokemonOffset = 21,
         .trainerScale = 256,
@@ -20575,10 +20572,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 16,
         .weight = 526,
         .description = COMPOUND_STRING(
-            "Zapdos is a legendary bird Pokémon that\n"
-            "has the ability to control electricity.\n"
-            "It usually lives in thunderclouds. It gains\n"
-            "power if it is stricken by lightning bolts."),
+            "{FONT_NARROWER}Zapdos is a legendary bird Pokémon that has the\n"
+            "ability to control electricity. The flapping of its wings\n"
+            "charges the air. As a result, it is said that when this\n"
+            "Pokémon flies, thunder will strike."),
         .pokemonScale = 256,
         .pokemonOffset = 0,
         .trainerScale = 318,
@@ -20724,10 +20721,10 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .height = 20,
         .weight = 600,
         .description = COMPOUND_STRING(
-            "Moltres is a legendary bird Pokémon\n"
-            "that can control fire. If injured, it is said\n"
-            "to dip its body in the molten magma of\n"
-            "a volcano to burn and heal itself."),
+            "{FONT_NARROW}Moltres is a legendary bird Pokémon that has\n"
+            "the ability to control fire. The flapping of its\n"
+            "wings ignites the air. As a result, it is said\n"
+            "that when this Pokémon flies, the air boils."),
         .pokemonScale = 270,
         .pokemonOffset = 0,
         .trainerScale = 387,

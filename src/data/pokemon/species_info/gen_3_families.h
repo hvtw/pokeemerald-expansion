@@ -12604,7 +12604,7 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .speciesName = _("Latios"),
         .cryId = CRY_LATIOS,
         .natDexNum = NATIONAL_DEX_LATIOS,
-        .categoryName = _("Eon"),
+        .categoryName = _("Blue Eon"),
         .height = 20,
         .weight = 600,
         .description = COMPOUND_STRING(
@@ -13326,8 +13326,8 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .cryId = CRY_DEOXYS,
         .natDexNum = NATIONAL_DEX_DEOXYS,
         .categoryName = _("DNA"),
-        .height = 17,
-        .weight = 608,
+        .height = 20,
+        .weight = 998,
         .description = COMPOUND_STRING(
             "Deoxys emerged from a virus that came\n"
             "from space. It is highly intelligent and\n"
@@ -13406,8 +13406,8 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .cryId = CRY_DEOXYS,
         .natDexNum = NATIONAL_DEX_DEOXYS,
         .categoryName = _("DNA"),
-        .height = 17,
-        .weight = 608,
+        .height = 20,
+        .weight = 900,
         .description = COMPOUND_STRING(
             "This Deoxys has transformed into its\n"
             "aggressive guise. It can fool enemies\n"
@@ -13484,8 +13484,8 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .cryId = CRY_DEOXYS,
         .natDexNum = NATIONAL_DEX_DEOXYS,
         .categoryName = _("DNA"),
-        .height = 17,
-        .weight = 608,
+        .height = 19,
+        .weight = 1350,
         .description = COMPOUND_STRING(
             "When it changes form, an aurora\n"
             "appears. It absorbs attacks by\n"
@@ -13563,8 +13563,8 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .cryId = CRY_DEOXYS,
         .natDexNum = NATIONAL_DEX_DEOXYS,
         .categoryName = _("DNA"),
-        .height = 17,
-        .weight = 608,
+        .height = 20,
+        .weight = 800,
         .description = COMPOUND_STRING(
             "A Pokémon that mutated from an\n"
             "extraterrestrial virus exposed to a laser\n"

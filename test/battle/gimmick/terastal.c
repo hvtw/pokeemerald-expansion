@@ -119,7 +119,7 @@ SINGLE_BATTLE_TEST("(TERA) Terastallization's 60 BP floor occurs after Technicia
     } WHEN {
         TURN { MOVE(player, MOVE_MEGA_DRAIN, gimmick: tera); }
     } SCENE {
-        MESSAGE("Mr. Mime used Mega Drain!");
+        MESSAGE("Mimen used Mega Drain!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_MEGA_DRAIN, player);
         HP_BAR(opponent, captureDamage: &results[i].damage);
     } FINALLY {
@@ -139,7 +139,7 @@ SINGLE_BATTLE_TEST("(TERA) Terastallization's 60 BP floor occurs after Technicia
     } WHEN {
         TURN { MOVE(player, MOVE_STORED_POWER, gimmick: tera); }
     } SCENE {
-        MESSAGE("Mr. Mime used Stored Power!");
+        MESSAGE("Mimen used Stored Power!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_STORED_POWER, player);
         HP_BAR(opponent, captureDamage: &results[i].damage);
     } FINALLY {
