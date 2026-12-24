@@ -4784,6 +4784,16 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //P_FAMILY_TANGELA
 
 #if P_FAMILY_KANGASKHAN
+    // Hack: Kangaskhid. Uses Kangaskhan's overworld sprite.
+    const u32 gMonFrontPic_Kangaskhid[] = INCGFX_U32("graphics/pokemon/kangaskhid/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Kangaskhid[] = INCGFX_U16("graphics/pokemon/kangaskhid/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Kangaskhid[] = INCGFX_U32("graphics/pokemon/kangaskhid/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Kangaskhid[] = INCGFX_U16("graphics/pokemon/kangaskhid/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Kangaskhid[] = INCGFX_U8("graphics/pokemon/kangaskhid/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Kangaskhid[] = INCGFX_U8("graphics/pokemon/kangaskhid/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+
     // Hack: the male Kangaskhan.
     const u32 gMonFrontPic_KangaskhanM[] = INCGFX_U32("graphics/pokemon/kangaskhan_m/anim_front.png", ".4bpp.smol");
     const u16 gMonPalette_KangaskhanM[] = INCGFX_U16("graphics/pokemon/kangaskhan_m/normal.pal", ".gbapal");

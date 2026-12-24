@@ -12,6 +12,9 @@
 
 // Hack: evolution methods that follow the Pokémon Tracker.
 
+// The same threshold src/pokemon.c uses for its evolutions.
+#define FRIENDSHIP_EVO_THRESHOLD ((P_FRIENDSHIP_EVO_THRESHOLD >= GEN_8) ? 160 : 220)
+
 static enum Species EvoTarget(struct Pokemon *mon, enum EvolutionMode mode, enum Item item)
 {
     return GetEvolutionTargetSpecies(mon, mode, item, NULL, NULL, CHECK_EVO);
@@ -434,6 +437,58 @@ TEST("Tracker species: Scyther, Scizor and Kleavor Eggs hatch into Slycer")
     PARAMETRIZE { species = SPECIES_SCIZOR; }
     PARAMETRIZE { species = SPECIES_KLEAVOR; }
     EXPECT_EQ(GetEggSpecies(species), SPECIES_SLYCER);
+}
+
+TEST("Tracker species: Kangaskhid has the tracker's stats, type, ability and egg group")
+{
+    EXPECT_EQ(GetSpeciesBaseHP(SPECIES_KANGASKHID), 60);
+    EXPECT_EQ(GetSpeciesBaseAttack(SPECIES_KANGASKHID), 60);
+    EXPECT_EQ(GetSpeciesBaseDefense(SPECIES_KANGASKHID), 50);
+    EXPECT_EQ(GetSpeciesBaseSpAttack(SPECIES_KANGASKHID), 20);
+    EXPECT_EQ(GetSpeciesBaseSpDefense(SPECIES_KANGASKHID), 50);
+    EXPECT_EQ(GetSpeciesBaseSpeed(SPECIES_KANGASKHID), 50);
+    EXPECT_EQ(GetSpeciesType(SPECIES_KANGASKHID, 0), TYPE_NORMAL);
+    EXPECT_EQ(GetSpeciesType(SPECIES_KANGASKHID, 1), TYPE_NORMAL);
+    EXPECT(SpeciesHasAbility(SPECIES_KANGASKHID, ABILITY_HUSTLE));
+    EXPECT_EQ(gSpeciesInfo[SPECIES_KANGASKHID].eggGroups[0], EGG_GROUP_NO_EGGS_DISCOVERED);
+    EXPECT_EQ(GetMaxMP(SPECIES_KANGASKHID, 10, 0), 150);
+    EXPECT_EQ(GetMaxMP(SPECIES_KANGASKHAN, 10, 0), 200);
+    EXPECT_EQ(GetMaxMP(SPECIES_KANGASKHAN_M, 10, 0), 200);
+}
+
+TEST("Tracker evolutions: Kangaskhid becomes the Kangaskhan of its gender at level 30 with high friendship")
+{
+    u32 level, friendship, gender, personality = 0;
+    enum Species target;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    PARAMETRIZE { level = 30; friendship = FRIENDSHIP_EVO_THRESHOLD; gender = MON_FEMALE; target = SPECIES_KANGASKHAN; }
+    PARAMETRIZE { level = 30; friendship = FRIENDSHIP_EVO_THRESHOLD; gender = MON_MALE; target = SPECIES_KANGASKHAN_M; }
+    PARAMETRIZE { level = 29; friendship = FRIENDSHIP_EVO_THRESHOLD; gender = MON_FEMALE; target = SPECIES_NONE; }
+    PARAMETRIZE { level = 29; friendship = FRIENDSHIP_EVO_THRESHOLD; gender = MON_MALE; target = SPECIES_NONE; }
+    PARAMETRIZE { level = 30; friendship = FRIENDSHIP_EVO_THRESHOLD - 1; gender = MON_FEMALE; target = SPECIES_NONE; }
+    PARAMETRIZE { level = 30; friendship = FRIENDSHIP_EVO_THRESHOLD - 1; gender = MON_MALE; target = SPECIES_NONE; }
+    ZeroPlayerPartyMons();
+    while (GetGenderFromSpeciesAndPersonality(SPECIES_KANGASKHID, personality) != gender)
+        personality++;
+    CreateMon(mon, SPECIES_KANGASKHID, level, personality, OTID_STRUCT_PLAYER_ID);
+    SetMonData(mon, MON_DATA_FRIENDSHIP, &friendship);
+    EXPECT_EQ(EvoTarget(mon, EVO_MODE_NORMAL, ITEM_NONE), target);
+}
+
+TEST("Tracker species: both Kangaskhan's Eggs hatch into Kangaskhid")
+{
+    enum Species species;
+    PARAMETRIZE { species = SPECIES_KANGASKHAN; }
+    PARAMETRIZE { species = SPECIES_KANGASKHAN_M; }
+    EXPECT_EQ(GetEggSpecies(species), SPECIES_KANGASKHID);
+}
+
+TEST("Pokédex: Kangaskhid's number has a flag in the save")
+{
+    // It has the place of a switched-off Pokémon, so no other number moved.
+    EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_KANGASKHID), 1025);
+    EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_EMPURROR), 1026);
+    EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_SLYCER), NATIONAL_DEX_COUNT);
 }
 
 TEST("Pokédex flags: the last Pokémon's flags fit without moving the rest of the save")

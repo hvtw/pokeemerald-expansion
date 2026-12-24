@@ -1039,8 +1039,10 @@ enum NationalDexOrder
     NATIONAL_DEX_IRON_BOULDER,
     NATIONAL_DEX_IRON_CROWN,
     NATIONAL_DEX_TERAPAGOS,
-    NATIONAL_DEX_PECHARUNT,
-    // Hack: Pokémon that are only in this game.
+    // Hack: Pokémon that are only in this game. Kangaskhid has the place of Pecharunt, which is switched off
+    // (the tests switch it on, so its number still has to exist).
+    NATIONAL_DEX_KANGASKHID,
+    NATIONAL_DEX_PECHARUNT = NATIONAL_DEX_KANGASKHID,
     NATIONAL_DEX_EMPURROR,
     NATIONAL_DEX_MALLARKEE,
     NATIONAL_DEX_SHELLIX,

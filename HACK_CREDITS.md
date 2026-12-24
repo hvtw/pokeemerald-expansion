@@ -22,6 +22,7 @@ Art that inspired a design. The sprites themselves were drawn for this hack, unl
 | Unknown (sprite and color art shared by Dr. Lava on Twitter) | Mallar'kee (Farfetch'd's evolution): its front and back sprites are edited from the sprite reference, colored after the color art | Original artists not known; please get in touch to be named |
 | Unknown (beta sprites and artwork shared by Dr. Lava on Twitter) | Shellix (Shellder's evolution, cut from Gen II): its front and back sprites are based on both | Original artists not known; please get in touch to be named |
 | pokeeprof | Slycer (Scyther's baby): its anatomy, from fan art of a baby Scyther | Instagram, @pokeeprof |
+| Qobrosi | Kangaskhid (Kangaskhan's baby): its design, from fan art of a baby Kangaskhan | Signed "Qobrosi, Fakemon Art" |
 | The Pokémon fan community | Male Kangaskhan: general ideas for a male design | |
 
-They are all named in the in-game credits too (`PAGE_HACK_SPRITE_ARTISTS` and `PAGE_HACK_DESIGN_INSPIRATION` / `_2` / `_3` / `_4` / `_5` in `src/data/credits.h`).
+They are all named in the in-game credits too (`PAGE_HACK_SPRITE_ARTISTS` and `PAGE_HACK_DESIGN_INSPIRATION` / `_2` / `_3` / `_4` / `_5` / `_6` in `src/data/credits.h`).

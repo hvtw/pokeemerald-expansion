@@ -920,7 +920,6 @@ static const enum Species sGenderDivergentSpecies[][2] =
 {
     {SPECIES_NIDORAN_F, SPECIES_NIDORAN_M},
     {SPECIES_ILLUMISE, SPECIES_VOLBEAT},
-    {SPECIES_KANGASKHAN, SPECIES_KANGASKHAN_M}, // Hack: the male Kangaskhan.
 };
 
 static enum Species DetermineEggSpeciesAndParentSlots(struct DayCare *daycare, u8 *parentSlots)

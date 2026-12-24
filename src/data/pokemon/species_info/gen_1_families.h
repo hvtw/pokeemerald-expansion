@@ -15535,6 +15535,78 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
 #endif //P_FAMILY_TANGELA
 
 #if P_FAMILY_KANGASKHAN
+    // Hack: Kangaskhan's baby from the Pokémon Tracker, the one she carries in her pouch.
+    [SPECIES_KANGASKHID] =
+    {
+        .baseHP        = 60,
+        .baseAttack    = 60,
+        .baseDefense   = 50,
+        .baseSpeed     = 50,
+        .baseSpAttack  = 20,
+        .baseSpDefense = 50,
+        .types = MON_TYPES(TYPE_NORMAL),
+        .catchRate = 120,
+        .expYield = 58,
+        .evYield_HP = 1,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_NO_EGGS_DISCOVERED),
+        .abilities = { ABILITY_HUSTLE },
+        .bodyColor = BODY_COLOR_PURPLE,
+        .speciesName = _("Kangaskhid"),
+        .cryId = CRY_KANGASKHAN,
+        .natDexNum = NATIONAL_DEX_KANGASKHID,
+        .categoryName = _("Baby"),
+        .height = 6,
+        .weight = 150,
+        .description = COMPOUND_STRING(
+            "It has just left its mother's pouch. It\n"
+            "throws up its arms and roars to look as\n"
+            "big as she does, then runs back to hide\n"
+            "behind her legs."),
+        .pokemonScale = 410,
+        .pokemonOffset = 15,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Kangaskhid,
+        .frontPicSize = MON_COORDS_SIZE(40, 48),
+        .frontPicYOffset = 4,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 10),
+            ANIMCMD_FRAME(0, 10),
+            ANIMCMD_FRAME(1, 20),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_V_STRETCH,
+        .backPic = gMonBackPic_Kangaskhid,
+        .backPicSize = MON_COORDS_SIZE(48, 48),
+        .backPicYOffset = 10,
+        .backAnimId = BACK_ANIM_CONCAVE_ARC_SMALL,
+        .palette = gMonPalette_Kangaskhid,
+        .shinyPalette = gMonShinyPalette_Kangaskhid,
+        .iconSprite = gMonIcon_Kangaskhid,
+        .iconPalIndex = 2,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NORMAL,
+        SHADOW(0, 2, SHADOW_SIZE_M)
+        FOOTPRINT(Kangaskhid)
+        OVERWORLD(
+            sPicTable_Kangaskhan,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Kangaskhan,
+            gShinyOverworldPalette_Kangaskhan
+        )
+        .levelUpLearnset = sKangaskhidLevelUpLearnset,
+        .teachableLearnset = sKangaskhidTeachableLearnset,
+        .eggMoveLearnset = sKangaskhanEggMoveLearnset,
+        .evolutions = EVOLUTION({EVO_LEVEL, 30, SPECIES_KANGASKHAN, CONDITIONS({IF_MIN_FRIENDSHIP, FRIENDSHIP_EVO_THRESHOLD}, {IF_GENDER, MON_FEMALE})},
+                                {EVO_LEVEL, 30, SPECIES_KANGASKHAN_M, CONDITIONS({IF_MIN_FRIENDSHIP, FRIENDSHIP_EVO_THRESHOLD}, {IF_GENDER, MON_MALE})}),
+    },
+
     [SPECIES_KANGASKHAN] =
     {
         .baseHP        = 120,

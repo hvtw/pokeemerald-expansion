@@ -3368,6 +3368,26 @@ static const struct LevelUpMove sTangrowthLevelUpLearnset[] = {
 #endif //P_FAMILY_TANGELA
 
 #if P_FAMILY_KANGASKHAN
+// Hack: Kangaskhid, from the Pokémon Tracker.
+static const struct LevelUpMove sKangaskhidLevelUpLearnset[] = {
+    LEVEL_UP_MOVE( 1, MOVE_POUND),
+    LEVEL_UP_MOVE( 1, MOVE_LEER),
+    LEVEL_UP_MOVE( 4, MOVE_JAB),
+    LEVEL_UP_MOVE( 7, MOVE_TAIL_WHIP),
+    LEVEL_UP_MOVE(10, MOVE_BITE),
+    LEVEL_UP_MOVE(13, MOVE_DOUBLE_KICK),
+    LEVEL_UP_MOVE(16, MOVE_RAGE),
+    LEVEL_UP_MOVE(19, MOVE_HEADBUTT),
+    LEVEL_UP_MOVE(22, MOVE_MEGA_PUNCH),
+    LEVEL_UP_MOVE(25, MOVE_FOCUS_ENERGY),
+    LEVEL_UP_MOVE(28, MOVE_TAKE_DOWN),
+    LEVEL_UP_MOVE(31, MOVE_DIZZY_PUNCH),
+    LEVEL_UP_MOVE(34, MOVE_CRUNCH),
+    LEVEL_UP_MOVE(37, MOVE_THRASH),
+    LEVEL_UP_MOVE(40, MOVE_DOUBLE_EDGE),
+    LEVEL_UP_END
+};
+
 static const struct LevelUpMove sKangaskhanLevelUpLearnset[] = {
     LEVEL_UP_MOVE( 1, MOVE_POUND),
     LEVEL_UP_MOVE( 1, MOVE_TAIL_WHIP),
