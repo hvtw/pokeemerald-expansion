@@ -15,7 +15,7 @@ Art that inspired a design. The sprites themselves were drawn for this hack, unl
 
 | Artist | Inspired | Source |
 | --- | --- | --- |
-| ManiacalMew | Empurror (Persian's evolution): fan art of a maned Persian, changed a lot for the final design | DeviantArt, 2013 |
+| strongless8 | Empurror (Persian's evolution): its pose and dark coat, from fan art of an evolution of Persian | Reddit, u/strongless8: https://www.reddit.com/r/fakemon/comments/1ng823l/an_evolution_of_persian/ |
 | raciebeep | Tangrowth: a recreation of its beta design, shared by Dr. Lava | https://x.com/DrLavaYT/status/1227967208845762561 |
 | DelgAlessio | Male Kangaskhan: fan art of a purple male | https://delgalessio.deviantart.com |
 | just_drawings709 | Male Kangaskhan: fan art of a purple male | Instagram, @just_drawings709 |

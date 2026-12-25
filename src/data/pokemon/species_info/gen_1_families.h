@@ -7399,7 +7399,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .growthRate = GROWTH_MEDIUM_FAST,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_CREATURE),
         .abilities = { ABILITY_UNNERVE, ABILITY_WICKED_POWER, ABILITY_NONE },
-        .bodyColor = BODY_COLOR_YELLOW,
+        .bodyColor = BODY_COLOR_BLACK,
         .speciesName = _("Empurror"),
         .cryId = CRY_PERSIAN,
         .natDexNum = NATIONAL_DEX_EMPURROR,
@@ -7417,7 +7417,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .trainerOffset = 0,
         .frontPic = gMonFrontPic_Empurror,
         .frontPicSize = MON_COORDS_SIZE(64, 64),
-        .frontPicYOffset = 0,
+        .frontPicYOffset = 3,
         .frontAnimFrames = ANIM_FRAMES(
             ANIMCMD_FRAME(1, 50),
             ANIMCMD_FRAME(0, 20),
@@ -7425,15 +7425,15 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .frontAnimId = ANIM_V_STRETCH,
         .frontAnimDelay = 20,
         .backPic = gMonBackPic_Empurror,
-        .backPicSize = MON_COORDS_SIZE(64, 64),
-        .backPicYOffset = 0,
+        .backPicSize = MON_COORDS_SIZE(64, 56),
+        .backPicYOffset = 7,
         .backAnimId = BACK_ANIM_TRIANGLE_DOWN,
         .palette = gMonPalette_Empurror,
         .shinyPalette = gMonShinyPalette_Empurror,
         .iconSprite = gMonIcon_Empurror,
         .iconPalIndex = 1,
         .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
-        SHADOW(-2, 11, SHADOW_SIZE_XL_BATTLE_ONLY)
+        SHADOW(1, 8, SHADOW_SIZE_XL_BATTLE_ONLY)
         FOOTPRINT(Empurror)
         OVERWORLD(
             sPicTable_Persian,
